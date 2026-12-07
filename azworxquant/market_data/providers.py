@@ -7,7 +7,7 @@ import os
 import re
 import time
 from typing import Protocol
-from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.request import Request, build_opener, HTTPRedirectHandler, ProxyHandler
 from urllib.error import URLError
 from zipfile import ZipFile, BadZipFile
 
@@ -22,6 +22,16 @@ PURPOSE = "private-noncommercial-historical-research"
 def require_research():
     if os.environ.get("AQ_MODE","paper") != "paper" or os.environ.get("AQ_ARCHIVE_PURPOSE") != PURPOSE:
         raise GateBlocked("Explicit noncommercial research purpose required")
+
+
+def require_access():
+    require_research()
+    # Owner records a genuine eligibility review and accepts applicable terms
+    # personally. This is an operator guardrail, not legal verification.
+    if os.environ.get("AQ_ARCHIVE_ACCESS_REVIEW") != TERMS_BLOB:
+        raise GateBlocked("Owner eligibility/terms review required before real acquisition")
+    if os.environ.get("AQ_ARCHIVE_SECURITY_REVIEW") != "approved":
+        raise GateBlocked("Independent dependency security review required")
 
 
 def month_bounds(month):
@@ -102,11 +112,11 @@ class NoRedirect(HTTPRedirectHandler):
 
 def download(url, limit):
     """Fixed host/path, no credentials, no redirects, no retry after denial."""
-    require_research()
+    require_access()
     if not url.startswith(BASE) or not re.fullmatch(r"BTCUSDT-1h-20\d\d-(0[1-9]|1[0-2])\.zip(?:\.CHECKSUM)?",url[len(BASE):]):
         raise DataError("Unexpected archive path")
     try:
-        with build_opener(NoRedirect()).open(Request(url,headers={"User-Agent":"AzworxQuant-research/0.1"}),timeout=20) as response:
+        with build_opener(ProxyHandler({}), NoRedirect()).open(Request(url,headers={"User-Agent":"AzworxQuant-research/0.1"}),timeout=20) as response:
             if response.status!=200:
                 raise TransportError("Archive HTTP failure")
             data=response.read(limit+1)
@@ -129,7 +139,7 @@ class BinanceVisionProvider:
         if os.environ.get("AQ_MODE","paper")!="paper":
             raise GateBlocked("Non-paper collection forbidden")
         if not self.fixture:
-            require_research()
+            require_access()
         start,end=month_bounds(month)
         if utc(self.clock())<end:
             raise QualityError("Only completed months")

@@ -81,8 +81,8 @@ class DatasetStore:
         source = rows[0].bar.source
         symbol = rows[0].bar.symbol
         if source == "binance_vision":
-            from .providers import require_research
-            require_research()
+            from .providers import require_access
+            require_access()
         if source == "indodax":
             self.raw.require_public()
             # Dependency security approval has not been implemented. Do not
@@ -121,8 +121,8 @@ class DatasetStore:
             if m["source"] not in ("synthetic","binance_vision") or m["synthetic"] is not (m["source"] == "synthetic") or m["missing_ranges"] != []:
                 raise StorageError("Unapproved manifest scope")
             if m["source"] == "binance_vision":
-                from .providers import require_research
-                require_research()
+                from .providers import require_access
+                require_access()
             hex_id(m["code_sha256"])
             hex_id(m["config_sha256"])
             start, end = parse_utc(m["start"]), parse_utc(m["end"])
