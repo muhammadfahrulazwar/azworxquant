@@ -46,3 +46,7 @@
 
 - Add deterministic episodic & semantic learning memory (`azworxquant/v6/learning.py`) outside the repository boundary with idempotent experiment ingestion, Museum of Failures repeat-blocking, and evidence-linked Markdown export.
 - Mission 08B hardening: repair pure-stdlib CI, add hash-pinned `requirements-v6-intelligence.txt` (`networkx==3.7`, `psutil==7.2.2`) and CI `intelligence` job, enforce cryptographic episode/registry integrity, persist 7-role council runs with prior memory retrieval, extend dashboard UI & CLI (`--memory`), benchmark KG vs SQLite, and document local LLM blocker.
+
+## Unreleased — V6.1 Mission 09
+
+- Add unified executable research runtime (`azworxquant/v6/runtime.py` with `--demo` CLI), cryptographic digest verification for `council_runs` and `lessons`, self-retrieval prevention, operator readiness display in `dashboard.py`, and enforced browser/intelligence tests (`tests/test_v6_mission09.py`).

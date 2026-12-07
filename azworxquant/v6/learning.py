@@ -20,7 +20,8 @@ from azworxquant.v6.council import verified_experiments
 from azworxquant.v6.ledger import encode
 from azworxquant.v6.tick_import import REPO
 
-LEARNING_SCHEMA_VERSION = "v6.1-mission08b-v1"
+LEARNING_SCHEMA_VERSION = "v6.1-mission09-v1"
+REQUIRED_OPINION_KEYS = ("role", "provider", "summary", "prior_episode_count", "limits_mutable")
 
 
 def _validate_external_path(path: Path, *forbidden: Path | None) -> Path:
@@ -70,7 +71,8 @@ def init_memory_db(memory_path: Path) -> Path:
                 occurrence_count INTEGER NOT NULL,
                 first_seen_utc TEXT NOT NULL,
                 last_seen_utc TEXT NOT NULL,
-                latest_episode_id TEXT NOT NULL
+                latest_episode_id TEXT NOT NULL,
+                digest TEXT NOT NULL
             )"""
         )
         db.execute(
@@ -80,7 +82,8 @@ def init_memory_db(memory_path: Path) -> Path:
                 provider TEXT NOT NULL,
                 prior_episode_ids TEXT NOT NULL,
                 opinions_json TEXT NOT NULL,
-                created_utc TEXT NOT NULL
+                created_utc TEXT NOT NULL,
+                digest TEXT NOT NULL
             )"""
         )
     return resolved
@@ -249,23 +252,37 @@ def ingest_experiment(
                 payload,
             ),
         )
+        existing_lesson = db.execute(
+            "SELECT occurrence_count, first_seen_utc FROM lessons WHERE lesson_key = ?",
+            (lesson_key,),
+        ).fetchone()
+        if existing_lesson is None:
+            occ_count, first_seen = 1, timestamp
+        else:
+            occ_count, first_seen = existing_lesson[0] + 1, existing_lesson[1]
+        lesson_digest = checksum(
+            encode([lesson_key, strategy, regime_tag, lesson, occ_count, first_seen, timestamp, episode_id]).encode()
+        )
         db.execute(
             """INSERT INTO lessons (
                 lesson_key, strategy, regime_tag, lesson, occurrence_count,
-                first_seen_utc, last_seen_utc, latest_episode_id
-            ) VALUES (?, ?, ?, ?, 1, ?, ?, ?)
+                first_seen_utc, last_seen_utc, latest_episode_id, digest
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(lesson_key) DO UPDATE SET
-                occurrence_count = lessons.occurrence_count + 1,
+                occurrence_count = excluded.occurrence_count,
                 last_seen_utc = excluded.last_seen_utc,
-                latest_episode_id = excluded.latest_episode_id""",
+                latest_episode_id = excluded.latest_episode_id,
+                digest = excluded.digest""",
             (
                 lesson_key,
                 strategy,
                 regime_tag,
                 lesson,
-                timestamp,
+                occ_count,
+                first_seen,
                 timestamp,
                 episode_id,
+                lesson_digest,
             ),
         )
     return {"episode_id": episode_id, "inserted": True, "regime_tag": regime_tag}
@@ -412,6 +429,72 @@ class OfflineRuleCouncilProvider:
         }
 
 
+def verified_lessons(memory_path: Path) -> list[dict]:
+    """Read and verify integrity of all consolidated lessons."""
+    resolved = _validate_external_path(memory_path)
+    with closing(sqlite3.connect(resolved.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        rows = db.execute(
+            "SELECT lesson_key, strategy, regime_tag, lesson, occurrence_count, "
+            "first_seen_utc, last_seen_utc, latest_episode_id, digest "
+            "FROM lessons ORDER BY strategy, regime_tag"
+        ).fetchall()
+    out = []
+    for l_key, strat, regime, lesson, count, first_utc, last_utc, latest_ep, digest in rows:
+        expected = checksum(
+            encode([l_key, strat, regime, lesson, count, first_utc, last_utc, latest_ep]).encode()
+        )
+        if digest != expected:
+            raise ValueError(f"lesson integrity mismatch for {l_key}")
+        out.append({
+            "lesson_key": l_key,
+            "strategy": strat,
+            "regime_tag": regime,
+            "lesson": lesson,
+            "occurrence_count": count,
+            "first_seen_utc": first_utc,
+            "last_seen_utc": last_utc,
+            "latest_episode_id": latest_ep,
+        })
+    return out
+
+
+def verified_council_runs(memory_path: Path) -> list[dict]:
+    """Read and verify integrity of all persisted council runs."""
+    resolved = _validate_external_path(memory_path)
+    with closing(sqlite3.connect(resolved.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        rows = db.execute(
+            "SELECT council_run_id, experiment_id, provider, prior_episode_ids, "
+            "opinions_json, created_utc, digest "
+            "FROM council_runs ORDER BY created_utc, council_run_id"
+        ).fetchall()
+    out = []
+    for cr_id, exp_id, provider, prior_json, opinions_json, created_utc, digest in rows:
+        expected = checksum(
+            encode([cr_id, exp_id, provider, prior_json, opinions_json, created_utc]).encode()
+        )
+        if digest != expected:
+            raise ValueError(f"council run integrity mismatch for {cr_id}")
+        out.append({
+            "council_run_id": cr_id,
+            "experiment_id": exp_id,
+            "provider": provider,
+            "prior_episode_ids": json.loads(prior_json),
+            "opinions": json.loads(opinions_json),
+            "created_utc": created_utc,
+        })
+    return out
+
+
+def validate_council_opinion(opinion: dict) -> dict:
+    """Validate structured council opinion and enforce non-mutable risk limits."""
+    for key in REQUIRED_OPINION_KEYS:
+        if key not in opinion:
+            raise ValueError(f"council opinion missing required key: {key}")
+    if opinion["limits_mutable"] is not False:
+        raise ValueError("council opinion attempted to mutate risk limits")
+    return opinion
+
+
 def run_structured_council(
     memory_path: Path,
     experiment_id: str,
@@ -420,10 +503,27 @@ def run_structured_council(
     provider=None,
     created_utc: str | None = None,
 ) -> dict:
-    """Retrieve prior memory, run 7-role council, persist council output & episode."""
+    """Retrieve prior memory (excluding self), run 7-role council, persist & verify."""
     resolved = init_memory_db(memory_path)
+    existing_runs = [r for r in verified_council_runs(resolved) if r["experiment_id"] == experiment_id]
+    if existing_runs:
+        prev = existing_runs[0]
+        ingested = ingest_experiment(resolved, experiment_id, record, created_utc=created_utc)
+        return {
+            "council_run_id": prev["council_run_id"],
+            "experiment_id": experiment_id,
+            "provider": prev["provider"],
+            "prior_episode_ids": prev["prior_episode_ids"],
+            "roles_executed": len(prev["opinions"]),
+            "opinions": prev["opinions"],
+            "episode": ingested,
+        }
+
     strategy = record["propose"]["strategy_candidate"]
-    prior = [ep for ep in verified_episodes(resolved) if ep["strategy"] == strategy]
+    prior = [
+        ep for ep in verified_episodes(resolved)
+        if ep["strategy"] == strategy and ep["experiment_id"] != experiment_id
+    ]
 
     active_provider = provider or OfflineRuleCouncilProvider()
     roles = (
@@ -443,7 +543,7 @@ def run_structured_council(
         "record": record,
         "prior_episodes": prior,
     }
-    opinions = [active_provider.synthesize(role, ctx) for role in roles]
+    opinions = [validate_council_opinion(active_provider.synthesize(role, ctx)) for role in roles]
     ingested = ingest_experiment(resolved, experiment_id, record, created_utc=created_utc)
 
     prior_ids = [p["episode_id"] for p in prior]
@@ -452,13 +552,17 @@ def run_structured_council(
     provider_id = getattr(active_provider, "provider_id", "custom")
     council_run_id = checksum(f"{experiment_id}:{provider_id}:{opinions_json}".encode())
     timestamp = created_utc or _utc_now_iso()
+    cr_digest = checksum(
+        encode([council_run_id, experiment_id, provider_id, prior_json, opinions_json, timestamp]).encode()
+    )
 
     with closing(sqlite3.connect(resolved)) as db, db:
         db.execute(
-            """INSERT OR IGNORE INTO council_runs (
-                council_run_id, experiment_id, provider, prior_episode_ids, opinions_json, created_utc
-            ) VALUES (?, ?, ?, ?, ?, ?)""",
-            (council_run_id, experiment_id, provider_id, prior_json, opinions_json, timestamp),
+            """INSERT INTO council_runs (
+                council_run_id, experiment_id, provider, prior_episode_ids,
+                opinions_json, created_utc, digest
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (council_run_id, experiment_id, provider_id, prior_json, opinions_json, timestamp, cr_digest),
         )
 
     return {
@@ -486,14 +590,9 @@ def run_learning_cycles(
 
 
 def export_learning_summary(memory_path: Path) -> str:
-    """Export deterministic Markdown summary from cryptographically verified episodes."""
+    """Export deterministic Markdown summary from cryptographically verified episodes and lessons."""
     episodes = verified_episodes(memory_path)
-    resolved = _validate_external_path(memory_path)
-    with closing(sqlite3.connect(resolved.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        lessons = db.execute(
-            "SELECT strategy, regime_tag, occurrence_count, lesson, latest_episode_id "
-            "FROM lessons ORDER BY strategy, regime_tag"
-        ).fetchall()
+    lessons = verified_lessons(memory_path)
 
     lines = [
         "# AzworxQuant V6.1 — Continuous Learning Memory Summary",
@@ -512,31 +611,22 @@ def export_learning_summary(memory_path: Path) -> str:
         )
 
     lines.extend(["", "## Consolidated Lessons", ""])
-    for strat, regime, count, lesson, latest_ep in lessons:
+    for l in lessons:
         lines.append(
-            f"- **{strat}** (`{regime}`, count={count}, evidence=`{latest_ep}`): {lesson}"
+            f"- **{l['strategy']}** (`{l['regime_tag']}`, count={l['occurrence_count']}, evidence=`{l['latest_episode_id']}`): {l['lesson']}"
         )
     lines.append("")
     return "\n".join(lines)
 
 
 def export_obsidian_vault(memory_path: Path, vault_dir: Path) -> dict:
-    """Export an Obsidian-compatible Markdown vault with lessons, experiments, failures, and decisions."""
+    """Export an Obsidian-compatible Markdown vault with verified lessons, experiments, failures, and decisions."""
     episodes = verified_episodes(memory_path)
-    resolved_mem = _validate_external_path(memory_path)
+    lessons = verified_lessons(memory_path)
+    council_rows = verified_council_runs(memory_path)
     resolved_vault = _validate_external_path(vault_dir)
     for sub in ("episodes", "lessons", "decisions"):
         (resolved_vault / sub).mkdir(parents=True, exist_ok=True)
-
-    with closing(sqlite3.connect(resolved_mem.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        lessons = db.execute(
-            "SELECT lesson_key, strategy, regime_tag, occurrence_count, lesson, latest_episode_id "
-            "FROM lessons ORDER BY lesson_key"
-        ).fetchall()
-        council_rows = db.execute(
-            "SELECT council_run_id, experiment_id, provider, prior_episode_ids "
-            "FROM council_runs ORDER BY council_run_id"
-        ).fetchall()
 
     index_lines = [
         "---",
@@ -588,7 +678,10 @@ def export_obsidian_vault(memory_path: Path, vault_dir: Path) -> dict:
         (resolved_vault / "episodes" / f"{ep_id}.md").write_text("\n".join(ep_content), encoding="utf-8")
 
     index_lines.extend(["", "## Lessons", ""])
-    for l_key, strat, regime, count, lesson, latest_ep in lessons:
+    for l in lessons:
+        l_key, strat, regime, count, lesson, latest_ep = (
+            l["lesson_key"], l["strategy"], l["regime_tag"], l["occurrence_count"], l["lesson"], l["latest_episode_id"]
+        )
         index_lines.append(f"- [[lessons/{l_key}|{strat} — {regime} (count={count})]]")
         l_content = [
             "---",
@@ -609,7 +702,10 @@ def export_obsidian_vault(memory_path: Path, vault_dir: Path) -> dict:
         (resolved_vault / "lessons" / f"{l_key}.md").write_text("\n".join(l_content), encoding="utf-8")
 
     index_lines.extend(["", "## Decision Records", ""])
-    for cr_id, exp_id, provider, prior_ids_json in council_rows:
+    for cr in council_rows:
+        cr_id, exp_id, provider, prior_ids = (
+            cr["council_run_id"], cr["experiment_id"], cr["provider"], cr["prior_episode_ids"]
+        )
         index_lines.append(f"- [[decisions/{cr_id}|Council {cr_id[:12]} ({provider})]]")
         d_content = [
             "---",
@@ -621,7 +717,7 @@ def export_obsidian_vault(memory_path: Path, vault_dir: Path) -> dict:
             "",
             f"# Council Decision {cr_id}",
             "",
-            f"Prior episodes referenced: `{prior_ids_json}`",
+            f"Prior episodes referenced: `{encode(prior_ids)}`",
             "",
         ]
         (resolved_vault / "decisions" / f"{cr_id}.md").write_text("\n".join(d_content), encoding="utf-8")

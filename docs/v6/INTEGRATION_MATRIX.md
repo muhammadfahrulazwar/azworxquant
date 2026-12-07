@@ -57,3 +57,11 @@
 | Obsidian Vault & Dashboard Intelligence | COMPLETE | `export_obsidian_vault` + panel `#intelligence` & `--memory` di `azworxquant/v6/dashboard.py` terverifikasi di Chromium/Edge. |
 | Dependensi Opsional Intelligence | COMPLETE | `requirements-v6-intelligence.txt` (`networkx 3.7`, `psutil 7.2.2`, BSD-3-Clause, hash-pinned) + job `intelligence` di `.github/workflows/ci.yml`. |
 | Inferensi LLM Lokal | BLOCKED | RAM 7,33 GB CPU-only tanpa GPU dan tanpa `ollama` / model terverifikasi; memakai `OfflineRuleCouncilProvider`. |
+
+## Mission 09
+
+| Komponen | Status | Bukti |
+| --- | --- | --- |
+| Unified Research Runtime (`azworxquant/v6/runtime.py`) | COMPLETE | `python -m azworxquant.v6.runtime --demo` menghubungkan ledger → council → memori → KG → Obsidian → dashboard. |
+| Integritas `council_runs` & `lessons` | COMPLETE | `verified_council_runs`, `verified_lessons`, pencegahan *self-retrieval*, `validate_council_opinion`. |
+| Evaluasi Runtime LLM CPU (`onnxruntime-genai 0.20.0`, `llama-cpp-python 0.3.38`) | BLOCKED | `llama-cpp-python` tanpa wheel `cp313`; belum ada bobot model terpin; fallback `offline-rule-council-v2`. |

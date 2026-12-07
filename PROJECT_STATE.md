@@ -36,3 +36,7 @@ RC10 is the offline research candidate. Verified local XAU/USD sessions flow thr
 ### V6.1 Mission 08 & 08B
 
 Engineering handover to Antigravity completed on `feature/v6-integration-mvp`. Mission 08B hardened memory integrity (`verified_experiments`, tamper/duplicate checks, full SHA-256 IDs), repaired pure-stdlib CI alongside hash-pinned `requirements-v6-intelligence.txt` (`networkx==3.7`, `psutil==7.2.2`), added 7-role deterministic council persistence, Knowledge Graph retrieval & benchmark, Obsidian vault export, and dashboard `--memory` UI (verified in headless Edge/Chromium). Local LLM inference remains BLOCKED (7.33 GB RAM CPU-only, no Ollama/verified model). Native RC10 publication-age gate (until Dec 10, 2026) remains respected. See `docs/reports/AZWORXQUANT_V6_1_MISSION_08_IMPLEMENTATION_REPORT.md` and `docs/v6/MISSION_08_EVIDENCE.json`.
+
+### V6.1 Mission 09
+
+Added unified executable research runtime (`azworxquant/v6/runtime.py` with `--demo` CLI), cryptographic verification for `council_runs` and `lessons`, self-retrieval prevention, operator readiness UI in `dashboard.py`, and enforced Playwright browser verification (`AQ_REQUIRE_BROWSER=1`). Local generative LLM inference remains BLOCKED (evaluated `onnxruntime-genai 0.20.0` MIT and `llama-cpp-python 0.3.38` MIT; no cp313 wheel for llama-cpp-python and no hash-pinned local model weights staged). See `docs/reports/AZWORXQUANT_V6_1_MISSION_09_IMPLEMENTATION_REPORT.md` and `docs/v6/MISSION_09_EVIDENCE.json`.

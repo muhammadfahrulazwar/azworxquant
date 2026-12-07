@@ -40,18 +40,24 @@ def render(database: Path, run_id: str, bundle: bytes, license_text: bytes,
     learning = None
     if memory is not None:
         from azworxquant.v6.knowledge_graph import build_knowledge_graph, retrieve_evidence
-        from azworxquant.v6.learning import museum_of_failures, verified_episodes
+        from azworxquant.v6.learning import (
+            museum_of_failures,
+            verified_council_runs,
+            verified_episodes,
+            verified_lessons,
+        )
+        from azworxquant.v6.runtime import local_ai_readiness
 
         eps = verified_episodes(memory)
+        lessons = verified_lessons(memory)
+        council_runs = verified_council_runs(memory)
         graph = build_knowledge_graph(memory)
         evidence_links = retrieve_evidence(graph)
-        with closing(sqlite3.connect(memory.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-            c_rows = db.execute(
-                "SELECT council_run_id, experiment_id, provider, prior_episode_ids, created_utc "
-                "FROM council_runs ORDER BY created_utc, council_run_id"
-            ).fetchall()
         learning = {
+            "integrity_verified": True,
+            "ai_readiness": local_ai_readiness(),
             "episodes": eps,
+            "lessons_count": len(lessons),
             "museum_of_failures": museum_of_failures(memory),
             "knowledge_graph": {
                 "nodes": len(graph.nodes),
@@ -60,13 +66,13 @@ def render(database: Path, run_id: str, bundle: bytes, license_text: bytes,
             },
             "council_runs": [
                 {
-                    "council_run_id": r[0],
-                    "experiment_id": r[1],
-                    "provider": r[2],
-                    "prior_episode_ids": json.loads(r[3]),
-                    "created_utc": r[4],
+                    "council_run_id": cr["council_run_id"],
+                    "experiment_id": cr["experiment_id"],
+                    "provider": cr["provider"],
+                    "prior_episode_ids": cr["prior_episode_ids"],
+                    "created_utc": cr["created_utc"],
                 }
-                for r in c_rows
+                for cr in council_runs
             ],
         }
     data = json.dumps({"runs": runs, "research": research, "learning": learning}, allow_nan=False).replace("<", "\\u003c")
@@ -189,10 +195,13 @@ document.querySelector('#research').hidden = !research.length;
 document.querySelector('#experiments').textContent = JSON.stringify(research, null, 2);
 if (learning) {
     document.querySelector('#intelligence').hidden = false;
+    const ai = learning.ai_readiness || {};
     document.querySelector('#learning-summary').textContent =
+        `Provider: ${ai.active_provider || 'offline'} · LLM Lokal: ${ai.local_llm_status || 'BLOCKED'} · ` +
+        `Integritas Memori: ${learning.integrity_verified ? 'TERVERIFIKASI' : 'GAGAL'} · ` +
         `${learning.episodes.length} episode · ${learning.museum_of_failures.length} entri Museum of Failures · ` +
         `Knowledge Graph: ${learning.knowledge_graph.nodes} simpul, ${learning.knowledge_graph.edges} sisi · ` +
-        `${learning.council_runs.length} siklus council`;
+        `${learning.council_runs.length} siklus council · Engine Gate: ${ai.engine_gate || 'CLOSED'}`;
     for (const ep of learning.episodes) {
         cellRow('#learning-episodes', [ep.episode_id.slice(0, 12), ep.strategy, ep.status, ep.regime_tag, ep.net_pnl_usd, ep.drawdown_usd]);
     }

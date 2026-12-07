@@ -1,0 +1,80 @@
+{
+  "mission": "09",
+  "date_utc": "2026-12-07",
+  "branch": "feature/v6-integration-mvp",
+  "starting_commit": "0c73ec146d9249a863abbb8b63d58f308f8719ff",
+  "status": {
+    "unified_research_runtime": "COMPLETE",
+    "memory_and_council_integrity": "COMPLETE",
+    "operator_dashboard_and_browser_verification": "COMPLETE",
+    "resource_aware_local_llm_inference": "BLOCKED"
+  },
+  "local_ai_evaluation": {
+    "candidates_evaluated": [
+      {
+        "runtime": "onnxruntime-genai",
+        "version": "0.20.0",
+        "license": "MIT",
+        "cp313_wheels_available": true,
+        "status": "evaluated_not_installed",
+        "blocker": "No hash-pinned local quantized model weights staged in workspace or CI; unapproved external model download prohibited."
+      },
+      {
+        "runtime": "llama-cpp-python",
+        "version": "0.3.38",
+        "license": "MIT",
+        "cp313_wheels_available": false,
+        "status": "incompatible",
+        "blocker": "No prebuilt cp313/abi3 binary wheels on PyPI for CPython 3.13."
+      },
+      {
+        "runtime": "OfflineRuleCouncilProvider",
+        "version": "offline-rule-council-v2",
+        "license": "repo-internal",
+        "status": "ACTIVE_DETERMINISTIC_FALLBACK"
+      }
+    ],
+    "hardware_bounds": {
+      "ram_gb": 7.33,
+      "cpu_cores": 12,
+      "gpu": "none",
+      "max_context_chars": 2048,
+      "max_output_tokens": 256,
+      "max_rss_mb": 4096,
+      "timeout_seconds": 30.0
+    }
+  },
+  "reproducible_cli": "python -m azworxquant.v6.runtime --demo",
+  "benchmarks": {
+    "runtime_demo_2_cycles": {
+      "verified_registry_count": 2,
+      "verified_lessons_count": 2,
+      "verified_council_runs_count": 2,
+      "knowledge_graph_nodes": 7,
+      "knowledge_graph_edges": 8,
+      "retrieval_25_iterations": {
+        "matched_episodes": 2,
+        "sqlite_matched": 2,
+        "kg_total_ms": 0.332,
+        "sqlite_total_ms": 3.234
+      }
+    }
+  },
+  "tests": {
+    "full_suite_total": 127,
+    "passed": 113,
+    "failed": 0,
+    "skipped": 14,
+    "mission08_09_intelligence_browser_suite": {
+      "total": 11,
+      "passed": 11,
+      "failed": 0,
+      "aq_require_intelligence": "1",
+      "aq_require_browser": "1"
+    }
+  },
+  "native_engine_gate": {
+    "blocked_until_wib": "2026-12-10T10:08:15.108030+07:00",
+    "bypassed": false
+  }
+}
