@@ -4,12 +4,16 @@
 
 ## 1. Status Inferensi Nyata Pertama (`oc/deepseek-v4.1-flash-free`)
 
-Pemeriksaan lanjutan atas otorisasi bersyarat owner pada `http://localhost:20128`:
-- `GET /v1/models` mengonfirmasi rute `oc/deepseek-v4.1-flash-free` (`owned_by: "oc"`, `context_length: 200000`, `max_completion_tokens: 32000`), namun **tanpa field harga/biaya** (dan sempat timeout pada percobaan 5 detik).
-- `GET /api/pricing` dan `GET /api/models` mengembalikan **`HTTP 401 Unauthorized`**.
-- **Keputusan (Fail-Closed):** Karena kebijakan nol-biaya untuk `oc/deepseek-v4.1-flash-free` **tidak dapat diverifikasi**, eksekusi dihentikan **tanpa mengirim request `/v1/chat/completions`**, tanpa retry, dan tanpa berpindah provider (**BLOCKED**).
+Setelah owner mengonfirmasi OpenCode sebagai provider nol-biaya ([OpenCode Models](https://opencode.ai/docs/console/models/)) dan mengizinkan tepat 1 request sintetis terikat (`request_budget=1`, `max_output_tokens=256`, `max_retries=0`, `paid_usage_permitted=false`) pada `http://localhost:20128/v1` menggunakan `synthetic_xauusd_mission01.csv`:
 
-Untuk membuka blokir pada sesi lokal berikutnya, owner dapat menetapkan `$env:AZWORX_AI_API_KEY` secara lokal dan memverifikasi status nol-biaya `oc/deepseek-v4.1-flash-free` di dashboard 9Router (`http://localhost:20128/dashboard`).
+- `requests_used`: `1` (`budget_remaining: 0`)
+- `tokens_reserved`: `604`, `tokens_reported`: `0`
+- `returned_model`: `null`
+- `error_classification`: **`auth_error:401:HTTP Error 401: Unauthorized`**
+- `execution_mode`: `deterministic-fallback` (`offline-rule-council-v2`)
+- **Status:** **BLOCKED** — 9Router menolak `/v1/chat/completions` dengan `HTTP 401 Unauthorized` karena `$env:AZWORX_AI_API_KEY` belum diisi di lingkungan lokal. Sistem berhenti tanpa retry dan tanpa fallback berbayar.
+
+Untuk menjalankan uji inferensi nyata di sesi lokal berikutnya, owner cukup mengisi `$env:AZWORX_AI_API_KEY` secara lokal di PowerShell (jangan kirim di chat).
 
 ## 2. Perbaikan Temuan Audit
 

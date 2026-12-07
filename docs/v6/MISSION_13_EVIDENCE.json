@@ -2,22 +2,30 @@
   "mission": "13",
   "date_utc": "2026-12-07",
   "branch": "feature/v6-integration-mvp",
-  "starting_commit": "b2d38fbfba8a0d44a189c4f37a72cd3c422e2cb3",
+  "starting_commit": "d6a436f9c5c742a88fa7952a0abedc90f9a6dbe4",
   "status": {
     "audit_findings_remediation": "COMPLETE",
     "operator_demonstration": "COMPLETE",
     "historical_data_recovery_tooling": "COMPLETE",
     "first_real_9router_inference": "BLOCKED"
   },
-  "nine_router_zero_cost_check": {
+  "nine_router_bounded_attempt": {
     "api_base_url": "http://localhost:20128/v1",
     "model_id": "oc/deepseek-v4.1-flash-free",
-    "v1_models_has_pricing": false,
-    "api_pricing_status": "HTTP 401 Unauthorized",
-    "api_models_status": "HTTP 401 Unauthorized",
-    "inference_executed": false,
-    "execution_mode": "not-executed-cost-unverified",
-    "blocker": "Zero-cost routing could not be verified (/api/pricing and /api/models returned HTTP 401 Unauthorized; /v1/models lacks pricing metadata). Stopped without sending inference request per conditional authorization."
+    "pricing_reference": "https://opencode.ai/docs/console/models/",
+    "request_budget": 1,
+    "requests_used": 1,
+    "budget_remaining": 0,
+    "max_output_tokens": 256,
+    "max_retries": 0,
+    "tokens_reserved": 604,
+    "tokens_reported": 0,
+    "returned_model": null,
+    "execution_mode": "deterministic-fallback",
+    "fallback_provider": "offline-rule-council-v2",
+    "error_classification": "auth_error:401:HTTP Error 401: Unauthorized",
+    "external_inference_succeeded": false,
+    "blocker": "9Router /v1/chat/completions returned HTTP 401 Unauthorized because AZWORX_AI_API_KEY is not set in the local environment."
   },
   "recovery_tool": "tools/recover_histdata.py",
   "tests": {
