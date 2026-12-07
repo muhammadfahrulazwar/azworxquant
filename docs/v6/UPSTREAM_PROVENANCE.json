@@ -1054,9 +1054,37 @@
     "registry_id": "RES-025",
     "category": "strategy",
     "registry_source": "",
-    "status": "UNRESOLVED",
-    "decision": "DEFER",
-    "description": "Produk/layanan/model eksternal atau identitas repo belum terverifikasi.",
+    "status": "CLONED",
+    "source": "https://github.com/EnriqueKhai/JaneStreetETC22",
+    "local_path": "/workspace/upstreams/strategy/JaneStreetETC22",
+    "revision": "35143714fb18506b7b4677c6cd47bc28b670307e",
+    "commit_date": "2022-09-20T01:21:21+08:00",
+    "github_license": "BSD-3-Clause",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "jane_street.py",
+        "declarations": [
+          "Exchange",
+          "__init__"
+        ]
+      },
+      {
+        "path": "market_maker.py",
+        "declarations": [
+          "Dir",
+          "MarketMaker",
+          "__init__",
+          "listen"
+        ]
+      }
+    ],
+    "decision": "REFERENCE ONLY",
+    "description": "Kode kompetisi yang teridentifikasi melalui metadata GitHub dan sumber lokal. Jalur market maker kompetisi tidak sesuai dengan kontrak XAU dan tidak dijalankan.",
     "installed": false,
     "executed": false,
     "integrated": false
@@ -1201,7 +1229,7 @@
     "registry_source": "",
     "status": "UNRESOLVED",
     "decision": "DEFER",
-    "description": "Produk/layanan/model eksternal atau identitas repo belum terverifikasi.",
+    "description": "Nama ambigu. Pencarian menemukan 51bodila/Gemini-TradingAgents, wangfeng-lab/tradingagents-gemini dan racerlind/Gemini-TradingAgents. Registry tidak mengidentifikasi proyek yang dimaksud.",
     "installed": false,
     "executed": false,
     "integrated": false

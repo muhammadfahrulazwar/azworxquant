@@ -234,9 +234,13 @@ Pine dan prompt antarmuka; audit bar close dan repaint sebelum adaptasi.
 
 ## JaneStreetETC22
 
-Produk/layanan/model eksternal atau identitas repo belum terverifikasi.
+Kode kompetisi yang teridentifikasi melalui metadata GitHub dan sumber lokal. Jalur market maker kompetisi tidak sesuai dengan kontrak XAU dan tidak dijalankan.
 
-- Keputusan **DEFER**.
+- Revisi `35143714fb18506b7b4677c6cd47bc28b670307e` di `/workspace/upstreams/strategy/JaneStreetETC22`. [JaneStreetETC22](https://github.com/EnriqueKhai/JaneStreetETC22/tree/35143714fb18506b7b4677c6cd47bc28b670307e)
+- Lisensi metadata `BSD-3-Clause`. Berkas lisensi/notice `LICENSE`. Manifest `tidak ditemukan di root`.
+- `jane_street.py` memuat `Exchange, __init__`. [Berkas sumber](https://github.com/EnriqueKhai/JaneStreetETC22/blob/35143714fb18506b7b4677c6cd47bc28b670307e/jane_street.py)
+- `market_maker.py` memuat `Dir, MarketMaker, __init__, listen`. [Berkas sumber](https://github.com/EnriqueKhai/JaneStreetETC22/blob/35143714fb18506b7b4677c6cd47bc28b670307e/market_maker.py)
+- Keputusan **REFERENCE ONLY**.
 
 ## Smart Money Concepts
 
@@ -268,7 +272,7 @@ Pipeline inferensi menurut generasi model. Isolasi Torch/weights, evaluasi incre
 
 ## Gemini-TradingAgents
 
-Produk/layanan/model eksternal atau identitas repo belum terverifikasi.
+Nama ambigu. Pencarian menemukan 51bodila/Gemini-TradingAgents, wangfeng-lab/tradingagents-gemini dan racerlind/Gemini-TradingAgents. Registry tidak mengidentifikasi proyek yang dimaksud.
 
 - Keputusan **DEFER**.
 
