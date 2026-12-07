@@ -1,0 +1,55 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-07T08:44:03.582911+00:00",
+    "tools": [
+      {
+        "vendor": "AzworxQuant",
+        "name": "direct-osv-audit",
+        "version": "1"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "duckdb",
+      "version": "1.4.4",
+      "purl": "pkg:pypi/duckdb@1.4.4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7df7351328ffb812a4a289732f500d621e7de9942a3a2c9b6d4afcf4c0e72526"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "websockets",
+      "version": "16.0",
+      "purl": "pkg:pypi/websockets@16.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "95724e638f0f9c350bb1c2b0a7ad0e83d9cc0c9259f3ea94e40d7b02a2179ae5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ]
+    }
+  ]
+}
