@@ -8,13 +8,13 @@ import re
 
 from azworxquant.contracts import canonical_json, parse_utc
 from azworxquant.market_data.core import checksum, decode, publish
-from azworxquant.v6.quotes import EST
+from azworxquant.v6.quotes import EST, QuoteTick
 
 MAX_SESSION_BYTES = 64 * 1024 * 1024
 REPO = Path(__file__).resolve().parents[2]
 
 
-def validate(raw: bytes, manifest: dict) -> dict:
+def normalize(raw: bytes, manifest: dict) -> tuple[QuoteTick, ...]:
     """Validate integrity and declared scope. Rights documents require human review."""
     for field in ("provider", "feed", "instrument_spec_ref", "rights_ref", "approved_by"):
         if not isinstance(manifest.get(field), str) or not manifest[field].strip():
@@ -37,8 +37,11 @@ def validate(raw: bytes, manifest: dict) -> dict:
     rows = csv.reader(raw.decode("ascii").splitlines(), strict=True)
     if layout == "utc-csv" and next(rows, None) != ["event_utc", "bid", "ask"]:
         raise ValueError("expected UTC CSV header event_utc,bid,ask")
-    first = previous = None
-    count = 0
+    previous = None
+    ticks = []
+    kind = manifest.get("data_kind", "authorized-historical")
+    if kind not in {"authorized-historical", "synthetic-vendor"}:
+        raise ValueError("unsupported dataset classification")
     for row in rows:
         if len(row) != (4 if layout == "histdata-est" else 3):
             raise ValueError("invalid tick columns")
@@ -55,12 +58,37 @@ def validate(raw: bytes, manifest: dict) -> dict:
             event = parse_utc(stamp)
         if not start <= event < end or (previous is not None and event < previous):
             raise ValueError("tick outside session or out of order")
-        first = first or event
+        ticks.append(QuoteTick(event, Decimal(bid), Decimal(ask), len(ticks) + 1,
+                               manifest["sha256"], source=kind))
         previous = event
-        count += 1
-    if first is None:
+    if not ticks:
         raise ValueError("empty tick session")
-    return {"rows": count, "first_utc": first.isoformat(), "last_utc": previous.isoformat()}
+    return tuple(ticks)
+
+
+def summarize(ticks):
+    return {"rows": len(ticks), "first_utc": ticks[0].event_utc.isoformat(),
+            "last_utc": ticks[-1].event_utc.isoformat()}
+
+
+def validate(raw: bytes, manifest: dict) -> dict:
+    return summarize(normalize(raw, manifest))
+
+
+def read_verified(directory: Path):
+    directory = directory.resolve()
+    paths = [directory / name for name in ("manifest.json", "ticks.csv")]
+    if any(path.resolve().is_relative_to(REPO) for path in [directory, *paths]):
+        raise ValueError("dataset must stay outside the repository")
+    with paths[0].open("rb") as source:
+        manifest = decode(source.read(64 * 1024 + 1))
+    if not isinstance(manifest, dict) or manifest.get("sha256") != directory.name:
+        raise ValueError("invalid content-addressed dataset")
+    with paths[1].open("rb") as source:
+        ticks = normalize(source.read(MAX_SESSION_BYTES + 1), manifest)
+    if manifest.get("validation") != summarize(ticks):
+        raise ValueError("stored validation summary mismatch")
+    return manifest, ticks
 
 
 def main():

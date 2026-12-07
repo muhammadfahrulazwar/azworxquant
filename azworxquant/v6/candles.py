@@ -24,7 +24,10 @@ class ClosedBar:
 
 
 class CandleAggregator:
-    def __init__(self) -> None:
+    def __init__(self, *, source="synthetic-fixture", require_full_open=False) -> None:
+        self._source = source
+        self._require_full_open = require_full_open
+        self._first = None
         self._building: dict[int, ClosedBar] = {}
         self._last: QuoteTick | None = None
 
@@ -32,14 +35,15 @@ class CandleAggregator:
         stamp = quote.event_utc
         if stamp.utcoffset() != timedelta(0) or quote.instrument_id != SPEC.instrument_id:
             raise ValueError("expected UTC quote for the fixture instrument")
-        if (quote.source != "synthetic-fixture" or not quote.bid.is_finite()
+        if (quote.source != self._source or not quote.bid.is_finite()
                 or not quote.ask.is_finite() or not 0 < quote.bid <= quote.ask):
-            raise ValueError("invalid synthetic bid/ask quote")
+            raise ValueError("invalid bid/ask quote source or prices")
         if self._last and (
             stamp < self._last.event_utc or quote.sequence <= self._last.sequence
             or quote.source_sha256 != self._last.source_sha256
         ):
             raise ValueError("quotes must come from one ordered dataset")
+        self._first = self._first or stamp
         self._last = quote
         price = quote.bid
         closed = []
@@ -48,7 +52,7 @@ class CandleAggregator:
             start = EPOCH + ((stamp - EPOCH) // width) * width
             bar = self._building.get(minutes)
             if bar is None or start != bar.start:
-                if bar is not None:
+                if bar is not None and (not self._require_full_open or bar.start >= self._first):
                     closed.append(replace(bar, available_at=stamp))
                 self._building[minutes] = ClosedBar(
                     minutes, start, start + width, stamp,

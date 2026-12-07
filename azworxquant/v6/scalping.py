@@ -56,16 +56,20 @@ class EmaCross:
 class RiskPolicy:
     """Explicit fixed-size and loss limits for a single synthetic session."""
 
-    max_spread = Decimal("0.40")
-    max_notional = Decimal("2500.00")
-    max_loss = Decimal("5.00")
-    max_drawdown = Decimal("6.00")
-    max_trade_risk = Decimal("2.00")
-    max_entries = 4
-
     kill_switch: bool = False
     halted: bool = False
     peak: Decimal = START_CASH
+
+    max_spread: Decimal = Decimal("0.40")
+    max_notional: Decimal = Decimal("2500.00")
+    max_loss: Decimal = Decimal("5.00")
+    max_drawdown: Decimal = Decimal("6.00")
+    max_trade_risk: Decimal = Decimal("2.00")
+    max_entries = 4
+
+    quantity: Decimal = Decimal(1)
+    fee: Decimal = FEE
+    slippage: Decimal = SLIPPAGE
 
     def observe(self, equity: Decimal) -> None:
         self.peak = max(self.peak, equity)
@@ -81,10 +85,10 @@ class RiskPolicy:
             return "risk_halted"
         if quote.spread > self.max_spread:
             return "spread_limit"
-        if quote.spread + STOP + 2 * (FEE + SLIPPAGE) > self.max_trade_risk:
+        if (quote.spread + STOP + 2 * self.slippage) * self.quantity + 2 * self.fee > self.max_trade_risk:
             return "trade_risk_limit"
-        notional = quote.ask + SLIPPAGE
-        if notional > self.max_notional or notional + FEE > cash:
+        notional = (quote.ask + self.slippage) * self.quantity
+        if notional > self.max_notional or notional + self.fee > cash:
             return "notional_or_cash_limit"
         if entries >= self.max_entries or cooling_down:
             return "entry_rate_limit"

@@ -9,10 +9,11 @@ import os
 from pathlib import Path
 import sys
 
+from azworxquant.v6.assumptions import Assumptions
 from azworxquant.v6.candles import CandleAggregator, ClosedBar, TIMEFRAMES
 from azworxquant.v6.quotes import SPEC, fixture_ns, parse_fixture
 from azworxquant.v6.scalping import (
-    COOLDOWN, FEE, LATENCY, MAX_HOLD, SIGNAL_TTL, SLIPPAGE, START_CASH, STOP,
+    COOLDOWN, MAX_HOLD, SIGNAL_TTL, START_CASH, STOP,
     EmaCross, RiskPolicy,
 )
 from azworxquant.v6.smoke import PIN, require
@@ -32,12 +33,17 @@ def run(
     return _run(strategy_name, kill_switch, raw, on_closed_bar, rc10=False)
 
 
-def _run(strategy_name, kill_switch, raw, on_closed_bar, *, rc10: bool, on_fill=None) -> dict:
+def _run(strategy_name, kill_switch, raw, on_closed_bar, *, rc10: bool, on_fill=None, dataset=None, assumptions=None, on_equity=None) -> dict:
+    config_values = assumptions or Assumptions()
+    fee, slip, quantity = config_values.fee, config_values.slippage, config_values.quantity
+    latency = timedelta(milliseconds=config_values.latency_ms)
     instrument_fees = {}
     if rc10:
         from nautilus_trader.backtest import BacktestEngine
         from nautilus_trader.config import BacktestEngineConfig
-        from nautilus_trader.execution import FixedFeeModel, OneTickSlippageFillModel, StaticLatencyModel
+        from nautilus_trader.execution import (
+            BestPriceFillModel, FixedFeeModel, OneTickSlippageFillModel, StaticLatencyModel,
+        )
         from nautilus_trader.model import (
             AccountType, Currency, CurrencyPair, InstrumentId, Money, OmsType,
             OrderSide, Price, Quantity, QuoteTick as EngineQuote, Symbol, Venue,
@@ -47,7 +53,8 @@ def _run(strategy_name, kill_switch, raw, on_closed_bar, *, rc10: bool, on_fill=
         USD, XAU = Currency.from_str("USD"), Currency.from_str("XAU")
         config = BacktestEngineConfig(bypass_logging=True, run_analysis=False)
         venue_options = {"latency_model": StaticLatencyModel(),
-                         "fill_model": OneTickSlippageFillModel(random_seed=42)}
+                         "fill_model": (OneTickSlippageFillModel if config_values.slippage_ticks
+                                        else BestPriceFillModel)(random_seed=42)}
     else:
         from nautilus_trader.backtest.engine import BacktestEngine
         from nautilus_trader.backtest.models import FillModel, FixedFeeModel, LatencyModel
@@ -65,16 +72,17 @@ def _run(strategy_name, kill_switch, raw, on_closed_bar, *, rc10: bool, on_fill=
         venue_options = {"latency_model": LatencyModel(base_latency_nanos=0),
                          "fill_model": FillModel(prob_slippage=1.0, random_seed=42)}
 
-    ticks = parse_fixture(FIXTURE.read_bytes() if raw is None else raw)
-    require(ticks[0].event_utc.date() == ticks[-1].event_utc.date(), "one UTC fixture day required")
+    ticks = dataset if dataset is not None else parse_fixture(FIXTURE.read_bytes() if raw is None else raw)
+    if dataset is None:
+        require(ticks[0].event_utc.date() == ticks[-1].event_utc.date(), "one UTC fixture day required")
     venue = Venue("V6SIM")
     instrument_id = InstrumentId.from_str(SPEC.instrument_id)
-    unit = Quantity.from_str(str(SPEC.quantity_step))
-    increment = Price.from_str(str(SPEC.price_tick))
+    unit = Quantity.from_str(format(quantity, "f"))
+    increment = Price.from_str(format(config_values.price_tick, "f"))
     instrument = CurrencyPair(
         instrument_id=instrument_id, raw_symbol=Symbol("XAU/USD"),
-        base_currency=XAU, quote_currency=USD, price_precision=2, size_precision=0,
-        price_increment=increment, size_increment=unit, lot_size=unit,
+        base_currency=XAU, quote_currency=USD, price_precision=config_values.price_precision, size_precision=max(0, -config_values.quantity_step.as_tuple().exponent),
+        price_increment=increment, size_increment=Quantity.from_str(format(config_values.quantity_step, "f")),
         min_quantity=unit, max_quantity=unit, ts_event=0, ts_init=0,
         **instrument_fees,
     )
@@ -86,10 +94,15 @@ def _run(strategy_name, kill_switch, raw, on_closed_bar, *, rc10: bool, on_fill=
         def __init__(self) -> None:
             super().__init__()
             self.feed = iter(ticks)
-            self.aggregator = CandleAggregator()
+            self.aggregator = CandleAggregator(source=ticks[0].source, require_full_open=dataset is not None)
             self.ema = EmaCross()
             self.structure = MarketStructure(1, order_blocks=True) if strategy_name == "S2" else None
-            self.policy = RiskPolicy(kill_switch=kill_switch)
+            self.policy = RiskPolicy(
+                kill_switch=kill_switch, quantity=quantity, fee=fee, slippage=slip,
+                max_spread=config_values.max_spread, max_loss=config_values.max_loss,
+                max_drawdown=config_values.max_drawdown, max_notional=config_values.max_notional,
+                max_trade_risk=config_values.max_trade_risk,
+            )
             self.cash = START_CASH
             self.entries = 0
             self.entry = None
@@ -111,7 +124,7 @@ def _run(strategy_name, kill_switch, raw, on_closed_bar, *, rc10: bool, on_fill=
                 self.subscribe_quote_ticks(instrument_id)
 
         def mark(self, bid: Decimal) -> Decimal:
-            equity = self.cash if self.entry is None else self.cash + bid - SLIPPAGE - FEE
+            equity = self.cash if self.entry is None else self.cash + (bid - slip) * quantity - fee
             self.policy.observe(equity)
             self.drawdown = max(self.drawdown, self.policy.peak - equity)
             return equity
@@ -132,18 +145,20 @@ def _run(strategy_name, kill_switch, raw, on_closed_bar, *, rc10: bool, on_fill=
             quote = next(self.feed)
             require(
                 tick.ts_event == tick.ts_init == fixture_ns(quote)
-                and tick.bid_price.precision == tick.ask_price.precision == 2
+                and tick.bid_price.precision == tick.ask_price.precision == config_values.price_precision
                 and tick.bid_price.as_decimal() == quote.bid
                 and tick.ask_price.as_decimal() == quote.ask,
                 "engine quote order or precision mismatch",
             )
             self.ticks_seen += 1
-            self.mark(quote.bid)
+            equity = self.mark(quote.bid)
             bars = self.aggregator.add(quote)
             for bar in bars:
                 self.bar_counts[bar.minutes] += 1
                 if on_closed_bar is not None:
                     on_closed_bar(bar)
+            if on_equity is not None:
+                on_equity(quote, equity, self.drawdown, self.entry is not None)
             if strategy_name == "S0" or self.execution_failed:
                 return
             if self.structure is None:
@@ -186,7 +201,7 @@ def _run(strategy_name, kill_switch, raw, on_closed_bar, *, rc10: bool, on_fill=
         def advance(self, quote) -> None:
             signal_time, order = self.pending
             elapsed = quote.event_utc - signal_time
-            if elapsed < LATENCY:
+            if elapsed < latency:
                 return
             self.pending = None
             if order["side"] == "BUY":
@@ -219,14 +234,14 @@ def _run(strategy_name, kill_switch, raw, on_closed_bar, *, rc10: bool, on_fill=
             price = event.last_px.as_decimal()
             commission = event.commission.as_decimal()
             buy = order["side"] == "BUY"
-            expected = quote.ask + SLIPPAGE if buy else quote.bid - SLIPPAGE
+            expected = quote.ask + slip if buy else quote.bid - slip
             require(
                 event.order_side.name == order["side"] and event.ts_event == fixture_ns(quote)
-                and price == expected and event.last_qty.as_decimal() == 1 and commission == FEE,
+                and price == expected and event.last_qty.as_decimal() == quantity and commission == fee,
                 f"execution parity mismatch: expected {expected}, got {price}",
             )
             gross = price if buy else -price
-            self.cash -= gross + commission
+            self.cash -= gross * quantity + commission
             require(self.cash >= 0, "negative virtual cash")
             self.entry = (quote.event_utc, price) if buy else None
             if buy:
@@ -241,7 +256,9 @@ def _run(strategy_name, kill_switch, raw, on_closed_bar, *, rc10: bool, on_fill=
             if on_fill is not None:
                 on_fill(self.fills[-1].copy(), self.cash, not buy)
             self.submitted = None
-            self.mark(quote.bid)
+            equity = self.mark(quote.bid)
+            if on_equity is not None:
+                on_equity(quote, equity, self.drawdown, self.entry is not None)
 
         def on_order_rejected(self, event) -> None:
             self.record_no_fill("engine_rejected")
@@ -267,7 +284,7 @@ def _run(strategy_name, kill_switch, raw, on_closed_bar, *, rc10: bool, on_fill=
             venue=venue, oms_type=OmsType.NETTING, account_type=AccountType.CASH,
             base_currency=None, starting_balances=[Money(START_CASH, USD)], allow_cash_borrowing=False,
             routing=False, bar_execution=False, trade_execution=False,
-            fee_model=FixedFeeModel(Money(FEE, USD)), **venue_options,
+            fee_model=FixedFeeModel(Money(fee, USD)), **venue_options,
         )
         engine.add_instrument(instrument)
         # One synthetic unit per side. This fixture contains no depth observations.
@@ -291,13 +308,13 @@ def _run(strategy_name, kill_switch, raw, on_closed_bar, *, rc10: bool, on_fill=
                 "cash or position parity mismatch")
         equity = strategy.mark(ticks[-1].bid)
         return {
-            "engine": version("nautilus_trader"), "strategy": strategy_name, "synthetic": True,
+            "engine": version("nautilus_trader"), "strategy": strategy_name, "synthetic": ticks[0].source != "authorized-historical",
             "fixture_sha256": ticks[0].source_sha256, "quotes": len(ticks),
             "bars": {f"M{tf}": strategy.bar_counts[tf] for tf in reversed(TIMEFRAMES)},
             "model": {
-                "commission_usd": str(FEE), "slippage_usd": str(SLIPPAGE),
-                "latency_ms": LATENCY // timedelta(milliseconds=1),
-                "native_latency_ms": 0, "seed": 42, "quantity_oz": 1,
+                "commission_usd": str(fee), "slippage_usd": str(slip),
+                "latency_ms": config_values.latency_ms,
+                "native_latency_ms": 0, "seed": 42, "quantity_oz": str(quantity) if dataset is not None else 1,
             },
             "fills": strategy.fills, "orders": strategy.orders,
             "cash_usd": str(engine_cash), "net_equity_usd": str(equity),

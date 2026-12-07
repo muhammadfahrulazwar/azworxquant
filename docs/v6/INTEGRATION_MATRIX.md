@@ -24,3 +24,14 @@
 | Lightweight Charts 5.3.0, `0bad38a070220e6315aa779bb80483fe97cf6d1b` | REVIEWED · EXECUTED · INTEGRATED | Bundle npm berdigest tetap. Candlestick bid M1 dan marker fill pada laporan HTML lokal. |
 | HistData dan ekspor UTC | REVIEWED · ADAPTED | Validasi lokal dan storage content-addressed memakai checksum serta publish V5. Nol data nyata. |
 | FastAPI, Polars, DuckDB di V6 | Ditangguhkan | Ekspor HTML statis dan SQLite mencukupi satu fixture. DuckDB V5 tetap mengikuti scope yang ada. |
+
+## Mission 04
+
+| Komponen | Status | Bukti |
+| --- | --- | --- |
+| Nautilus V2 RC10 | EXECUTED · INTEGRATED untuk riset offline | Dataset vendor terverifikasi → RC10 → S0/S1/S2 → ledger. Audit Cargo.lock mencakup 920 entri. SBOM wheel native belum tersedia. |
+| Nautilus V1 | EXECUTED dalam regresi fixture | Paritas fixture Mission 03 dan batas akses tetap berlaku. |
+| Impor XAU/USD dan SQLite | ADAPTED · INTEGRATED | Manifest dan checksum diperiksa ulang, hasil terpisah per strategi, skenario dan partisi. Fixture vendor sintetis diuji end-to-end. |
+| Chronos-Bolt Tiny | REVIEWED · INSTALLED dependensi · EXECUTED · INTEGRATED di jurnal prediksi | Model univariat Apache-2.0, revision dan hash terverifikasi. Jalur penelitian CPU terpisah dari engine. |
+| Kronos | REVIEWED | Model terkecil telah ditinjau. Input tokenizer mencakup volume dan amount yang tidak tersedia pada tick bid/ask. Ditangguhkan. |
+| TradingView Lightweight Charts | EXECUTED · INTEGRATED | Pemilih replay, perbandingan, ekuitas, drawdown, marker struktur, provenance dan prediksi pada HTML lokal. |

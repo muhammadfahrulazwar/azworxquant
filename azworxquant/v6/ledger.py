@@ -21,8 +21,9 @@ def encode(value):
 class Ledger:
     """Each fill, resulting cash and resulting position share one committed row."""
 
-    def __init__(self, db: sqlite3.Connection, manifest: dict):
+    def __init__(self, db: sqlite3.Connection, manifest: dict, *, fee=FEE, quantity=Decimal(1)):
         self.db = db
+        self.fee, self.quantity = fee, quantity
         text = encode(manifest)
         self.run_id = checksum(text.encode())
         db.execute("PRAGMA foreign_keys = ON")
@@ -45,9 +46,9 @@ class Ledger:
     def record(self, fill: dict, cash: Decimal, flat: bool) -> None:
         buy = self.flat
         price = Decimal(fill["price"])
-        delta = -price if buy else price
+        delta = (-price if buy else price) * self.quantity
         if (fill["side"] != ("BUY" if buy else "SELL") or flat == self.flat
-                or Decimal(fill["fee"]) != FEE or self.cash + delta - FEE != cash
+                or Decimal(fill["fee"]) != self.fee or self.cash + delta - self.fee != cash
                 or not cash.is_finite() or cash < 0):
             raise ValueError("invalid fill, cash or position transition")
         if self.transitions and fill["quote_sequence"] <= self.transitions[-1]["fill"]["quote_sequence"]:
@@ -69,11 +70,11 @@ class Ledger:
         self.transitions.append(transition)
         self.cash, self.flat = cash, flat
 
-    def complete(self, result: dict, features: list, bars: list) -> None:
+    def complete(self, result: dict, features: list, bars: list, *, extra=None) -> None:
         if (result["fills"] != [row["fill"] for row in self.transitions]
                 or Decimal(result["cash_usd"]) != self.cash or result["flat"] != self.flat):
             raise ValueError("final replay state does not reconcile")
-        evidence = encode({"replay": result, "structure": features, "bars": bars})
+        evidence = encode({"replay": result, "structure": features, "bars": bars, **(extra or {})})
         with self.db:
             cursor = self.db.execute("""
                 UPDATE simulation_run SET evidence = ?

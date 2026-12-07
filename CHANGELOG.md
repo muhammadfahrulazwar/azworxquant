@@ -35,3 +35,9 @@
 - Evaluate NautilusTrader RC10 with isolated XAU/USD fixture parity, causal S2 and order-block events.
 - Reconcile a durable SQLite fill ledger on restart and export a static Lightweight Charts inspection view.
 - Validate authorized local XAU/USD session files with explicit source and rights metadata.
+
+## Unreleased — V6.1 Mission 04
+
+- Connect verified local XAU/USD sessions to RC10 research with configurable assumptions, chronological splits and scenario metrics.
+- Execute offline Chronos-Bolt Tiny against a last-close baseline using a separate prediction journal.
+- Add dashboard strategy selection, comparison, structure, equity, drawdown, rejections and prediction inspection.

@@ -28,3 +28,7 @@ V6 fixture replay kini menyediakan observasi struktur kausal dan arsip SQLite. B
 ### V6.1 Mission 03
 
 RC10 passes fixture parity in an isolated environment. S2 and the checkpoint ledger run there. Native dependency review and permitted XAU/USD data are still open; regular runtime adoption is pending. The local static dashboard reads completed synthetic evidence. See the V6.1 Mission 03 report and runbook.
+
+### V6.1 Mission 04
+
+RC10 is the offline research candidate. Verified local XAU/USD sessions flow through the backtest and comparison ledger. The vendor-format pilot is synthetic. Chronos-Bolt Tiny runs offline in a separate CPU environment. Native wheel dependency closure and real-data permission remain open. See the Mission 04 report and runbook.
