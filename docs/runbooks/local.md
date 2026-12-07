@@ -1,0 +1,2 @@
+# Offline local runbook
+Extract the project in a separate directory. Open a terminal there, run doctor, tests and replay as in README. Do not enter credentials. All prices synthetic. If HALTED, inspect error; do not relax validation. If Python missing, install supported version from official python.org. Never expose a localhost service externally. No daemon is installed or running. To inspect old documents use the owner Library; do not overwrite older versions. Remote reconciliation must precede publication.

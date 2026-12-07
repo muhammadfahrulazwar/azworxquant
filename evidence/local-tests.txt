@@ -1,0 +1,25 @@
+test_identity_canonical_decimal (test_foundation.ContractTests.test_identity_canonical_decimal) ... ok
+test_identity_changes_with_content (test_foundation.ContractTests.test_identity_changes_with_content) ... ok
+test_invalid_wire (test_foundation.ContractTests.test_invalid_wire) ... ok
+test_missing_field (test_foundation.ContractTests.test_missing_field) ... ok
+test_roundtrip (test_foundation.ContractTests.test_roundtrip) ... ok
+test_zero_volume_allowed (test_foundation.ContractTests.test_zero_volume_allowed) ... ok
+test_conflict (test_foundation.ReplayTests.test_conflict) ... ok
+test_dedup (test_foundation.ReplayTests.test_dedup) ... ok
+test_duplicate_json_key (test_foundation.ReplayTests.test_duplicate_json_key) ... ok
+test_empty (test_foundation.ReplayTests.test_empty) ... ok
+test_gap (test_foundation.ReplayTests.test_gap) ... ok
+test_mixed_stream (test_foundation.ReplayTests.test_mixed_stream) ... ok
+test_out_of_order (test_foundation.ReplayTests.test_out_of_order) ... ok
+test_receipt_regression_after_duplicate (test_foundation.ReplayTests.test_receipt_regression_after_duplicate) ... ok
+test_reproducibility (test_foundation.ReplayTests.test_reproducibility) ... ok
+test_cli_denies_live (test_foundation.SafetyTests.test_cli_denies_live) ... ok
+test_cli_doctor (test_foundation.SafetyTests.test_cli_doctor) ... ok
+test_config_fails_closed (test_foundation.SafetyTests.test_config_fails_closed) ... ok
+test_live_env_rejected (test_foundation.SafetyTests.test_live_env_rejected) ... ok
+test_paper (test_foundation.SafetyTests.test_paper) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 1.628s
+
+OK

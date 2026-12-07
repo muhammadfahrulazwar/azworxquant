@@ -1,0 +1,2 @@
+# ADR 0002 — Modular Python core, external adapters
+Accepted direction; implementation conditional. Python core with Rust-backed NautilusTrader candidate behind internal adapter, not bespoke Rust runtime. SQLite transactional paper ledger; Parquet/DuckDB for analytical storage; Polars optional feature compute; FastAPI and React/TS later. Stable version compatibility, license, supply-chain and cross-platform tests required. Dependency-free initial offline slice chosen to avoid unverified installations. No external dependency is activated yet.

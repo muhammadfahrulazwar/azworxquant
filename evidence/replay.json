@@ -1,0 +1,10 @@
+{
+  "bars": 8,
+  "data_hash": "sha256:633af83db0233b4a13894ecea4bb8d0287320822412ac7a720542f1dd9025ea8",
+  "duplicates": 0,
+  "execution": "not_implemented",
+  "first_open_time": "2026-01-01T00:00:00Z",
+  "last_close_time": "2026-01-01T08:00:00Z",
+  "mode": "paper",
+  "source": "synthetic"
+}
