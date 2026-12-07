@@ -52,3 +52,7 @@ Added provider-neutral `UniversalAIProvider` (`azworxquant/v6/ai_provider.py`, `
 ### V6.1 Mission 10B
 
 Resolved all Pyrefly/type diagnostics, enforced fail-closed AI security & paid-usage controls (`allowed_models`, `free_models`, `max_total_tokens`, `max_response_bytes`, HTTPS remote & URL-credential guards), connected `UniversalAIProvider` to `runtime.py` CLI (`--provider-config`, `--test-connection`, `--discover-models`), consolidated the reference engine path (`backtest._run` / `scalping.py`), verified candle `available_at` bounds, and hardened CCXT `precisionMode` & complete Solana base58 mint validation. Native RC10 publication-age gate (until Dec 10, 2026) remains respected. See `docs/reports/AZWORXQUANT_V6_1_MISSION_10B_IMPLEMENTATION_REPORT.md` and `docs/v6/MISSION_10B_EVIDENCE.json`.
+
+### V6.1 Mission 11
+
+Enforced explicit approved synthetic provenance (`APPROVED_SYNTHETIC_FIXTURE_HASHES`), conservative token reservation, holdout stripping from all council providers, explicit `--engine` selection, `execution_mode` dashboard visibility, and reproducible Windows launcher (`tools/launch_operator.ps1`). Confirmed private HistData XAU/USD files are absent on this local laptop. Native RC10 publication-age gate (until Dec 10, 2026) remains respected. See `docs/reports/AZWORXQUANT_V6_1_MISSION_11_IMPLEMENTATION_REPORT.md` and `docs/v6/MISSION_11_EVIDENCE.json`.

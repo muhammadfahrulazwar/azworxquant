@@ -18,7 +18,12 @@ import sqlite3
 import tempfile
 
 from azworxquant.market_data.core import checksum, publish
-from azworxquant.v6.ai_provider import AIProviderConfig, UniversalAIProvider, load_ai_config
+from azworxquant.v6.ai_provider import (
+    APPROVED_SYNTHETIC_FIXTURE_HASHES,
+    AIProviderConfig,
+    UniversalAIProvider,
+    load_ai_config,
+)
 from azworxquant.v6.candles import CandleAggregator
 from azworxquant.v6.council import cycle as council_cycle, verified_experiments
 from azworxquant.v6.dashboard import render as render_dashboard
@@ -99,9 +104,16 @@ def _run_reference_slice(
     slice_ticks: tuple[QuoteTick, ...],
     structures: list,
     strategy: str,
+    *,
+    engine_mode: str = "auto",
 ) -> tuple[str, dict]:
-    """Execute via verified Nautilus backtest when available, else scalping.py reference."""
-    if importlib.util.find_spec("nautilus_trader") is not None and strategy in {"S0", "S1"}:
+    """Execute via explicit engine mode ('auto', 'nautilus', or 'stdlib-reference')."""
+    if engine_mode not in {"auto", "nautilus", "stdlib-reference"}:
+        raise ValueError(f"unsupported engine_mode: {engine_mode}")
+    has_nautilus = importlib.util.find_spec("nautilus_trader") is not None
+    if engine_mode == "nautilus" and not has_nautilus:
+        raise RuntimeError("nautilus_trader is not installed; cannot satisfy explicit --engine nautilus")
+    if engine_mode != "stdlib-reference" and has_nautilus and strategy in {"S0", "S1"}:
         from azworxquant.v6.backtest import _run as nautilus_run
 
         equity_points: list[dict] = []
@@ -198,10 +210,13 @@ def _run_reference_slice(
 def build_fixture_ledger(
     ledger_path: Path,
     fixture_path: Path = DEFAULT_FIXTURE,
+    *,
+    engine_mode: str = "auto",
 ) -> dict:
     """Build a verified research ledger from authorized synthetic XAU/USD fixtures."""
     raw = fixture_path.read_bytes()
     dataset_sha = checksum(raw)
+    is_approved_synthetic = dataset_sha in APPROVED_SYNTHETIC_FIXTURE_HASHES
     ticks = parse_fixture(raw)
     agg = CandleAggregator()
     bars = [b for q in ticks for b in agg.add(q) if b.minutes == 1]
@@ -229,7 +244,7 @@ def build_fixture_ledger(
         split_name: str,
         slice_ticks: tuple[QuoteTick, ...],
     ) -> str:
-        engine_name, sim = _run_reference_slice(slice_ticks, structures, strategy)
+        engine_name, sim = _run_reference_slice(slice_ticks, structures, strategy, engine_mode=engine_mode)
         start_utc = slice_ticks[0].event_utc
         end_utc = slice_ticks[-1].event_utc
         slice_bars = [
@@ -288,10 +303,16 @@ def build_fixture_ledger(
 
     return {
         "dataset_sha256": dataset_sha,
+        "approved_synthetic_fixture": is_approved_synthetic,
         "code_sha256": code_sha,
         "ticks": len(ticks),
         "bars": len(bars),
         "structures": len(structures),
+        "engine_parity_note": (
+            "nautilus-1.231.0-reference"
+            if importlib.util.find_spec("nautilus_trader") is not None and engine_mode != "stdlib-reference"
+            else "stdlib-scalping-reference (simplified stdlib reference; not a parity substitute for NautilusTrader 1.231.0)"
+        ),
         "limitation": "synthetic_128_tick_fixture_insufficient_for_20_date_30_trade_gate",
         "runs": runs,
     }
@@ -329,7 +350,16 @@ def run_research_pipeline(
             journal=journal_path,
             observation_id=obs_id,
         )
-        council_out = run_structured_council(memory_path, exp_id, record, provider=active_provider)
+        dataset_sha = record["record"]["dataset"]
+        is_approved = dataset_sha in APPROVED_SYNTHETIC_FIXTURE_HASHES
+        council_out = run_structured_council(
+            memory_path,
+            exp_id,
+            record,
+            provider=active_provider,
+            synthetic_authorized=is_approved,
+            provenance_source="approved-synthetic-fixture" if is_approved else "unapproved-custom-fixture",
+        )
         proposal = propose_next_hypothesis(
             memory_path,
             record["propose"]["strategy_candidate"],
@@ -338,6 +368,7 @@ def run_research_pipeline(
         cycle_results.append({
             "experiment_id": exp_id,
             "council_run_id": council_out["council_run_id"],
+            "execution_mode": council_out.get("execution_mode", "deterministic-fallback"),
             "strategy": record["propose"]["strategy_candidate"],
             "prior_episodes_retrieved": len(council_out["prior_episode_ids"]),
             "prior_episode_ids": council_out["prior_episode_ids"],
@@ -420,6 +451,7 @@ def main() -> None:
     parser.add_argument("--bundle", type=Path, help="Path to verified Lightweight Charts 5.3.0 bundle JS")
     parser.add_argument("--license", type=Path, help="Path to Lightweight Charts 5.3.0 LICENSE")
     parser.add_argument("--provider-config", type=Path, help="Path to AIProviderConfig JSON file")
+    parser.add_argument("--engine", choices=("auto", "nautilus", "stdlib-reference"), default="auto")
     parser.add_argument("--test-connection", action="store_true", help="Run provider health check")
     parser.add_argument("--discover-models", action="store_true", help="Discover models from provider")
     args = parser.parse_args()
@@ -437,7 +469,7 @@ def main() -> None:
 
     def _run_in(root: Path, persist_dashboard: bool) -> dict:
         ledger = root / "ledger.sqlite"
-        seeded = build_fixture_ledger(ledger, args.fixture)
+        seeded = build_fixture_ledger(ledger, args.fixture, engine_mode=args.engine)
         runs = seeded["runs"]
         cycles = [
             {"champion_id": runs["S0:window-a:holdout"], "challenger_id": runs["S1:window-a:holdout"], "observation_id": runs["S1:window-a:dev"]},

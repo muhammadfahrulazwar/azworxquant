@@ -70,6 +70,11 @@ def render(database: Path, run_id: str, bundle: bytes, license_text: bytes,
                     "council_run_id": cr["council_run_id"],
                     "experiment_id": cr["experiment_id"],
                     "provider": cr["provider"],
+                    "execution_mode": (
+                        cr["opinions"][0].get("execution_mode", "deterministic-fallback")
+                        if cr.get("opinions")
+                        else "deterministic-fallback"
+                    ),
                     "prior_episode_ids": cr["prior_episode_ids"],
                     "created_utc": cr["created_utc"],
                 }
@@ -136,7 +141,7 @@ a { color: #24568c }
 <tr><th>Episode</th><th>Relasi</th><th>Target</th></tr>
 </thead><tbody id="learning-kg"></tbody></table></div>
 <h3>Riwayat Council</h3><div class="scroll"><table><thead>
-<tr><th>Council Run</th><th>Provider</th><th>Prior Episodes</th><th>Waktu UTC</th></tr>
+<tr><th>Council Run</th><th>Provider</th><th>Mode Eksekusi</th><th>Prior Episodes</th><th>Waktu UTC</th></tr>
 </thead><tbody id="learning-council"></tbody></table></div>
 </section>
 <section id="operator" hidden><h2>Konfigurasi Operator &amp; Multi-Pasar</h2>
@@ -241,7 +246,7 @@ if (learning) {
         }
     }
     for (const cr of learning.council_runs) {
-        cellRow('#learning-council', [cr.council_run_id.slice(0, 12), cr.provider, String(cr.prior_episode_ids.length), cr.created_utc]);
+        cellRow('#learning-council', [cr.council_run_id.slice(0, 12), cr.provider, cr.execution_mode || 'deterministic-fallback', String(cr.prior_episode_ids.length), cr.created_utc]);
     }
 }
 if (operator) {

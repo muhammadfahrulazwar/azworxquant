@@ -1,6 +1,7 @@
 """Tests for V6.1 Mission 09 & 09B — Functional AI Research Runtime & Browser Verification."""
 
 from contextlib import closing, nullcontext
+import importlib
 import os
 from pathlib import Path
 import sqlite3
@@ -126,7 +127,7 @@ class TestMission09Runtime(unittest.TestCase):
 
             require_browser = os.environ.get("AQ_REQUIRE_BROWSER") == "1"
             try:
-                from playwright.sync_api import sync_playwright
+                sync_playwright = importlib.import_module("playwright.sync_api").sync_playwright
             except ImportError:
                 if require_browser:
                     raise

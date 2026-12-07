@@ -18,6 +18,7 @@ from unittest.mock import patch
 from azworxquant.market_data.core import checksum
 import azworxquant.v6.dashboard as dash
 from azworxquant.v6.ai_provider import (
+    APPROVED_SYNTHETIC_FIXTURE_HASHES,
     AIProviderConfig,
     UniversalAIProvider,
     load_ai_config,
@@ -125,8 +126,16 @@ class TestMission10(unittest.TestCase):
         thread.start()
         try:
             base = f"http://127.0.0.1:{server.server_port}/v1"
-            _, rec = _sample_record()
-            ctx = {"strategy": "S2", "dataset": "a" * 64, "record": rec, "prior_episodes": []}
+            approved_sha = next(iter(APPROVED_SYNTHETIC_FIXTURE_HASHES))
+            _, rec = _sample_record(dataset=approved_sha)
+            ctx = {
+                "strategy": "S2",
+                "dataset": approved_sha,
+                "synthetic_authorized": True,
+                "provenance_source": "approved-synthetic-fixture",
+                "record": rec,
+                "prior_episodes": [],
+            }
 
             with patch.dict(os.environ, {"AZWORX_AI_API_KEY": "sk-secret-token-9999"}):
                 # Paid/unknown model blocked when paid_usage_permitted=False
@@ -158,7 +167,7 @@ class TestMission10(unittest.TestCase):
                     allowed_models=["mock-free"],
                     free_models=["mock-free"],
                     max_output_tokens=100,
-                    max_total_tokens=150,
+                    max_total_tokens=220,
                     max_response_bytes=512,
                     timeout_seconds=0.15,
                     max_retries=0,

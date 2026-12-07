@@ -90,3 +90,11 @@
 | --- | --- | --- |
 | Penegakan Kebijakan AI & CLI (`ai_provider.py`, `runtime.py`) | COMPLETE | Allowlist model, `free_models` vs `paid_usage_permitted`, batas token/respons, HTTPS remote, uji CLI mock HTTP. |
 | Konsolidasi Engine & Kontrak Pasar (`markets.py`) | COMPLETE | Delegasi `backtest._run` / `scalping.py`, filter `available_at`, CCXT `precisionMode`, mint Solana base58 penuh. |
+
+## Mission 11
+
+| Komponen | Status | Bukti |
+| --- | --- | --- |
+| Keamanan Final AI & Isolasi Holdout (`ai_provider.py`, `learning.py`) | COMPLETE | `APPROVED_SYNTHETIC_FIXTURE_HASHES`, reservasi token konservatif, penghapusan `evaluate` dari fallback, validasi `cited_episode_ids`. |
+| Aplikasi Operator Lokal (`tools/launch_operator.ps1`, `dashboard.py`) | COMPLETE | Peluncuran lokal Windows + dashboard HTML dengan `execution_mode` (`external-ai` / `cached` / `deterministic-fallback`). |
+| Inferensi 9Router Nyata | BLOCKED | Menunggu pemilihan model & pengisian `AZWORX_AI_API_KEY` lokal oleh owner. |

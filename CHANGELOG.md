@@ -58,3 +58,8 @@
 - Enforce non-overlapping dev/holdout windows, causal structure filtering, and source-based `code_sha256` in `azworxquant/v6/runtime.py`.
 - Add multi-market foundation (`azworxquant/v6/markets.py`) for Forex/Metals (`XAU/USD`, `EUR/USD`, `GBP/USD`), read-only CCXT crypto mapping, and synthetic Solana memecoin risk/provenance contracts, plus `#operator` panel in `dashboard.py`.
 - Mission 10B hardening: resolve Pyrefly diagnostics, enforce fail-closed `paid_usage_permitted` / `allowed_models` / `max_total_tokens` / `max_response_bytes` / HTTPS remote & URL-credential checks, connect `UniversalAIProvider` to `runtime.py` CLI (`--provider-config`, `--test-connection`, `--discover-models`), consolidate engine reference path, verify candle `available_at`, and harden CCXT `precisionMode` & complete Solana mint validation.
+
+## Unreleased — V6.1 Mission 11
+
+- Enforce explicit approved synthetic provenance (`APPROVED_SYNTHETIC_FIXTURE_HASHES`), conservative pre-request token reservation, holdout-metric stripping from all council providers, and `cited_episode_ids` validation.
+- Add explicit `--engine` (`auto`, `nautilus`, `stdlib-reference`) mode, `execution_mode` display in `dashboard.py`, and reproducible Windows PowerShell launcher (`tools/launch_operator.ps1`).

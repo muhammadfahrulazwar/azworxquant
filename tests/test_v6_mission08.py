@@ -155,7 +155,8 @@ class TestMission08Learning(unittest.TestCase):
             # Role-specific summaries are distinct
             summaries = {op["role"]: op["summary"] for op in cycles[1]["opinions"]}
             self.assertIn("Forecasts=22", summaries["PredictionAnalyst"])
-            self.assertIn("net_pnl_delta_usd=-3.50", summaries["ChallengerProposer"])
+            self.assertIn("proposed from dev observation", summaries["ChallengerProposer"])
+            self.assertIn("prior_unvalidated=1", summaries["ChallengerProposer"])
 
             unval_prop = propose_next_hypothesis(mem, "S2", "1" * 64)
             self.assertEqual(unval_prop["decision"], "requires-real-data-validation")

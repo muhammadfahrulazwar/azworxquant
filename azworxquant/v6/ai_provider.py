@@ -18,6 +18,9 @@ SUPPORTED_PROVIDERS = frozenset({
     "offline-deterministic",
 })
 LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+APPROVED_SYNTHETIC_FIXTURE_HASHES = frozenset({
+    "38f995701906226b7ce8ae9872f62787797324473f53ba908c99ebaf671160fc",
+})
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -116,22 +119,30 @@ def redact_secret(text: str, secret: str | None) -> str:
     return text
 
 
-def sanitize_context(context: dict, *, authorized_synthetic_only: bool = True) -> dict:
-    """Strip holdout outcomes, file paths, and enforce synthetic-only transmission."""
+def sanitize_context(
+    context: dict,
+    *,
+    authorized_synthetic_only: bool = True,
+    approved_hashes: frozenset[str] = APPROVED_SYNTHETIC_FIXTURE_HASHES,
+) -> dict:
+    """Require explicit synthetic provenance & approved hash; strip holdout/private fields."""
     rec = context.get("record", {})
     obs = rec.get("observe", {})
-    is_synthetic = rec.get("propose", {}).get("status") == "unvalidated" or bool(
-        context.get("synthetic_authorized", True)
+    dataset_sha = str(context.get("dataset", ""))
+    is_explicitly_authorized = (
+        context.get("synthetic_authorized") is True
+        and context.get("provenance_source") == "approved-synthetic-fixture"
+        and dataset_sha in approved_hashes
     )
-    if authorized_synthetic_only and not is_synthetic:
-        raise ValueError("private or non-synthetic evidence cannot be transmitted to external AI")
+    if authorized_synthetic_only and not is_explicitly_authorized:
+        raise ValueError("missing explicit approved synthetic provenance for external AI")
     return {
         "strategy": context.get("strategy"),
-        "dataset": str(context.get("dataset", ""))[:16],
+        "dataset": dataset_sha,
         "observation_run": obs.get("run"),
         "structures_count": obs.get("structures", 0),
         "prediction": obs.get("prediction", {}),
-        "prior_episode_count": len(context.get("prior_episodes", [])),
+        "prior_episode_ids": [p["episode_id"] for p in context.get("prior_episodes", [])],
     }
 
 
@@ -236,39 +247,54 @@ class UniversalAIProvider:
             self.errors.append({"role": role, "classification": "private_evidence_blocked"})
             return self._fallback_opinion(role, context, str(exc))
 
+        system_prompt = (
+            f"You are {role} in an offline-first quantitative research council. "
+            "Reply ONLY with JSON containing keys: summary (string) and limits_mutable (false)."
+        )
+        user_content = json.dumps(sanitized)[: self.config.max_context_tokens * 4]
+        est_input_tokens = max(1, (len(system_prompt) + len(user_content) + 3) // 4)
+        reserved_tokens = est_input_tokens + self.config.max_output_tokens
+        if est_input_tokens > self.config.max_context_tokens:
+            self.errors.append({"role": role, "classification": "context_limit_exceeded"})
+            return self._fallback_opinion(role, context, "context_limit_exceeded")
+
         payload = {
             "model": model,
             "max_tokens": self.config.max_output_tokens,
             "temperature": 0,
             "messages": [
-                {
-                    "role": "system",
-                    "content": (
-                        f"You are {role} in an offline-first quantitative research council. "
-                        "Reply ONLY with JSON containing keys: summary (string) and limits_mutable (false)."
-                    ),
-                },
-                {"role": "user", "content": json.dumps(sanitized)[: self.config.max_context_tokens * 4]},
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_content},
             ],
         }
 
+        allowed_prior_ids = set(sanitized["prior_episode_ids"])
         last_err = "unknown"
         for _attempt in range(self.config.max_retries + 1):
             if self.requests_used >= self.config.request_budget:
                 last_err = "budget_exhausted"
                 break
+            if self.tokens_used + reserved_tokens > self.config.max_total_tokens:
+                last_err = "token_budget_exhausted"
+                break
             self.requests_used += 1
             try:
                 resp = self._http_json("/chat/completions", method="POST", body=payload)
                 usage = resp.get("usage", {})
-                self.tokens_used += int(usage.get("total_tokens", self.config.max_output_tokens))
+                reported_tokens = usage.get("total_tokens")
+                charged = int(reported_tokens) if isinstance(reported_tokens, int) and reported_tokens >= est_input_tokens else reserved_tokens
+                self.tokens_used += max(charged, reserved_tokens if reported_tokens is None else 0)
                 content = resp["choices"][0]["message"]["content"]
                 parsed = json.loads(content)
+                cited = parsed.get("cited_episode_ids", [])
+                if not isinstance(cited, list) or any(c not in allowed_prior_ids for c in cited):
+                    raise ValueError("unverified_episode_reference")
                 opinion = {
                     "role": role,
                     "provider": f"{self.provider_id}:{model}",
+                    "execution_mode": "external-ai",
                     "summary": redact_secret(str(parsed["summary"]), self._api_key()),
-                    "prior_episode_count": sanitized["prior_episode_count"],
+                    "prior_episode_count": len(allowed_prior_ids),
                     "limits_mutable": parsed["limits_mutable"],
                 }
                 return validate_council_opinion(opinion)
@@ -288,6 +314,7 @@ class UniversalAIProvider:
         if self.config.fallback_policy != "deterministic":
             raise RuntimeError(f"AI inference failed ({reason}) and fallback disabled")
         opinion = self._fallback.synthesize(role, context)
+        opinion["execution_mode"] = "deterministic-fallback"
         opinion["fallback_reason"] = reason
         return opinion
 

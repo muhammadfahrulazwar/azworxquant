@@ -377,15 +377,13 @@ class OfflineRuleCouncilProvider:
         rec = context["record"]
         obs = rec["observe"]
         pred = obs.get("prediction", {})
-        champ = rec["evaluate"]["champion"]
-        chall = rec["evaluate"]["challenger"]
         prior = context.get("prior_episodes", [])
         prior_rejected = [p for p in prior if p["status"] == "rejected"]
         prior_unval = [p for p in prior if p["status"] == "unvalidated"]
 
         if role == "MacroAnalyst":
             summary = (
-                f"Dataset {rec['record']['dataset'][:12]} evaluated under {rec['workflow']} workflow; "
+                f"Dataset {str(context.get('dataset', ''))[:12]} evaluated under {rec.get('workflow')} workflow; "
                 f"prior_episodes={len(prior)}."
             )
         elif role == "StructureAnalyst":
@@ -398,31 +396,32 @@ class OfflineRuleCouncilProvider:
             else:
                 summary = f"Forecasts={pred.get('forecasts', 0)}, resolved={pred.get('resolved', 0)}; no MAE comparison available."
         elif role == "RiskReviewer":
+            risk_info = rec.get("risk", {})
             summary = (
-                f"Rejections={rec['risk']['rejections']}, challenger_drawdown_usd={chall['drawdown_usd']}, "
-                f"limits_mutable={rec['risk']['limits_mutable']}."
+                f"Rejections={risk_info.get('rejections', 0)}, "
+                f"limits_mutable={risk_info.get('limits_mutable', False)}."
             )
         elif role == "ChallengerProposer":
-            pnl_diff = Decimal(str(chall["net_pnl_usd"])) - Decimal(str(champ["net_pnl_usd"]))
             summary = (
-                f"Strategy {context['strategy']} net_pnl_delta_usd={pnl_diff}; "
+                f"Strategy {context['strategy']} proposed from dev observation {obs.get('run')}; "
                 f"prior_rejected={len(prior_rejected)}, prior_unvalidated={len(prior_unval)}."
             )
         elif role == "Evaluator":
             summary = (
-                f"Frozen evaluator {rec['evaluator']} returned status={context['status']} "
-                f"({rec['validate']['reason']})."
+                f"Frozen evaluator {rec.get('evaluator')} returned status={context['status']} "
+                f"({rec.get('validate', {}).get('reason')})."
             )
         else:  # ReflectionArchivist
             prior_refs = [p["episode_id"][:12] for p in prior[-3:]]
             summary = (
-                f"Lesson='{rec['reflect']['lesson']}'; contradiction={rec['reflect'].get('contradiction')}; "
+                f"Lesson='{rec.get('reflect', {}).get('lesson')}'; contradiction={rec.get('reflect', {}).get('contradiction')}; "
                 f"prior_refs={prior_refs}."
             )
 
         return {
             "role": role,
             "provider": self.provider_id,
+            "execution_mode": "deterministic-fallback",
             "summary": summary,
             "prior_episode_count": len(prior),
             "limits_mutable": False,
@@ -502,8 +501,10 @@ def run_structured_council(
     *,
     provider=None,
     created_utc: str | None = None,
+    synthetic_authorized: bool = False,
+    provenance_source: str = "unverified",
 ) -> dict:
-    """Retrieve prior memory (excluding self), run 7-role council, persist & verify."""
+    """Retrieve prior memory (excluding self & holdout P&L), run 7-role council, persist & verify."""
     resolved = init_memory_db(memory_path)
     existing_runs = [r for r in verified_council_runs(resolved) if r["experiment_id"] == experiment_id]
     if existing_runs:
@@ -513,6 +514,7 @@ def run_structured_council(
             "council_run_id": prev["council_run_id"],
             "experiment_id": experiment_id,
             "provider": prev["provider"],
+            "execution_mode": "cached",
             "prior_episode_ids": prev["prior_episode_ids"],
             "roles_executed": len(prev["opinions"]),
             "opinions": prev["opinions"],
@@ -521,10 +523,21 @@ def run_structured_council(
 
     strategy = record["propose"]["strategy_candidate"]
     prior = [
-        ep for ep in verified_episodes(resolved)
+        {
+            "episode_id": ep["episode_id"],
+            "experiment_id": ep["experiment_id"],
+            "strategy": ep["strategy"],
+            "status": ep["status"],
+            "regime_tag": ep["regime_tag"],
+            "lesson": ep["lesson"],
+            "contradiction": ep["contradiction"],
+        }
+        for ep in verified_episodes(resolved)
         if ep["strategy"] == strategy and ep["experiment_id"] != experiment_id
     ]
 
+    # Strip holdout evaluation metrics before passing context to any council provider
+    sanitized_record = {k: v for k, v in record.items() if k != "evaluate"}
     active_provider = provider or OfflineRuleCouncilProvider()
     roles = (
         "MacroAnalyst",
@@ -540,7 +553,9 @@ def run_structured_council(
         "strategy": strategy,
         "status": record["propose"]["status"],
         "dataset": record["record"]["dataset"],
-        "record": record,
+        "synthetic_authorized": synthetic_authorized,
+        "provenance_source": provenance_source,
+        "record": sanitized_record,
         "prior_episodes": prior,
     }
     opinions = [validate_council_opinion(active_provider.synthesize(role, ctx)) for role in roles]
@@ -550,6 +565,7 @@ def run_structured_council(
     opinions_json = encode(opinions)
     prior_json = encode(prior_ids)
     provider_id = getattr(active_provider, "provider_id", "custom")
+    exec_mode = opinions[0].get("execution_mode", "deterministic-fallback") if opinions else "deterministic-fallback"
     council_run_id = checksum(f"{experiment_id}:{provider_id}:{opinions_json}".encode())
     timestamp = created_utc or _utc_now_iso()
     cr_digest = checksum(
@@ -569,6 +585,7 @@ def run_structured_council(
         "council_run_id": council_run_id,
         "experiment_id": experiment_id,
         "provider": provider_id,
+        "execution_mode": exec_mode,
         "prior_episode_ids": prior_ids,
         "roles_executed": len(opinions),
         "opinions": opinions,
