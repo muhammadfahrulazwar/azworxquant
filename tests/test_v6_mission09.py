@@ -70,7 +70,7 @@ class TestMission09Runtime(unittest.TestCase):
                     registry_path=root / "registry.sqlite",
                     memory_path=root / "memory.sqlite",
                     vault_dir=root / "vault",
-                    cycles=[{"champion_id": runs["S0:split-1:holdout"], "challenger_id": runs["S2:split-1:holdout"]}],
+                    cycles=[{"champion_id": runs["S0:window-a:holdout"], "challenger_id": runs["S2:window-a:holdout"]}],
                 )
 
     def test_unified_fixture_pipeline_and_mandatory_browser_rendering(self) -> None:
@@ -85,8 +85,8 @@ class TestMission09Runtime(unittest.TestCase):
             runs = seeded["runs"]
 
             cycles = [
-                {"champion_id": runs["S0:split-1:holdout"], "challenger_id": runs["S2:split-1:holdout"], "observation_id": runs["S2:split-1:dev"]},
-                {"champion_id": runs["S0:split-2:holdout"], "challenger_id": runs["S2:split-2:holdout"], "observation_id": runs["S2:split-2:dev"]},
+                {"champion_id": runs["S0:window-a:holdout"], "challenger_id": runs["S2:window-a:holdout"], "observation_id": runs["S2:window-a:dev"]},
+                {"champion_id": runs["S0:window-b:holdout"], "challenger_id": runs["S2:window-b:holdout"], "observation_id": runs["S2:window-b:dev"]},
             ]
 
             bundle_env = os.environ.get("AQ_LIGHTWEIGHT_BUNDLE")

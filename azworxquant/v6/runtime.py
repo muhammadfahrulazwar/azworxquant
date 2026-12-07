@@ -199,38 +199,51 @@ def build_fixture_ledger(
         }
         for b in bars
     ]
-    serialized_structures = [
-        {
-            "kind": e.kind,
-            "direction": e.direction,
-            "minutes": e.minutes,
-            "available_at": e.available_at.isoformat(),
-        }
-        for e in structures
-    ]
 
-    mid = max(1, len(ticks) // 2)
-    splits = {
-        "split-1": (ticks[:mid] or ticks, "development", "holdout"),
-        "split-2": (ticks[mid:] or ticks, "development", "holdout"),
+    v6_dir = Path(__file__).resolve().parent
+    code_sha = checksum(
+        b"".join(
+            (v6_dir / name).read_bytes()
+            for name in ("scalping.py", "candles.py", "structure.py", "runtime.py")
+        )
+    )
+
+    q1, q2, q3 = len(ticks) // 4, len(ticks) // 2, (3 * len(ticks)) // 4
+    windows = {
+        "window-a": (ticks[:q1] or ticks, ticks[q1:q2] or ticks),
+        "window-b": (ticks[q2:q3] or ticks, ticks[q3:] or ticks),
     }
 
     def _insert(db, strategy: str, partition: str, split_name: str, slice_ticks: list) -> str:
         sim = _simulate_fixture_strategy(slice_ticks, structures, strategy)
+        end_utc = slice_ticks[-1].event_utc
+        slice_bars = [
+            b for b in serialized_bars if b["start"] <= end_utc.isoformat()
+        ]
+        slice_structures = [
+            {
+                "kind": e.kind,
+                "direction": e.direction,
+                "minutes": e.minutes,
+                "available_at": e.available_at.isoformat(),
+            }
+            for e in structures
+            if e.available_at <= end_utc
+        ]
         manifest = {
             "strategy": strategy,
             "scenario": "baseline",
             "partition": partition,
             "dataset": {"sha256": dataset_sha},
             "split": split_name,
-            "engine": "stdlib-fixture-reference",
-            "code_sha256": dataset_sha,
+            "engine": "stdlib-scalping-reference",
+            "code_sha256": code_sha,
             "configuration": {"synthetic": True, "fixture": fixture_path.name},
         }
         evidence = {
             **sim,
-            "bars": serialized_bars,
-            "structure": serialized_structures,
+            "bars": slice_bars,
+            "structure": slice_structures,
         }
         man_json = encode(manifest)
         ev_json = encode(evidence)
@@ -244,16 +257,18 @@ def build_fixture_ledger(
     with closing(sqlite3.connect(ledger_path)) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS simulation_run (id TEXT PRIMARY KEY, manifest TEXT NOT NULL, evidence TEXT NOT NULL, status TEXT NOT NULL)")
         db.execute("CREATE TABLE IF NOT EXISTS simulation_integrity (run_id TEXT PRIMARY KEY, digest TEXT NOT NULL)")
-        for split_name, (slice_bars, dev_part, hold_part) in splits.items():
-            runs[f"S0:{split_name}:holdout"] = _insert(db, "S0", hold_part, split_name, slice_bars)
-            runs[f"S2:{split_name}:holdout"] = _insert(db, "S2", hold_part, split_name, slice_bars)
-            runs[f"S2:{split_name}:dev"] = _insert(db, "S2", dev_part, split_name, slice_bars)
+        for win_name, (dev_ticks, hold_ticks) in windows.items():
+            runs[f"S0:{win_name}:holdout"] = _insert(db, "S0", "holdout", win_name, hold_ticks)
+            runs[f"S2:{win_name}:holdout"] = _insert(db, "S2", "holdout", win_name, hold_ticks)
+            runs[f"S2:{win_name}:dev"] = _insert(db, "S2", "development", win_name, dev_ticks)
 
     return {
         "dataset_sha256": dataset_sha,
+        "code_sha256": code_sha,
         "ticks": len(ticks),
         "bars": len(bars),
         "structures": len(structures),
+        "limitation": "synthetic_128_tick_fixture_insufficient_for_20_date_30_trade_gate",
         "runs": runs,
     }
 
@@ -372,8 +387,8 @@ def main() -> None:
         seeded = build_fixture_ledger(ledger, args.fixture)
         runs = seeded["runs"]
         cycles = [
-            {"champion_id": runs["S0:split-1:holdout"], "challenger_id": runs["S2:split-1:holdout"], "observation_id": runs["S2:split-1:dev"]},
-            {"champion_id": runs["S0:split-2:holdout"], "challenger_id": runs["S2:split-2:holdout"], "observation_id": runs["S2:split-2:dev"]},
+            {"champion_id": runs["S0:window-a:holdout"], "challenger_id": runs["S2:window-a:holdout"], "observation_id": runs["S2:window-a:dev"]},
+            {"champion_id": runs["S0:window-b:holdout"], "challenger_id": runs["S2:window-b:holdout"], "observation_id": runs["S2:window-b:dev"]},
         ]
         summary = run_research_pipeline(
             ledger_path=ledger,
@@ -395,8 +410,8 @@ def main() -> None:
         seeded = build_fixture_ledger(ledger, args.fixture)
         runs = seeded["runs"]
         cycles = [
-            {"champion_id": runs["S0:split-1:holdout"], "challenger_id": runs["S2:split-1:holdout"], "observation_id": runs["S2:split-1:dev"]},
-            {"champion_id": runs["S0:split-2:holdout"], "challenger_id": runs["S2:split-2:holdout"], "observation_id": runs["S2:split-2:dev"]},
+            {"champion_id": runs["S0:window-a:holdout"], "challenger_id": runs["S2:window-a:holdout"], "observation_id": runs["S2:window-a:dev"]},
+            {"champion_id": runs["S0:window-b:holdout"], "challenger_id": runs["S2:window-b:holdout"], "observation_id": runs["S2:window-b:dev"]},
         ]
         summary = run_research_pipeline(
             ledger_path=ledger,

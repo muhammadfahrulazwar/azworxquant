@@ -44,3 +44,7 @@ Added unified executable research runtime (`azworxquant/v6/runtime.py` with `--d
 ### V6.1 Mission 09B
 
 Aligned Python 3.13 & Pyrefly config (`.python-version`, `pyproject.toml`), added hash-pinned `requirements-v6-browser.txt` and mandatory `browser-verification` CI job using real Lightweight Charts 5.3.0 bundle, replaced handcrafted demo metrics with fixture-backed `build_fixture_ledger` + persistent `--output-dir` CLI + dev-only `observation_id` across 2 `S2` cycles, and documented exact `Qwen/Qwen2.5-0.5B-Instruct-GGUF` (`9217f5db79a29953eb74d5343926648285ec7e67`) artifact provenance pending owner download approval. See `docs/reports/AZWORXQUANT_V6_1_MISSION_09B_IMPLEMENTATION_REPORT.md` and `docs/v6/MISSION_09B_EVIDENCE.json`.
+
+### V6.1 Mission 10
+
+Added provider-neutral `UniversalAIProvider` (`azworxquant/v6/ai_provider.py`, `configs/ai_provider.example.json`), fixed non-overlapping dev/holdout windows & source-based `code_sha256` in `runtime.py`, added multi-market contracts (`azworxquant/v6/markets.py` for Forex/Metals, read-only CCXT, and synthetic Solana memecoin risk metadata), and extended `dashboard.py` with `#operator` & `--provider-config`. Local 9Router `/dashboard` returned HTTP 200 while `/v1/models` timed out at 2s; external inference remains disabled pending owner model selection. Native RC10 publication-age gate (until Dec 10, 2026) remains respected. See `docs/reports/AZWORXQUANT_V6_1_MISSION_10_IMPLEMENTATION_REPORT.md` and `docs/v6/MISSION_10_EVIDENCE.json`.

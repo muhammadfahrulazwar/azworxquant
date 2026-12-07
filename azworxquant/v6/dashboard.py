@@ -19,7 +19,8 @@ LICENSE_SHA256 = "70c9d5382506dd184465425c08a99ad9bd6d9ac1313c252968ba0b585e5ef8
 
 
 def render(database: Path, run_id: str, bundle: bytes, license_text: bytes,
-           *, compare=(), journal=None, registry=None, memory=None) -> bytes:
+           *, compare=(), journal=None, registry=None, memory=None,
+           provider_status=None, market_specs=None) -> bytes:
     if checksum(bundle) != BUNDLE_SHA256:
         raise ValueError("expected verified Lightweight Charts 5.3.0 bundle")
     if checksum(license_text) != LICENSE_SHA256:
@@ -75,7 +76,19 @@ def render(database: Path, run_id: str, bundle: bytes, license_text: bytes,
                 for cr in council_runs
             ],
         }
-    data = json.dumps({"runs": runs, "research": research, "learning": learning}, allow_nan=False).replace("<", "\\u003c")
+    if market_specs is None:
+        from azworxquant.v6.markets import list_supported_markets
+
+        market_specs = list_supported_markets()
+    data = json.dumps(
+        {
+            "runs": runs,
+            "research": research,
+            "learning": learning,
+            "operator": {"provider": provider_status, "markets": market_specs},
+        },
+        allow_nan=False,
+    ).replace("<", "\\u003c")
     return ("""<!doctype html>
 <html lang="id"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -126,13 +139,24 @@ a { color: #24568c }
 <tr><th>Council Run</th><th>Provider</th><th>Prior Episodes</th><th>Waktu UTC</th></tr>
 </thead><tbody id="learning-council"></tbody></table></div>
 </section>
+<section id="operator" hidden><h2>Konfigurasi Operator &amp; Multi-Pasar</h2>
+<p id="operator-summary"></p>
+<h3>Model per Peran Riset</h3><div class="scroll"><table><thead>
+<tr><th>Peran</th><th>Model Terpilih</th></tr>
+</thead><tbody id="operator-roles"></tbody></table></div>
+<h3>Kesiapan Pasar &amp; Instrumen</h3>
+<label for="market-selector">Instrumen</label> <select id="market-selector"></select>
+<div class="scroll"><table><thead>
+<tr><th>Simbol</th><th>Kelas</th><th>Instrument ID</th><th>Presisi</th><th>Sesi</th><th>Admisi Data</th></tr>
+</thead><tbody id="operator-markets"></tbody></table></div>
+</section>
 <footer>TradingView Lightweight Charts™ · Copyright © 2025 TradingView, Inc. ·
 <a href="https://www.tradingview.com/">TradingView</a> · Apache-2.0</footer>
 <details><summary>Lisensi Apache 2.0</summary><pre>""" + escape(license_text.decode()) + """</pre></details>
 <script>""" + bundle.decode("utf-8") + "\n</script>\n<script type=\"application/json\" id=\"data\">"
         + data + """</script>
 <script>
-const {runs, research, learning} = JSON.parse(document.querySelector('#data').textContent);
+const {runs, research, learning, operator} = JSON.parse(document.querySelector('#data').textContent);
 const chart = LightweightCharts.createChart(document.querySelector('#chart'), {
     autoSize: true, attributionLogo: true, timeScale: { timeVisible: true }
 });
@@ -220,6 +244,24 @@ if (learning) {
         cellRow('#learning-council', [cr.council_run_id.slice(0, 12), cr.provider, String(cr.prior_episode_ids.length), cr.created_utc]);
     }
 }
+if (operator) {
+    document.querySelector('#operator').hidden = false;
+    const p = operator.provider || {};
+    document.querySelector('#operator-summary').textContent =
+        `Gateway: ${p.provider_name || 'offline-deterministic'} (${p.api_base_url || 'none'}) · ` +
+        `Inferensi Eksternal: ${p.external_inference_enabled ? 'AKTIF' : 'NONAKTIF'} · ` +
+        `Izin Berbayar: ${p.paid_usage_permitted ? 'YA' : 'TIDAK'} · ` +
+        `Fallback: ${p.fallback_policy || 'deterministic'} · ` +
+        `API Key: ${p.api_key_configured ? 'TERPASANG_DI_ENV' : 'KOSONG'}`;
+    for (const [role, model] of Object.entries(p.role_models || {})) {
+        cellRow('#operator-roles', [role, model]);
+    }
+    const mSel = document.querySelector('#market-selector');
+    for (const m of (operator.markets || [])) {
+        mSel.add(new Option(`${m.symbol} (${m.market_class})`, m.instrument_id));
+        cellRow('#operator-markets', [m.symbol, m.market_class, m.instrument_id, String(m.price_precision), m.session, m.data_admission]);
+    }
+}
 document.documentElement.dataset.ready = 'true';
 </script></html>
 """).encode()
@@ -269,10 +311,16 @@ def main():
     parser.add_argument("--predictions", type=Path)
     parser.add_argument("--registry", type=Path)
     parser.add_argument("--memory", type=Path)
+    parser.add_argument("--provider-config", type=Path)
     args = parser.parse_args()
+    provider_status = None
+    if args.provider_config is not None:
+        from azworxquant.v6.ai_provider import load_ai_config
+
+        provider_status = load_ai_config(args.provider_config).public_summary()
     publish(args.output, render(args.database, args.run_id, args.bundle.read_bytes(), args.license.read_bytes(),
                                     compare=args.compare, journal=args.predictions, registry=args.registry,
-                                    memory=args.memory))
+                                    memory=args.memory, provider_status=provider_status))
 
 
 if __name__ == "__main__":

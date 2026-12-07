@@ -74,3 +74,12 @@
 | Browser Verification CI (`requirements-v6-browser.txt`) | COMPLETE | Job `browser-verification` (`AQ_REQUIRE_BROWSER=1`) dengan Chromium & Lightweight Charts 5.3.0 asli. |
 | Simulasi Fixture Nyata & Output Persisten (`--output-dir`) | COMPLETE | `build_fixture_ledger` (128 tick, 31 bar M1, 24 struktur) + 2 siklus `S2` dev-only observation. |
 | Kandidat LLM (`Qwen/Qwen2.5-0.5B-Instruct-GGUF`) | BLOCKED | Artefak `qwen2.5-0.5b-instruct-q4_k_m.gguf` (Apache-2.0, SHA-256 terverifikasi) menunggu persetujuan unduhan owner. |
+
+## Mission 10
+
+| Komponen | Status | Bukti |
+| --- | --- | --- |
+| Universal AI Provider (`azworxquant/v6/ai_provider.py`) | COMPLETE | Mendukung 9Router/OpenRouter/OpenAI-compatible/local/deterministic, `configs/ai_provider.example.json`, uji HTTP mock lengkap. |
+| Isolasi Dev/Holdout & Code Fingerprint | COMPLETE | Jendela non-overlapping `window-a`/`window-b`, filter struktur kausal, `code_sha256` dari sumber implementasi. |
+| Fondasi Multi-Pasar (`azworxquant/v6/markets.py`) | COMPLETE | `XAU/USD`, `EUR/USD`, `GBP/USD`, `CCXTReadOnlyAdapter` (MIT `cd8f0d53`), `SolanaMarketAdapter` (read-only/sintetis). |
+| Inferensi Eksternal 9Router (`localhost:20128`) | BLOCKED | Dashboard 200 OK; `/v1/models` timeout 2s; belum ada pilihan model & izin berbayar dari owner. |
