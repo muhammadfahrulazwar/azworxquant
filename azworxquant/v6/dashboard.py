@@ -8,6 +8,7 @@ from pathlib import Path
 import sqlite3
 
 from azworxquant.market_data.core import checksum, publish
+from azworxquant.v6.council import verified_experiments
 from azworxquant.v6.ledger import read_completed
 from azworxquant.v6.prediction import verified_predictions
 
@@ -35,10 +36,7 @@ def render(database: Path, run_id: str, bundle: bytes, license_text: bytes,
     research = []
     if registry is not None:
         with closing(sqlite3.connect(registry.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-            for key, payload in db.execute("SELECT id,evidence FROM experiments ORDER BY id"):
-                if checksum(payload.encode()) != key:
-                    raise ValueError("experiment integrity mismatch")
-                research.append({"id": key, **json.loads(payload)})
+            research = list(verified_experiments(db))
     data = json.dumps({"runs": runs, "research": research}, allow_nan=False).replace("<", "\\u003c")
     return ("""<!doctype html>
 <html lang="id"><meta charset="utf-8">

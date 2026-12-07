@@ -60,3 +60,34 @@ class EvidenceTests(unittest.TestCase):
         db.execute("UPDATE predictions SET outcome='{}' WHERE outcome IS NOT NULL")
         with self.assertRaisesRegex(ValueError, "integrity"):
             list(verified_predictions(db,"run"))
+
+    def test_candidate_row_must_match_experiment(self):
+        from azworxquant.v6.council import verified_experiments
+
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        db.execute("CREATE TABLE experiments(id,evidence)")
+        db.execute("CREATE TABLE candidates(id,strategy,status,rollback_reference)")
+        payload = encode({"propose":{"strategy_candidate":"S2","status":"unvalidated"},
+                          "validate":{"rollback_reference":"S0-run"}})
+        key = checksum(payload.encode())
+        db.execute("INSERT INTO experiments VALUES (?,?)", (key,payload))
+        db.execute("INSERT INTO candidates VALUES (?,?,?,?)", (key,"S2","unvalidated","S0-run"))
+        self.assertEqual(len(list(verified_experiments(db))),1)
+        db.execute("UPDATE candidates SET status='review-only'")
+        with self.assertRaisesRegex(ValueError, "registry integrity"):
+            list(verified_experiments(db))
+
+    def test_cash_baseline_and_minimum_sample(self):
+        from azworxquant.v6.council import evaluate
+
+        days = [{"utc": f"2026-01-{day:02d}"} for day in range(1,21)]
+        a = {"replay":{"strategy":"S0","synthetic":False}, "equity":days,
+             "metrics":{"closed_trades":0,"net_pnl_usd":"0","drawdown_usd":"0"}}
+        b = {"replay":{"strategy":"S2","synthetic":False}, "equity":days,
+             "metrics":{"closed_trades":29,"net_pnl_usd":"5","drawdown_usd":"0"}}
+        self.assertEqual(evaluate(a,b)[0], "unvalidated")
+        b["metrics"]["closed_trades"] = 30
+        self.assertEqual(evaluate(a,b)[0], "review-only")
+        b["equity"] = days[:19]
+        self.assertEqual(evaluate(a,b)[0], "unvalidated")

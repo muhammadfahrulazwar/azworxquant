@@ -99,6 +99,21 @@ def cycle(ledger, registry, champion_id, challenger_id, *, journal=None, observa
     return key, record
 
 
+def verified_experiments(db):
+    rows = db.execute("""SELECT e.id,e.evidence,c.strategy,c.status,c.rollback_reference
+        FROM experiments e LEFT JOIN candidates c ON e.id=c.id ORDER BY e.id""")
+    for key, payload, strategy, status, rollback in rows:
+        if checksum(payload.encode()) != key:
+            raise ValueError("experiment integrity mismatch")
+        record = json.loads(payload)
+        if (strategy, status, rollback) != (
+            record["propose"]["strategy_candidate"], record["propose"]["status"],
+            record["validate"]["rollback_reference"],
+        ):
+            raise ValueError("candidate registry integrity mismatch")
+        yield {"id": key, **record}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("ledger", "registry"):
