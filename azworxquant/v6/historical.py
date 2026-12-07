@@ -12,7 +12,7 @@ import sys
 
 from azworxquant.contracts import parse_utc
 from azworxquant.market_data.core import checksum
-from azworxquant.v6.admission import require_research_source
+from azworxquant.v6.admission import historical_admission, require_research_source
 from azworxquant.v6.assumptions import Assumptions
 from azworxquant.v6.backtest import _run
 from azworxquant.v6.candles import TIMEFRAMES
@@ -52,8 +52,15 @@ def metrics(result, equity, quantity):
     }
 
 
-def compare(database: Path, directory: Path, split: str, *, holdout=False,
-            settings=None, max_gap_seconds=60):
+def compare(database: Path, directory: Path, split: str, *, native_evidence=None, **options):
+    if native_evidence is None:
+        return _compare(database, directory, split, **options)
+    with historical_admission(native_evidence):
+        return _compare(database, directory, split, **options)
+
+
+def _compare(database: Path, directory: Path, split: str, *, holdout=False,
+             settings=None, max_gap_seconds=60):
     require_environment()
     if database.resolve().is_relative_to(REPO):
         raise ValueError("keep historical research database outside the repository")
@@ -137,6 +144,7 @@ def main():
     parser.add_argument("--holdout", action="store_true")
     parser.add_argument("--config", type=Path, help="JSON assumptions; decimal values must be strings")
     parser.add_argument("--max-gap-seconds", type=int, default=60)
+    parser.add_argument("--native-evidence", type=Path, help="hash-pinned RC10 admission evidence (required for historical data)")
     args = parser.parse_args()
     config = json.loads(args.config.read_text()) if args.config else {}
     config = {key: value if key in {"slippage_ticks", "latency_ms", "price_precision", "settlement"}
@@ -148,7 +156,8 @@ def main():
 
     sys.addaudithook(offline)
     print(json.dumps(compare(args.database, args.dataset, args.split, holdout=args.holdout,
-                             settings=config, max_gap_seconds=args.max_gap_seconds), indent=2))
+                             settings=config, max_gap_seconds=args.max_gap_seconds,
+                             native_evidence=args.native_evidence), indent=2))
 
 
 if __name__ == "__main__":

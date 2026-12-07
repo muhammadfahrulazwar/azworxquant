@@ -72,14 +72,36 @@
     "max_displacement_ms": 1000,
     "gaps_count": 9,
     "exact_duplicate_rows": 396702,
-    "session_utc": ["2026-11-02T14:00:00Z", "2026-11-02T15:00:00Z"],
+    "session_utc": [
+      "2026-11-02T14:00:00Z",
+      "2026-11-02T15:00:00Z"
+    ],
     "kept_outside_github": true,
     "human_review_status": "pending-human-review",
-    "blocker": "Awaiting genuine human review/approval in MISSION_07B_DATASET_REVIEW_DRAFT.json and Dec 10, 2026 RC10 publication-age gate."
+    "blocker": "Awaiting genuine human review/approval in MISSION_07B_DATASET_REVIEW_DRAFT.json and Dec 10, 2026 RC10 publication-age gate.",
+    "quality_json_discrepancy_resolution": {
+      "status": "RESOLVED",
+      "cause": "First normalization run omitted --status-member; 9 gaps were unclassified. Draft manifest hash e3dc4f0e... was produced with --status-member DAT_ASCII_XAUUSD_T_202611.txt (8 vendor-reported, 1 unclassified).",
+      "reproduced_sha256": "e3dc4f0eb1cda9cef9ebcbb57d7cb51b7271c5af1acbb52b11f0aa6816e3c48d",
+      "reproduced_match": true,
+      "normalized_and_ordinals_identical_in_both_runs": true,
+      "canonical_private_dir": "202611_normalized_with_status",
+      "original_files_modified": false
+    },
+    "unsigned_artifacts": {
+      "location": "%LOCALAPPDATA%\\AzworxQuant\\private_histdata\\202611_normalized_with_status\\pilot",
+      "files": [
+        "APPROVAL_UNSIGNED.json",
+        "MANIFEST_TEMPLATE.json",
+        "OWNER_REVIEW_RECEIPT_V2.json"
+      ],
+      "approved_by": null,
+      "fabricated_approval": false
+    }
   },
   "tests": {
-    "full_suite_total": 151,
-    "passed": 137,
+    "full_suite_total": 167,
+    "passed": 153,
     "failed": 0,
     "skipped": 14,
     "mission08_to_14_suite": {
@@ -88,10 +110,30 @@
       "failed": 0,
       "aq_require_intelligence": "1",
       "aq_require_browser": "1"
-    }
+    },
+    "note": "admission tests are valid with or without a repository pin; real-browser gate table verified earlier with AQ_REQUIRE_BROWSER=1"
   },
   "native_engine_gate": {
     "blocked_until_wib": "2026-12-10T10:08:15.108030+07:00",
     "bypassed": false
+  },
+  "pilot": {
+    "tool": "tools/mission14_pilot.py",
+    "command": "python -m tools.mission14_pilot run --approval <signed.json> --workdir <outside-repo> --instrument-spec-ref <ref> --rc10-python <py> --ai-python <py> --chronos-src <dir> --chronos-model <dir>",
+    "stages": "tick_import; S0/S1/S2 development + holdout; Chronos-Bolt Tiny on baseline runs",
+    "gate_human_owner_approval": "CLOSED",
+    "gate_native_rc10": "CLOSED until 2026-12-10T10:08:15.108030+07:00",
+    "executed": false,
+    "note": "Deadline alone never admits historical data. Admission logic tested with synthetic evidence only; the real gate was not opened.",
+    "gate_native_rc10_admission_evidence": "CLOSED (no pinned evidence in repository)",
+    "admission_requirements": [
+      "publication-age deadline",
+      "hash-pinned reviewed evidence (docs/v6/NATIVE_ADMISSION_PIN.json, absent)",
+      "verified native build",
+      "dependency security review (0 OSV findings, 0 unresolved licenses)",
+      "installed-wheel RECORD integrity",
+      "S0/S1/S2 fixture parity baseline==RC10",
+      "native wheel target match: installed WHEEL tag == evidence tag == host CPython tag/ABI/OS/CPU; native binaries (.so/.pyd/.dylib) listed in RECORD and re-hashed"
+    ]
   }
 }

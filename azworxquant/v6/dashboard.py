@@ -20,7 +20,7 @@ LICENSE_SHA256 = "70c9d5382506dd184465425c08a99ad9bd6d9ac1313c252968ba0b585e5ef8
 
 def render(database: Path, run_id: str, bundle: bytes, license_text: bytes,
            *, compare=(), journal=None, registry=None, memory=None,
-           provider_status=None, market_specs=None) -> bytes:
+           provider_status=None, market_specs=None, admission_gates=None) -> bytes:
     if checksum(bundle) != BUNDLE_SHA256:
         raise ValueError("expected verified Lightweight Charts 5.3.0 bundle")
     if checksum(license_text) != LICENSE_SHA256:
@@ -90,7 +90,8 @@ def render(database: Path, run_id: str, bundle: bytes, license_text: bytes,
             "runs": runs,
             "research": research,
             "learning": learning,
-            "operator": {"provider": provider_status, "markets": market_specs},
+            "operator": {"provider": provider_status, "markets": market_specs,
+                         "admission_gates": admission_gates},
         },
         allow_nan=False,
     ).replace("<", "\\u003c")
@@ -152,6 +153,9 @@ a { color: #24568c }
 <h3>Model per Peran Riset</h3><div class="scroll"><table><thead>
 <tr><th>Peran</th><th>Model Terpilih</th></tr>
 </thead><tbody id="operator-roles"></tbody></table></div>
+<h3>Gate Admisi Data Historis</h3><div class="scroll"><table><thead>
+<tr><th>Gate</th><th>Status</th><th>Detail</th></tr>
+</thead><tbody id="operator-gates"></tbody></table></div>
 <h3>Kesiapan Pasar &amp; Instrumen</h3>
 <label for="market-selector">Instrumen</label> <select id="market-selector"></select>
 <div class="scroll"><table><thead>
@@ -270,6 +274,9 @@ if (operator) {
     for (const [role, model] of Object.entries(p.role_models || {})) {
         cellRow('#operator-roles', [role, model]);
     }
+    for (const g of (operator.admission_gates || [])) {
+        cellRow('#operator-gates', [g.gate, g.status, g.detail]);
+    }
     const mSel = document.querySelector('#market-selector');
     for (const m of (operator.markets || [])) {
         mSel.add(new Option(`${m.symbol} (${m.market_class})`, m.instrument_id));
@@ -334,7 +341,9 @@ def main():
         provider_status = load_ai_config(args.provider_config).public_summary()
     publish(args.output, render(args.database, args.run_id, args.bundle.read_bytes(), args.license.read_bytes(),
                                     compare=args.compare, journal=args.predictions, registry=args.registry,
-                                    memory=args.memory, provider_status=provider_status))
+                                    memory=args.memory, provider_status=provider_status,
+                                    admission_gates=(json.loads(args.admission_gates.read_text(encoding='utf-8'))
+                                                     if args.admission_gates else None)))
 
 
 if __name__ == "__main__":
