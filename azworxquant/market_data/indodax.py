@@ -31,7 +31,8 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 def public_get(params: dict, *, approval=None) -> Response:
-    # Repeat the allowlist here, even if called outside Collector.
+    raise GateBlocked("Indodax legacy network access disabled by owner")
+    # Retained legacy implementation below for reference.
     if approval is None:
         raise GateBlocked("Public source approval required")
     approval.require()
@@ -119,7 +120,7 @@ class Collector:
         if os.environ.get("AQ_MODE", "paper") != "paper":
             raise GateBlocked("Non-paper mode")
         if not self.fixture:
-            self.store.approval.require()
+            raise GateBlocked("Indodax legacy network access disabled by owner")
         validate_range(start, end)
         now = utc(self.clock())
         if end > hour(now.replace(minute=0, second=0, microsecond=0)):

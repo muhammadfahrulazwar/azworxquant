@@ -60,7 +60,7 @@ class MarketBar:
     def from_wire(cls, row: dict) -> "MarketBar":
         if not isinstance(row, dict) or set(row) != WIRE_FIELDS or row["schema_version"] != "1.0":
             raise ValueError("Invalid MarketBar v1.0 fields")
-        if row["source"] not in ("synthetic", "indodax") or row["symbol"] != "BTC_IDR" or row["timeframe"] != "1h":
+        if (row["source"], row["symbol"]) not in (("synthetic", "BTC_IDR"), ("indodax", "BTC_IDR"), ("synthetic", "BTC_USDT"), ("binance_vision", "BTC_USDT")) or row["timeframe"] != "1h":
             raise ValueError("Unsupported market scope")
         start, end, receipt = (parse_utc(row[k]) for k in ("open_time", "close_time", "received_at"))
         if start.minute or start.second or start.microsecond or end - start != timedelta(hours=1):

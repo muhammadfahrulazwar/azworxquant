@@ -48,12 +48,12 @@ class DatasetStore:
     def _manifest_path(self, key):
         return self.root / "manifests" / (hex_id(key) + ".json")
 
-    def _object_path(self, source, day, key):
-        if source not in ("synthetic", "indodax"):
+    def _object_path(self, source, day, key, symbol="BTC_IDR"):
+        if (source, symbol) not in (("synthetic","BTC_IDR"), ("synthetic","BTC_USDT"), ("binance_vision","BTC_USDT")):
             raise StorageError("Unknown dataset source")
         if datetime.strptime(day, "%Y-%m-%d").date().isoformat() != day:
             raise StorageError("Invalid partition day")
-        return self.root / "parquet" / source / "BTC_IDR" / "1h" / day / (hex_id(key) + ".parquet")
+        return self.root / "parquet" / source / symbol / "1h" / day / (hex_id(key) + ".parquet")
 
     def _write_partition(self, rows):
         # VARCHAR preserves the entire 24+18 digit MarketBar contract; DuckDB
@@ -79,6 +79,10 @@ class DatasetStore:
         keys = tuple(keys)
         rows = reconcile(self.raw, keys, start, end)
         source = rows[0].bar.source
+        symbol = rows[0].bar.symbol
+        if source == "binance_vision":
+            from .providers import require_research
+            require_research()
         if source == "indodax":
             self.raw.require_public()
             # Dependency security approval has not been implemented. Do not
@@ -91,14 +95,14 @@ class DatasetStore:
         for day, group in sorted(partitions.items()):
             payload = self._write_partition(group)
             key = checksum(payload)
-            publish(self._object_path(source, day, key), payload)
+            publish(self._object_path(source, day, key, symbol), payload)
             entries.append({"day": day, "sha256": key, "rows": len(group)})
         manifest = {"schema": 1, "source": source, "synthetic": source == "synthetic",
-                    "symbol": "BTC_IDR", "timeframe": "1h", "start": utc_text(start),
+                    "symbol": symbol, "timeframe": "1h", "start": utc_text(start),
                     "end": utc_text(end), "count": len(rows), "missing_ranges": [],
                     "decimal_encoding": "canonical fixed-point text, max 24+18 digits",
                     "availability": "historical receipt only; no original publication claim",
-                    "rights": "synthetic fixture only", "code_sha256": code_sha, "config_sha256": config_sha,
+                    "rights": ("Binance Vision CC BY-NC-SA 4.0; private noncommercial historical research" if source == "binance_vision" else "synthetic fixture only"), "code_sha256": code_sha, "config_sha256": config_sha,
                     "duckdb": DUCKDB_VERSION, "receipt_ids": list(keys),
                     "replay_hash": replay_hash(rows), "partitions": entries}
         data = canonical_json(manifest)
@@ -112,15 +116,20 @@ class DatasetStore:
             if checksum(data) != key:
                 raise StorageError("Manifest checksum mismatch")
             m = json.loads(data, object_pairs_hook=strict_object)
-            if canonical_json(m) != data or m["schema"] != 1 or m["symbol"] != "BTC_IDR" or m["timeframe"] != "1h":
+            if canonical_json(m) != data or m["schema"] != 1 or m["symbol"] not in ("BTC_IDR","BTC_USDT") or m["timeframe"] != "1h":
                 raise StorageError("Invalid manifest")
-            if m["source"] != "synthetic" or m["synthetic"] is not True or m["missing_ranges"] != []:
+            if m["source"] not in ("synthetic","binance_vision") or m["synthetic"] is not (m["source"] == "synthetic") or m["missing_ranges"] != []:
                 raise StorageError("Unapproved manifest scope")
+            if m["source"] == "binance_vision":
+                from .providers import require_research
+                require_research()
             hex_id(m["code_sha256"])
             hex_id(m["config_sha256"])
             start, end = parse_utc(m["start"]), parse_utc(m["end"])
-            validate_range(start, end)
+            validate_range(start, end, max_hours=24*366)
             replay = reconcile(self.raw, m["receipt_ids"], start, end)
+            if any((row.bar.source,row.bar.symbol)!=(m["source"],m["symbol"]) for row in replay):
+                raise StorageError("Manifest market mismatch")
             if m["count"] != len(replay) or m["replay_hash"] != replay_hash(replay):
                 raise StorageError("Replay provenance mismatch")
             expected = wire(replay)
@@ -128,7 +137,7 @@ class DatasetStore:
             db = connection()
             try:
                 for part in m["partitions"]:
-                    path = self._object_path(m["source"], part["day"], part["sha256"])
+                    path = self._object_path(m["source"], part["day"], part["sha256"], m["symbol"])
                     payload = path.read_bytes()
                     if checksum(payload) != part["sha256"]:
                         raise StorageError("Parquet checksum mismatch")
@@ -155,7 +164,7 @@ class DatasetStore:
             raise StorageError("Dataset verification failed") from exc
 
     def query(self, key, start, end):
-        validate_range(start, end)
+        validate_range(start, end, max_hours=24*366)
         manifest, rows = self.verify(key)
         if not parse_utc(manifest["start"]) <= start < end <= parse_utc(manifest["end"]):
             raise StorageError("Query outside verified coverage")

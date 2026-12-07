@@ -19,6 +19,7 @@ MAX_BYTES = 2 * 1024 * 1024
 MAX_RECEIPTS = 4096
 HISTORY = "/tradingview/history_v2"
 CHANNEL = "chart:tick-btcidr"
+ARCHIVE = "binance-vision:spot/monthly/klines/BTCUSDT/1h"
 
 
 class DataError(ValueError):
@@ -58,11 +59,11 @@ def hour(value: datetime) -> datetime:
     return value
 
 
-def validate_range(start: datetime, end: datetime) -> None:
+def validate_range(start: datetime, end: datetime, *, max_hours=MAX_HOURS) -> None:
     hour(start)
     hour(end)
-    if not timedelta(0) < end - start <= MAX_HOURS * HOUR:
-        raise DataError("Request range must be 1..744 whole hours")
+    if not timedelta(0) < end - start <= max_hours * HOUR:
+        raise DataError("Range exceeds bounded whole-hour budget")
 
 
 def checksum(data: bytes) -> str:
@@ -170,7 +171,7 @@ class Receipt:
     payload: bytes
 
     def record(self) -> dict:
-        if self.origin not in ("fixture", "public") or self.endpoint not in (HISTORY, CHANNEL):
+        if self.origin not in ("fixture", "public") or self.endpoint not in (HISTORY, CHANNEL, ARCHIVE):
             raise DataError("Unknown source or endpoint")
         if type(self.status) is not int or not 100 <= self.status <= 599:
             raise DataError("Invalid status")
@@ -180,6 +181,9 @@ class Receipt:
             if set(self.request) != {"symbol", "tf", "from", "to"} or self.request["symbol"] != "BTCIDR" or self.request["tf"] != "60":
                 raise DataError("Invalid history request")
             validate_range(epoch_seconds(self.request["from"]), epoch_seconds(self.request["to"]))
+        elif self.endpoint == ARCHIVE:
+            from .providers import validate_archive_request
+            validate_archive_request(self.request, self.payload)
         elif self.request != {"channel": CHANNEL}:
             raise DataError("Invalid stream request")
         return {"schema": 1, "origin": self.origin, "endpoint": self.endpoint,
@@ -198,9 +202,15 @@ class RawStore:
         if os.environ.get("AQ_MODE", "paper") != "paper":
             raise GateBlocked("Non-paper mode")
 
+    def require_archive(self, endpoint):
+        if endpoint != ARCHIVE:
+            raise GateBlocked("Indodax legacy adapter inactive")
+        from .providers import require_research
+        require_research()
+
     def put(self, receipt: Receipt) -> str:
         if receipt.origin == "public":
-            self.require_public()
+            self.require_archive(receipt.endpoint)
         data = canonical_json(receipt.record())
         key = checksum(data)
         publish(self.root / "raw" / (key + ".json"), data)
@@ -220,7 +230,7 @@ class RawStore:
             receipt = Receipt(obj["origin"], obj["endpoint"], obj["request"],
                               parse_utc(obj["received_at"]), obj["status"], payload)
             if receipt.origin == "public":
-                self.require_public()
+                self.require_archive(receipt.endpoint)
             if canonical_json(receipt.record()) != data:
                 raise StorageError("Noncanonical receipt")
             return receipt
@@ -250,6 +260,9 @@ def normalize(store: RawStore, key: str) -> tuple[Observed, ...]:
     The request interval is [from,to); a boundary candle at to is discarded.
     """
     raw = store.read(key)
+    if raw.endpoint == ARCHIVE:
+        from .providers import normalize_archive
+        return normalize_archive(raw, key)
     if raw.endpoint != HISTORY or raw.status != 200:
         raise PayloadError("Not a successful history receipt")
     start, end = (epoch_seconds(raw.request[k]) for k in ("from", "to"))
@@ -285,7 +298,7 @@ def normalize(store: RawStore, key: str) -> tuple[Observed, ...]:
 
 
 def missing_ranges(start: datetime, end: datetime, observed: Iterable[Observed]) -> list[tuple[datetime, datetime]]:
-    validate_range(start, end)
+    validate_range(start, end, max_hours=24*366)
     present = {item.bar.open_time for item in observed}
     gaps = []
     cursor = start
@@ -305,7 +318,7 @@ def reconcile(store: RawStore, keys: Iterable[str], start: datetime, end: dateti
     """Replay explicit capture order; backfilled event times may be older.
     First receipt wins only for identical economic content. No silent revisions.
     """
-    validate_range(start, end)
+    validate_range(start, end, max_hours=24*366)
     seen = {}
     last_receipt = None
     source = None
@@ -313,22 +326,26 @@ def reconcile(store: RawStore, keys: Iterable[str], start: datetime, end: dateti
     if len(keys) > MAX_RECEIPTS:
         raise QualityError("Receipt budget exceeded")
     origin = None
+    endpoint = None
     try:
         for key in keys:
             raw = store.read(key)
             if origin is not None and raw.origin != origin:
                 raise QualityError("Mixed fixture and public receipts")
             origin = raw.origin
+            if endpoint is not None and raw.endpoint != endpoint:
+                raise QualityError("Mixed provider endpoints")
+            endpoint = raw.endpoint
             if last_receipt is not None and raw.received_at < last_receipt:
                 raise QualityError("Receipt timestamp regression")
             last_receipt = raw.received_at
-            if raw.endpoint != HISTORY:
+            if raw.endpoint not in (HISTORY, ARCHIVE):
                 raise QualityError("Non-history receipt in dataset")
             for item in normalize(store, key):
                 bar = item.bar
-                if source is not None and source != bar.source:
+                if source is not None and source != bar.key[:3]:
                     raise QualityError("Mixed fixture and public sources")
-                source = bar.source
+                source = bar.key[:3]
                 if not start <= bar.open_time < end:
                     raise QualityError("Bar outside dataset range")
                 old = seen.get(bar.key)
