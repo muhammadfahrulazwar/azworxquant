@@ -189,7 +189,7 @@ class MarketTests(unittest.TestCase):
         return tracker.recover(checkpoint, NOW)
 
     def test_stream_disconnect(self):
-        tracker=StreamTracker(self.store)
+        tracker=StreamTracker(self.store, clock=lambda: NOW)
         ack=b'{"id":2,"result":{"recoverable":true,"epoch":"fixture","offset":0}}'
         self.recover_stream(tracker)
         tracker.begin(ack)
@@ -210,7 +210,7 @@ class MarketTests(unittest.TestCase):
             tracker.ingest(frame(2),NOW)
 
     def test_stream_bad_ack_disconnects(self):
-        tracker=StreamTracker(self.store)
+        tracker=StreamTracker(self.store, clock=lambda: NOW)
         self.recover_stream(tracker)
         tracker.begin(b'{"id":2,"result":{"recoverable":true,"epoch":"fixture","offset":0}}')
         self.recover_stream(tracker)
@@ -219,7 +219,7 @@ class MarketTests(unittest.TestCase):
         self.assertTrue(tracker.needs_recovery)
 
     def test_session_fixture(self):
-        tracker=StreamTracker(self.store)
+        tracker=StreamTracker(self.store, clock=lambda: NOW)
         frames=iter(['{"id":1,"result":{}}','{"id":2,"result":{"recoverable":true,"epoch":"fixture","offset":0}}',
                      payload({"result":{"channel":CHANNEL,"data":{"offset":1,"data":[[int(START.timestamp()),1,"100","0.01"]]}}})])
         class Socket:
@@ -235,7 +235,7 @@ class MarketTests(unittest.TestCase):
         self.assertTrue(tracker.needs_recovery)
 
     def test_stream_recovery_rejects_incomplete_checkpoint(self):
-        tracker = StreamTracker(self.store)
+        tracker = StreamTracker(self.store, clock=lambda: NOW)
         start = NOW - 2*H
         key = self.store.put(receipt([candle(start)], start=start, end=NOW, now=NOW))
         checkpoint = save(self.store, [key], start, NOW)
@@ -246,7 +246,7 @@ class MarketTests(unittest.TestCase):
             tracker.begin(b'{"id":2,"result":{"recoverable":true,"epoch":"fixture","offset":0}}')
 
     def test_stream_recovery_rejects_stale_checkpoint(self):
-        tracker = StreamTracker(self.store)
+        tracker = StreamTracker(self.store, clock=lambda: NOW)
         checkpoint = self.recover_stream(tracker)
         with self.assertRaises(QualityError):
             tracker.recover(checkpoint, NOW+H)

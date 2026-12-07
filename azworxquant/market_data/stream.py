@@ -7,7 +7,8 @@ import os
 from .core import (CHANNEL, DataError, GateBlocked, PayloadError, QualityError,
                    RawStore, Receipt, TransportError, decode, epoch_seconds, fixed, utc,
                    reconcile, HOUR, hour)
-from .checkpoint import restore
+from .recovery import RecoveryJournal, TTL
+import time
 
 URL = "wss://ws3.indodax.com/ws/"
 MAX_FRAMES = 1000
@@ -31,7 +32,7 @@ class Tick:
 
 class StreamTracker:
     """One connection epoch. Any discontinuity requires REST catch-up and a fresh epoch."""
-    def __init__(self, store: RawStore, *, fixture: bool = True):
+    def __init__(self, store: RawStore, *, fixture: bool = True, clock=None, monotonic=None):
         self.store = store
         self.fixture = fixture
         self.epoch = None
@@ -41,58 +42,54 @@ class StreamTracker:
         self.last_receipt = None
         self.needs_recovery = True
         self._permit = None
-        self._covered_end = None
-        self._required_start = None
+        self._generation = None
+        self._deadline = None
+        self.clock = clock or (lambda: datetime.now(timezone.utc))
+        self.monotonic = monotonic or time.monotonic
+        self.journal = RecoveryJournal(store, fixture)
 
     def recover(self, checkpoint_id, now):
-        """Verify complete closed REST coverage and issue a one-use permit.
-
-        A checkpoint ID is not sufficient by itself: restore validates the
-        digest, and reconciliation rejects gaps, conflicts and wrong origin.
-        """
         self.disconnect()
         now = utc(now)
-        start, end, keys = restore(self.store, checkpoint_id)
-        cutoff = now.replace(minute=0, second=0, microsecond=0)
-        if end != cutoff or (self._required_start is not None and start > self._required_start):
-            raise QualityError("Recovery does not cover required closed interval")
-        expected = "fixture" if self.fixture else "public"
-        if any(self.store.read(key).origin != expected for key in keys):
-            raise QualityError("Recovery origin mismatch")
-        rows = reconcile(self.store, keys, start, end)
-        if not rows or any(row.bar.received_at > now for row in rows):
-            raise QualityError("Invalid recovery receipt time")
+        if now != utc(self.clock()):
+            # For real-time callers capture the clock via the tracker.
+            # Fixture clocks can be fixed; allow a short scheduling margin.
+            if abs((utc(self.clock())-now).total_seconds()) > 1:
+                raise QualityError("Recovery clock mismatch")
+        self._generation = self.journal.issue(checkpoint_id, now)
         self._permit = checkpoint_id
-        self._covered_end = end
+        self._deadline = self.monotonic() + TTL.total_seconds()
         return checkpoint_id
 
     def begin(self, ack: bytes) -> None:
-        permit = self._permit
-        self.disconnect()
-        if permit is None:
+        if self._permit is None or self._generation is None:
+            self.disconnect()
             raise QualityError("Verified REST recovery required before subscription")
-        if not self.fixture:
-            self.store.require_public()
-        obj = decode(ack)
+        self._permit = None
         try:
+            if self.monotonic() >= self._deadline:
+                raise QualityError("Recovery permit expired")
+            self.journal.consume(self._generation, self.clock())
+            obj = decode(ack)
             r = obj["result"]
             if obj["id"] != 2 or r["recoverable"] is not True:
-                raise ValueError("Unexpected subscription acknowledgement")
+                raise PayloadError("Unexpected subscription acknowledgement")
             if not isinstance(r["epoch"], str) or not r["epoch"] or type(r["offset"]) is not int or r["offset"] < 0:
-                raise ValueError("Invalid epoch/offset")
+                raise PayloadError("Invalid epoch/offset")
             self.epoch, self.offset = r["epoch"], r["offset"]
             self.last_key = self.last_tick = self.last_receipt = None
             self.needs_recovery = False
         except (KeyError, TypeError, ValueError) as exc:
-            self.needs_recovery = True
+            self.disconnect()
+            if isinstance(exc, DataError):
+                raise
             raise PayloadError("Invalid subscription acknowledgement") from exc
 
     def disconnect(self) -> None:
-        if not self.needs_recovery and self._covered_end is not None:
-            # Include the last verified closed bar for overlap reconciliation.
-            self._required_start = self._covered_end - HOUR
-        self._permit = None
+        generation = self._generation
+        self._generation = self._permit = self._deadline = None
         self.needs_recovery = True
+        self.journal.invalidate(generation)
 
     def ingest(self, payload: bytes, received: datetime) -> tuple[Tick, ...]:
         try:
@@ -104,6 +101,7 @@ class StreamTracker:
         try:
             if self.needs_recovery:
                 raise QualityError("Stream needs recovery")
+            self.journal.observe(self._generation, received)
             obj = decode(payload)
             result = obj["result"]
             if result["channel"] != CHANNEL:
