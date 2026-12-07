@@ -112,7 +112,7 @@ def _run_reference_slice(
             None,
             rc10=False,
             dataset=slice_ticks,
-            on_equity=lambda utc, eq, dd: equity_points.append({"utc": utc, "equity": float(eq), "drawdown": float(dd)}),
+            on_equity=lambda quote, eq, dd, _open: equity_points.append({"utc": quote.event_utc.isoformat(), "equity": float(eq), "drawdown": float(dd)}),
         )
         return "nautilus-1.231.0-reference", {
             "replay": result,
