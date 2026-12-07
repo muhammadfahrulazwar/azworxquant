@@ -63,4 +63,4 @@ Verified live 9Router discovery at `http://localhost:20128/v1` (86 models: 15 `*
 
 ### V6.1 Mission 13
 
-Authenticated one-shot 9Router test for `oc/deepseek-v4.1-flash-free` succeeded at auth/routing (`tokens_reserved=589`, `tokens_reported=1310`) and safely fell back deterministically after truncated JSON (`invalid_response:Unterminated string`, `max_output_tokens=256` on reasoning model). Native RC10 publication-age gate (until Dec 10, 2026) remains respected. See `docs/reports/AZWORXQUANT_V6_1_MISSION_13_IMPLEMENTATION_REPORT.md` and `docs/v6/MISSION_13_EVIDENCE.json`.
+9Router connectivity & structured-output smoke test for `oc/deepseek-v4.1-flash-free` (`max_output_tokens=2048`, `use_json_response_format=True`) succeeded end-to-end (`execution_mode=external-ai`, `returned_model=deepseek-v4.1-flash-free`, `finish_reason=stop`, `latency_ms=7635.182`, `total_tokens=1374` including `reasoning_tokens=269`, `limits_mutable=false`). Native RC10 publication-age gate (until Dec 10, 2026) remains respected. See `docs/reports/AZWORXQUANT_V6_1_MISSION_13_IMPLEMENTATION_REPORT.md` and `docs/v6/MISSION_13_EVIDENCE.json`.

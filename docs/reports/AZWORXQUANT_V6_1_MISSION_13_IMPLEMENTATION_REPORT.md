@@ -4,20 +4,21 @@
 
 ## 1. Status Inferensi Nyata Pertama (`oc/deepseek-v4.1-flash-free`)
 
-Uji terautentikasi satu-kali dijalankan secara lokal oleh owner melalui [test_9router_oneshot.py](../../tools/test_9router_oneshot.py) (`getpass`, API key dihapus otomatis di blok `finally`) ke `http://localhost:20128/v1` dengan model nol-biaya OpenCode `oc/deepseek-v4.1-flash-free` ([OpenCode Models](https://opencode.ai/docs/console/models/)), `request_budget=1`, `max_output_tokens=256`, `max_retries=0`, `paid_usage_permitted=false`, dan fixture sintetis `synthetic_xauusd_mission01.csv`:
+> **Klasifikasi:** *Connectivity & Structured-Output Smoke Test* pada fixture sintetis (`synthetic_xauusd_mission01.csv`), **bukan** bukti riset kuantitatif atau evaluasi ekonomi strategi.
 
-- **Autentikasi 9Router:** **BERHASIL** (`requests_used: 1`, `budget_remaining: 0`).
-- **Penggunaan Token Aktual:** `tokens_reserved: 589`, `tokens_reported: 1310`, `tokens_used: 1310`, `token_budget_remaining: 2786`.
-- **Validasi Output & Mode Eksekusi:** **`deterministic-fallback`** (`offline-rule-council-v2`) dengan `error_classification: "invalid_response:Unterminated string starting at: line 1 column 13 (char 12)"`.
-- **Analisis:** Karena `oc/deepseek-v4.1-flash-free` merupakan model *reasoning*, respons terpotong di tengah JSON dalam batas `256` output token. Validator fail-closed `UniversalAIProvider` menolak JSON tidak lengkap tersebut dan melakukan fallback deterministik dengan aman tanpa retry dan tanpa fallback berbayar (**PARTIAL**).
-- **Pembaruan Uji Lanjutan (`tools/test_9router_oneshot.py`):** Disiapkan untuk 1 uji *connectivity & structured-output smoke test* (bukan riset kuantitatif) dengan `max_output_tokens=2048`, `max_total_tokens=4096`, `use_json_response_format=True`, instruksi ringkasan maks 30 kata, dan perekaman metadata `finish_reason`, `returned_model`, `latency_ms`, `prompt_tokens`, `completion_tokens`, serta `reasoning_tokens` pada `last_response_metadata`. Menunggu otorisasi & eksekusi lokal owner.
+Setelah uji awal pada batas `256` token menghasilkan JSON terpotong (`invalid_response:Unterminated string`), uji lanjutan satu-kali dijalankan oleh owner melalui [test_9router_oneshot.py](../../tools/test_9router_oneshot.py) (`getpass`, `max_output_tokens=2048`, `max_total_tokens=4096`, `request_budget=1`, `max_retries=0`, `paid_usage_permitted=false`, `use_json_response_format=True`):
+
+- **Mode Eksekusi:** **`external-ai`** (**COMPLETE** — validasi JSON ketat lulus, `limits_mutable: false`, `errors: []`)
+- **Model Diminta / Dikembalikan:** `oc/deepseek-v4.1-flash-free` / `deepseek-v4.1-flash-free` (`finish_reason: "stop"`)
+- **Latensi:** `7635,182 ms`
+- **Penggunaan Token Aktual:** `prompt_tokens: 1061`, `completion_tokens: 313` (termasuk `reasoning_tokens: 269`), `total_tokens: 1374` (`tokens_reserved: 2405`, `tokens_used: 2405`, `token_budget_remaining: 1691`).
 
 ## 2. Perbaikan Temuan Audit
 
 1. **Penolakan Fixture Tak Disetujui Sebelum Simulasi:** `build_fixture_ledger` pada [runtime.py](../../azworxquant/v6/runtime.py) menolak hash fixture di luar `APPROVED_SYNTHETIC_FIXTURE_HASHES` sebelum simulasi (`require_approved_fixture=True`).
 2. **Pencegahan Kebocoran Regime Memori:** `sanitize_context` pada [ai_provider.py](../../azworxquant/v6/ai_provider.py) tidak lagi mengirim `prior_regimes` ke provider eksternal.
 3. **Pengikatan Cache ke Endpoint & Otorisasi:** `run_structured_council` pada [learning.py](../../azworxquant/v6/learning.py) menyertakan `api_base_url`, `external_inference_enabled`, `paid_usage_permitted`, `default_model`, dan `role_models` dalam kunci cache `provider_binding`.
-4. **Pemisahan Token Direservasi vs Terlapor:** `usage_report()` memisahkan `tokens_reserved` dan `tokens_reported`, serta mencatat `returned_model` dan `latency_ms` pada respons eksternal.
+4. **Pemisahan Token Direservasi vs Terlapor & Metadata Respons:** `usage_report()` memisahkan `tokens_reserved` dan `tokens_reported`, serta merekam `finish_reason`, `returned_model`, `latency_ms`, `prompt_tokens`, `completion_tokens`, dan `reasoning_tokens`.
 5. **Kesiapan Provider Mencerminkan Hasil Aktual:** `run_research_pipeline` melaporkan `last_execution_mode` dan `external_inference_succeeded` berdasarkan eksekusi aktual.
 
 ## 3. Persiapan Pemulihan Data Historis XAU/USD
@@ -26,5 +27,5 @@ Menambahkan [recover_histdata.py](../../tools/recover_histdata.py) untuk memveri
 
 ## 4. Verifikasi Pengujian
 
-- **Suite Penuh (`python -m unittest discover -s tests -q`):** **145 tes** — **131 passed**, **0 failed**, **14 skipped**.
-- **Suite Mission 08–13 (`AQ_REQUIRE_INTELLIGENCE=1`, `AQ_REQUIRE_BROWSER=1`):** **29/29 passed** (termasuk [test_v6_mission13.py](../../tests/test_v6_mission13.py)).
+- **Suite Penuh (`python -m unittest discover -s tests -q`):** **146 tes** — **132 passed**, **0 failed**, **14 skipped**.
+- **Suite Mission 13 (`tests/test_v6_mission13.py`):** **5/5 passed**.

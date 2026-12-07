@@ -113,4 +113,4 @@
 | --- | --- | --- |
 | Audit Hardening (`runtime.py`, `ai_provider.py`, `learning.py`) | COMPLETE | Tolak fixture tak disetujui, hapus `prior_regimes`, ikat cache ke endpoint/auth, pisahkan `tokens_reserved` vs `tokens_reported`. |
 | Verifikator Pemulihan HistData (`tools/recover_histdata.py`) | COMPLETE | Verifikasi SHA-256 ZIP/CSV privat di luar repo dengan kewajiban review manusia. |
-| Inferensi Nyata Pertama (`oc/deepseek-v4.1-flash-free`) | BLOCKED | `/v1/models` 9Router mengonfirmasi rute model, namun tanpa metadata nol-biaya; menunggu persetujuan eksplisit owner. |
+| Inferensi Nyata Pertama (`oc/deepseek-v4.1-flash-free`) | COMPLETE (smoke test) | `execution_mode=external-ai`, `finish_reason=stop`, `latency_ms=7635.182`, `total_tokens=1374` (`reasoning_tokens=269`), `limits_mutable=false`. Bukan riset kuantitatif. |
