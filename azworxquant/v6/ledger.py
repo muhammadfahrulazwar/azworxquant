@@ -18,6 +18,15 @@ def encode(value):
     return json.dumps(value, default=str, sort_keys=True, separators=(",", ":"))
 
 
+def read_completed(db, run_id):
+    row = db.execute("""SELECT r.manifest,r.evidence,i.digest FROM simulation_run r
+        LEFT JOIN simulation_integrity i ON i.run_id=r.id WHERE r.id=?""", (run_id,)).fetchone()
+    if (not row or not row[1] or checksum(row[0].encode()) != run_id
+            or checksum(encode([row[0], row[1]]).encode()) != row[2]):
+        raise ValueError("completed simulation evidence is missing or fails integrity verification")
+    return tuple(map(json.loads, row[:2]))
+
+
 class Ledger:
     """Each fill, resulting cash and resulting position share one committed row."""
 
@@ -35,6 +44,9 @@ class Ledger:
                 run_id TEXT NOT NULL REFERENCES simulation_run(id),
                 ordinal INTEGER NOT NULL, transition TEXT NOT NULL,
                 PRIMARY KEY (run_id, ordinal)
+            )""")
+            db.execute("""CREATE TABLE IF NOT EXISTS simulation_integrity (
+                run_id TEXT PRIMARY KEY REFERENCES simulation_run(id), digest TEXT NOT NULL
             )""")
             db.execute("INSERT OR IGNORE INTO simulation_run VALUES (?, ?, NULL)", (self.run_id, text))
         if db.execute("SELECT manifest FROM simulation_run WHERE id = ?", (self.run_id,)).fetchone() != (text,):
@@ -76,6 +88,15 @@ class Ledger:
             raise ValueError("final replay state does not reconcile")
         evidence = encode({"replay": result, "structure": features, "bars": bars, **(extra or {})})
         with self.db:
+            digest = checksum(encode([self.db.execute(
+                "SELECT manifest FROM simulation_run WHERE id=?", (self.run_id,),
+            ).fetchone()[0], evidence]).encode())
+            self.db.execute("""INSERT OR IGNORE INTO simulation_integrity
+                SELECT id, ? FROM simulation_run WHERE id=? AND evidence IS NULL""",
+                (digest, self.run_id))
+            if self.db.execute("SELECT digest FROM simulation_integrity WHERE run_id=?",
+                               (self.run_id,)).fetchone() != (digest,):
+                raise ValueError("simulation evidence integrity mismatch")
             cursor = self.db.execute("""
                 UPDATE simulation_run SET evidence = ?
                 WHERE id = ? AND (evidence IS NULL OR evidence = ?)
@@ -99,7 +120,7 @@ def replay(database: Path, strategy: str, *, kill_switch: bool = False) -> str:
         features.extend(asdict(event) for event in structures[bar.minutes].add(bar))
 
     with closing(sqlite3.connect(database)) as db:
-        ledger = Ledger(db, {"schema": 1, "fixture": checksum(raw), "engine": PIN,
+        ledger = Ledger(db, {"schema": 3, "fixture": checksum(raw), "engine": PIN,
                              "strategy": strategy, "kill_switch": kill_switch})
         result = run(strategy, raw=raw, kill_switch=kill_switch,
                      on_fill=ledger.record, on_closed_bar=observe)

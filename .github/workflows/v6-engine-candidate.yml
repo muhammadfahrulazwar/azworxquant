@@ -74,5 +74,5 @@ jobs:
           p="$RUNNER_TEMP/aq-rc10/bin/python"
           "$p" -m pip install --only-binary=:all: --require-hashes -r requirements-v6-rc10.txt
           "$p" -m pip check
-          "$p" -m unittest discover -s tests -p 'test_v6_mission0[345].py' -v
+          "$p" -m unittest discover -s tests -p 'test_v6_mission0[3456].py' -v
           python -m tools.v6_compare_rc10 --v1-python "$RUNNER_TEMP/aq-v6-env/bin/python" --rc10-python "$p"

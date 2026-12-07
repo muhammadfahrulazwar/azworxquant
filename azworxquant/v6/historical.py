@@ -12,6 +12,7 @@ import sys
 
 from azworxquant.contracts import parse_utc
 from azworxquant.market_data.core import checksum
+from azworxquant.v6.admission import require_research_source
 from azworxquant.v6.assumptions import Assumptions
 from azworxquant.v6.backtest import _run
 from azworxquant.v6.candles import TIMEFRAMES
@@ -57,6 +58,7 @@ def compare(database: Path, directory: Path, split: str, *, holdout=False,
     if database.resolve().is_relative_to(REPO):
         raise ValueError("keep historical research database outside the repository")
     manifest, ticks = read_verified(directory)
+    require_research_source(manifest["data_kind"])
     boundary = parse_utc(split)
     if (not 1 <= max_gap_seconds <= 60 or len(ticks) > MAX_TICKS
             or not ticks[0].event_utc < boundary <= ticks[-1].event_utc

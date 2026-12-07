@@ -62,7 +62,7 @@ class ImportTests(unittest.TestCase):
             "approved_by": "test", "rights_scope": "local-research-and-retention",
             "session_start_utc": "2026-01-05T14:00:00Z",
             "session_end_utc": "2026-01-05T15:00:00Z", "price_precision": 2,
-            "format": "histdata-est",
+            "format": "histdata-est", "data_kind": "synthetic-vendor",
         }
 
     def validate(self, raw, **overrides):

@@ -11,7 +11,7 @@ import sys
 from time import perf_counter
 
 from azworxquant.market_data.core import checksum
-from azworxquant.v6.ledger import encode
+from azworxquant.v6.ledger import encode, read_completed
 from azworxquant.v6.tick_import import REPO
 
 MODEL = "amazon/chronos-bolt-tiny"
@@ -80,13 +80,13 @@ def evaluate(bars, db, run_id, predictor, *, window=8, horizon=1, synthetic=True
         # Forecast must be available before the final target candle closes.
         if origin >= target_start + timedelta(minutes=1):
             continue
-        provenance = {"run_id": run_id, **identity, "schema": 2,
+        provenance = {"run_id": run_id, **identity, "schema": 3,
                       "runtime": getattr(predictor, "runtime", {}), "window": window,
                       "window_start_utc": times[0].isoformat(), "context_sha256": checksum(encode(prefix).encode()),
                       "origin_utc": origin.isoformat(), "target_start_utc": target_start.isoformat(),
                       "horizon_minutes": horizon, "synthetic": synthetic}
         key = checksum(encode(provenance).encode())
-        stored = db.execute("SELECT forecast, latency_ms FROM predictions WHERE id = ?", (key,)).fetchone()
+        stored = db.execute("SELECT forecast, latency_ms, outcome FROM predictions WHERE id = ?", (key,)).fetchone()
         if stored is None:
             start = perf_counter()
             values = predictor(context, horizon) if predictor else [context[-1]] * horizon
@@ -101,8 +101,8 @@ def evaluate(bars, db, run_id, predictor, *, window=8, horizon=1, synthetic=True
                                     (key, run_id, text, elapsed))
                 if cursor.rowcount:
                     db.execute("INSERT INTO prediction_integrity VALUES (?, ?)",
-                               (key, checksum(encode([text, elapsed]).encode())))
-        stored = db.execute("SELECT forecast, latency_ms FROM predictions WHERE id = ?", (key,)).fetchone()
+                               (key, checksum(encode([text, elapsed, None]).encode())))
+        stored = db.execute("SELECT forecast, latency_ms, outcome FROM predictions WHERE id = ?", (key,)).fetchone()
         expected = db.execute("SELECT digest FROM prediction_integrity WHERE id = ?", (key,)).fetchone()
         if expected != (checksum(encode(list(stored)).encode()),):
             raise ValueError("forecast integrity mismatch")
@@ -120,11 +120,24 @@ def evaluate(bars, db, run_id, predictor, *, window=8, horizon=1, synthetic=True
                                   "baseline_error": abs(actual - forecast["baseline"])})
                 with db:
                     cursor = db.execute("""UPDATE predictions SET outcome = ?
-                        WHERE id = ? AND (outcome IS NULL OR outcome = ?)""", (outcome, key, outcome))
+                        WHERE id = ? AND outcome IS ?""", (outcome, key, stored[2]))
                     if cursor.rowcount != 1:
                         raise ValueError("prediction outcome reconciliation failed")
+                    if stored[2] is not None and stored[2] != outcome:
+                        raise ValueError("prediction outcome changed")
+                    db.execute("UPDATE prediction_integrity SET digest=? WHERE id=?",
+                               (checksum(encode([stored[0], stored[1], outcome]).encode()), key))
         count += 1
     return count
+
+
+def verified_predictions(db, run_id):
+    rows = db.execute("""SELECT p.forecast,p.latency_ms,p.outcome,i.digest FROM predictions p
+        LEFT JOIN prediction_integrity i ON i.id=p.id WHERE p.run_id=? ORDER BY p.id""", (run_id,)).fetchall()
+    for forecast, latency, outcome, digest in rows:
+        if digest != checksum(encode([forecast, latency, outcome]).encode()):
+            raise ValueError("prediction evidence integrity mismatch")
+        yield json.loads(forecast), latency, json.loads(outcome) if outcome else None
 
 
 def main():
@@ -145,10 +158,7 @@ def main():
 
     sys.addaudithook(offline)
     with closing(sqlite3.connect(args.ledger.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        row = db.execute("SELECT evidence FROM simulation_run WHERE id = ?", (args.run_id,)).fetchone()
-    if not row or not row[0]:
-        parser.error("completed simulation required")
-    evidence = json.loads(row[0])
+        _, evidence = read_completed(db, args.run_id)
     predictor = chronos(args.model) if args.model else None
     with closing(sqlite3.connect(args.journal)) as db:
         print(evaluate(evidence["bars"], db, args.run_id, predictor, window=args.window,

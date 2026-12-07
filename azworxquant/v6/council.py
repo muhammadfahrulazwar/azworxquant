@@ -7,29 +7,24 @@ import sqlite3
 from statistics import mean
 
 from azworxquant.market_data.core import checksum, publish
-from azworxquant.v6.ledger import encode
+from azworxquant.v6.ledger import encode, read_completed
+from azworxquant.v6.prediction import verified_predictions
 from azworxquant.v6.tick_import import REPO
 
-EVALUATOR = "holdout-net-pnl-and-drawdown-v1"
+EVALUATOR = "holdout-net-pnl-and-drawdown-v2"
 
 
 def read_run(path, id_):
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        row = db.execute("SELECT manifest,evidence FROM simulation_run WHERE id=?", (id_,)).fetchone()
-    if not row or not row[1] or checksum(row[0].encode()) != id_:
-        raise ValueError("completed verified run required")
-    return tuple(map(json.loads, row))
+        return read_completed(db, id_)
 
 
 def predictions(path, run_id):
     if path is None:
         return {"resolved": 0}
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        rows = db.execute("""SELECT p.forecast,p.latency_ms,p.outcome,i.digest FROM predictions p
-            LEFT JOIN prediction_integrity i ON i.id=p.id WHERE p.run_id=? ORDER BY p.id""", (run_id,)).fetchall()
-    if any(checksum(encode([f,l]).encode()) != digest for f,l,_,digest in rows):
-        raise ValueError("unverified forecast journal")
-    outcomes = [json.loads(outcome) for _,_,outcome,_ in rows if outcome]
+        rows = list(verified_predictions(db, run_id))
+    outcomes = [outcome for _, _, outcome in rows if outcome is not None]
     return {"forecasts":len(rows), "resolved":len(outcomes),
             "model_mae":mean(o["absolute_error"] for o in outcomes) if outcomes else None,
             "baseline_mae":mean(o["baseline_error"] for o in outcomes) if outcomes else None}
@@ -42,8 +37,12 @@ def evaluate(champion, challenger):
     left, right = champion["metrics"], challenger["metrics"]
     if champion["replay"]["synthetic"] or challenger["replay"]["synthetic"]:
         return "unvalidated", "synthetic evidence"
-    if not left["closed_trades"] or not right["closed_trades"]:
-        return "unvalidated", "insufficient closed trades"
+    def sessions(run):
+        return {row["utc"][:10] for row in run.get("equity", [])}
+
+    if (len(sessions(champion) & sessions(challenger)) < 20 or right["closed_trades"] < 30
+            or (champion["replay"].get("strategy") != "S0" and left["closed_trades"] < 30)):
+        return "unvalidated", "requires 20 matched UTC dates and 30 closed trades per active strategy"
     if (Decimal(right["net_pnl_usd"]) <= Decimal(left["net_pnl_usd"])
             or Decimal(right["drawdown_usd"]) > Decimal(left["drawdown_usd"])):
         return "rejected", "challenger failed frozen P&L and drawdown criteria"
@@ -92,6 +91,9 @@ def cycle(ledger, registry, champion_id, challenger_id, *, journal=None, observa
                    status TEXT NOT NULL, rollback_reference TEXT NOT NULL)""")
         db.execute("INSERT OR IGNORE INTO experiments VALUES (?,?)", (key,payload))
         db.execute("INSERT OR IGNORE INTO candidates VALUES (?,?,?,?)", (key,b["strategy"],status,champion_id))
+        if db.execute("SELECT strategy,status,rollback_reference FROM candidates WHERE id=?",
+                      (key,)).fetchone() != (b["strategy"], status, champion_id):
+            raise ValueError("candidate registry integrity mismatch")
         if db.execute("SELECT evidence FROM experiments WHERE id=?", (key,)).fetchone() != (payload,):
             raise ValueError("experiment integrity mismatch")
     return key, record

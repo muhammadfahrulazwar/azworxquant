@@ -8,6 +8,8 @@ from pathlib import Path
 import sqlite3
 
 from azworxquant.market_data.core import checksum, publish
+from azworxquant.v6.ledger import read_completed
+from azworxquant.v6.prediction import verified_predictions
 
 BUNDLE_SHA256 = "338a625ece52c5b85fb026e222dad5d0f365f745060afbfae96bda91636142e9"
 
@@ -27,12 +29,8 @@ def render(database: Path, run_id: str, bundle: bytes, license_text: bytes,
         with closing(sqlite3.connect(journal.resolve().as_uri() + "?mode=ro", uri=True)) as db:
             for run in runs:
                 run["predictions"] = [
-                    {"forecast": json.loads(forecast), "latency_ms": latency,
-                     "outcome": json.loads(outcome) if outcome else None}
-                    for forecast, latency, outcome in db.execute(
-                        "SELECT forecast, latency_ms, outcome FROM predictions WHERE run_id = ?",
-                        (run["run"],),
-                    )
+                    {"forecast": forecast, "latency_ms": latency, "outcome": outcome}
+                    for forecast, latency, outcome in verified_predictions(db, run["run"])
                 ]
     research = []
     if registry is not None:
@@ -152,10 +150,7 @@ document.documentElement.dataset.ready = 'true';
 
 
 def _read_run(db, run_id):
-    row = db.execute("SELECT evidence, manifest FROM simulation_run WHERE id = ?", (run_id,)).fetchone()
-    if not row or row[0] is None:
-        raise ValueError("completed simulation not found")
-    evidence, manifest = map(json.loads, row)
+    manifest, evidence = read_completed(db, run_id)
     replay = evidence["replay"]
     if type(replay.get("synthetic")) is not bool:
         raise ValueError("missing dataset classification")

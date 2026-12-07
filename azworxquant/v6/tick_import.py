@@ -39,7 +39,7 @@ def normalize(raw: bytes, manifest: dict) -> tuple[QuoteTick, ...]:
         raise ValueError("expected UTC CSV header event_utc,bid,ask")
     previous = None
     ticks = []
-    kind = manifest.get("data_kind", "authorized-historical")
+    kind = manifest.get("data_kind")
     if kind not in {"authorized-historical", "synthetic-vendor"}:
         raise ValueError("unsupported dataset classification")
     for row in rows:
@@ -75,6 +75,22 @@ def validate(raw: bytes, manifest: dict) -> dict:
     return summarize(normalize(raw, manifest))
 
 
+def verify_approval(manifest, raw):
+    if manifest.get("data_kind") != "authorized-historical":
+        return
+    if raw is None or checksum(raw) != manifest.get("approval_sha256"):
+        raise ValueError("historical input requires a separate reviewed approval receipt")
+    approval = decode(raw)
+    if not isinstance(approval, dict) or any(
+        approval.get(key) != manifest.get(key) for key in
+        ("sha256", "rights_ref", "rights_scope", "approved_by", "provider", "feed")
+    ):
+        raise ValueError("approval receipt does not bind this dataset and rights scope")
+    if any(not isinstance(approval.get(key), str) or not approval[key].strip()
+           for key in ("reviewed_at", "permission_evidence")):
+        raise ValueError("approval receipt requires review date and permission evidence")
+
+
 def read_verified(directory: Path):
     directory = directory.resolve()
     paths = [directory / name for name in ("manifest.json", "ticks.csv")]
@@ -84,6 +100,12 @@ def read_verified(directory: Path):
         manifest = decode(source.read(64 * 1024 + 1))
     if not isinstance(manifest, dict) or manifest.get("sha256") != directory.name:
         raise ValueError("invalid content-addressed dataset")
+    if manifest.get("data_kind") == "authorized-historical":
+        receipt = directory / "approval.json"
+        if not receipt.is_file() or receipt.resolve().is_relative_to(REPO):
+            raise ValueError("historical input requires a separate reviewed approval receipt")
+        with receipt.open("rb") as source:
+            verify_approval(manifest, source.read(65537))
     with paths[1].open("rb") as source:
         ticks = normalize(source.read(MAX_SESSION_BYTES + 1), manifest)
     if manifest.get("validation") != summarize(ticks):
@@ -96,6 +118,7 @@ def main():
     parser.add_argument("source", type=Path)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("store", type=Path)
+    parser.add_argument("--approval", type=Path)
     args = parser.parse_args()
     if any(path.resolve().is_relative_to(REPO) for path in (args.source, args.manifest, args.store)):
         parser.error("keep historical source, manifest and storage outside the repository")
@@ -105,11 +128,20 @@ def main():
         manifest = decode(source.read(64 * 1024 + 1))
     if not isinstance(manifest, dict):
         parser.error("expected a manifest object")
+    approval = None
+    if args.approval is not None:
+        if args.approval.resolve().is_relative_to(REPO):
+            parser.error("keep approval evidence outside the repository")
+        with args.approval.open("rb") as source:
+            approval = source.read(65537)
+    verify_approval(manifest, approval)
     receipt = {**manifest, "validation": validate(raw, manifest)}
     path = args.store.resolve() / manifest["sha256"]
     if path.resolve().is_relative_to(REPO):
         parser.error("resolved storage path points into the repository")
     publish(path / "ticks.csv", raw)
+    if manifest.get("data_kind") == "authorized-historical":
+        publish(path / "approval.json", approval)
     publish(path / "manifest.json", canonical_json(receipt))
     print(path)
 

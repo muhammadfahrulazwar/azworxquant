@@ -9,9 +9,9 @@ from azworxquant.v6.prediction import evaluate as forecast
 class CouncilTests(unittest.TestCase):
     def test_frozen_policy(self):
         def result(pnl, drawdown, synthetic=False):
-            return {"replay": {"synthetic": synthetic}, "metrics": {
-                "closed_trades": 2, "net_pnl_usd": pnl, "drawdown_usd": drawdown,
-            }}
+            return {"replay": {"synthetic": synthetic, "strategy": "S0"}, "metrics": {
+                "closed_trades": 30, "net_pnl_usd": pnl, "drawdown_usd": drawdown,
+            }, "equity": [{"utc": f"2026-01-{day:02d}"} for day in range(1, 21)]}
 
         incumbent = result("0", "2")
         self.assertEqual(evaluate(incumbent, result("2", "1", True))[0], "unvalidated")

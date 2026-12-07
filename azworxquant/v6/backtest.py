@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import sys
 
+from azworxquant.v6.admission import require_research_source
 from azworxquant.v6.assumptions import Assumptions
 from azworxquant.v6.candles import CandleAggregator, ClosedBar, TIMEFRAMES
 from azworxquant.v6.quotes import SPEC, fixture_ns, parse_fixture
@@ -34,6 +35,9 @@ def run(
 
 
 def _run(strategy_name, kill_switch, raw, on_closed_bar, *, rc10: bool, on_fill=None, dataset=None, assumptions=None, on_equity=None) -> dict:
+    if dataset is not None:
+        for kind in {quote.source for quote in dataset}:
+            require_research_source(kind)
     config_values = assumptions or Assumptions()
     fee, slip, quantity = config_values.fee, config_values.slippage, config_values.quantity
     latency = timedelta(milliseconds=config_values.latency_ms)
