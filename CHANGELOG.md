@@ -10,3 +10,6 @@
 - Added strict paper-only configuration, offline CLI, UTC Decimal MarketBar contract, stable content hash, synthetic fixtures and single-stream replay with failure detection.
 - Added tests, local evidence, CI definition, research register and security/risk/data specifications.
 - No live data ingestion, execution, AI model, dashboard or deployment included.
+
+## Unreleased — Phase 02C
+- Fix YAML plain scalar parsing, hash-pin candidate wheels, require complete current REST checkpoint before subscribing or resubscribing. Disable real streaming explicitly pending audit. Preserve paper scope.

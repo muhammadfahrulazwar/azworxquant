@@ -24,3 +24,5 @@
 | AQ-801+ | G07 | model/agent/learning experiments after evidence gates |
 
 G01 remote foundation CI verified. G02 not approved; use Phase 02B report for exact test evidence. No Phase 03 or production adoption.
+
+02C: AQ-108/AQ-203 candidate CI repair and hash pins; AQ-201 staged discovery remains blocked by permission; AQ-204 checkpoint-based stream recovery strengthened; AQ-205 real admission blocked; AQ-206 actual integrations pending. See 02C report for observed results.

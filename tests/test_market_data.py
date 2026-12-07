@@ -182,9 +182,16 @@ class MarketTests(unittest.TestCase):
         self.assertEqual(compare(rows,sample)["differences"],[(sample[0][0],"close")])
         self.assertEqual(len(compare(rows,sample[:1])["missing"]),1)
 
+    def recover_stream(self, tracker):
+        start = NOW - H
+        key = self.store.put(receipt([candle(start)], start=start, end=NOW, now=NOW))
+        checkpoint = save(self.store, [key], start, NOW)
+        return tracker.recover(checkpoint, NOW)
+
     def test_stream_disconnect(self):
         tracker=StreamTracker(self.store)
         ack=b'{"id":2,"result":{"recoverable":true,"epoch":"fixture","offset":0}}'
+        self.recover_stream(tracker)
         tracker.begin(ack)
         def frame(offset):
             return payload({"result":{"channel":CHANNEL,"data":{"offset":offset,"data":[[int(START.timestamp()),1,"100","0.01"]]}}})
@@ -193,6 +200,9 @@ class MarketTests(unittest.TestCase):
         with self.assertRaises(QualityError):
             tracker.ingest(frame(3),NOW)
         self.assertTrue(tracker.needs_recovery)
+        with self.assertRaises(QualityError):
+            tracker.begin(ack)
+        self.recover_stream(tracker)
         tracker.begin(ack)
         self.assertEqual(len(tracker.ingest(frame(1),NOW)),1)
         tracker.disconnect()
@@ -201,7 +211,9 @@ class MarketTests(unittest.TestCase):
 
     def test_stream_bad_ack_disconnects(self):
         tracker=StreamTracker(self.store)
+        self.recover_stream(tracker)
         tracker.begin(b'{"id":2,"result":{"recoverable":true,"epoch":"fixture","offset":0}}')
+        self.recover_stream(tracker)
         with self.assertRaises(PayloadError):
             tracker.begin(b'{')
         self.assertTrue(tracker.needs_recovery)
@@ -217,8 +229,27 @@ class MarketTests(unittest.TestCase):
             def recv(self,timeout):
                 return next(frames)
         socket=Socket()
+        self.recover_stream(tracker)
         self.assertEqual(len(session(tracker,socket,auth_token="fixture",max_frames=1,clock=lambda:NOW)),1)
         self.assertEqual(socket.sent[1]["params"]["channel"],CHANNEL)
+        self.assertTrue(tracker.needs_recovery)
+
+    def test_stream_recovery_rejects_incomplete_checkpoint(self):
+        tracker = StreamTracker(self.store)
+        start = NOW - 2*H
+        key = self.store.put(receipt([candle(start)], start=start, end=NOW, now=NOW))
+        checkpoint = save(self.store, [key], start, NOW)
+        with self.assertRaises(QualityError):
+            tracker.recover(checkpoint, NOW)
+        self.assertTrue(tracker.needs_recovery)
+        with self.assertRaises(QualityError):
+            tracker.begin(b'{"id":2,"result":{"recoverable":true,"epoch":"fixture","offset":0}}')
+
+    def test_stream_recovery_rejects_stale_checkpoint(self):
+        tracker = StreamTracker(self.store)
+        checkpoint = self.recover_stream(tracker)
+        with self.assertRaises(QualityError):
+            tracker.recover(checkpoint, NOW+H)
         self.assertTrue(tracker.needs_recovery)
 
     def test_dataset_candidate(self):

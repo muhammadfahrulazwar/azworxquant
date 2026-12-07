@@ -18,3 +18,5 @@ Phases retain the 7 December approved roadmap. Each gate is evidence-based, not 
 | 11 | Expansion/live feasibility | separate authorization, current regulator/venue review | locked |
 
 Phase 01 has no external runtime dependencies. Phase 02 starts with read-only Indodax endpoint compatibility and rights audit, then pins a tested Python dependency set. Offline tests must stay runnable. Hardware and target OS are unknown; no purchase decision. Private GitHub publication and baseline CI verified. Owner device compatibility and external dependency adoption remain unresolved.
+
+02C: repair CI and strengthen recovery before G02 independent audit; no change to venue or later phases.

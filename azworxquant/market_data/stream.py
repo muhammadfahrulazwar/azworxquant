@@ -5,7 +5,9 @@ import json
 import os
 
 from .core import (CHANNEL, DataError, GateBlocked, PayloadError, QualityError,
-                   RawStore, Receipt, TransportError, decode, epoch_seconds, fixed, utc)
+                   RawStore, Receipt, TransportError, decode, epoch_seconds, fixed, utc,
+                   reconcile, HOUR, hour)
+from .checkpoint import restore
 
 URL = "wss://ws3.indodax.com/ws/"
 MAX_FRAMES = 1000
@@ -38,9 +40,37 @@ class StreamTracker:
         self.last_tick = None
         self.last_receipt = None
         self.needs_recovery = True
+        self._permit = None
+        self._covered_end = None
+        self._required_start = None
+
+    def recover(self, checkpoint_id, now):
+        """Verify complete closed REST coverage and issue a one-use permit.
+
+        A checkpoint ID is not sufficient by itself: restore validates the
+        digest, and reconciliation rejects gaps, conflicts and wrong origin.
+        """
+        self.disconnect()
+        now = utc(now)
+        start, end, keys = restore(self.store, checkpoint_id)
+        cutoff = now.replace(minute=0, second=0, microsecond=0)
+        if end != cutoff or (self._required_start is not None and start > self._required_start):
+            raise QualityError("Recovery does not cover required closed interval")
+        expected = "fixture" if self.fixture else "public"
+        if any(self.store.read(key).origin != expected for key in keys):
+            raise QualityError("Recovery origin mismatch")
+        rows = reconcile(self.store, keys, start, end)
+        if not rows or any(row.bar.received_at > now for row in rows):
+            raise QualityError("Invalid recovery receipt time")
+        self._permit = checkpoint_id
+        self._covered_end = end
+        return checkpoint_id
 
     def begin(self, ack: bytes) -> None:
+        permit = self._permit
         self.disconnect()
+        if permit is None:
+            raise QualityError("Verified REST recovery required before subscription")
         if not self.fixture:
             self.store.require_public()
         obj = decode(ack)
@@ -58,6 +88,10 @@ class StreamTracker:
             raise PayloadError("Invalid subscription acknowledgement") from exc
 
     def disconnect(self) -> None:
+        if not self.needs_recovery and self._covered_end is not None:
+            # Include the last verified closed bar for overlap reconciliation.
+            self._required_start = self._covered_end - HOUR
+        self._permit = None
         self.needs_recovery = True
 
     def ingest(self, payload: bytes, received: datetime) -> tuple[Tick, ...]:
@@ -124,7 +158,8 @@ def session(tracker, socket, *, auth_token, max_frames=100, clock=None):
         message = socket.recv(timeout=10)
         return message.encode("utf-8") if isinstance(message, str) else message
 
-    tracker.disconnect()
+    if tracker._permit is None:
+        raise QualityError("REST recovery required before session")
     try:
         socket.send(json.dumps({"params": {"token": auth_token}, "id": 1}))
         ack = decode(recv())
@@ -150,6 +185,7 @@ def capture_public(store: RawStore, public_documented_token: str, *, max_frames:
     from hashlib import sha256
     from importlib.metadata import version, PackageNotFoundError
     store.require_public()
+    raise GateBlocked("Live transport disabled until protocol and dependency audit")
     # Pin the digest of the publicly documented production static token.
     if not isinstance(public_documented_token, str) or sha256(public_documented_token.encode()).hexdigest() != PUBLIC_TOKEN_HASH:
         raise GateBlocked("Only documented public token accepted")

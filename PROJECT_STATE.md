@@ -5,3 +5,5 @@
 - Phase 02 feature branch only: previous implementation a0b8aa389a489b8e99ca22db4a6c25c108e3bc07, push CI run 47774984346 successful (foundation checks only). Phase 02B adds fixture-oriented tests, storage, checkpoint and candidate transport; consult report for actual results. No approval of G02.
 - Local container Python 3.13.5, Git 2.47.3; GitHub DNS resolution failed; connector used. No real market data, strategy, paper execution, deployment, or Phase 03. Rights, source semantics, dependency security and owner device are unresolved.
 - Preserve historical v4 specs. See DATA_SPEC.md, docs/adr/0004-market-data.md, docs/licenses/phase02.md and the independent audit gate.
+
+- 02C: YAML startup failure reproduced locally (plain scalar containing `: ` in pip command); folded scalar repair and hash-pinned wheels added. Stream subscription requires verified complete REST checkpoint. See 02C report for actual CI results. G02 remains closed.

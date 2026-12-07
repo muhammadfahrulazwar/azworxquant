@@ -16,3 +16,5 @@ Phase 01 implemented `unittest` suite, CLI doctor and synthetic replay. Run `pyt
 Each run records command, version, config/data hash, environment, failures and artifacts. Record skipped tests as skipped, never change expected values merely to pass. Use property-based and fault injection when execution added. Technical PASS not economic PASS. No supply-chain audit claim from local test output.
 
 Phase 02B tests: raw integrity and failure, malformed JSON, decimal, gap/conflict, receipt order, retry, stream protocol and restart checkpoint, optional candidate Parquet verification. Candidate CI must fail if dependency required but unavailable; no public endpoint requests. See report for actual results, not just defined tests.
+
+02C adds stale/incomplete checkpoint and acknowledgement bypass regression checks. Candidate installation must use exact wheel hashes; required tests must not skip. CI results are recorded in report.

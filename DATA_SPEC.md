@@ -12,3 +12,5 @@ Foundation replay accepts a finite, already ordered single stream and hashes adm
 
 
 Phase 02B: [official public WebSocket](https://github.com/btcid/indodax-official-api-docs/blob/master/Marketdata-websocket.md) describes chart ticks, public static token, epoch and offsets. Treat streaming as observations; use REST to recover closed hours before resubscription, not as tick reconstruction. Live handshake/offset behavior unverified. See ADR 0004. Explicit immutable checkpoints can be replayed; orphan receipts are not automatically admitted.
+
+02C: document review -> separate written permission for bounded discovery (single closed-hour request, no retry, no persistence unless permitted) -> semantic evidence -> separate archival authorization -> existing SourceApproval -> complete dataset reconciliation. No discovery request authorized today; no network discovery implementation enabled. Stream recovery now requires an explicit, current, complete REST checkpoint before each subscription; one-use permit invalidates on disconnect. Live transport disabled pending audit.
