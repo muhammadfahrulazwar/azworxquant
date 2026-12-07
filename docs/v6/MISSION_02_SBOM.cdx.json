@@ -1,0 +1,651 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "components": [
+    {
+      "type": "library",
+      "name": "click",
+      "version": "8.5.1",
+      "scope": "optional",
+      "purl": "pkg:pypi/click@8.5.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://files.pythonhosted.org/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aq:wheel",
+          "value": "click-8.5.1-py3-none-any.whl"
+        },
+        {
+          "name": "aq:license-metadata",
+          "value": "BSD-3-Clause"
+        },
+        {
+          "name": "aq:osv",
+          "value": "[]"
+        },
+        {
+          "name": "aq:environment",
+          "value": "wheels"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "duckdb",
+      "version": "1.4.4",
+      "scope": "optional",
+      "purl": "pkg:pypi/duckdb@1.4.4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b297eff642503fd435a9de5a9cb7db4eccb6f61d61a55b30d2636023f149855f"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://files.pythonhosted.org/packages/2e/a3/97715bba30040572fb15d02c26f36be988d48bc00501e7ac02b1d65ef9d0/duckdb-1.4.4-cp312-cp312-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aq:wheel",
+          "value": "duckdb-1.4.4-cp312-cp312-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl"
+        },
+        {
+          "name": "aq:license-metadata",
+          "value": "unspecified"
+        },
+        {
+          "name": "aq:osv",
+          "value": "[]"
+        },
+        {
+          "name": "aq:environment",
+          "value": "wheels"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "fsspec",
+      "version": "2026.2.0",
+      "scope": "optional",
+      "purl": "pkg:pypi/fsspec@2026.2.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "98de475b5cb3bd66bedd5c4679e87b4fdfe1a3bf4d707b151b3c07e58c9a2437"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://files.pythonhosted.org/packages/e6/ab/fb21f4c939bb440104cc2b396d3be1d9b7a9fd3c6c2a53d98c45b3d7c954/fsspec-2026.2.0-py3-none-any.whl"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aq:wheel",
+          "value": "fsspec-2026.2.0-py3-none-any.whl"
+        },
+        {
+          "name": "aq:license-metadata",
+          "value": "BSD-3-Clause"
+        },
+        {
+          "name": "aq:osv",
+          "value": "[{\"id\": \"GHSA-27vj-qcqg-25rc\", \"aliases\": [\"CVE-2026-104851\", \"PYSEC-2026-4217\"]}, {\"id\": \"PYSEC-2026-4217\", \"aliases\": [\"CVE-2026-104851\", \"GHSA-27vj-qcqg-25rc\"]}]"
+        },
+        {
+          "name": "aq:environment",
+          "value": "wheels"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "msgspec",
+      "version": "0.23.0",
+      "scope": "optional",
+      "purl": "pkg:pypi/msgspec@0.23.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c08f294663135183bd633efd843645687285a445054a876c37506d4e9de7d80b"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://files.pythonhosted.org/packages/59/7a/910a8ff19a5e759f6775eb9efc3b27c509d8c3705f142ab18b9ef3ae0c48/msgspec-0.23.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aq:wheel",
+          "value": "msgspec-0.23.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
+        },
+        {
+          "name": "aq:license-metadata",
+          "value": "BSD-3-Clause"
+        },
+        {
+          "name": "aq:osv",
+          "value": "[]"
+        },
+        {
+          "name": "aq:environment",
+          "value": "wheels"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "nautilus_trader",
+      "version": "1.231.0",
+      "scope": "optional",
+      "purl": "pkg:pypi/nautilus_trader@1.231.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8c438e95c275a13df0c0ddb7012c462708b5e99ff3612e36a1b7bd49ab39c216"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://files.pythonhosted.org/packages/06/16/8862b5ab63b81d21b3b12a138e8c64cd8702927973a2892cc1452aaf883c/nautilus_trader-1.231.0-cp312-cp312-manylinux_2_35_x86_64.whl"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aq:wheel",
+          "value": "nautilus_trader-1.231.0-cp312-cp312-manylinux_2_35_x86_64.whl"
+        },
+        {
+          "name": "aq:license-metadata",
+          "value": "LGPL-3.0-or-later"
+        },
+        {
+          "name": "aq:osv",
+          "value": "[]"
+        },
+        {
+          "name": "aq:environment",
+          "value": "wheels"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "numpy",
+      "version": "2.5.5",
+      "scope": "optional",
+      "purl": "pkg:pypi/numpy@2.5.5",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://files.pythonhosted.org/packages/99/61/522b973ba38987b22a4a71beaed2ea6ac9fd4f687baaa2bc9a45100625e0/numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aq:wheel",
+          "value": "numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"
+        },
+        {
+          "name": "aq:license-metadata",
+          "value": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
+        },
+        {
+          "name": "aq:osv",
+          "value": "[]"
+        },
+        {
+          "name": "aq:environment",
+          "value": "wheels"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pandas",
+      "version": "3.1.2",
+      "scope": "optional",
+      "purl": "pkg:pypi/pandas@3.1.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fd9db4e343bdea7949c1daa8c532839ebf3ab00176b435b51cd8528af1e3d045"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://files.pythonhosted.org/packages/b3/23/bbcf4ce35c6d19c4b124a988bb7826ce524725468c714e2c25509809cecc/pandas-3.1.2-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aq:wheel",
+          "value": "pandas-3.1.2-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl"
+        },
+        {
+          "name": "aq:license-metadata",
+          "value": "BSD-3-Clause"
+        },
+        {
+          "name": "aq:osv",
+          "value": "[]"
+        },
+        {
+          "name": "aq:environment",
+          "value": "wheels"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "portion",
+      "version": "2.6.3",
+      "scope": "optional",
+      "purl": "pkg:pypi/portion@2.6.3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9f5a26de92ff1241c7ba7ab23da0b544e67308187100681512871a50d6d206f1"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://files.pythonhosted.org/packages/85/8d/09471f7a9f322366cf8c20d375139239489a39352cf4630b1c39f1979f82/portion-2.6.3-py3-none-any.whl"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aq:wheel",
+          "value": "portion-2.6.3-py3-none-any.whl"
+        },
+        {
+          "name": "aq:license-metadata",
+          "value": "LGPL-3.0-or-later"
+        },
+        {
+          "name": "aq:osv",
+          "value": "[]"
+        },
+        {
+          "name": "aq:environment",
+          "value": "wheels"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pyarrow",
+      "version": "26.0.1",
+      "scope": "optional",
+      "purl": "pkg:pypi/pyarrow@26.0.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c718bf97a92a6dea97fd1062c3b9f9e2e83cb9cc926e752289fa4ffff41738f9"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://files.pythonhosted.org/packages/d3/79/e2fc9b1317b7a21e7bcd57eb035cac3fe72f47af3efe2ec3b4dea9a08a04/pyarrow-26.0.1-cp312-cp312-manylinux_2_28_x86_64.whl"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aq:wheel",
+          "value": "pyarrow-26.0.1-cp312-cp312-manylinux_2_28_x86_64.whl"
+        },
+        {
+          "name": "aq:license-metadata",
+          "value": "Apache-2.0"
+        },
+        {
+          "name": "aq:osv",
+          "value": "[]"
+        },
+        {
+          "name": "aq:environment",
+          "value": "wheels"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "python-dateutil",
+      "version": "4.0.0",
+      "scope": "optional",
+      "purl": "pkg:pypi/python-dateutil@4.0.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a5e246f79eb80475e691bf93862cead98decd8a498cf53ba0516fcdc0f50dc1c"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://files.pythonhosted.org/packages/2f/a9/52b89563d154433d79b51ed1eb4842bf7334cb2696891a7fe135618853d7/python_dateutil-4.0.0-py3-none-any.whl"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aq:wheel",
+          "value": "python_dateutil-4.0.0-py3-none-any.whl"
+        },
+        {
+          "name": "aq:license-metadata",
+          "value": "BSD-3-Clause"
+        },
+        {
+          "name": "aq:osv",
+          "value": "[]"
+        },
+        {
+          "name": "aq:environment",
+          "value": "wheels"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pytz",
+      "version": "2026.6",
+      "scope": "optional",
+      "purl": "pkg:pypi/pytz@2026.6",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7fed3fee8fd6bd4a2b7b75a8d56021d0624127bf69bd5691f115db929ac570b3"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://files.pythonhosted.org/packages/b6/25/564f3fc5b70c1398d706c51f2b1470d0ea0b1b2f96fee67877b6f5bdf3b6/pytz-2026.6-py2.py3-none-any.whl"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aq:wheel",
+          "value": "pytz-2026.6-py2.py3-none-any.whl"
+        },
+        {
+          "name": "aq:license-metadata",
+          "value": "MIT"
+        },
+        {
+          "name": "aq:osv",
+          "value": "[]"
+        },
+        {
+          "name": "aq:environment",
+          "value": "wheels"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "sortedcontainers",
+      "version": "2.4.0",
+      "scope": "optional",
+      "purl": "pkg:pypi/sortedcontainers@2.4.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a163dcaede0f1c021485e957a39245190e74249897e2ae4b2aa38595db237ee0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://files.pythonhosted.org/packages/32/46/9cb0e58b2deb7f82b84065f37f3bffeb12413f947f9388e4cac22c4621ce/sortedcontainers-2.4.0-py2.py3-none-any.whl"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aq:wheel",
+          "value": "sortedcontainers-2.4.0-py2.py3-none-any.whl"
+        },
+        {
+          "name": "aq:license-metadata",
+          "value": "Apache 2.0"
+        },
+        {
+          "name": "aq:osv",
+          "value": "[]"
+        },
+        {
+          "name": "aq:environment",
+          "value": "wheels"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "tqdm",
+      "version": "4.70.1",
+      "scope": "optional",
+      "purl": "pkg:pypi/tqdm@4.70.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c293e525e6fef9c20e8728fd4612df02a0aa31bb5fe91ecd93e123b1b7bffa73"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://files.pythonhosted.org/packages/a7/03/921a3d3c75785aca9ebfbfcabfbc3a1be12e2ab5265deb026d55a5a3f83e/tqdm-4.70.1-py3-none-any.whl"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aq:wheel",
+          "value": "tqdm-4.70.1-py3-none-any.whl"
+        },
+        {
+          "name": "aq:license-metadata",
+          "value": "MPL-2.0 AND MIT"
+        },
+        {
+          "name": "aq:osv",
+          "value": "[]"
+        },
+        {
+          "name": "aq:environment",
+          "value": "wheels"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "tzdata",
+      "version": "2026.6",
+      "scope": "optional",
+      "purl": "pkg:pypi/tzdata@2026.6",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://files.pythonhosted.org/packages/0a/66/9a06c2227fedfd4919f0eaaa8b94377d9730882a7e4f95823c9a331ab5e1/tzdata-2026.6-py2.py3-none-any.whl"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aq:wheel",
+          "value": "tzdata-2026.6-py2.py3-none-any.whl"
+        },
+        {
+          "name": "aq:license-metadata",
+          "value": "Apache-2.0"
+        },
+        {
+          "name": "aq:osv",
+          "value": "[]"
+        },
+        {
+          "name": "aq:environment",
+          "value": "wheels"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "uvloop",
+      "version": "0.22.1",
+      "scope": "optional",
+      "purl": "pkg:pypi/uvloop@0.22.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7b5b1ac819a3f946d3b2ee07f09149578ae76066d70b44df3fa990add49a82e4"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://files.pythonhosted.org/packages/5f/6f/e62b4dfc7ad6518e7eff2516f680d02a0f6eb62c0c212e152ca708a0085e/uvloop-0.22.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aq:wheel",
+          "value": "uvloop-0.22.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
+        },
+        {
+          "name": "aq:license-metadata",
+          "value": "MIT License"
+        },
+        {
+          "name": "aq:osv",
+          "value": "[]"
+        },
+        {
+          "name": "aq:environment",
+          "value": "wheels"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "websockets",
+      "version": "16.0",
+      "scope": "optional",
+      "purl": "pkg:pypi/websockets@16.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9b5aca38b67492ef518a8ab76851862488a478602229112c4b0d58d63a7a4d5c"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://files.pythonhosted.org/packages/18/29/71729b4671f21e1eaa5d6573031ab810ad2936c8175f03f97f3ff164c802/websockets-16.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aq:wheel",
+          "value": "websockets-16.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl"
+        },
+        {
+          "name": "aq:license-metadata",
+          "value": "BSD-3-Clause"
+        },
+        {
+          "name": "aq:osv",
+          "value": "[]"
+        },
+        {
+          "name": "aq:environment",
+          "value": "wheels"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "nautilus-trader",
+      "version": "2.0.0rc10",
+      "scope": "optional",
+      "purl": "pkg:pypi/nautilus-trader@2.0.0rc10",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "95a69f10da998add261980d0d9e4555c1c2529561f8b06b9a97eab4ad4273df6"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://files.pythonhosted.org/packages/ac/76/646ef2d84a538991c6b2a8a61c12d5b0ea001b61af0ae08755ac47d443ae/nautilus_trader-2.0.0rc10-cp313-cp313-manylinux_2_34_x86_64.whl"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aq:wheel",
+          "value": "nautilus_trader-2.0.0rc10-cp313-cp313-manylinux_2_34_x86_64.whl"
+        },
+        {
+          "name": "aq:license-metadata",
+          "value": "LGPL-3.0-only"
+        },
+        {
+          "name": "aq:osv",
+          "value": "[]"
+        },
+        {
+          "name": "aq:environment",
+          "value": "v2wheels"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "SQLite",
+      "version": "3.53.1",
+      "properties": [
+        {
+          "name": "aq:license-metadata",
+          "value": "Public domain"
+        },
+        {
+          "name": "aq:osv",
+          "value": "outside PyPI query scope"
+        }
+      ]
+    }
+  ]
+}

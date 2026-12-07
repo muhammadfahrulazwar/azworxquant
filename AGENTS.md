@@ -4,6 +4,8 @@ Read docs/v6/AZWORXQUANT_MASTER_PRD_V6.0.md, docs/v6/AZWORXQUANT_MASTER_PLAN_V6.
 
 P0: one engine candidate, offline synthetic XAU/USD tick smoke, narrow data boundary. No live order route, real money, leverage, shorts, wallet, credentials, paid services or unapproved data. No MT5 execution adapter, agents, models, strategy promotion, dashboard or market expansion. Fail closed. UTC event times, Decimal, provenance and deterministic replay. A synthetic fixture is not a real-data or economic gate. No unauthorized acquisition, terms acceptance, scraping or bypass. Test upstream code only in isolated environments after review, preserve notices and record hashes. Keep legacy offline regression. Do not claim pass without evidence.
 
+Mission 02 adds offline structure research and a SQLite replay archive using the existing synthetic engine boundary. Read docs/v6/ARCHITECTURE_V6.1.md and the V6.1 specifications. Keep market structure observational and the RC engine isolated until parity and dependency review pass.
+
 Historical V5 instructions follow, preserved for reference only; their market and phase restrictions do not override the V6 scope, but all safety invariants remain binding.
 
 # Coding-agent instructions

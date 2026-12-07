@@ -1,0 +1,589 @@
+[
+  {
+    "sha256": "8adb424391f21f9b87edae38cd4335d8b98a4dff4e499e449962f7f8ff8def4b",
+    "evidence": {
+      "kill_switch": false,
+      "replay": {
+        "bars": {
+          "M1": 31,
+          "M15": 2,
+          "M5": 6
+        },
+        "cash_usd": "9999.86",
+        "engine": "1.231.0",
+        "fills": [
+          {
+            "fee": "0.25",
+            "price": "2001.57",
+            "quote_sequence": 95,
+            "side": "BUY",
+            "spread": "0.20",
+            "utc": "2026-01-05T14:23:00.150000+00:00"
+          },
+          {
+            "fee": "0.25",
+            "price": "2001.93",
+            "quote_sequence": 112,
+            "side": "SELL",
+            "spread": "0.20",
+            "utc": "2026-01-05T14:27:59.900000+00:00"
+          }
+        ],
+        "fixture_sha256": "d84d6739002f58b4a38473b7f02a6d2853a935ed5148422d0a71e79d9aa37f80",
+        "flat": true,
+        "max_drawdown_usd": "0.72",
+        "model": {
+          "commission_usd": "0.25",
+          "latency_ms": 100,
+          "native_latency_ms": 0,
+          "quantity_oz": 1,
+          "seed": 42,
+          "slippage_usd": "0.01"
+        },
+        "net_equity_usd": "9999.86",
+        "net_pnl_usd": "-0.14",
+        "orders": [
+          {
+            "quote_sequence": 95,
+            "quote_utc": "2026-01-05T14:23:00.150000+00:00",
+            "reason": "ema_entry",
+            "side": "BUY",
+            "signal_sequence": 93,
+            "signal_utc": "2026-01-05T14:23:00+00:00",
+            "status": "filled"
+          },
+          {
+            "quote_sequence": 112,
+            "quote_utc": "2026-01-05T14:27:59.900000+00:00",
+            "reason": "time_exit",
+            "side": "SELL",
+            "signal_sequence": 111,
+            "signal_utc": "2026-01-05T14:27:00.150000+00:00",
+            "status": "filled"
+          }
+        ],
+        "quotes": 128,
+        "risk_halted": false,
+        "strategy": "S1",
+        "synthetic": true
+      },
+      "schema": 1,
+      "structure": [
+        {
+          "available_at": "2026-01-05 14:03:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.04",
+          "minutes": 1,
+          "origin": "2026-01-05 14:01:00+00:00",
+          "upper": "2000.20"
+        },
+        {
+          "available_at": "2026-01-05 14:04:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.14",
+          "minutes": 1,
+          "origin": "2026-01-05 14:02:00+00:00",
+          "upper": "2000.30"
+        },
+        {
+          "available_at": "2026-01-05 14:05:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.24",
+          "minutes": 1,
+          "origin": "2026-01-05 14:03:00+00:00",
+          "upper": "2000.40"
+        },
+        {
+          "available_at": "2026-01-05 14:06:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.34",
+          "minutes": 1,
+          "origin": "2026-01-05 14:04:00+00:00",
+          "upper": "2000.50"
+        },
+        {
+          "available_at": "2026-01-05 14:07:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.44",
+          "minutes": 1,
+          "origin": "2026-01-05 14:05:00+00:00",
+          "upper": "2000.60"
+        },
+        {
+          "available_at": "2026-01-05 14:08:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.54",
+          "minutes": 1,
+          "origin": "2026-01-05 14:06:00+00:00",
+          "upper": "2000.70"
+        },
+        {
+          "available_at": "2026-01-05 14:09:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.64",
+          "minutes": 1,
+          "origin": "2026-01-05 14:07:00+00:00",
+          "upper": "2000.80"
+        },
+        {
+          "available_at": "2026-01-05 14:10:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.74",
+          "minutes": 1,
+          "origin": "2026-01-05 14:08:00+00:00",
+          "upper": "2000.90"
+        },
+        {
+          "available_at": "2026-01-05 14:11:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.84",
+          "minutes": 1,
+          "origin": "2026-01-05 14:09:00+00:00",
+          "upper": "2001.00"
+        },
+        {
+          "available_at": "2026-01-05 14:12:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.94",
+          "minutes": 1,
+          "origin": "2026-01-05 14:10:00+00:00",
+          "upper": "2001.10"
+        },
+        {
+          "available_at": "2026-01-05 14:13:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2001.04",
+          "minutes": 1,
+          "origin": "2026-01-05 14:11:00+00:00",
+          "upper": "2001.20"
+        },
+        {
+          "available_at": "2026-01-05 14:14:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2001.14",
+          "minutes": 1,
+          "origin": "2026-01-05 14:12:00+00:00",
+          "upper": "2001.30"
+        },
+        {
+          "available_at": "2026-01-05 14:15:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.44",
+          "minutes": 5,
+          "origin": "2026-01-05 14:05:00+00:00",
+          "upper": "2001.00"
+        },
+        {
+          "available_at": "2026-01-05 14:15:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2001.24",
+          "minutes": 1,
+          "origin": "2026-01-05 14:13:00+00:00",
+          "upper": "2001.40"
+        },
+        {
+          "available_at": "2026-01-05 14:16:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2001.34",
+          "minutes": 1,
+          "origin": "2026-01-05 14:14:00+00:00",
+          "upper": "2001.50"
+        },
+        {
+          "available_at": "2026-01-05 14:17:00+00:00",
+          "direction": "up",
+          "kind": "pivot",
+          "lower": "2001.54",
+          "minutes": 1,
+          "origin": "2026-01-05 14:15:00+00:00",
+          "upper": "2001.54"
+        },
+        {
+          "available_at": "2026-01-05 14:22:00+00:00",
+          "direction": "down",
+          "kind": "pivot",
+          "lower": "2000.30",
+          "minutes": 1,
+          "origin": "2026-01-05 14:20:00+00:00",
+          "upper": "2000.30"
+        },
+        {
+          "available_at": "2026-01-05 14:22:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.42",
+          "minutes": 1,
+          "origin": "2026-01-05 14:20:00+00:00",
+          "upper": "2000.65"
+        },
+        {
+          "available_at": "2026-01-05 14:23:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.34",
+          "minutes": 1,
+          "origin": "2026-01-05 14:21:00+00:00",
+          "upper": "2001.00"
+        },
+        {
+          "available_at": "2026-01-05 14:24:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.69",
+          "minutes": 1,
+          "origin": "2026-01-05 14:22:00+00:00",
+          "upper": "2001.35"
+        },
+        {
+          "available_at": "2026-01-05 14:25:00+00:00",
+          "direction": "up",
+          "kind": "bos",
+          "lower": "2001.54",
+          "minutes": 1,
+          "origin": "2026-01-05 14:15:00+00:00",
+          "upper": "2001.54"
+        },
+        {
+          "available_at": "2026-01-05 14:25:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2001.04",
+          "minutes": 1,
+          "origin": "2026-01-05 14:23:00+00:00",
+          "upper": "2001.70"
+        },
+        {
+          "available_at": "2026-01-05 14:26:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2001.39",
+          "minutes": 1,
+          "origin": "2026-01-05 14:24:00+00:00",
+          "upper": "2002.05"
+        },
+        {
+          "available_at": "2026-01-05 14:27:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2001.74",
+          "minutes": 1,
+          "origin": "2026-01-05 14:25:00+00:00",
+          "upper": "2002.40"
+        },
+        {
+          "available_at": "2026-01-05 14:28:00+00:00",
+          "direction": "up",
+          "kind": "pivot",
+          "lower": "2002.44",
+          "minutes": 1,
+          "origin": "2026-01-05 14:26:00+00:00",
+          "upper": "2002.44"
+        },
+        {
+          "available_at": "2026-01-05 14:30:00+00:00",
+          "direction": "down",
+          "kind": "pivot",
+          "lower": "2000.30",
+          "minutes": 5,
+          "origin": "2026-01-05 14:20:00+00:00",
+          "upper": "2000.30"
+        }
+      ]
+    }
+  },
+  {
+    "sha256": "cca3fc4f3ad4b66b0ccb9b97245bc7c61a1c126665a16ec35595f48ee473f386",
+    "evidence": {
+      "kill_switch": true,
+      "replay": {
+        "bars": {
+          "M1": 31,
+          "M15": 2,
+          "M5": 6
+        },
+        "cash_usd": "10000",
+        "engine": "1.231.0",
+        "fills": [],
+        "fixture_sha256": "d84d6739002f58b4a38473b7f02a6d2853a935ed5148422d0a71e79d9aa37f80",
+        "flat": true,
+        "max_drawdown_usd": "0",
+        "model": {
+          "commission_usd": "0.25",
+          "latency_ms": 100,
+          "native_latency_ms": 0,
+          "quantity_oz": 1,
+          "seed": 42,
+          "slippage_usd": "0.01"
+        },
+        "net_equity_usd": "10000",
+        "net_pnl_usd": "0",
+        "orders": [
+          {
+            "denial": "risk_halted",
+            "reason": "ema_entry",
+            "side": "BUY",
+            "signal_sequence": 93,
+            "signal_utc": "2026-01-05T14:23:00+00:00",
+            "status": "denied"
+          }
+        ],
+        "quotes": 128,
+        "risk_halted": true,
+        "strategy": "S1",
+        "synthetic": true
+      },
+      "schema": 1,
+      "structure": [
+        {
+          "available_at": "2026-01-05 14:03:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.04",
+          "minutes": 1,
+          "origin": "2026-01-05 14:01:00+00:00",
+          "upper": "2000.20"
+        },
+        {
+          "available_at": "2026-01-05 14:04:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.14",
+          "minutes": 1,
+          "origin": "2026-01-05 14:02:00+00:00",
+          "upper": "2000.30"
+        },
+        {
+          "available_at": "2026-01-05 14:05:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.24",
+          "minutes": 1,
+          "origin": "2026-01-05 14:03:00+00:00",
+          "upper": "2000.40"
+        },
+        {
+          "available_at": "2026-01-05 14:06:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.34",
+          "minutes": 1,
+          "origin": "2026-01-05 14:04:00+00:00",
+          "upper": "2000.50"
+        },
+        {
+          "available_at": "2026-01-05 14:07:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.44",
+          "minutes": 1,
+          "origin": "2026-01-05 14:05:00+00:00",
+          "upper": "2000.60"
+        },
+        {
+          "available_at": "2026-01-05 14:08:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.54",
+          "minutes": 1,
+          "origin": "2026-01-05 14:06:00+00:00",
+          "upper": "2000.70"
+        },
+        {
+          "available_at": "2026-01-05 14:09:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.64",
+          "minutes": 1,
+          "origin": "2026-01-05 14:07:00+00:00",
+          "upper": "2000.80"
+        },
+        {
+          "available_at": "2026-01-05 14:10:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.74",
+          "minutes": 1,
+          "origin": "2026-01-05 14:08:00+00:00",
+          "upper": "2000.90"
+        },
+        {
+          "available_at": "2026-01-05 14:11:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.84",
+          "minutes": 1,
+          "origin": "2026-01-05 14:09:00+00:00",
+          "upper": "2001.00"
+        },
+        {
+          "available_at": "2026-01-05 14:12:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.94",
+          "minutes": 1,
+          "origin": "2026-01-05 14:10:00+00:00",
+          "upper": "2001.10"
+        },
+        {
+          "available_at": "2026-01-05 14:13:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2001.04",
+          "minutes": 1,
+          "origin": "2026-01-05 14:11:00+00:00",
+          "upper": "2001.20"
+        },
+        {
+          "available_at": "2026-01-05 14:14:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2001.14",
+          "minutes": 1,
+          "origin": "2026-01-05 14:12:00+00:00",
+          "upper": "2001.30"
+        },
+        {
+          "available_at": "2026-01-05 14:15:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.44",
+          "minutes": 5,
+          "origin": "2026-01-05 14:05:00+00:00",
+          "upper": "2001.00"
+        },
+        {
+          "available_at": "2026-01-05 14:15:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2001.24",
+          "minutes": 1,
+          "origin": "2026-01-05 14:13:00+00:00",
+          "upper": "2001.40"
+        },
+        {
+          "available_at": "2026-01-05 14:16:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2001.34",
+          "minutes": 1,
+          "origin": "2026-01-05 14:14:00+00:00",
+          "upper": "2001.50"
+        },
+        {
+          "available_at": "2026-01-05 14:17:00+00:00",
+          "direction": "up",
+          "kind": "pivot",
+          "lower": "2001.54",
+          "minutes": 1,
+          "origin": "2026-01-05 14:15:00+00:00",
+          "upper": "2001.54"
+        },
+        {
+          "available_at": "2026-01-05 14:22:00+00:00",
+          "direction": "down",
+          "kind": "pivot",
+          "lower": "2000.30",
+          "minutes": 1,
+          "origin": "2026-01-05 14:20:00+00:00",
+          "upper": "2000.30"
+        },
+        {
+          "available_at": "2026-01-05 14:22:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.42",
+          "minutes": 1,
+          "origin": "2026-01-05 14:20:00+00:00",
+          "upper": "2000.65"
+        },
+        {
+          "available_at": "2026-01-05 14:23:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.34",
+          "minutes": 1,
+          "origin": "2026-01-05 14:21:00+00:00",
+          "upper": "2001.00"
+        },
+        {
+          "available_at": "2026-01-05 14:24:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2000.69",
+          "minutes": 1,
+          "origin": "2026-01-05 14:22:00+00:00",
+          "upper": "2001.35"
+        },
+        {
+          "available_at": "2026-01-05 14:25:00+00:00",
+          "direction": "up",
+          "kind": "bos",
+          "lower": "2001.54",
+          "minutes": 1,
+          "origin": "2026-01-05 14:15:00+00:00",
+          "upper": "2001.54"
+        },
+        {
+          "available_at": "2026-01-05 14:25:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2001.04",
+          "minutes": 1,
+          "origin": "2026-01-05 14:23:00+00:00",
+          "upper": "2001.70"
+        },
+        {
+          "available_at": "2026-01-05 14:26:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2001.39",
+          "minutes": 1,
+          "origin": "2026-01-05 14:24:00+00:00",
+          "upper": "2002.05"
+        },
+        {
+          "available_at": "2026-01-05 14:27:00+00:00",
+          "direction": "up",
+          "kind": "fvg",
+          "lower": "2001.74",
+          "minutes": 1,
+          "origin": "2026-01-05 14:25:00+00:00",
+          "upper": "2002.40"
+        },
+        {
+          "available_at": "2026-01-05 14:28:00+00:00",
+          "direction": "up",
+          "kind": "pivot",
+          "lower": "2002.44",
+          "minutes": 1,
+          "origin": "2026-01-05 14:26:00+00:00",
+          "upper": "2002.44"
+        },
+        {
+          "available_at": "2026-01-05 14:30:00+00:00",
+          "direction": "down",
+          "kind": "pivot",
+          "lower": "2000.30",
+          "minutes": 5,
+          "origin": "2026-01-05 14:20:00+00:00",
+          "upper": "2000.30"
+        }
+      ]
+    }
+  }
+]

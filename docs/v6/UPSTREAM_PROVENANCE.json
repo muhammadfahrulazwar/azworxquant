@@ -1,0 +1,1756 @@
+[
+  {
+    "name": "Indodax",
+    "registry_id": "RES-001",
+    "category": "data",
+    "registry_source": "https://github.com/btcid/indodax-official-api-docs/blob/master/Public-RestAPI.md",
+    "status": "CLONED",
+    "source": "https://github.com/btcid/indodax-official-api-docs",
+    "revision": "8d1b4097933ba793af841d849bf7d9c51f009e9d",
+    "local_path": "/workspace/upstreams/data/indodax-official-api-docs",
+    "commit_date": "2026-11-10T15:04:02+07:00",
+    "github_license": null,
+    "license_paths": [],
+    "manifests": [],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "Public-RestAPI.md",
+        "declarations": []
+      }
+    ],
+    "decision": "REFERENCE ONLY",
+    "description": "Spesifikasi HTTP, tanpa implementasi engine. Referensi V5; provider inaktif.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "CCXT",
+    "registry_id": "RES-002",
+    "category": "data",
+    "registry_source": "https://github.com/ccxt/ccxt",
+    "status": "CLONED",
+    "source": "https://github.com/ccxt/ccxt",
+    "revision": "cd8f0d53209ccdce049e9025d6bab1c83db395b4",
+    "local_path": "/workspace/upstreams/data/ccxt",
+    "commit_date": "2026-12-07T08:18:48Z",
+    "github_license": "MIT",
+    "license_paths": [
+      "LICENSE.txt"
+    ],
+    "manifests": [
+      "package-lock.json",
+      "package.json",
+      "pyproject.toml"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "python/ccxt/base/exchange.py",
+        "declarations": [
+          "json_dumps",
+          "json_dumps",
+          "BaseExchange",
+          "__init__",
+          "__del__",
+          "__repr__",
+          "__str__",
+          "init_throttler"
+        ]
+      },
+      {
+        "path": "python/ccxt/binance.py",
+        "declarations": [
+          "binance",
+          "describe",
+          "is_inverse",
+          "is_linear",
+          "set_sandbox_mode",
+          "create_expired_option_market",
+          "market",
+          "safe_market"
+        ]
+      }
+    ],
+    "decision": "DEFER",
+    "description": "Abstraksi Exchange dan implementasi per bursa. Tumpang tindih dengan batas provider V5; pisahkan data publik dari kemampuan order saat perluasan.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "NautilusTrader",
+    "registry_id": "RES-003",
+    "category": "engine",
+    "registry_source": "https://github.com/nautechsystems/nautilus_trader",
+    "status": "CLONED",
+    "source": "https://github.com/nautechsystems/nautilus_trader",
+    "revision": "27a8e54e7ac3c57d6cbf8891f0283dfbaee97317",
+    "local_path": "/workspace/upstreams/engine/nautilus_trader",
+    "commit_date": "2026-08-02T21:26:46+10:00",
+    "github_license": "LGPL-3.0",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "Cargo.toml",
+      "Makefile",
+      "pyproject.toml"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "nautilus_trader/backtest/engine.pyx",
+        "declarations": [
+          "BacktestEngine",
+          "__init__",
+          "__del__",
+          "trader_id",
+          "machine_id",
+          "instance_id",
+          "kernel",
+          "logger"
+        ]
+      },
+      {
+        "path": "nautilus_trader/backtest/models/fill.pyx",
+        "declarations": [
+          "FillModel",
+          "__init__",
+          "BestPriceFillModel",
+          "OneTickSlippageFillModel",
+          "TwoTierFillModel",
+          "ProbabilisticFillModel",
+          "SizeAwareFillModel",
+          "LimitOrderPartialFillModel"
+        ]
+      },
+      {
+        "path": "nautilus_trader/backtest/models/fee.pyx",
+        "declarations": [
+          "FeeModel",
+          "MakerTakerFeeModel",
+          "__init__",
+          "FixedFeeModel",
+          "__init__",
+          "PerContractFeeModel",
+          "__init__"
+        ]
+      }
+    ],
+    "decision": "ADOPT AS DEPENDENCY",
+    "description": "BacktestEngine, venue simulasi, FillModel dan biaya meneruskan baseline sintetis. Status kandidat terbatas karena dependensi.",
+    "installed": true,
+    "executed": true,
+    "integrated": true,
+    "scope": "Wheel v1.231.0, kandidat fixture yang diwarisi."
+  },
+  {
+    "name": "Lightweight Charts",
+    "registry_id": "RES-004",
+    "category": "ui",
+    "registry_source": "https://github.com/tradingview/lightweight-charts",
+    "status": "CLONED",
+    "source": "https://github.com/tradingview/lightweight-charts",
+    "revision": "5d84360515191a2ca12df9f847b386433b2f88c3",
+    "local_path": "/workspace/upstreams/ui/lightweight-charts",
+    "commit_date": "2026-12-04T12:25:41Z",
+    "github_license": "Apache-2.0",
+    "license_paths": [
+      "LICENSE",
+      "NOTICE"
+    ],
+    "manifests": [
+      "package.json"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "src/api/create-chart.ts",
+        "declarations": [
+          "fetchHtmlElement",
+          "createChartEx",
+          "createChart",
+          "defaultHorzScaleBehavior"
+        ]
+      },
+      {
+        "path": "src/api/chart-api.ts",
+        "declarations": [
+          "ChartApi"
+        ]
+      }
+    ],
+    "decision": "DEFER",
+    "description": "Pabrik dan API chart browser TypeScript untuk UI lokal; cek NOTICE/atribusi sebelum distribusi.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "Freqtrade",
+    "registry_id": "RES-005",
+    "category": "engine",
+    "registry_source": "https://github.com/freqtrade/freqtrade",
+    "status": "CLONED",
+    "source": "https://github.com/freqtrade/freqtrade",
+    "revision": "ee42187fb0dba8ba1972df298b256976ea3c5310",
+    "local_path": "/workspace/upstreams/engine/freqtrade",
+    "commit_date": "2026-12-07T09:22:22+01:00",
+    "github_license": "GPL-3.0",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "pyproject.toml",
+      "requirements-dev.txt",
+      "requirements-freqai-rl.txt",
+      "requirements-freqai.txt",
+      "requirements-hyperopt.txt",
+      "requirements-plot.txt",
+      "requirements.txt"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "freqtrade/optimize/backtesting.py",
+        "declarations": [
+          "Backtesting",
+          "__init__",
+          "_validate_pairlists_for_backtesting",
+          "log_once",
+          "set_fee",
+          "cleanup",
+          "init_backtest_detail",
+          "init_backtest"
+        ]
+      },
+      {
+        "path": "freqtrade/strategy/interface.py",
+        "declarations": [
+          "IStrategy",
+          "__init__",
+          "load_freqAI_model",
+          "DummyClass",
+          "start",
+          "shutdown",
+          "ft_bot_start",
+          "ft_bot_cleanup"
+        ]
+      }
+    ],
+    "decision": "STANDALONE SERVICE",
+    "description": "Backtesting dan IStrategy untuk pembanding riset kripto. Engine, strategi, data exchange dan dependensi Python terpisah; GPL.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "Qlib",
+    "registry_id": "RES-006",
+    "category": "research",
+    "registry_source": "https://github.com/microsoft/qlib",
+    "status": "CLONED",
+    "source": "https://github.com/microsoft/qlib",
+    "revision": "8a165037314818e6d6b93dc165841e5582063a74",
+    "local_path": "/workspace/upstreams/research/qlib",
+    "commit_date": "2026-12-07T13:07:10+08:00",
+    "github_license": "MIT",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "Makefile",
+      "package-lock.json",
+      "package.json",
+      "pyproject.toml",
+      "setup.py"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "qlib/backtest/exchange.py",
+        "declarations": [
+          "Exchange",
+          "__init__",
+          "get_quote_from_qlib",
+          "_get_limit_type",
+          "_update_limit",
+          "_get_vol_limit",
+          "check_stock_limit",
+          "check_stock_suspended"
+        ]
+      },
+      {
+        "path": "qlib/contrib/strategy/signal_strategy.py",
+        "declarations": [
+          "BaseSignalStrategy",
+          "__init__",
+          "get_risk_degree",
+          "TopkDropoutStrategy",
+          "__init__",
+          "generate_trade_decision",
+          "get_first_n",
+          "get_last_n"
+        ]
+      }
+    ],
+    "decision": "STANDALONE SERVICE",
+    "description": "Exchange dan strategi berbasis sinyal untuk eksperimen; asumsi data dan penilaian portofolio berbeda.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "Vibe-Trading",
+    "registry_id": "RES-007",
+    "category": "agents",
+    "registry_source": "https://github.com/HKUDS/Vibe-Trading",
+    "status": "CLONED",
+    "source": "https://github.com/HKUDS/Vibe-Trading",
+    "revision": "9aeed407cff2bce20b30c926843d79d447716eb6",
+    "local_path": "/workspace/upstreams/agents/Vibe-Trading",
+    "commit_date": "2026-12-07T18:00:58+08:00",
+    "github_license": "MIT",
+    "license_paths": [
+      "LICENSE",
+      "NOTICE"
+    ],
+    "manifests": [
+      "pyproject.toml",
+      "requirements-channels-lock.txt",
+      "requirements-lock.txt"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "agent/backtest/engines/composite.py",
+        "declarations": [
+          "_build_rule_engines",
+          "_reject_mixed_currency",
+          "CompositeEngine",
+          "__init__",
+          "run_backtest",
+          "_engine_diagnostics",
+          "_rule_for",
+          "_write_artifacts"
+        ]
+      },
+      {
+        "path": "agent/api_server.py",
+        "declarations": [
+          "_run_startup_preflight",
+          "_lifespan",
+          "serve_main"
+        ]
+      }
+    ],
+    "decision": "REFERENCE ONLY",
+    "description": "Komposisi backtest dan API agen; permukaan layanan dan konektor lebih luas dari replay lokal.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "Hummingbot",
+    "registry_id": "RES-008",
+    "category": "execution",
+    "registry_source": "https://github.com/hummingbot/hummingbot",
+    "status": "CLONED",
+    "source": "https://github.com/hummingbot/hummingbot",
+    "revision": "3351adad0a09f6a57a202219d3e52fe794672421",
+    "local_path": "/workspace/upstreams/execution/hummingbot",
+    "commit_date": "2026-11-18T21:29:45+08:00",
+    "github_license": "Apache-2.0",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "Makefile",
+      "pyproject.toml",
+      "setup.py"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "hummingbot/connector/exchange/binance/binance_exchange.py",
+        "declarations": [
+          "BinanceExchange",
+          "__init__",
+          "binance_order_type",
+          "to_hb_order_type",
+          "authenticator",
+          "name",
+          "rate_limits_rules",
+          "domain"
+        ]
+      },
+      {
+        "path": "hummingbot/strategy/strategy_base.pyx",
+        "declarations": [
+          "BaseStrategyEventListener",
+          "__init__",
+          "BuyOrderCompletedListener",
+          "SellOrderCompletedListener",
+          "FundingPaymentCompletedListener",
+          "PositionModeChangeSuccessListener",
+          "PositionModeChangeFailureListener",
+          "OrderFilledListener"
+        ]
+      }
+    ],
+    "decision": "DEFER",
+    "description": "Konektor bursa dan lifecycle strategi Cython; ada jalur koneksi dan order. Tidak dibutuhkan untuk tick sintetis.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "Kronos",
+    "registry_id": "RES-009",
+    "category": "model",
+    "registry_source": "https://github.com/shiyu-coder/Kronos",
+    "status": "CLONED",
+    "source": "https://github.com/shiyu-coder/Kronos",
+    "revision": "67b630e67f6a18c9e9be918d9b4337c960db1e9a",
+    "local_path": "/workspace/upstreams/model/Kronos",
+    "commit_date": "2026-04-13T20:38:49+08:00",
+    "github_license": "MIT",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "requirements.txt"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "model/kronos.py",
+        "declarations": [
+          "KronosTokenizer",
+          "__init__",
+          "forward",
+          "indices_to_bits",
+          "encode",
+          "decode",
+          "Kronos",
+          "__init__"
+        ]
+      },
+      {
+        "path": "model/module.py",
+        "declarations": [
+          "DifferentiableEntropyFunction",
+          "forward",
+          "backward",
+          "codebook_entropy",
+          "BinarySphericalQuantizer",
+          "__init__",
+          "quantize",
+          "forward"
+        ]
+      }
+    ],
+    "decision": "DEFER",
+    "description": "Predictor/tokenizer OHLCV dan model Torch. Perlu evaluasi bobot, normalisasi, dan data terpisah.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "FinRobot",
+    "registry_id": "RES-010",
+    "category": "agents",
+    "registry_source": "https://github.com/AI4Finance-Foundation/FinRobot",
+    "status": "CLONED",
+    "source": "https://github.com/AI4Finance-Foundation/FinRobot",
+    "revision": "27c21a27fc38b3c15adf912a76e3188310c812ae",
+    "local_path": "/workspace/upstreams/agents/FinRobot",
+    "commit_date": "2026-12-07T09:21:18+08:00",
+    "github_license": "Apache-2.0",
+    "license_paths": [
+      "LICENSE",
+      "NOTICE"
+    ],
+    "manifests": [
+      "setup.py"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "finrobot_autogen/finrobot/agents/agent_library.py",
+        "declarations": []
+      }
+    ],
+    "decision": "REFERENCE ONLY",
+    "description": "Konfigurasi peran riset di AutoGen; evaluasi hasil dan batas alat bila dibawa ke lab independen.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "RD-Agent",
+    "registry_id": "RES-011",
+    "category": "research",
+    "registry_source": "https://github.com/microsoft/RD-Agent",
+    "status": "CLONED",
+    "source": "https://github.com/microsoft/RD-Agent",
+    "revision": "484776c211e4fbbeef03e0ec00d6bbee7362a4f4",
+    "local_path": "/workspace/upstreams/research/RD-Agent",
+    "commit_date": "2026-09-23T19:05:10+08:00",
+    "github_license": "MIT",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "Makefile",
+      "pyproject.toml",
+      "requirements.txt"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "rdagent/core/evolving_agent.py",
+        "declarations": [
+          "EvoAgent",
+          "__init__",
+          "multistep_evolve",
+          "RAGEvaluator",
+          "evaluate_iter",
+          "RAGEvoAgent",
+          "__init__",
+          "_get_overall_feedback"
+        ]
+      },
+      {
+        "path": "rdagent/components/knowledge_management/graph.py",
+        "declarations": [
+          "UndirectedNode",
+          "__init__",
+          "add_neighbor",
+          "remove_neighbor",
+          "get_neighbors",
+          "__str__",
+          "__repr__",
+          "Graph"
+        ]
+      }
+    ],
+    "decision": "STANDALONE SERVICE",
+    "description": "Siklus proposal dan graph pengetahuan; eksekusi kandidat memerlukan isolasi dan evaluator tetap.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "TradingAgents",
+    "registry_id": "RES-012",
+    "category": "agents",
+    "registry_source": "https://github.com/TauricResearch/TradingAgents",
+    "status": "CLONED",
+    "source": "https://github.com/TauricResearch/TradingAgents",
+    "revision": "647ae8b7dde9571767a466cae08fe4290ef58f22",
+    "local_path": "/workspace/upstreams/agents/TradingAgents",
+    "commit_date": "2026-12-04T18:58:45Z",
+    "github_license": "Apache-2.0",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "package-lock.json",
+      "package.json"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "src/agents/loop.ts",
+        "declarations": [
+          "cacheKeyOf"
+        ]
+      },
+      {
+        "path": "src/models/providers.ts",
+        "declarations": [
+          "providerOf"
+        ]
+      }
+    ],
+    "decision": "REFERENCE ONLY",
+    "description": "Loop agen TypeScript dan provider model. Pemanggilan model dan akses alat dipisah dari mesin risiko.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "Condor",
+    "registry_id": "RES-013",
+    "category": "agents",
+    "registry_source": "https://github.com/hummingbot/condor",
+    "status": "CLONED",
+    "source": "https://github.com/hummingbot/condor",
+    "revision": "2d8f563667eaa1dcadc7ed7848a29a10d095df54",
+    "local_path": "/workspace/upstreams/agents/condor",
+    "commit_date": "2026-11-26T18:56:09-03:00",
+    "github_license": "MIT",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "Makefile",
+      "pyproject.toml"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "agents/_shared/routines/backtest_compare.py",
+        "declarations": [
+          "Config",
+          "Run",
+          "label",
+          "_fmt_date",
+          "_usd",
+          "_pct",
+          "_num",
+          "_known_task_ids"
+        ]
+      },
+      {
+        "path": "agents/_shared/skills/backtest_flow/SKILL.md",
+        "declarations": []
+      }
+    ],
+    "decision": "REFERENCE ONLY",
+    "description": "Perbandingan hasil dan spesifikasi workflow; skill lain mencakup operasi trading sehingga tidak diaktifkan.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "FinRL",
+    "registry_id": "RES-014",
+    "category": "model",
+    "registry_source": "https://github.com/AI4Finance-Foundation/FinRL",
+    "status": "CLONED",
+    "source": "https://github.com/AI4Finance-Foundation/FinRL",
+    "revision": "d08e638dc7cafd374a631d48573ad354b37687ad",
+    "local_path": "/workspace/upstreams/model/FinRL",
+    "commit_date": "2026-11-27T15:14:50+08:00",
+    "github_license": "MIT",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "pyproject.toml",
+      "requirements.txt",
+      "setup.py"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "finrl/meta/env_stock_trading/env_stocktrading.py",
+        "declarations": [
+          "StockTradingEnv",
+          "__init__",
+          "_sell_stock",
+          "_do_sell_normal",
+          "_buy_stock",
+          "_do_buy",
+          "_make_plot",
+          "step"
+        ]
+      },
+      {
+        "path": "finrl/agents/fasttd3/agent.py",
+        "declarations": [
+          "_unbatch_infos",
+          "_unbatch_one",
+          "FastTD3",
+          "__init__",
+          "learn",
+          "_episode_seeds",
+          "_collect_actions",
+          "_update"
+        ]
+      }
+    ],
+    "decision": "STANDALONE SERVICE",
+    "description": "Lingkungan reward/aksi saham dan agen RL. Semantik fill dan reward tidak menggantikan engine fixture.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "Flowsurface",
+    "registry_id": "RES-015",
+    "category": "ui",
+    "registry_source": "https://github.com/flowsurface-rs/flowsurface",
+    "status": "CLONED",
+    "source": "https://github.com/flowsurface-rs/flowsurface",
+    "revision": "2dc5669a1a6f74283fb7f0643e8f9552897fb3ed",
+    "local_path": "/workspace/upstreams/ui/flowsurface",
+    "commit_date": "2026-12-07T09:46:05+03:00",
+    "github_license": "GPL-3.0",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "Cargo.toml"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "src/screen/dashboard/pane/content/kline/indicator_browser/catalog.rs",
+        "declarations": [
+          "set_search",
+          "toggle_details",
+          "view",
+          "entry_view",
+          "entry_details"
+        ]
+      },
+      {
+        "path": "data/src/chart/kline/chart_data.rs",
+        "declarations": [
+          "needs_rebuild",
+          "new",
+          "base_ticker",
+          "selected_tickers",
+          "series",
+          "indicator_host",
+          "merge_indicator_host",
+          "remap_indicator_outputs"
+        ]
+      }
+    ],
+    "decision": "REFERENCE ONLY",
+    "description": "Panel indikator dan model data kline Rust; UI terpisah, biaya pemeliharaan desktop dan batas GPL.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "TimesFM 3",
+    "registry_id": "RES-016",
+    "category": "model",
+    "registry_source": "https://github.com/google-research/timesfm",
+    "status": "CLONED",
+    "source": "https://github.com/google-research/timesfm",
+    "revision": "918df02c9d366b2145bc5876135fa2131d3ed2a6",
+    "local_path": "/workspace/upstreams/model/timesfm",
+    "commit_date": "2026-11-13T04:53:10Z",
+    "github_license": "Apache-2.0",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "pyproject.toml",
+      "requirements.txt"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "src/timesfm3/torch/timesfm3_forecaster.py",
+        "declarations": [
+          "_ModelConfig",
+          "ForecastOutput",
+          "try_gc",
+          "linear_interpolation",
+          "_znorm_stats",
+          "_is_nonnegative",
+          "_Query",
+          "context_length"
+        ]
+      },
+      {
+        "path": "src/timesfm3/mlx/timesfm3_forecaster.py",
+        "declarations": [
+          "_znorm_stats",
+          "_znorm_rows",
+          "_ModelConfig",
+          "ForecastOutput",
+          "TimesFM3Forecaster",
+          "__init__",
+          "from_pretrained",
+          "_init_model"
+        ]
+      }
+    ],
+    "decision": "DEFER",
+    "description": "Implementasi forecaster Torch dan MLX di repo TimesFM; bobot dan hak penggunaan perlu audit tersendiri.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "TimesFM 2.5",
+    "registry_id": "RES-017",
+    "category": "model",
+    "registry_source": "https://huggingface.co/google/timesfm-2.5-200m-pytorch",
+    "status": "EXTERNAL_PRODUCT_OR_DATA",
+    "decision": "DEFER",
+    "description": "Produk/layanan/model eksternal atau identitas repo belum terverifikasi.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "OpenBB",
+    "registry_id": "RES-018",
+    "category": "research",
+    "registry_source": "https://github.com/OpenBB-finance",
+    "status": "CLONED",
+    "source": "https://github.com/openbq-org/OpenBB",
+    "revision": "97d575ea360144bafb71e986040f27f9df5d6cef",
+    "local_path": "/workspace/upstreams/research/OpenBB",
+    "commit_date": "2026-11-29T20:30:53Z",
+    "github_license": "NOASSERTION",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "openbb_platform/core/openbb_core/provider/abstract/provider.py",
+        "declarations": [
+          "Provider",
+          "__init__"
+        ]
+      }
+    ],
+    "decision": "REFERENCE ONLY",
+    "description": "Kontrak provider dan extension riset; audit hak tiap feed dan dependensi layanan sebelum integrasi.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "Andra Markets",
+    "registry_id": "RES-019",
+    "category": "research",
+    "registry_source": "https://andramarkets.com/legal/",
+    "status": "EXTERNAL_PRODUCT_OR_DATA",
+    "decision": "DEFER",
+    "description": "Produk/layanan/model eksternal atau identitas repo belum terverifikasi.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "FinGPT",
+    "registry_id": "RES-020",
+    "category": "model",
+    "registry_source": "https://github.com/AI4Finance-Foundation/FinGPT",
+    "status": "CLONED",
+    "source": "https://github.com/AI4Finance-Foundation/FinGPT",
+    "revision": "791bac14167d301e9489d8ea4270c7452e5ff3ab",
+    "local_path": "/workspace/upstreams/model/FinGPT",
+    "commit_date": "2026-12-07T09:21:00+08:00",
+    "github_license": "MIT",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "requirements.txt",
+      "setup.py"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "fingpt/FinGPT_Forecaster/data_pipeline.py",
+        "declarations": [
+          "main"
+        ]
+      },
+      {
+        "path": "fingpt/FinGPT_Forecaster/backtest.py",
+        "declarations": [
+          "load_prices",
+          "make_cases",
+          "make_prompt",
+          "parse_prediction",
+          "evaluate",
+          "load_predictor",
+          "predict",
+          "main"
+        ]
+      }
+    ],
+    "decision": "DEFER",
+    "description": "Pipeline penyusunan data dan backtest prediksi; hak data/bobot dan batas split waktu belum diverifikasi.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "LangAlpha",
+    "registry_id": "RES-021",
+    "category": "agents",
+    "registry_source": "https://github.com/ginlix-ai/LangAlpha",
+    "status": "CLONED",
+    "source": "https://github.com/ginlix-ai/LangAlpha",
+    "revision": "898575e9bf463e2648432f6b72040353fd9d8b38",
+    "local_path": "/workspace/upstreams/agents/LangAlpha",
+    "commit_date": "2026-12-07T01:19:40-05:00",
+    "github_license": "Apache-2.0",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "Makefile",
+      "pyproject.toml"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "src/harness/agent/graph.py",
+        "declarations": [
+          "fetch_user_data_counts",
+          "SessionProvider",
+          "get_or_create_session",
+          "build_agent_graph"
+        ]
+      },
+      {
+        "path": "libs/chartkit/chartkit/chart.py",
+        "declarations": [
+          "_ohlcv_lowercase",
+          "Chart",
+          "__init__",
+          "__repr__",
+          "_t",
+          "_point",
+          "_points",
+          "_on_bars"
+        ]
+      }
+    ],
+    "decision": "REFERENCE ONLY",
+    "description": "Graph orkestrasi dan chartkit; evaluasi sebagai alat riset terisolasi tanpa kemampuan eksekusi.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "ai-hedge-fund",
+    "registry_id": "RES-022",
+    "category": "agents",
+    "registry_source": "https://github.com/virattt/ai-hedge-fund",
+    "status": "CLONED",
+    "source": "https://github.com/virattt/ai-hedge-fund",
+    "revision": "5c553b5222044f6a5527bd377b4104c50ee0ad28",
+    "local_path": "/workspace/upstreams/agents/ai-hedge-fund",
+    "commit_date": "2026-11-09T14:09:58-05:00",
+    "github_license": "MIT",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "Makefile",
+      "pyproject.toml"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "hedge_fund/signals/llm_agent.py",
+        "declarations": [
+          "BuffettAgent",
+          "name",
+          "get_system_prompt",
+          "LLMAgent",
+          "__init__",
+          "predict",
+          "get_system_prompt",
+          "build_snapshot"
+        ]
+      },
+      {
+        "path": "hedge_fund/tui/backtest.py",
+        "declarations": [
+          "tape_rows",
+          "BacktestScreen",
+          "__init__",
+          "compose",
+          "on_mount",
+          "check_action",
+          "action_decisions",
+          "action_scorecard"
+        ]
+      }
+    ],
+    "decision": "REFERENCE ONLY",
+    "description": "Adapter LLM untuk sinyal dan TUI backtest; sumber model serta pasar terpisah dari simulator.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "Day Trader Skill",
+    "registry_id": "RES-023",
+    "category": "agents",
+    "registry_source": "https://github.com/Jakeschincariol/day-trader-skill",
+    "status": "CLONED",
+    "source": "https://github.com/Jakeschincariol/day-trader-skill",
+    "revision": "3d0f4ef6986f4984b7c6bd46f7ff4f87744c3abd",
+    "local_path": "/workspace/upstreams/agents/day-trader-skill",
+    "commit_date": "2026-10-20T09:17:50-05:00",
+    "github_license": "MIT",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "trader-risk/SKILL.md",
+        "declarations": []
+      },
+      {
+        "path": "trader-broker/SKILL.md",
+        "declarations": []
+      }
+    ],
+    "decision": "REJECT",
+    "description": "Artefak instruksi agen termasuk operasi broker; tidak cocok untuk runtime fixture.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "TradingView Indicator for AI Agents",
+    "registry_id": "RES-024",
+    "category": "strategy",
+    "registry_source": "https://github.com/roan-maverick/tradingview-indicator-for-ai-agents",
+    "status": "CLONED",
+    "source": "https://github.com/roan-maverick/tradingview-indicator-for-ai-agents",
+    "revision": "f1aa6ce185f943f1e825f638c10b1201ef0e1e0a",
+    "local_path": "/workspace/upstreams/strategy/tradingview-indicator-for-ai-agents",
+    "commit_date": "2026-11-13T09:55:47Z",
+    "github_license": "MIT",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "ai-agent-lens.pine",
+        "declarations": []
+      },
+      {
+        "path": "agent/AGENT_PROMPT.md",
+        "declarations": []
+      }
+    ],
+    "decision": "REFERENCE ONLY",
+    "description": "Pine dan prompt antarmuka; audit bar close dan repaint sebelum adaptasi.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "JaneStreetETC22",
+    "registry_id": "RES-025",
+    "category": "strategy",
+    "registry_source": "",
+    "status": "UNRESOLVED",
+    "decision": "DEFER",
+    "description": "Produk/layanan/model eksternal atau identitas repo belum terverifikasi.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "Smart Money Concepts",
+    "registry_id": "RES-026",
+    "category": "strategy",
+    "registry_source": "https://github.com/joshyattridge/smart-money-concepts",
+    "status": "CLONED",
+    "source": "https://github.com/joshyattridge/smart-money-concepts",
+    "revision": "1b62fd6c41e1f508e7ed76831a039fa4c82d42f6",
+    "local_path": "/workspace/upstreams/strategy/smart-money-concepts",
+    "commit_date": "2026-04-03T15:16:50+01:00",
+    "github_license": "MIT",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "setup.py"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "smartmoneyconcepts/smc.py",
+        "declarations": [
+          "inputvalidator",
+          "dfcheck",
+          "wrap",
+          "apply",
+          "decorate",
+          "smc",
+          "fvg",
+          "swing_highs_lows"
+        ]
+      }
+    ],
+    "decision": "ADAPT",
+    "description": "FVG upstream mengisi candle tengah menggunakan shift negatif dan hasil mitigasi memerlukan masa depan. Adaptasi konsep menunggu bar kanan; swing/BOS/liquidity memakai definisi lokal yang lebih sempit.",
+    "installed": false,
+    "executed": true,
+    "integrated": false,
+    "scope": "Eksekusi FVG dari source; runtime memakai adaptasi kausal tanpa impor paket."
+  },
+  {
+    "name": "Textual",
+    "registry_id": "RES-027",
+    "category": "ui",
+    "registry_source": "https://github.com/Textualize/textual",
+    "status": "CLONED",
+    "source": "https://github.com/Textualize/textual",
+    "revision": "5e5b7ef58b8c5572c13a3ff9027d756623661495",
+    "local_path": "/workspace/upstreams/ui/textual",
+    "commit_date": "2026-10-09T18:24:09+01:00",
+    "github_license": "MIT",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "Makefile",
+      "pyproject.toml"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "src/textual/app.py",
+        "declarations": [
+          "SystemCommand",
+          "get_system_commands_provider",
+          "AppError",
+          "ActionError",
+          "ScreenError",
+          "ScreenStackError",
+          "ModeError",
+          "InvalidModeError"
+        ]
+      }
+    ],
+    "decision": "DEFER",
+    "description": "Lifecycle App dan event loop TUI. CLI penelitian sudah mencakup reproduksi saat ini.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "Chronos",
+    "registry_id": "RES-028",
+    "category": "model",
+    "registry_source": "https://arxiv.org/abs/2403.07815",
+    "status": "CLONED",
+    "source": "https://github.com/amazon-science/chronos-forecasting",
+    "revision": "e92ce1f306e69c4a2f734057178dc33b7d11e218",
+    "local_path": "/workspace/upstreams/model/chronos-forecasting",
+    "commit_date": "2026-12-04T20:54:18Z",
+    "github_license": "Apache-2.0",
+    "license_paths": [
+      "LICENSE",
+      "NOTICE"
+    ],
+    "manifests": [
+      "pyproject.toml"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "src/chronos/chronos2/pipeline.py",
+        "declarations": [
+          "Chronos2Pipeline",
+          "__init__",
+          "_get_prob_mass_per_quantile_level",
+          "model_context_length",
+          "model_output_patch_size",
+          "model_prediction_length",
+          "quantiles",
+          "max_output_patches"
+        ]
+      },
+      {
+        "path": "src/chronos/chronos3/pipeline.py",
+        "declarations": [
+          "Chronos3Pipeline",
+          "__init__",
+          "compile",
+          "model_context_length",
+          "model_output_patch_size",
+          "model_prediction_length",
+          "quantiles",
+          "max_output_patches"
+        ]
+      }
+    ],
+    "decision": "DEFER",
+    "description": "Pipeline inferensi menurut generasi model. Isolasi Torch/weights, evaluasi incremental value pada holdout.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "Gemini-TradingAgents",
+    "registry_id": "RES-029",
+    "category": "agents",
+    "registry_source": "",
+    "status": "UNRESOLVED",
+    "decision": "DEFER",
+    "description": "Produk/layanan/model eksternal atau identitas repo belum terverifikasi.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "Claude Code",
+    "registry_id": "RES-030",
+    "category": "agents",
+    "registry_source": "",
+    "status": "EXTERNAL_PRODUCT_OR_DATA",
+    "decision": "DEFER",
+    "description": "Produk/layanan/model eksternal atau identitas repo belum terverifikasi.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "OpenMausBot",
+    "registry_id": "RES-031",
+    "category": "agents",
+    "registry_source": "",
+    "status": "CLONED",
+    "source": "https://github.com/milind-soni/OpenMausBot",
+    "local_path": "/workspace/upstreams/agents/OpenMausBot",
+    "revision": "066e4877733013f1178a66056ad5d037db66d1f1",
+    "commit_date": "2026-12-07T15:31:20+05:30",
+    "github_license": "Apache-2.0",
+    "license_paths": [
+      "LICENSE",
+      "NOTICE"
+    ],
+    "manifests": [
+      "package.json"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "src/App.tsx",
+        "declarations": []
+      },
+      {
+        "path": "server/browser-runtime.ts",
+        "declarations": [
+          "browserRuntimeEnv",
+          "attachesToChrome",
+          "ownsBrowserViewport",
+          "TransportError",
+          "formatBrowserTiming",
+          "isSettledBrowserFailure",
+          "BrowserClient",
+          "BrowserRuntime"
+        ]
+      }
+    ],
+    "decision": "REFERENCE ONLY",
+    "description": "Aplikasi agen serta runtime browser; permukaan otorisasi dan eksekusi lokal tidak dibutuhkan.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "Hermes",
+    "registry_id": "RES-032",
+    "category": "agents",
+    "registry_source": "",
+    "status": "CLONED",
+    "source": "https://github.com/NousResearch/hermes-agent",
+    "local_path": "/workspace/upstreams/agents/hermes-agent",
+    "revision": "4519129183ad05333b8877b2702de8837e140565",
+    "commit_date": "2026-12-07T02:04:58-08:00",
+    "github_license": "MIT",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "package.json",
+      "pyproject.toml",
+      "setup.py"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "run_agent.py",
+        "declarations": [
+          "_launch_cwd_for_session",
+          "_gateway_origin_json",
+          "_quietly",
+          "_call_engine_hook",
+          "_positive_int",
+          "_review_should_defer",
+          "_review_queue_key",
+          "_notify_context_engine_session_end"
+        ]
+      },
+      {
+        "path": "agent/agent_init_memory_provider.py",
+        "declarations": [
+          "_unavailable_warning_key",
+          "_warn_once",
+          "_warn_memory_provider_unavailable",
+          "resolve_memory_provider",
+          "_stored_transcript_kwargs",
+          "_memory_provider_init_kwargs"
+        ]
+      }
+    ],
+    "decision": "REFERENCE ONLY",
+    "description": "Runtime agen dan memory provider. Gunakan pola pengelolaan catatan saja setelah evaluasi kredensial dan alat.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "Graphify",
+    "registry_id": "RES-033",
+    "category": "research",
+    "registry_source": "",
+    "status": "CLONED",
+    "source": "https://github.com/Graphify-Labs/graphify",
+    "local_path": "/workspace/upstreams/agents/graphify",
+    "revision": "da1245e367935c31d41d6ec99d9d9b6f6f213134",
+    "commit_date": "2026-12-06T12:16:56Z",
+    "github_license": "Apache-2.0",
+    "license_paths": [
+      "LICENSE",
+      "LICENSE-MIT",
+      "NOTICE"
+    ],
+    "manifests": [
+      "pyproject.toml"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "graphify/build.py",
+        "declarations": [
+          "_is_ast_tier",
+          "_backfill_origin",
+          "_lost_saved_semantic_nodes",
+          "_renamed_present",
+          "_dedup_shrink_allowance",
+          "_evidence",
+          "_evidence_sort_key",
+          "edge_evidence"
+        ]
+      },
+      {
+        "path": "graphify/analyze.py",
+        "declarations": [
+          "_cross_language",
+          "_node_community_map",
+          "_is_file_node",
+          "_is_json_key_node",
+          "god_nodes",
+          "surprising_connections",
+          "_is_concept_node",
+          "_is_contains_only_ast_node"
+        ]
+      }
+    ],
+    "decision": "DEFER",
+    "description": "Pembangunan dan analisis graph lokal. Bandingkan terhadap pencarian Markdown untuk kebutuhan retrieval.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "PumpPortal",
+    "registry_id": "RES-034",
+    "category": "data",
+    "registry_source": "https://pumpportal.fun/fees/",
+    "status": "EXTERNAL_PRODUCT_OR_DATA",
+    "decision": "DEFER",
+    "description": "Produk/layanan/model eksternal atau identitas repo belum terverifikasi.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "Helius",
+    "registry_id": "RES-035",
+    "category": "data",
+    "registry_source": "https://www.helius.dev/pricing",
+    "status": "EXTERNAL_PRODUCT_OR_DATA",
+    "decision": "DEFER",
+    "description": "Produk/layanan/model eksternal atau identitas repo belum terverifikasi.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "DEX Screener",
+    "registry_id": "RES-036",
+    "category": "data",
+    "registry_source": "https://docs.dexscreener.com/api/api-terms-and-conditions",
+    "status": "EXTERNAL_PRODUCT_OR_DATA",
+    "decision": "DEFER",
+    "description": "Produk/layanan/model eksternal atau identitas repo belum terverifikasi.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "DuckDB",
+    "registry_id": "RES-037",
+    "category": "data",
+    "registry_source": "https://duckdb.org/docs/current/guides/file_formats/query_parquet",
+    "status": "CLONED",
+    "source": "https://github.com/duckdb/duckdb",
+    "revision": "000fa8f4db187dc6edf4694b40fd4a6336ee3270",
+    "local_path": "/workspace/upstreams/data/duckdb",
+    "commit_date": "2026-12-07T09:30:29Z",
+    "github_license": "MIT",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "Makefile"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "src/main/connection.cpp",
+        "declarations": []
+      },
+      {
+        "path": "src/storage/storage_manager.cpp",
+        "declarations": [
+          "SingleFileTableIOManager",
+          "SingleFileStorageCommitState"
+        ]
+      }
+    ],
+    "decision": "ADOPT AS DEPENDENCY",
+    "description": "Basis analitik V5 yang sudah diuji pada versi 1.4.4; tidak menambah database runtime V6 dari versi source yang diklon.",
+    "installed": true,
+    "executed": true,
+    "integrated": false,
+    "scope": "Paket 1.4.4 untuk regresi V5; status tidak mewakili HEAD referensi."
+  },
+  {
+    "name": "Polars",
+    "registry_id": "RES-038",
+    "category": "data",
+    "registry_source": "https://docs.pola.rs/user-guide/lazy/using/",
+    "status": "CLONED",
+    "source": "https://github.com/pola-rs/polars",
+    "revision": "bb50785ef016b8eddbf5c637c9ee31761558aab8",
+    "local_path": "/workspace/upstreams/data/polars",
+    "commit_date": "2026-12-04T15:04:59+01:00",
+    "github_license": "MIT",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "Cargo.toml",
+      "Makefile"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "crates/polars-io/src/csv/read/parser.rs",
+        "declarations": [
+          "count_rows",
+          "count_rows_from_reader_par",
+          "count_rows_from_slice_par",
+          "is_comment_line",
+          "next_line_position_naive",
+          "next_line_position",
+          "accept_line",
+          "is_whitespace"
+        ]
+      },
+      {
+        "path": "crates/polars-lazy/src/scan/catalog.rs",
+        "declarations": [
+          "scan_catalog_table"
+        ]
+      }
+    ],
+    "decision": "DEFER",
+    "description": "Parser CSV dan lazy scan. Parser Decimal standar mencukupi fixture; butuh profil sebelum menambah native wheel.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "FastAPI",
+    "registry_id": "RES-039",
+    "category": "api",
+    "registry_source": "https://fastapi.tiangolo.com/async/",
+    "status": "CLONED",
+    "source": "https://github.com/fastapi/fastapi",
+    "revision": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+    "local_path": "/workspace/upstreams/api/fastapi",
+    "commit_date": "2026-12-05T13:23:57+01:00",
+    "github_license": "MIT",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "pyproject.toml"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "fastapi/applications.py",
+        "declarations": [
+          "FastAPI",
+          "__init__",
+          "read_items",
+          "Item",
+          "build_middleware_stack",
+          "openapi",
+          "setup",
+          "openapi"
+        ]
+      },
+      {
+        "path": "fastapi/routing.py",
+        "declarations": [
+          "request_response",
+          "app",
+          "app",
+          "websocket_session",
+          "app",
+          "app",
+          "_AsyncLiftContextManager",
+          "__init__"
+        ]
+      }
+    ],
+    "decision": "DEFER",
+    "description": "Routing dan app ASGI. Membuka permukaan HTTP yang belum diperlukan CLI.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "Obsidian",
+    "registry_id": "RES-040",
+    "category": "research",
+    "registry_source": "",
+    "status": "EXTERNAL_PRODUCT_OR_DATA",
+    "decision": "DEFER",
+    "description": "Produk/layanan/model eksternal atau identitas repo belum terverifikasi.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "SQLite",
+    "registry_id": "RES-041",
+    "category": "data",
+    "registry_source": "",
+    "status": "CLONED",
+    "source": "https://github.com/sqlite/sqlite",
+    "revision": "b5cfd9aae8ea50bfb1a31b9171f06379220bb9f2",
+    "local_path": "/workspace/upstreams/data/sqlite",
+    "commit_date": "2026-12-07T00:13:51Z",
+    "github_license": "NOASSERTION",
+    "license_paths": [
+      "LICENSE.md"
+    ],
+    "manifests": [],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "src/vdbe.c",
+        "declarations": []
+      },
+      {
+        "path": "src/pager.c",
+        "declarations": []
+      }
+    ],
+    "decision": "ADOPT AS DEPENDENCY",
+    "description": "Pager dan virtual database engine melalui modul stdlib sqlite3; satu transaksi untuk satu replay.",
+    "installed": false,
+    "executed": true,
+    "integrated": true,
+    "scope": "Pustaka tertaut CPython, bukan build checkout."
+  },
+  {
+    "name": "HftBacktest",
+    "registry_id": "RES-042",
+    "category": "engine",
+    "registry_source": "",
+    "status": "CLONED",
+    "source": "https://github.com/nkaz001/hftbacktest",
+    "revision": "5f3ec40b2afb764e0fea112f941ed85523ef4e88",
+    "local_path": "/workspace/upstreams/engine/hftbacktest",
+    "commit_date": "2025-12-23T10:31:05-05:00",
+    "github_license": "MIT",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "Cargo.toml"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "hftbacktest/src/backtest/proc/partialfillexchange.rs",
+        "declarations": [
+          "new",
+          "check_if_sell_filled",
+          "check_if_buy_filled",
+          "fill",
+          "remove_filled_orders",
+          "on_bid_qty_chg",
+          "on_ask_qty_chg",
+          "on_best_bid_update"
+        ]
+      },
+      {
+        "path": "py-hftbacktest/src/backtest.rs",
+        "declarations": [
+          "handle_result"
+        ]
+      }
+    ],
+    "decision": "STANDALONE SERVICE",
+    "description": "Model partial fill dan binding Python untuk riset antrean; membutuhkan data mikrostruktur.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "Binance Vision",
+    "registry_id": "RES-043",
+    "category": "data",
+    "registry_source": "https://github.com/binance/binance-public-data",
+    "status": "CLONED",
+    "source": "https://github.com/binance/binance-public-data",
+    "revision": "d571690eb66760763b0bd6e27e8cd35603c7e244",
+    "local_path": "/workspace/upstreams/data/binance-public-data",
+    "commit_date": "2026-10-16T16:18:28+02:00",
+    "github_license": null,
+    "license_paths": [],
+    "manifests": [],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "python/download-kline.py",
+        "declarations": [
+          "download_monthly_klines",
+          "download_daily_klines"
+        ]
+      },
+      {
+        "path": "python/utility.py",
+        "declarations": [
+          "get_destination_dir",
+          "get_download_url",
+          "get_all_symbols",
+          "download_file",
+          "convert_to_date_object",
+          "get_start_end_date_objects",
+          "match_date_regex",
+          "check_directory"
+        ]
+      }
+    ],
+    "decision": "REFERENCE ONLY",
+    "description": "Utilitas HTTP archive dan tata nama V5. Hak dataset terpisah; tidak sesuai untuk XAU/USD.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "LEAN",
+    "registry_id": "RES-044",
+    "category": "engine",
+    "registry_source": "https://github.com/QuantConnect/Lean",
+    "status": "CLONED",
+    "source": "https://github.com/QuantConnect/Lean",
+    "revision": "5871a1d2832b2e604d65060abce3ecd5d9a14c6a",
+    "local_path": "/workspace/upstreams/engine/Lean",
+    "commit_date": "2026-12-04T12:40:35-03:00",
+    "github_license": "Apache-2.0",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "QuantConnect.Lean.sln"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "Engine/Engine.cs",
+        "declarations": [
+          "Engine"
+        ]
+      },
+      {
+        "path": "Engine/TransactionHandlers/BacktestingTransactionHandler.cs",
+        "declarations": [
+          "BacktestingTransactionHandler"
+        ]
+      }
+    ],
+    "decision": "DEFER",
+    "description": "Orkestrasi engine C# dan transaksi backtest, memerlukan .NET serta data/vendor mapping baru. Cadangan.",
+    "installed": false,
+    "executed": false,
+    "integrated": false
+  },
+  {
+    "name": "NautilusTrader V2",
+    "category": "engine",
+    "status": "CLONED",
+    "source": "https://github.com/nautechsystems/nautilus_trader",
+    "local_path": "/workspace/upstreams/engine/nautilus-v2",
+    "revision": "09d9233f940a52eeba235063367dc3338cd15313",
+    "commit_date": "2026-11-30T22:32:06+10:00",
+    "github_license": "LGPL-3.0",
+    "license_paths": [
+      "LICENSE"
+    ],
+    "manifests": [
+      "Cargo.toml",
+      "Makefile"
+    ],
+    "review": "targeted source review",
+    "components": [
+      {
+        "path": "examples/backtest/signal_reentrancy.py",
+        "declarations": [
+          "PublishingActor",
+          "on_start",
+          "on_signal",
+          "ObservingActor",
+          "on_start",
+          "on_signal",
+          "InitialPublisher",
+          "on_start"
+        ]
+      },
+      {
+        "path": "python/nautilus_trader/backtest/__init__.py",
+        "declarations": []
+      }
+    ],
+    "decision": "DEFER",
+    "description": "RC10 menjalankan demo fanout tanpa fsspec. API import v1 putus dan paritas fill/risk XAU belum diperiksa.",
+    "installed": true,
+    "executed": true,
+    "integrated": false,
+    "scope": "RC10 di venv CPython 3.13."
+  }
+]

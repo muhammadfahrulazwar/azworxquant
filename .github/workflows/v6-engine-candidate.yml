@@ -58,3 +58,12 @@ jobs:
         run: |
           "$RUNNER_TEMP/aq-v6-env/bin/python" -m unittest discover -s tests -p 'test_v6_*.py' -v
           "$RUNNER_TEMP/aq-v6-env/bin/python" -m azworxquant.v6.backtest
+      - name: Mission 02 durable fixture evidence
+        run: |
+          set -euo pipefail
+          p="$RUNNER_TEMP/aq-v6-env/bin/python"
+          db="$RUNNER_TEMP/v6-research.sqlite"
+          first=$("$p" -m azworxquant.v6.research "$db")
+          second=$("$p" -m azworxquant.v6.research "$db")
+          test "$first" = "$second"
+          echo "Evidence SHA-256: $first"

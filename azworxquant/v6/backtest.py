@@ -3,12 +3,13 @@ from datetime import timedelta
 from decimal import Decimal
 from hashlib import sha256
 from importlib.metadata import version
+from collections.abc import Callable
 import json
 import os
 from pathlib import Path
 import sys
 
-from azworxquant.v6.candles import CandleAggregator, TIMEFRAMES
+from azworxquant.v6.candles import CandleAggregator, ClosedBar, TIMEFRAMES
 from azworxquant.v6.quotes import SPEC, fixture_ns, parse_fixture
 from azworxquant.v6.scalping import (
     COOLDOWN, FEE, LATENCY, MAX_HOLD, SIGNAL_TTL, SLIPPAGE, START_CASH, STOP,
@@ -19,7 +20,10 @@ from azworxquant.v6.smoke import PIN, require
 FIXTURE = Path(__file__).resolve().parents[2] / "fixtures/synthetic_xauusd_mission01.csv"
 
 
-def run(strategy_name: str, *, kill_switch: bool = False, raw: bytes | None = None) -> dict:
+def run(
+    strategy_name: str, *, kill_switch: bool = False, raw: bytes | None = None,
+    on_closed_bar: Callable[[ClosedBar], None] | None = None,
+) -> dict:
     require(os.getenv("AQ_MODE", "paper") == "paper", "paper mode required")
     if strategy_name not in {"S0", "S1"}:
         raise ValueError("expected S0 or S1")
@@ -91,6 +95,8 @@ def run(strategy_name: str, *, kill_switch: bool = False, raw: bytes | None = No
             bars = self.aggregator.add(quote)
             for bar in bars:
                 self.bar_counts[bar.minutes] += 1
+                if on_closed_bar is not None:
+                    on_closed_bar(bar)
             if strategy_name == "S0" or self.execution_failed:
                 return
             signal = self.ema.signal(bars)
