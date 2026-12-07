@@ -292,3 +292,140 @@ def export_learning_summary(memory_path: Path) -> str:
         )
     lines.append("")
     return "\n".join(lines)
+
+
+class OfflineRuleCouncilProvider:
+    """Deterministic fallback when no local LLM runtime (e.g. Ollama) is installed."""
+
+    provider_id = "offline-rule-council-v1"
+
+    def synthesize(self, role: str, context: dict) -> dict:
+        return {
+            "role": role,
+            "provider": self.provider_id,
+            "summary": f"{role} reviewed strategy={context.get('strategy')} status={context.get('status')}",
+            "limits_mutable": False,
+        }
+
+
+def run_structured_council(
+    memory_path: Path,
+    experiment_id: str,
+    record: dict,
+    *,
+    provider=None,
+) -> dict:
+    """Execute the 7-role structured research council and record the learning episode."""
+    active_provider = provider or OfflineRuleCouncilProvider()
+    roles = (
+        "MacroAnalyst",
+        "StructureAnalyst",
+        "PredictionAnalyst",
+        "RiskReviewer",
+        "ChallengerProposer",
+        "Evaluator",
+        "ReflectionArchivist",
+    )
+    ctx = {
+        "experiment_id": experiment_id,
+        "strategy": record["propose"]["strategy_candidate"],
+        "status": record["propose"]["status"],
+        "dataset": record["record"]["dataset"],
+    }
+    opinions = [active_provider.synthesize(role, ctx) for role in roles]
+    ingested = ingest_experiment(memory_path, experiment_id, record)
+    return {
+        "experiment_id": experiment_id,
+        "provider": getattr(active_provider, "provider_id", "custom"),
+        "roles_executed": len(opinions),
+        "opinions": opinions,
+        "episode": ingested,
+    }
+
+
+def run_learning_cycles(
+    memory_path: Path,
+    experiments: list[tuple[str, dict]],
+    *,
+    provider=None,
+) -> list[dict]:
+    """Run multiple continuous learning cycles across a sequence of experiments."""
+    return [
+        run_structured_council(memory_path, exp_id, rec, provider=provider)
+        for exp_id, rec in experiments
+    ]
+
+
+def export_obsidian_vault(memory_path: Path, vault_dir: Path) -> dict:
+    """Export an Obsidian-compatible Markdown vault with YAML frontmatter and wikilinks."""
+    resolved_mem = _validate_external_path(memory_path)
+    resolved_vault = _validate_external_path(vault_dir)
+    episodes_dir = resolved_vault / "episodes"
+    episodes_dir.mkdir(parents=True, exist_ok=True)
+
+    with closing(sqlite3.connect(resolved_mem.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        episodes = db.execute(
+            "SELECT episode_id, experiment_id, dataset_sha256, strategy, status, "
+            "regime_tag, lesson, contradiction, rollback_reference "
+            "FROM episodes ORDER BY episode_id"
+        ).fetchall()
+
+    index_lines = [
+        "---",
+        f"schema: {LEARNING_SCHEMA_VERSION}",
+        "tags: [azworxquant, v6-1, continuous-learning]",
+        "---",
+        "",
+        "# AzworxQuant V6.1 — Learning Vault",
+        "",
+        "## Episodes",
+        "",
+    ]
+    for ep_id, exp_id, ds_sha, strat, status, regime, lesson, contra, rollback in episodes:
+        short_id = ep_id[:12]
+        index_lines.append(f"- [[episodes/{short_id}|{strat} ({status}) — {regime}]]")
+        ep_content = [
+            "---",
+            f"episode_id: {ep_id}",
+            f"experiment_id: {exp_id}",
+            f"strategy: {strat}",
+            f"status: {status}",
+            f"regime: {regime}",
+            f"dataset_sha256: {ds_sha}",
+            f"rollback_reference: {rollback}",
+            "---",
+            "",
+            f"# Episode {short_id}",
+            "",
+            f"- **Lesson:** {lesson}",
+            f"- **Contradiction:** {contra or 'None'}",
+            f"- **Back to:** [[00_Index]]",
+            "",
+        ]
+        (episodes_dir / f"{short_id}.md").write_text("\n".join(ep_content), encoding="utf-8")
+
+    (resolved_vault / "00_Index.md").write_text("\n".join(index_lines) + "\n", encoding="utf-8")
+    return {"vault_dir": str(resolved_vault), "episodes_exported": len(episodes)}
+
+
+def measure_learning_performance(
+    memory_path: Path,
+    experiments: list[tuple[str, dict]],
+) -> dict:
+    """Measure latency and RSS memory footprint for continuous learning cycles."""
+    import os
+    import time
+    import psutil
+
+    proc = psutil.Process(os.getpid())
+    rss_before_mb = proc.memory_info().rss / (1024 * 1024)
+    t0 = time.perf_counter()
+    results = run_learning_cycles(memory_path, experiments)
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    rss_after_mb = proc.memory_info().rss / (1024 * 1024)
+    return {
+        "cycles": len(results),
+        "elapsed_ms": round(elapsed_ms, 3),
+        "rss_before_mb": round(rss_before_mb, 2),
+        "rss_after_mb": round(rss_after_mb, 2),
+    }

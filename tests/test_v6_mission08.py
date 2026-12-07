@@ -106,6 +106,40 @@ class TestMission08Learning(unittest.TestCase):
             self.assertIn(res["episode_id"][:12], md)
             self.assertIn("forecast-vs-pnl-divergence", md)
 
+    def test_knowledge_graph_and_evidence_retrieval(self) -> None:
+        from azworxquant.v6.knowledge_graph import build_knowledge_graph, retrieve_evidence
+
+        with tempfile.TemporaryDirectory() as tmp:
+            mem = Path(tmp) / "memory.sqlite"
+            ingest_experiment(mem, "exp-kg-1", _sample_record(strategy="S2", status="unvalidated"))
+            graph = build_knowledge_graph(mem)
+            hits = retrieve_evidence(graph, strategy="S2", regime_tag="forecast-vs-pnl-divergence")
+            self.assertEqual(len(hits), 1)
+            self.assertEqual(hits[0]["experiment_id"], "exp-kg-1")
+
+    def test_multi_cycle_council_obsidian_vault_and_perf(self) -> None:
+        from azworxquant.v6.learning import (
+            export_obsidian_vault,
+            measure_learning_performance,
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            mem = Path(tmp) / "memory.sqlite"
+            vault = Path(tmp) / "vault"
+            experiments = [
+                ("exp-c1", _sample_record(strategy="S2", status="unvalidated", dataset="ds-a")),
+                ("exp-c2", _sample_record(strategy="S1", status="rejected", dataset="ds-b")),
+            ]
+            perf = measure_learning_performance(mem, experiments)
+            self.assertEqual(perf["cycles"], 2)
+            self.assertGreaterEqual(perf["elapsed_ms"], 0.0)
+            self.assertGreater(perf["rss_after_mb"], 0.0)
+
+            exported = export_obsidian_vault(mem, vault)
+            self.assertEqual(exported["episodes_exported"], 2)
+            index_md = (vault / "00_Index.md").read_text(encoding="utf-8")
+            self.assertIn("[[episodes/", index_md)
+
 
 if __name__ == "__main__":
     unittest.main()

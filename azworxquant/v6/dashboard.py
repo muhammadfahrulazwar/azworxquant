@@ -19,7 +19,7 @@ LICENSE_SHA256 = "70c9d5382506dd184465425c08a99ad9bd6d9ac1313c252968ba0b585e5ef8
 
 
 def render(database: Path, run_id: str, bundle: bytes, license_text: bytes,
-           *, compare=(), journal=None, registry=None) -> bytes:
+           *, compare=(), journal=None, registry=None, memory=None) -> bytes:
     if checksum(bundle) != BUNDLE_SHA256:
         raise ValueError("expected verified Lightweight Charts 5.3.0 bundle")
     if checksum(license_text) != LICENSE_SHA256:
@@ -37,7 +37,23 @@ def render(database: Path, run_id: str, bundle: bytes, license_text: bytes,
     if registry is not None:
         with closing(sqlite3.connect(registry.resolve().as_uri() + "?mode=ro", uri=True)) as db:
             research = list(verified_experiments(db))
-    data = json.dumps({"runs": runs, "research": research}, allow_nan=False).replace("<", "\\u003c")
+    learning = None
+    if memory is not None:
+        from azworxquant.v6.learning import museum_of_failures
+        with closing(sqlite3.connect(memory.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            eps = db.execute(
+                "SELECT episode_id, strategy, status, regime_tag, net_pnl_usd, drawdown_usd "
+                "FROM episodes ORDER BY episode_id"
+            ).fetchall()
+        learning = {
+            "episodes": [
+                {"episode_id": e[0], "strategy": e[1], "status": e[2],
+                 "regime_tag": e[3], "net_pnl_usd": e[4], "drawdown_usd": e[5]}
+                for e in eps
+            ],
+            "museum_of_failures": museum_of_failures(memory),
+        }
+    data = json.dumps({"runs": runs, "research": research, "learning": learning}, allow_nan=False).replace("<", "\\u003c")
     return ("""<!doctype html>
 <html lang="id"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

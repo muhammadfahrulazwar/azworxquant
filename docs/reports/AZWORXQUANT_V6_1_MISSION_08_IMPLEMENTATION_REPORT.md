@@ -1,24 +1,36 @@
-# AzworxQuant V6.1 — Laporan Mission 08
+# AzworxQuant V6.1 — Laporan Lengkap Mission 08
 
-**7 Desember 2026.** Handover engineering ke Antigravity dan implementasi **Mission 08 — Intelligence, Memory & Continuous Learning Integration** pada cabang `feature/v6-integration-mvp`. [Draft PR #2](https://github.com/muhammadfahrulazwar/azworxquant/pull/2)
+**7 Desember 2026.** Penyelesaian **Mission 08 — Intelligence, Memory & Continuous Learning Integration** pada cabang `feature/v6-integration-mvp`. [Draft PR #2](https://github.com/muhammadfahrulazwar/azworxquant/pull/2)
 
-## Ringkasan Handover & Sinkronisasi
+## 1. Kendala Perangkat Keras, Lingkungan & Kepatuhan Gate
 
-- Cabang aktif `feature/v6-integration-mvp` disinkronkan dengan `origin/feature/v6-integration-mvp` pada commit `7475086` (*Report Mission 07B eligibility and pilot readiness*).
-- Seluruh pekerjaan sebelumnya dipertahankan tanpa force-push, tanpa merge PR draft, dan tanpa melemahkan kebijakan keamanan.
-- **Perbedaan lingkungan (Codex vs Antigravity):** Lingkungan lokal Antigravity berjalan di Windows dengan Python 3.13.17 (`unittest` stdlib aktif; `pytest` dan `.venv` tidak terpasang secara global).
+- **Lingkungan Antigravity (Windows, Python 3.13.17):** CPU 12-core AMD64, RAM total **7,33 GB** (`7.866.441.728` byte), ruang disk kosong 226,8 GB, tanpa GPU diskret, dan `ollama` tidak terpasang.
+- **Alasan Tidak Memasang Model/Dependensi Besar Baru:** Dengan RAM 7,33 GB CPU-only serta aturan keamanan repositori (larangan dependensi tanpa tinjauan lisensi/provenance/kerentanan), tidak dilakukan pengunduhan model LLM besar atau paket PyTorch/Chronos baru secara lokal.
 - **Kepatuhan Gate Native:** Gate usia publikasi dependensi untuk build native RC10 (`serde_json 1.0.157` hingga **10 Desember 2026, 10:08:15.108030 WIB**) tetap dipatuhi dan tidak dilewati.
 
-## Implementasi Mission 08
+## 2. Rekomendasi & Adaptasi Komponen Upstream
 
-Modul baru [learning.py](file:///c:/Users/HP/Workspace/azworxquant/azworxquant/v6/learning.py) menambahkan lapisan memori episodik, memori semantik, dan pembelajaran berkelanjutan di atas `council.py` tanpa mengubah evaluator beku (`holdout-net-pnl-and-drawdown-v2`), batas risiko, maupun jalur eksekusi:
+| Upstream | Komponen / Konsep | Status & Alasan Adaptasi |
+| --- | --- | --- |
+| **TradingAgents** | `AgentSpec`, `AgentOutcome`, 7 peran | Diadaptasi ke `run_structured_council` (7 peran) di `learning.py` tanpa menjalankan runtime Node/TS eksternal. |
+| **FinRobot** | Pemisahan peran analisis & review | Diadaptasi pada pemisahan `RiskReviewer`, `Evaluator`, dan `ReflectionArchivist`. |
+| **RD-Agent** | Pemisahan proposal, eksperimen, evaluator | Diadaptasi pada `propose_next_hypothesis` dengan evaluator beku `holdout-net-pnl-and-drawdown-v2`. |
+| **Hermes** | Batas memori eksternal di luar loop kerja | Diadaptasi pada `_validate_external_path` & SQLite eksternal di luar repo. |
+| **Graphify** | Jejak bukti (*evidence trace*) & graf | Diadaptasi pada [knowledge_graph.py](file:///c:/Users/HP/Workspace/azworxquant/azworxquant/v6/knowledge_graph.py) memakai `networkx 3.7` (BSD-3-Clause) yang sudah terpasang. |
 
-1. **Batas Penyimpanan Eksternal (`_validate_external_path`, `init_memory_db`):** Database SQLite memori (`episodes` dan `lessons`) wajib berada di luar repositori dan terpisah dari ledger maupun registry council.
-2. **Ingesti Idempoten & Klasifikasi Regime (`ingest_experiment`, `sync_from_registry`):** Mencatat episode pembelajaran dengan `episode_id` deterministik berbasis SHA-256, mengklasifikasikan divergensi antara akurasi prediksi dan P&L (`forecast-vs-pnl-divergence`), bukti sintetis (`synthetic-or-insufficient-evidence`), serta penolakan drawdown/P&L (`drawdown-or-pnl-rejection`).
-3. **Museum of Failures & Gate Proposal (`museum_of_failures`, `propose_next_hypothesis`):** Mencegah pengulangan hipotesis yang pernah ditolak atau belum tervalidasi pada dataset yang sama (`blocked-repeat`), serta menegakkan `approval: "human-only"`, `active_strategy_changed: False`, dan `limits_mutable: False`.
-4. **Ekspor Ringkasan Berjejak Bukti (`export_learning_summary`):** Menghasilkan ringkasan Markdown deterministik dengan referensi SHA-256 untuk setiap episode dan pelajaran terkonsolidasi.
+## 3. Implementasi Mission 08
 
-## Verifikasi
+1. **Memori Episodik/Semantik & Multi-Siklus ([learning.py](file:///c:/Users/HP/Workspace/azworxquant/azworxquant/v6/learning.py)):** Ingesti idempoten berbasis SHA-256, klasifikasi `forecast-vs-pnl-divergence` (integrasi riset Chronos), *Museum of Failures* (`museum_of_failures`), `run_structured_council` (7 peran dengan `OfflineRuleCouncilProvider`), dan `run_learning_cycles`.
+2. **Knowledge Graph & Retrieval ([knowledge_graph.py](file:///c:/Users/HP/Workspace/azworxquant/azworxquant/v6/knowledge_graph.py)):** `build_knowledge_graph` dan `retrieve_evidence` menggunakan `networkx 3.7` untuk menelusuri relasi episode, strategi, dataset, regime, kontradiksi, dan referensi rollback.
+3. **Obsidian-Compatible Vault (`export_obsidian_vault`):** Mengekspor `00_Index.md` dan `episodes/<id>.md` dengan YAML frontmatter serta `[[wikilinks]]`.
+4. **Ekstensi Dashboard ([dashboard.py](file:///c:/Users/HP/Workspace/azworxquant/azworxquant/v6/dashboard.py)):** Parameter opsional `memory` pada `render(...)` untuk menyematkan data `episodes` dan `museum_of_failures` ke payload HTML statis secara kompatibel mundur.
+5. **Pengukuran Performa (`measure_learning_performance`):** Menggunakan `psutil 7.2.2` (BSD-3-Clause) dan `time.perf_counter()` untuk mencatat latensi siklus (ms) dan jejak memori RSS (MB).
 
-- Menambahkan 4 unit test baru pada [test_v6_mission08.py](file:///c:/Users/HP/Workspace/azworxquant/tests/test_v6_mission08.py).
-- Menjalankan `python -m unittest discover -s tests -q`: **120 tes dijalankan, seluruhnya lulus** (14 skip untuk dependensi opsional/RC10).
+## 4. Verifikasi Dependensi, Lisensi & Pengujian
+
+- **Dependensi Terpakai:** `networkx 3.7` (BSD-3-Clause), `psutil 7.2.2` (BSD-3-Clause), `sqlite3` (Python stdlib, PSF).
+- **Hasil Pengujian (`python -m unittest discover -s tests -q`):**
+  - **Total dijalankan:** 122 tes (4,646 detik)
+  - **Passed:** 108 tes (termasuk 6 tes Mission 08 pada [test_v6_mission08.py](file:///c:/Users/HP/Workspace/azworxquant/tests/test_v6_mission08.py))
+  - **Failed:** 0 tes
+  - **Skipped:** 14 tes (khusus dependensi opsional/RC10 yang terisolasi)
