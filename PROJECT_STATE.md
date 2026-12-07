@@ -7,3 +7,6 @@
 - Preserve historical v4 specs. See DATA_SPEC.md, docs/adr/0004-market-data.md, docs/licenses/phase02.md and the independent audit gate.
 
 - 02C: YAML startup failure reproduced locally (plain scalar containing `: ` in pip command); folded scalar repair and hash-pinned wheels added. Stream subscription requires verified complete REST checkpoint. See 02C report for actual CI results. G02 remains closed.
+
+
+02E owner amendment (2026-12-07): Binance Vision BTC/USDT spot hourly is the selected historical research candidate; no IDR conversion or equivalence. Indodax inactive; live WebSocket, CCXT, NautilusTrader formally deferred and not G02 prerequisites. G02-A requires engineering, regression and security evidence; G02-B requires permitted real data, verified semantics, manifests and replay. Neither gate is approved merely by this amendment. See ADR 0005 and 02E report. No live execution, paid service, private credentials or Phase 03.

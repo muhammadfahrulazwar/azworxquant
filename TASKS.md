@@ -26,3 +26,6 @@
 G01 remote foundation CI verified. G02 not approved; use Phase 02B report for exact test evidence. No Phase 03 or production adoption.
 
 02C: AQ-108/AQ-203 candidate CI repair and hash pins; AQ-201 staged discovery remains blocked by permission; AQ-204 checkpoint-based stream recovery strengthened; AQ-205 real admission blocked; AQ-206 actual integrations pending. See 02C report for observed results.
+
+
+02E owner amendment (2026-12-07): Binance Vision BTC/USDT spot hourly is the selected historical research candidate; no IDR conversion or equivalence. Indodax inactive; live WebSocket, CCXT, NautilusTrader formally deferred and not G02 prerequisites. G02-A requires engineering, regression and security evidence; G02-B requires permitted real data, verified semantics, manifests and replay. Neither gate is approved merely by this amendment. See ADR 0005 and 02E report. No live execution, paid service, private credentials or Phase 03.

@@ -13,3 +13,6 @@
 
 ## Unreleased — Phase 02C
 - Fix YAML plain scalar parsing, hash-pin candidate wheels, require complete current REST checkpoint before subscribing or resubscribing. Disable real streaming explicitly pending audit. Preserve paper scope.
+
+
+02E owner amendment (2026-12-07): Binance Vision BTC/USDT spot hourly is the selected historical research candidate; no IDR conversion or equivalence. Indodax inactive; live WebSocket, CCXT, NautilusTrader formally deferred and not G02 prerequisites. G02-A requires engineering, regression and security evidence; G02-B requires permitted real data, verified semantics, manifests and replay. Neither gate is approved merely by this amendment. See ADR 0005 and 02E report. No live execution, paid service, private credentials or Phase 03.

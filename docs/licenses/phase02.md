@@ -7,3 +7,6 @@ Evaluation only: Polars 1.35.2 (MIT, https://pypi.org/project/polars/1.35.2/; na
 Owner project license and owner platform remain unknown. Require exact wheel hash/provenance verification, dependency graph, license review, vulnerability scan, and independent adoption approval before real operation.
 
 02C: candidate requirements now contain SHA-256 wheel allowlist and CI uses --require-hashes. No version changes. Hash pinning is not vulnerability or attestation clearance; see report for execution evidence.
+
+
+02E owner amendment (2026-12-07): Binance Vision BTC/USDT spot hourly is the selected historical research candidate; no IDR conversion or equivalence. Indodax inactive; live WebSocket, CCXT, NautilusTrader formally deferred and not G02 prerequisites. G02-A requires engineering, regression and security evidence; G02-B requires permitted real data, verified semantics, manifests and replay. Neither gate is approved merely by this amendment. See ADR 0005 and 02E report. No live execution, paid service, private credentials or Phase 03.

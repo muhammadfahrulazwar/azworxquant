@@ -14,3 +14,6 @@ Assets: data provenance, evaluator/holdout, policy, code, model inputs, paper jo
 | Cost escalation | no paid APIs, budgets/quotas and hard caps | config denies paid services; no billing integration |
 
 No trading secrets or wallet integration. Do not give external code shell/network privilege simply because it is open source. Review pinned source + transitive deps before install, disable remote-code model loading unless explicitly audited, isolate experimental runs. Never publish raw data or credentials. Before sharing remotely, review code license, data terms and secret scan. On suspected leak stop affected process, revoke exposed credentials through owner, preserve redacted evidence and investigate; no live rearm.
+
+
+02E owner amendment (2026-12-07): Binance Vision BTC/USDT spot hourly is the selected historical research candidate; no IDR conversion or equivalence. Indodax inactive; live WebSocket, CCXT, NautilusTrader formally deferred and not G02 prerequisites. G02-A requires engineering, regression and security evidence; G02-B requires permitted real data, verified semantics, manifests and replay. Neither gate is approved merely by this amendment. See ADR 0005 and 02E report. No live execution, paid service, private credentials or Phase 03.
