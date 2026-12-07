@@ -57,7 +57,7 @@
     "canonical_source": "https://github.com/nautechsystems/nautilus_trader",
     "category": "engine",
     "last_verified_at": "2026-12-07",
-    "code_license": "LGPL-3.0",
+    "code_license": "LGPL-3.0-or-later",
     "model_license": null,
     "data_license": null,
     "maintenance_state": null,
@@ -69,13 +69,15 @@
     "reproducibility": null,
     "integration_effort": null,
     "score": 86,
-    "decision": "DEFER",
-    "audit_status": "desk-review",
+    "decision": "CANDIDATE",
+    "audit_status": "v6-source-review; runtime not approved",
     "evidence": [
-      "https://github.com/nautechsystems/nautilus_trader"
+      "https://github.com/nautechsystems/nautilus_trader",
+      "https://github.com/nautechsystems/nautilus_trader/tree/27a8e54e7ac3c57d6cbf8891f0283dfbaee97317",
+      "https://pypi.org/project/nautilus-trader/1.231.0/"
     ],
     "evidence_origin": "reopened public documentation",
-    "open_questions": "Owner 02E amendment: not required for G02; no live integration."
+    "open_questions": "V6 candidate 1.231.0, commit 27a8e54e7ac3c57d6cbf8891f0283dfbaee97317; test/audit gates pending. V5 history preserved."
   },
   {
     "project_id": "RES-004",
@@ -1089,5 +1091,31 @@
       "https://github.com/muhammadfahrulazwar/azworxquant/actions/runs/47783073693"
     ],
     "open_questions": "Owner and execution environment eligibility, terms acceptance, actual acquisition and independent security approval."
+  },
+  {
+    "project_id": "RES-044",
+    "name": "LEAN",
+    "canonical_source": "https://github.com/QuantConnect/Lean",
+    "category": "engine",
+    "last_verified_at": "2026-12-07",
+    "code_license": null,
+    "model_license": null,
+    "data_license": null,
+    "maintenance_state": null,
+    "paper_live_scope": "isolated offline fallback only; no runtime adoption",
+    "credentials_required": null,
+    "test_ci_evidence": null,
+    "security_surface": null,
+    "dependency_risk": null,
+    "reproducibility": null,
+    "integration_effort": null,
+    "score": null,
+    "decision": "DEFER",
+    "audit_status": "desk-review",
+    "evidence": [
+      "https://github.com/QuantConnect/Lean"
+    ],
+    "evidence_origin": "public README",
+    "open_questions": "Fallback if Nautilus fails. Requires Docker or .NET 10; both absent in sandbox. Exact revision/license and runtime review not completed."
   }
 ]

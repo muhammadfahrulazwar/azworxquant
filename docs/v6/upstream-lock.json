@@ -1,0 +1,34 @@
+{
+  "entries": [
+    {
+      "name": "NautilusTrader",
+      "source_url": "https://github.com/nautechsystems/nautilus_trader",
+      "revision": "27a8e54e7ac3c57d6cbf8891f0283dfbaee97317",
+      "tag": "v1.231.0",
+      "tag_object": "d3e1685e979925d7b0ffacd1b3f442547686e18f",
+      "license": "LGPL-3.0-or-later (source LICENSE v3; metadata or later)",
+      "role": "engine candidate",
+      "wheel": "nautilus_trader-1.231.0-cp313-cp313-manylinux_2_35_x86_64.whl",
+      "sha256": "429ea61c33a32cd8498d39e0ea95ebaa12b8dbfc25c71fbaba845f2b05e8ab91",
+      "provenance": "PyPI published hash; bytes/attestation not yet checked locally; unsigned Git tag",
+      "install_evidence": "Local network blocked; candidate CI requested",
+      "test_evidence": "Pending candidate CI; no runtime adoption",
+      "risks": [
+        "Native binary and transitive dependencies not fully audited",
+        "v2 documentation differs",
+        "No sample data rights inferred"
+      ],
+      "decision": "candidate"
+    },
+    {
+      "name": "LEAN",
+      "source_url": "https://github.com/QuantConnect/Lean",
+      "revision": null,
+      "license": null,
+      "role": "fallback",
+      "install_evidence": "not run; no local Docker/.NET",
+      "test_evidence": "not run",
+      "decision": "deferred"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+# Isolated Linux CPython 3.13 engine candidate only; not runtime adoption.
+nautilus_trader==1.231.0 --hash=sha256:429ea61c33a32cd8498d39e0ea95ebaa12b8dbfc25c71fbaba845f2b05e8ab91

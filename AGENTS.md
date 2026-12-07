@@ -1,3 +1,11 @@
+# Coding-agent instructions — V6 branch only
+
+Read docs/v6/AZWORXQUANT_MASTER_PRD_V6.0.md, docs/v6/AZWORXQUANT_MASTER_PLAN_V6.0.md, docs/v6/AZWORXQUANT_V6_ENGINEERING_KICKOFF.md and docs/v6/ADR-0001-integration-scope.md first. The V6 docs supersede V5 market/phase choices on this branch only. V5 legacy files, gates and tests remain historical evidence. Preserve PR #1 and all original branches. Do not merge or deploy.
+
+P0: one engine candidate, offline synthetic XAU/USD tick smoke, narrow data boundary. No live order route, real money, leverage, shorts, wallet, credentials, paid services or unapproved data. No MT5 execution adapter, agents, models, strategy promotion, dashboard or market expansion. Fail closed. UTC event times, Decimal, provenance and deterministic replay. A synthetic fixture is not a real-data or economic gate. No unauthorized acquisition, terms acceptance, scraping or bypass. Test upstream code only in isolated environments after review, preserve notices and record hashes. Keep legacy offline regression. Do not claim pass without evidence.
+
+Historical V5 instructions follow, preserved for reference only; their market and phase restrictions do not override the V6 scope, but all safety invariants remain binding.
+
 # Coding-agent instructions
 
 Read MASTER_PRD.md, PROJECT_STATE.md, TASKS.md and relevant ADRs first. v5 supersedes previous futures/Solana MVP choices. Preserve prior history; inspect repository and branch before writes. Work in focused batches, tests before claims, update state and changelog after changes. Never invent test results or commit URLs.
