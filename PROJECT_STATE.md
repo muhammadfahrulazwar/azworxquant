@@ -48,3 +48,7 @@ Aligned Python 3.13 & Pyrefly config (`.python-version`, `pyproject.toml`), adde
 ### V6.1 Mission 10
 
 Added provider-neutral `UniversalAIProvider` (`azworxquant/v6/ai_provider.py`, `configs/ai_provider.example.json`), fixed non-overlapping dev/holdout windows & source-based `code_sha256` in `runtime.py`, added multi-market contracts (`azworxquant/v6/markets.py` for Forex/Metals, read-only CCXT, and synthetic Solana memecoin risk metadata), and extended `dashboard.py` with `#operator` & `--provider-config`. Local 9Router `/dashboard` returned HTTP 200 while `/v1/models` timed out at 2s; external inference remains disabled pending owner model selection. Native RC10 publication-age gate (until Dec 10, 2026) remains respected. See `docs/reports/AZWORXQUANT_V6_1_MISSION_10_IMPLEMENTATION_REPORT.md` and `docs/v6/MISSION_10_EVIDENCE.json`.
+
+### V6.1 Mission 10B
+
+Resolved all Pyrefly/type diagnostics, enforced fail-closed AI security & paid-usage controls (`allowed_models`, `free_models`, `max_total_tokens`, `max_response_bytes`, HTTPS remote & URL-credential guards), connected `UniversalAIProvider` to `runtime.py` CLI (`--provider-config`, `--test-connection`, `--discover-models`), consolidated the reference engine path (`backtest._run` / `scalping.py`), verified candle `available_at` bounds, and hardened CCXT `precisionMode` & complete Solana base58 mint validation. Native RC10 publication-age gate (until Dec 10, 2026) remains respected. See `docs/reports/AZWORXQUANT_V6_1_MISSION_10B_IMPLEMENTATION_REPORT.md` and `docs/v6/MISSION_10B_EVIDENCE.json`.

@@ -83,3 +83,10 @@
 | Isolasi Dev/Holdout & Code Fingerprint | COMPLETE | Jendela non-overlapping `window-a`/`window-b`, filter struktur kausal, `code_sha256` dari sumber implementasi. |
 | Fondasi Multi-Pasar (`azworxquant/v6/markets.py`) | COMPLETE | `XAU/USD`, `EUR/USD`, `GBP/USD`, `CCXTReadOnlyAdapter` (MIT `cd8f0d53`), `SolanaMarketAdapter` (read-only/sintetis). |
 | Inferensi Eksternal 9Router (`localhost:20128`) | BLOCKED | Dashboard 200 OK; `/v1/models` timeout 2s; belum ada pilihan model & izin berbayar dari owner. |
+
+## Mission 10B
+
+| Komponen | Status | Bukti |
+| --- | --- | --- |
+| Penegakan Kebijakan AI & CLI (`ai_provider.py`, `runtime.py`) | COMPLETE | Allowlist model, `free_models` vs `paid_usage_permitted`, batas token/respons, HTTPS remote, uji CLI mock HTTP. |
+| Konsolidasi Engine & Kontrak Pasar (`markets.py`) | COMPLETE | Delegasi `backtest._run` / `scalping.py`, filter `available_at`, CCXT `precisionMode`, mint Solana base58 penuh. |

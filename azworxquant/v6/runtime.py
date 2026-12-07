@@ -1,14 +1,15 @@
-"""Unified executable AI research runtime for V6.1 Mission 09 & 09B.
+"""Unified executable AI research runtime for V6.1 Mission 09–10B.
 
 Connects real synthetic fixture parsing, candle aggregation, causal market
-structure, deterministic paper simulation, council registry, episodic/semantic
-memory, knowledge graph, Obsidian vault, and dashboard without altering frozen
-evaluators, risk limits, or execution gates.
+structure, reference backtest/scalping execution, UniversalAIProvider, council
+registry, episodic/semantic memory, knowledge graph, Obsidian vault, and
+dashboard without altering frozen evaluators, risk limits, or execution gates.
 """
 
 import argparse
 from contextlib import closing
 from decimal import Decimal
+import importlib
 import importlib.util
 import json
 import os
@@ -17,6 +18,7 @@ import sqlite3
 import tempfile
 
 from azworxquant.market_data.core import checksum, publish
+from azworxquant.v6.ai_provider import AIProviderConfig, UniversalAIProvider, load_ai_config
 from azworxquant.v6.candles import CandleAggregator
 from azworxquant.v6.council import cycle as council_cycle, verified_experiments
 from azworxquant.v6.dashboard import render as render_dashboard
@@ -32,8 +34,8 @@ from azworxquant.v6.learning import (
     verified_lessons,
 )
 from azworxquant.v6.ledger import encode
-from azworxquant.v6.quotes import parse_fixture
-from azworxquant.v6.scalping import EmaCross, FEE, RiskPolicy, START_CASH
+from azworxquant.v6.quotes import QuoteTick, parse_fixture
+from azworxquant.v6.scalping import EmaCross, RiskPolicy, START_CASH
 from azworxquant.v6.structure import MarketStructure
 
 DEFAULT_FIXTURE = Path(__file__).resolve().parents[2] / "fixtures/synthetic_xauusd_mission01.csv"
@@ -53,12 +55,9 @@ CANDIDATE_LLM_ARTIFACT = {
 def local_ai_readiness() -> dict:
     """Inspect actual runtime state, hardware, and engine/LLM availability."""
     ram_gb = None
-    try:
-        import psutil
-
+    if importlib.util.find_spec("psutil") is not None:
+        psutil = importlib.import_module("psutil")
         ram_gb = round(psutil.virtual_memory().total / (1024**3), 2)
-    except ImportError:
-        pass
 
     has_genai = importlib.util.find_spec("onnxruntime_genai") is not None
     has_nautilus = importlib.util.find_spec("nautilus_trader") is not None
@@ -96,12 +95,36 @@ def local_ai_readiness() -> dict:
     }
 
 
-def _simulate_fixture_strategy(
-    ticks: list,
+def _run_reference_slice(
+    slice_ticks: tuple[QuoteTick, ...],
     structures: list,
     strategy: str,
-) -> dict:
-    """Run deterministic pure-stdlib paper simulation over parsed synthetic ticks."""
+) -> tuple[str, dict]:
+    """Execute via verified Nautilus backtest when available, else scalping.py reference."""
+    if importlib.util.find_spec("nautilus_trader") is not None and strategy in {"S0", "S1"}:
+        from azworxquant.v6.backtest import _run as nautilus_run
+
+        equity_points: list[dict] = []
+        result = nautilus_run(
+            strategy,
+            False,
+            None,
+            None,
+            rc10=False,
+            dataset=slice_ticks,
+            on_equity=lambda utc, eq, dd: equity_points.append({"utc": utc, "equity": float(eq), "drawdown": float(dd)}),
+        )
+        return "nautilus-1.231.0-reference", {
+            "replay": result,
+            "metrics": {
+                "net_pnl_usd": result["net_pnl_usd"],
+                "drawdown_usd": result["max_drawdown_usd"],
+                "closed_trades": result.get("closed_trades", 0),
+                "rejections": sum(1 for o in result["orders"] if o["status"] == "denied"),
+            },
+            "equity": equity_points,
+        }
+
     cash = Decimal(START_CASH)
     peak = cash
     max_dd = Decimal("0.00")
@@ -115,10 +138,9 @@ def _simulate_fixture_strategy(
     closed_trades = 0
     rejections = 0
     entries = 0
-
     ob_times = {e.available_at for e in structures if e.kind == "order_block"}
 
-    for q in ticks:
+    for q in slice_ticks:
         closed = agg.add(q)
         if not closed:
             continue
@@ -139,24 +161,21 @@ def _simulate_fixture_strategy(
                 fills.append({"utc": bar.available_at.isoformat(), "side": "BUY", "price": str(position_price), "fee": str(policy.fee)})
         elif sig == "exit" and position_price is not None:
             exit_price = q.bid - policy.slippage
-            pnl = (exit_price - position_price) - policy.fee
-            cash += pnl
+            cash += (exit_price - position_price) - policy.fee
             closed_trades += 1
             position_price = None
             fills.append({"utc": bar.available_at.isoformat(), "side": "SELL", "price": str(exit_price), "fee": str(policy.fee)})
 
         mark_equity = cash + ((q.bid - position_price) if position_price is not None else Decimal("0"))
         policy.observe(mark_equity)
-        if mark_equity > peak:
-            peak = mark_equity
+        peak = max(peak, mark_equity)
         dd = peak - mark_equity
-        if dd > max_dd:
-            max_dd = dd
+        max_dd = max(max_dd, dd)
         if bar.minutes == 1:
             equity.append({"utc": bar.available_at.isoformat(), "equity": float(mark_equity), "drawdown": float(dd)})
 
     net_pnl = cash - Decimal(START_CASH)
-    return {
+    return "stdlib-scalping-reference", {
         "replay": {
             "strategy": strategy,
             "synthetic": True,
@@ -189,17 +208,6 @@ def build_fixture_ledger(
     ms = MarketStructure(1, order_blocks=True)
     structures = [e for b in bars for e in ms.add(b)]
 
-    serialized_bars = [
-        {
-            "start": b.start.isoformat(),
-            "open": str(b.open),
-            "high": str(b.high),
-            "low": str(b.low),
-            "close": str(b.close),
-        }
-        for b in bars
-    ]
-
     v6_dir = Path(__file__).resolve().parent
     code_sha = checksum(
         b"".join(
@@ -209,16 +217,32 @@ def build_fixture_ledger(
     )
 
     q1, q2, q3 = len(ticks) // 4, len(ticks) // 2, (3 * len(ticks)) // 4
-    windows = {
+    windows: dict[str, tuple[tuple[QuoteTick, ...], tuple[QuoteTick, ...]]] = {
         "window-a": (ticks[:q1] or ticks, ticks[q1:q2] or ticks),
         "window-b": (ticks[q2:q3] or ticks, ticks[q3:] or ticks),
     }
 
-    def _insert(db, strategy: str, partition: str, split_name: str, slice_ticks: list) -> str:
-        sim = _simulate_fixture_strategy(slice_ticks, structures, strategy)
+    def _insert(
+        db: sqlite3.Connection,
+        strategy: str,
+        partition: str,
+        split_name: str,
+        slice_ticks: tuple[QuoteTick, ...],
+    ) -> str:
+        engine_name, sim = _run_reference_slice(slice_ticks, structures, strategy)
+        start_utc = slice_ticks[0].event_utc
         end_utc = slice_ticks[-1].event_utc
         slice_bars = [
-            b for b in serialized_bars if b["start"] <= end_utc.isoformat()
+            {
+                "start": b.start.isoformat(),
+                "available_at": b.available_at.isoformat(),
+                "open": str(b.open),
+                "high": str(b.high),
+                "low": str(b.low),
+                "close": str(b.close),
+            }
+            for b in bars
+            if b.start >= start_utc and b.available_at <= end_utc
         ]
         slice_structures = [
             {
@@ -236,7 +260,7 @@ def build_fixture_ledger(
             "partition": partition,
             "dataset": {"sha256": dataset_sha},
             "split": split_name,
-            "engine": "stdlib-scalping-reference",
+            "engine": engine_name,
             "code_sha256": code_sha,
             "configuration": {"synthetic": True, "fixture": fixture_path.name},
         }
@@ -291,6 +315,7 @@ def run_research_pipeline(
     _validate_external_path(memory_path, ledger_path, registry_path)
     _validate_external_path(vault_dir, ledger_path, registry_path)
 
+    active_provider = provider or UniversalAIProvider(AIProviderConfig(provider_name="offline-deterministic"))
     cycle_results = []
     for spec in cycles:
         obs_id = spec.get("observation_id")
@@ -304,7 +329,7 @@ def run_research_pipeline(
             journal=journal_path,
             observation_id=obs_id,
         )
-        council_out = run_structured_council(memory_path, exp_id, record, provider=provider)
+        council_out = run_structured_council(memory_path, exp_id, record, provider=active_provider)
         proposal = propose_next_hypothesis(
             memory_path,
             record["propose"]["strategy_candidate"],
@@ -335,6 +360,17 @@ def run_research_pipeline(
         publish(summary_out, export_learning_summary(memory_path).encode("utf-8"))
         summary_written = str(summary_out)
 
+    provider_summary = (
+        active_provider.config.public_summary()
+        if hasattr(active_provider, "config")
+        else {"provider_name": getattr(active_provider, "provider_id", "custom")}
+    )
+    provider_usage = (
+        active_provider.usage_report()
+        if hasattr(active_provider, "usage_report")
+        else {"provider": getattr(active_provider, "provider_id", "custom"), "requests_used": 0, "errors": []}
+    )
+
     dashboard_written = None
     if dashboard_out is not None and bundle_bytes is not None and license_bytes is not None:
         _validate_external_path(dashboard_out)
@@ -348,12 +384,15 @@ def run_research_pipeline(
             journal=journal_path,
             registry=registry_path,
             memory=memory_path,
+            provider_status=provider_summary,
         )
         publish(dashboard_out, html_bytes)
         dashboard_written = str(dashboard_out)
 
     return {
         "ai_readiness": local_ai_readiness(),
+        "provider_config": provider_summary,
+        "provider_usage": provider_usage,
         "cycles": cycle_results,
         "verified_registry_count": len(verified_reg),
         "verified_lessons_count": len(lessons),
@@ -367,6 +406,12 @@ def run_research_pipeline(
     }
 
 
+def _build_provider_from_args(provider_config_path: Path | None) -> UniversalAIProvider:
+    if provider_config_path is None:
+        return UniversalAIProvider(AIProviderConfig(provider_name="offline-deterministic"))
+    return UniversalAIProvider(load_ai_config(provider_config_path))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--demo", action="store_true", help="Run 2-cycle synthetic fixture research demo")
@@ -374,54 +419,53 @@ def main() -> None:
     parser.add_argument("--fixture", type=Path, default=DEFAULT_FIXTURE)
     parser.add_argument("--bundle", type=Path, help="Path to verified Lightweight Charts 5.3.0 bundle JS")
     parser.add_argument("--license", type=Path, help="Path to Lightweight Charts 5.3.0 LICENSE")
+    parser.add_argument("--provider-config", type=Path, help="Path to AIProviderConfig JSON file")
+    parser.add_argument("--test-connection", action="store_true", help="Run provider health check")
+    parser.add_argument("--discover-models", action="store_true", help="Discover models from provider")
     args = parser.parse_args()
 
+    provider = _build_provider_from_args(args.provider_config)
+    if args.discover_models:
+        print(json.dumps(provider.discover_models(), indent=2))
+        return
+    if args.test_connection:
+        print(json.dumps({"health": provider.health_check(), "config": provider.config.public_summary()}, indent=2))
+        return
+
     if not args.demo and args.output_dir is None:
-        parser.error("Provide --demo or --output-dir <external-dir>")
+        parser.error("Provide --demo, --output-dir, --discover-models, or --test-connection")
+
+    def _run_in(root: Path, persist_dashboard: bool) -> dict:
+        ledger = root / "ledger.sqlite"
+        seeded = build_fixture_ledger(ledger, args.fixture)
+        runs = seeded["runs"]
+        cycles = [
+            {"champion_id": runs["S0:window-a:holdout"], "challenger_id": runs["S2:window-a:holdout"], "observation_id": runs["S2:window-a:dev"]},
+            {"champion_id": runs["S0:window-b:holdout"], "challenger_id": runs["S2:window-b:holdout"], "observation_id": runs["S2:window-b:dev"]},
+        ]
+        summary = run_research_pipeline(
+            ledger_path=ledger,
+            registry_path=root / "registry.sqlite",
+            memory_path=root / "memory.sqlite",
+            vault_dir=root / "vault",
+            cycles=cycles,
+            summary_out=root / "research_summary.md",
+            dashboard_out=(root / "dashboard.html") if (persist_dashboard and args.bundle and args.license) else None,
+            bundle_bytes=args.bundle.read_bytes() if (persist_dashboard and args.bundle) else None,
+            license_bytes=args.license.read_bytes() if (persist_dashboard and args.license) else None,
+            provider=provider,
+        )
+        return {"fixture": {"ticks": seeded["ticks"], "bars": seeded["bars"], "structures": seeded["structures"]}, **summary}
 
     if args.output_dir is not None:
         root = args.output_dir.resolve()
         _validate_external_path(root)
         root.mkdir(parents=True, exist_ok=True)
-        ledger = root / "ledger.sqlite"
-        seeded = build_fixture_ledger(ledger, args.fixture)
-        runs = seeded["runs"]
-        cycles = [
-            {"champion_id": runs["S0:window-a:holdout"], "challenger_id": runs["S2:window-a:holdout"], "observation_id": runs["S2:window-a:dev"]},
-            {"champion_id": runs["S0:window-b:holdout"], "challenger_id": runs["S2:window-b:holdout"], "observation_id": runs["S2:window-b:dev"]},
-        ]
-        summary = run_research_pipeline(
-            ledger_path=ledger,
-            registry_path=root / "registry.sqlite",
-            memory_path=root / "memory.sqlite",
-            vault_dir=root / "vault",
-            cycles=cycles,
-            summary_out=root / "research_summary.md",
-            dashboard_out=root / "dashboard.html" if (args.bundle and args.license) else None,
-            bundle_bytes=args.bundle.read_bytes() if args.bundle else None,
-            license_bytes=args.license.read_bytes() if args.license else None,
-        )
-        print(json.dumps({"fixture": {"ticks": seeded["ticks"], "bars": seeded["bars"], "structures": seeded["structures"]}, **summary}, indent=2))
+        print(json.dumps(_run_in(root, True), indent=2))
         return
 
     with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp)
-        ledger = root / "ledger.sqlite"
-        seeded = build_fixture_ledger(ledger, args.fixture)
-        runs = seeded["runs"]
-        cycles = [
-            {"champion_id": runs["S0:window-a:holdout"], "challenger_id": runs["S2:window-a:holdout"], "observation_id": runs["S2:window-a:dev"]},
-            {"champion_id": runs["S0:window-b:holdout"], "challenger_id": runs["S2:window-b:holdout"], "observation_id": runs["S2:window-b:dev"]},
-        ]
-        summary = run_research_pipeline(
-            ledger_path=ledger,
-            registry_path=root / "registry.sqlite",
-            memory_path=root / "memory.sqlite",
-            vault_dir=root / "vault",
-            cycles=cycles,
-            summary_out=root / "research_summary.md",
-        )
-        print(json.dumps({"fixture": {"ticks": seeded["ticks"], "bars": seeded["bars"], "structures": seeded["structures"]}, **summary}, indent=2))
+        print(json.dumps(_run_in(Path(tmp), False), indent=2))
 
 
 if __name__ == "__main__":
