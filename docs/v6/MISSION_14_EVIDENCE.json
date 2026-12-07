@@ -10,7 +10,7 @@
     "execution_isolation_and_telemetry": "COMPLETE",
     "operator_per_role_dashboard": "COMPLETE",
     "live_seven_role_9router_cycle": "COMPLETE",
-    "historical_xauusd_archive_recovery": "BLOCKED"
+    "historical_xauusd_archive_recovery": "RECOVERED_PENDING_HUMAN_REVIEW"
   },
   "live_seven_role_cycle_config": {
     "script": "tools/run_mission14_council.py",
@@ -51,12 +51,31 @@
   },
   "historical_data_recovery": {
     "checked_downloads_for_xauusd_zip": true,
-    "present_on_local_laptop": false,
-    "expected_zip": "HISTDATA_COM_ASCII_XAUUSD_T_202611.zip",
-    "expected_zip_sha256": "34cfc9f2412e88ba345692077e952b4c34f17a011af0eb7b2fbac34165ec075f",
-    "expected_csv_sha256": "cfe21e5e20070d99d611d55db87a581a0747ee1b1273601676484f86c1d7f758",
-    "recovery_command": "python tools/recover_histdata.py --zip <path-to-zip> --out-dir <external-dir>",
-    "blocker": "HistData archive requires interactive browser download by owner and human review in MISSION_07B_DATASET_REVIEW_DRAFT.json."
+    "present_on_local_laptop": true,
+    "zip_filename": "HISTDATA_COM_ASCII_XAUUSD_T202611.zip",
+    "source_zip_sha256": "34cfc9f2412e88ba345692077e952b4c34f17a011af0eb7b2fbac34165ec075f",
+    "source_zip_sha256_match": true,
+    "source_csv_sha256": "cfe21e5e20070d99d611d55db87a581a0747ee1b1273601676484f86c1d7f758",
+    "source_csv_sha256_match": true,
+    "normalized_sha256": "b0c40818a9267369172fca452197aca1fe0f0fc1b69dd5d59ea7c18bdfee4d72",
+    "normalized_sha256_match": true,
+    "source_ordinals_sha256": "063f855409fce8d4329aa6fba862f9cf58bf5a051a3fe0d59779e9e1a8df8429",
+    "source_ordinals_sha256_match": true,
+    "quality_json_sha256": "4f6892423a0bde6acd3c6240d41ab17e4a1fa7a06c971ab0fdf649fcbb465928",
+    "expected_normalization_manifest_sha256": "e3dc4f0eb1cda9cef9ebcbb57d7cb51b7271c5af1acbb52b11f0aa6816e3c48d",
+    "quality_json_sha256_match": false,
+    "normalized_rows": 32375,
+    "total_archive_rows": 5142425,
+    "invalid_rows": 0,
+    "crossed_rows": 0,
+    "late_rows": 38406,
+    "max_displacement_ms": 1000,
+    "gaps_count": 9,
+    "exact_duplicate_rows": 396702,
+    "session_utc": ["2026-11-02T14:00:00Z", "2026-11-02T15:00:00Z"],
+    "kept_outside_github": true,
+    "human_review_status": "pending-human-review",
+    "blocker": "Awaiting genuine human review/approval in MISSION_07B_DATASET_REVIEW_DRAFT.json and Dec 10, 2026 RC10 publication-age gate."
   },
   "tests": {
     "full_suite_total": 151,
