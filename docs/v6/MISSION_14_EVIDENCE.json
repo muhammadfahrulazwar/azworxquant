@@ -3,6 +3,7 @@
   "date_utc": "2026-12-07",
   "branch": "feature/v6-integration-mvp",
   "starting_commit": "1536527609bf7233bd86d98de161e8d1e2a4986f",
+  "audit_followup_base_commit": "fe5d3c49af28293a2af38be07ba717231883e5ad",
   "status": {
     "async_seven_role_council": "COMPLETE",
     "learning_cycle_and_vault_integration": "COMPLETE",
@@ -14,11 +15,17 @@
   "live_seven_role_cycle_config": {
     "script": "tools/run_mission14_council.py",
     "model": "oc/deepseek-v4.1-flash-free",
+    "execution_mode": "sequential (max_workers=1 default)",
     "request_budget": 7,
     "max_output_tokens": 2048,
     "max_total_tokens": 32768,
     "max_retries": 0,
     "paid_usage_permitted": false,
+    "atomic_reservations": true,
+    "per_role_dev_evidence": true,
+    "cache_deduplication": true,
+    "generates_and_opens_dashboard": true,
+    "end_to_end_mock_verified": true,
     "blocker": "Awaiting explicit owner authorization and interactive getpass execution."
   },
   "historical_data_recovery": {
@@ -31,13 +38,13 @@
     "blocker": "HistData archive requires interactive browser download by owner and human review in MISSION_07B_DATASET_REVIEW_DRAFT.json."
   },
   "tests": {
-    "full_suite_total": 148,
-    "passed": 134,
+    "full_suite_total": 151,
+    "passed": 137,
     "failed": 0,
     "skipped": 14,
     "mission08_to_14_suite": {
-      "total": 32,
-      "passed": 32,
+      "total": 35,
+      "passed": 35,
       "failed": 0,
       "aq_require_intelligence": "1",
       "aq_require_browser": "1"

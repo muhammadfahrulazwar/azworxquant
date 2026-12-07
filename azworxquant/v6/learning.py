@@ -495,19 +495,37 @@ def validate_council_opinion(opinion: dict) -> dict:
     return opinion
 
 
-def run_structured_council(
-    memory_path: Path,
-    experiment_id: str,
-    record: dict,
+def summarize_execution_modes(
+    opinions: list[dict],
     *,
-    provider=None,
-    created_utc: str | None = None,
-    synthetic_authorized: bool = False,
-    provenance_source: str = "unverified",
-) -> dict:
-    """Retrieve prior memory (excluding self & holdout P&L), run 7-role council, persist & verify."""
-    resolved = init_memory_db(memory_path)
-    active_provider = provider or OfflineRuleCouncilProvider()
+    cached: bool = False,
+) -> tuple[str, dict[str, int], dict[str, str]]:
+    """Summarize per-role and aggregate execution modes without relying only on the first opinion."""
+    counts = {"external-ai": 0, "deterministic-fallback": 0, "cached": 0}
+    role_modes: dict[str, str] = {}
+    for op in opinions:
+        role = op["role"]
+        mode = "cached" if cached else op.get("execution_mode", "deterministic-fallback")
+        if mode not in counts:
+            counts[mode] = 0
+        counts[mode] += 1
+        role_modes[role] = mode
+
+    total = len(opinions)
+    if cached:
+        agg = "cached"
+    elif total == 0 or counts["deterministic-fallback"] == total:
+        agg = "deterministic-fallback"
+    elif counts["external-ai"] == total:
+        agg = "external-ai"
+    elif counts["external-ai"] > 0:
+        agg = "partial-external-ai"
+    else:
+        agg = opinions[0].get("execution_mode", "deterministic-fallback")
+    return agg, counts, role_modes
+
+
+def _provider_binding(active_provider) -> str:
     provider_id = getattr(active_provider, "provider_id", "custom")
     if hasattr(active_provider, "config"):
         cfg_sum = active_provider.config.public_summary()
@@ -519,9 +537,25 @@ def run_structured_council(
                 "roles": cfg_sum["role_models"],
             }).encode()
         )[:12]
-        provider_binding = f"{provider_id}:{cfg_sum['default_model']}:{auth_sig}"
-    else:
-        provider_binding = provider_id
+        return f"{provider_id}:{cfg_sum['default_model']}:{auth_sig}"
+    return provider_id
+
+
+def run_structured_council(
+    memory_path: Path,
+    experiment_id: str,
+    record: dict,
+    *,
+    provider=None,
+    created_utc: str | None = None,
+    synthetic_authorized: bool = False,
+    provenance_source: str = "unverified",
+    dev_evidence: dict | None = None,
+) -> dict:
+    """Retrieve prior memory (excluding self & holdout P&L), run 7-role council, persist & verify."""
+    resolved = init_memory_db(memory_path)
+    active_provider = provider or OfflineRuleCouncilProvider()
+    provider_binding = _provider_binding(active_provider)
 
     existing_runs = [
         r for r in verified_council_runs(resolved)
@@ -530,11 +564,14 @@ def run_structured_council(
     if existing_runs:
         prev = existing_runs[0]
         ingested = ingest_experiment(resolved, experiment_id, record, created_utc=created_utc)
+        agg_mode, mode_counts, role_modes = summarize_execution_modes(prev["opinions"], cached=True)
         return {
             "council_run_id": prev["council_run_id"],
             "experiment_id": experiment_id,
             "provider": prev["provider"],
-            "execution_mode": "cached",
+            "execution_mode": agg_mode,
+            "execution_mode_counts": mode_counts,
+            "role_execution_modes": role_modes,
             "prior_episode_ids": prev["prior_episode_ids"],
             "roles_executed": len(prev["opinions"]),
             "opinions": prev["opinions"],
@@ -575,6 +612,7 @@ def run_structured_council(
         "synthetic_authorized": synthetic_authorized,
         "provenance_source": provenance_source,
         "record": sanitized_record,
+        "dev_evidence": dev_evidence or {},
         "prior_episodes": prior,
     }
     opinions = [validate_council_opinion(active_provider.synthesize(role, ctx)) for role in roles]
@@ -583,7 +621,7 @@ def run_structured_council(
     prior_ids = [p["episode_id"] for p in prior]
     opinions_json = encode(opinions)
     prior_json = encode(prior_ids)
-    exec_mode = opinions[0].get("execution_mode", "deterministic-fallback") if opinions else "deterministic-fallback"
+    exec_mode, mode_counts, role_modes = summarize_execution_modes(opinions, cached=False)
     council_run_id = checksum(f"{experiment_id}:{provider_binding}:{opinions_json}".encode())
     timestamp = created_utc or _utc_now_iso()
     cr_digest = checksum(
@@ -604,6 +642,8 @@ def run_structured_council(
         "experiment_id": experiment_id,
         "provider": provider_binding,
         "execution_mode": exec_mode,
+        "execution_mode_counts": mode_counts,
+        "role_execution_modes": role_modes,
         "prior_episode_ids": prior_ids,
         "roles_executed": len(opinions),
         "opinions": opinions,
@@ -808,6 +848,7 @@ def run_async_research_council(
     created_utc: str | None = None,
     synthetic_authorized: bool = False,
     provenance_source: str = "unverified",
+    dev_evidence: dict | None = None,
     max_workers: int = 1,
 ) -> dict:
     """Execute the 7-role council in a bounded worker pool with per-role timing and memory telemetry.
@@ -815,6 +856,37 @@ def run_async_research_council(
     Advisory only; never blocks deterministic execution or mutates risk limits.
     """
     resolved = init_memory_db(memory_path)
+    active_provider = provider or OfflineRuleCouncilProvider()
+    provider_binding = _provider_binding(active_provider)
+
+    existing_runs = [
+        r for r in verified_council_runs(resolved)
+        if r["experiment_id"] == experiment_id and r["provider"] == provider_binding
+    ]
+    if existing_runs:
+        prev = existing_runs[0]
+        ingested = ingest_experiment(resolved, experiment_id, record, created_utc=created_utc)
+        agg_mode, mode_counts, role_modes = summarize_execution_modes(prev["opinions"], cached=True)
+        return {
+            "council_run_id": prev["council_run_id"],
+            "experiment_id": experiment_id,
+            "provider": prev["provider"],
+            "execution_mode": agg_mode,
+            "execution_mode_counts": mode_counts,
+            "role_execution_modes": role_modes,
+            "prior_episode_ids": prev["prior_episode_ids"],
+            "roles_executed": len(prev["opinions"]),
+            "opinions": prev["opinions"],
+            "telemetry": {
+                "total_duration_ms": 0.0,
+                "per_role_latency_ms": {},
+                "tracemalloc_peak_kb": 0.0,
+                "cached": True,
+                "max_workers": max(1, min(max_workers, 7)),
+            },
+            "episode": ingested,
+        }
+
     strategy = record["propose"]["strategy_candidate"]
     prior = [
         {
@@ -830,7 +902,6 @@ def run_async_research_council(
         if ep["strategy"] == strategy and ep["experiment_id"] != experiment_id
     ]
     sanitized_record = {k: v for k, v in record.items() if k != "evaluate"}
-    active_provider = provider or OfflineRuleCouncilProvider()
     roles = (
         "MacroAnalyst",
         "StructureAnalyst",
@@ -848,10 +919,13 @@ def run_async_research_council(
         "synthetic_authorized": synthetic_authorized,
         "provenance_source": provenance_source,
         "record": sanitized_record,
+        "dev_evidence": dev_evidence or {},
         "prior_episodes": prior,
     }
 
-    tracemalloc.start()
+    was_tracing = tracemalloc.is_tracing()
+    if not was_tracing:
+        tracemalloc.start()
     t_total_0 = time.perf_counter()
     per_role_ms: dict[str, float] = {}
 
@@ -861,33 +935,20 @@ def run_async_research_council(
         per_role_ms[role_name] = round((time.perf_counter() - t0) * 1000.0, 3)
         return op
 
-    with ThreadPoolExecutor(max_workers=max(1, min(max_workers, 7))) as pool:
+    bounded_workers = max(1, min(max_workers, 7))
+    with ThreadPoolExecutor(max_workers=bounded_workers) as pool:
         opinions = list(pool.map(_run_role, roles))
 
     total_ms = round((time.perf_counter() - t_total_0) * 1000.0, 3)
     _, peak_bytes = tracemalloc.get_traced_memory()
-    tracemalloc.stop()
+    if not was_tracing:
+        tracemalloc.stop()
 
     ingested = ingest_experiment(resolved, experiment_id, record, created_utc=created_utc)
     prior_ids = [p["episode_id"] for p in prior]
     opinions_json = encode(opinions)
     prior_json = encode(prior_ids)
-    provider_id = getattr(active_provider, "provider_id", "custom")
-    if hasattr(active_provider, "config"):
-        cfg_sum = active_provider.config.public_summary()
-        auth_sig = checksum(
-            encode({
-                "url": cfg_sum["api_base_url"],
-                "ext": cfg_sum["external_inference_enabled"],
-                "paid": cfg_sum["paid_usage_permitted"],
-                "roles": cfg_sum["role_models"],
-            }).encode()
-        )[:12]
-        provider_binding = f"{provider_id}:{cfg_sum['default_model']}:{auth_sig}"
-    else:
-        provider_binding = provider_id
-
-    exec_mode = opinions[0].get("execution_mode", "deterministic-fallback") if opinions else "deterministic-fallback"
+    exec_mode, mode_counts, role_modes = summarize_execution_modes(opinions, cached=False)
     council_run_id = checksum(f"{experiment_id}:{provider_binding}:{opinions_json}".encode())
     timestamp = created_utc or _utc_now_iso()
     cr_digest = checksum(
@@ -907,6 +968,8 @@ def run_async_research_council(
         "experiment_id": experiment_id,
         "provider": provider_binding,
         "execution_mode": exec_mode,
+        "execution_mode_counts": mode_counts,
+        "role_execution_modes": role_modes,
         "prior_episode_ids": prior_ids,
         "roles_executed": len(opinions),
         "opinions": opinions,
@@ -914,6 +977,8 @@ def run_async_research_council(
             "total_duration_ms": total_ms,
             "per_role_latency_ms": per_role_ms,
             "tracemalloc_peak_kb": round(peak_bytes / 1024.0, 2),
+            "cached": False,
+            "max_workers": bounded_workers,
         },
         "episode": ingested,
     }

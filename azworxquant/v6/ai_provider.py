@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 import json
 import os
 from pathlib import Path
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -126,14 +127,16 @@ def redact_secret(text: str, secret: str | None) -> str:
 def sanitize_context(
     context: dict,
     *,
+    role: str | None = None,
     authorized_synthetic_only: bool = True,
     approved_hashes: frozenset[str] = APPROVED_SYNTHETIC_FIXTURE_HASHES,
 ) -> dict:
-    """Require explicit synthetic provenance & approved hash; exclude holdout/private IDs."""
+    """Require explicit synthetic provenance & approved hash; provide role-specific dev evidence only."""
     if authorized_synthetic_only is not True:
         raise ValueError("authorized_synthetic_only cannot be disabled")
     rec = context.get("record", {})
     obs = rec.get("observe", {})
+    dev_ev = context.get("dev_evidence") or rec.get("dev_evidence", {})
     dataset_sha = str(context.get("dataset", ""))
     is_explicitly_authorized = (
         context.get("synthetic_authorized") is True
@@ -143,13 +146,69 @@ def sanitize_context(
     if not is_explicitly_authorized:
         raise ValueError("missing explicit approved synthetic provenance for external AI")
     prior = context.get("prior_episodes", [])
-    return {
+    target_role = role or context.get("role")
+    base: dict = {
         "strategy": context.get("strategy"),
         "dataset": dataset_sha,
-        "structures_count": obs.get("structures", 0),
-        "prediction": obs.get("prediction", {}),
         "prior_episode_count": len(prior),
+        "dev_partition": dev_ev.get("partition", "development"),
+        "holdout_excluded": True,
     }
+    if target_role:
+        base["role"] = target_role
+
+    if target_role == "MacroAnalyst":
+        base.update({
+            "dev_split": dev_ev.get("split"),
+            "bars_count": dev_ev.get("bars_count", 0),
+            "price_range": dev_ev.get("price_range", {}),
+            "structures_count": obs.get("structures", 0),
+        })
+    elif target_role == "StructureAnalyst":
+        base.update({
+            "structures_count": obs.get("structures", 0),
+            "structure_summary": dev_ev.get("structure_summary", {}),
+            "bars_count": dev_ev.get("bars_count", 0),
+        })
+    elif target_role == "PredictionAnalyst":
+        base.update({
+            "prediction": obs.get("prediction", {}),
+            "bars_count": dev_ev.get("bars_count", 0),
+        })
+    elif target_role == "RiskReviewer":
+        dev_metrics = dev_ev.get("dev_metrics", {})
+        base.update({
+            "dev_rejections": dev_metrics.get("rejections", rec.get("risk", {}).get("rejections", 0)),
+            "orders_denied_count": dev_ev.get("orders_denied_count", 0),
+            "dev_drawdown_usd": dev_metrics.get("drawdown_usd"),
+            "limits_mutable": False,
+        })
+    elif target_role == "ChallengerProposer":
+        dev_metrics = dev_ev.get("dev_metrics", {})
+        base.update({
+            "dev_closed_trades": dev_metrics.get("closed_trades", 0),
+            "dev_net_pnl_usd": dev_metrics.get("net_pnl_usd"),
+            "fills_count": dev_ev.get("fills_count", 0),
+        })
+    elif target_role == "Evaluator":
+        base.update({
+            "evaluator": rec.get("evaluator"),
+            "evaluator_status": rec.get("propose", {}).get("status"),
+            "validation_reason": rec.get("validate", {}).get("reason"),
+            "active_strategy_changed": False,
+        })
+    elif target_role == "ReflectionArchivist":
+        reflect = rec.get("reflect", {})
+        base.update({
+            "lesson": reflect.get("lesson"),
+            "contradiction": reflect.get("contradiction"),
+        })
+    else:
+        base.update({
+            "structures_count": obs.get("structures", 0),
+            "prediction": obs.get("prediction", {}),
+        })
+    return base
 
 
 class UniversalAIProvider:
@@ -160,11 +219,13 @@ class UniversalAIProvider:
         self.provider_id = f"universal:{self.config.provider_name}"
         self._fallback = OfflineRuleCouncilProvider()
         self._opener = opener or urllib.request.build_opener(_NoRedirectHandler())
+        self._lock = threading.Lock()
         self.requests_used = 0
         self.tokens_reserved = 0
         self.tokens_reported = 0
         self.tokens_used = 0
         self.last_response_metadata: dict | None = None
+        self.role_response_metadata: dict[str, dict] = {}
         self.errors: list[dict] = []
 
     def _api_key(self) -> str:
@@ -242,18 +303,20 @@ class UniversalAIProvider:
     def synthesize(self, role: str, context: dict) -> dict:
         """Execute bounded AI inference if fail-closed checks pass, else fall back deterministically."""
         model = self.config.resolved_model(role)
-        block_reason = self._authorize_inference(model)
-        if block_reason is not None:
-            if block_reason not in ("external_inference_disabled", "model_unset"):
+        with self._lock:
+            block_reason = self._authorize_inference(model)
+            if block_reason is not None and block_reason not in ("external_inference_disabled", "model_unset"):
                 self.errors.append({"role": role, "classification": block_reason})
+        if block_reason is not None:
             return self._fallback_opinion(role, context, block_reason)
 
         try:
             sanitized = sanitize_context(
-                context, authorized_synthetic_only=self.config.authorized_synthetic_only
+                context, role=role, authorized_synthetic_only=self.config.authorized_synthetic_only
             )
         except ValueError as exc:
-            self.errors.append({"role": role, "classification": "private_evidence_blocked"})
+            with self._lock:
+                self.errors.append({"role": role, "classification": "private_evidence_blocked"})
             return self._fallback_opinion(role, context, str(exc))
 
         system_prompt = (
@@ -265,7 +328,8 @@ class UniversalAIProvider:
         est_input_tokens = len(system_prompt.encode("utf-8")) + len(user_content.encode("utf-8"))
         reserved_tokens = est_input_tokens + self.config.max_output_tokens
         if est_input_tokens > self.config.max_context_tokens:
-            self.errors.append({"role": role, "classification": "context_limit_exceeded"})
+            with self._lock:
+                self.errors.append({"role": role, "classification": "context_limit_exceeded"})
             return self._fallback_opinion(role, context, "context_limit_exceeded")
 
         payload: dict = {
@@ -285,28 +349,26 @@ class UniversalAIProvider:
         allowed_prior_ids = {p["episode_id"] for p in context.get("prior_episodes", [])}
         last_err = "unknown"
         for _attempt in range(self.config.max_retries + 1):
-            if self.requests_used >= self.config.request_budget:
-                last_err = "budget_exhausted"
-                break
-            if self.tokens_used + reserved_tokens > self.config.max_total_tokens:
-                last_err = "token_budget_exhausted"
-                break
-            self.requests_used += 1
-            self.tokens_reserved += reserved_tokens
-            self.tokens_used += reserved_tokens
+            with self._lock:
+                if self.requests_used >= self.config.request_budget:
+                    last_err = "budget_exhausted"
+                    break
+                if self.tokens_used + reserved_tokens > self.config.max_total_tokens:
+                    last_err = "token_budget_exhausted"
+                    break
+                self.requests_used += 1
+                self.tokens_reserved += reserved_tokens
+                self.tokens_used += reserved_tokens
             t0 = time.perf_counter()
             try:
                 resp = self._http_json("/chat/completions", method="POST", body=payload)
                 latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
                 usage = resp.get("usage", {})
                 reported_tokens = usage.get("total_tokens")
-                if isinstance(reported_tokens, int) and reported_tokens >= 0:
-                    self.tokens_reported += reported_tokens
-                    if reported_tokens > reserved_tokens:
-                        self.tokens_used += reported_tokens - reserved_tokens
                 choice = (resp.get("choices") or [{}])[0]
                 comp_details = usage.get("completion_tokens_details") or {}
-                self.last_response_metadata = {
+                meta = {
+                    "role": role,
                     "returned_model": resp.get("model"),
                     "finish_reason": choice.get("finish_reason"),
                     "latency_ms": latency_ms,
@@ -315,6 +377,13 @@ class UniversalAIProvider:
                     "reasoning_tokens": comp_details.get("reasoning_tokens", usage.get("reasoning_tokens")),
                     "total_tokens": reported_tokens,
                 }
+                with self._lock:
+                    if isinstance(reported_tokens, int) and reported_tokens >= 0:
+                        self.tokens_reported += reported_tokens
+                        if reported_tokens > reserved_tokens:
+                            self.tokens_used += reported_tokens - reserved_tokens
+                    self.last_response_metadata = dict(meta)
+                    self.role_response_metadata[role] = dict(meta)
                 content = choice["message"]["content"]
                 parsed = json.loads(content)
                 cited = parsed.get("cited_episode_ids", [])
@@ -340,7 +409,8 @@ class UniversalAIProvider:
                 if last_err.startswith("auth_error"):
                     break
 
-        self.errors.append({"role": role, "classification": last_err})
+        with self._lock:
+            self.errors.append({"role": role, "classification": last_err})
         return self._fallback_opinion(role, context, last_err)
 
     def _fallback_opinion(self, role: str, context: dict, reason: str) -> dict:
@@ -352,14 +422,16 @@ class UniversalAIProvider:
         return opinion
 
     def usage_report(self) -> dict:
-        return {
-            "provider": self.config.provider_name,
-            "requests_used": self.requests_used,
-            "budget_remaining": max(0, self.config.request_budget - self.requests_used),
-            "tokens_reserved": self.tokens_reserved,
-            "tokens_reported": self.tokens_reported,
-            "tokens_used": self.tokens_used,
-            "token_budget_remaining": max(0, self.config.max_total_tokens - self.tokens_used),
-            "last_response_metadata": self.last_response_metadata,
-            "errors": list(self.errors),
-        }
+        with self._lock:
+            return {
+                "provider": self.config.provider_name,
+                "requests_used": self.requests_used,
+                "budget_remaining": max(0, self.config.request_budget - self.requests_used),
+                "tokens_reserved": self.tokens_reserved,
+                "tokens_reported": self.tokens_reported,
+                "tokens_used": self.tokens_used,
+                "token_budget_remaining": max(0, self.config.max_total_tokens - self.tokens_used),
+                "last_response_metadata": dict(self.last_response_metadata) if self.last_response_metadata else None,
+                "role_response_metadata": {k: dict(v) for k, v in self.role_response_metadata.items()},
+                "errors": list(self.errors),
+            }

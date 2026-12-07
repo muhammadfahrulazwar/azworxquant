@@ -34,11 +34,12 @@ from azworxquant.v6.learning import (
     export_learning_summary,
     export_obsidian_vault,
     propose_next_hypothesis,
+    run_async_research_council,
     run_structured_council,
     verified_council_runs,
     verified_lessons,
 )
-from azworxquant.v6.ledger import encode
+from azworxquant.v6.ledger import encode, read_completed
 from azworxquant.v6.quotes import QuoteTick, parse_fixture
 from azworxquant.v6.scalping import EmaCross, RiskPolicy, START_CASH
 from azworxquant.v6.structure import MarketStructure
@@ -321,6 +322,43 @@ def build_fixture_ledger(
     }
 
 
+def _extract_dev_evidence(ledger_path: Path, observation_id: str) -> dict:
+    """Extract verified development-partition evidence from the simulation ledger without holdout data."""
+    with closing(sqlite3.connect(ledger_path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        manifest, obs = read_completed(db, observation_id)
+    if manifest.get("partition") != "development":
+        raise ValueError("council role evidence must come strictly from the development partition")
+    bars = obs.get("bars", [])
+    structures = obs.get("structure", [])
+    kind_counts: dict[str, int] = {}
+    direction_counts: dict[str, int] = {}
+    for item in structures:
+        kind = str(item.get("kind", "unknown"))
+        direction = str(item.get("direction", "unknown"))
+        kind_counts[kind] = kind_counts.get(kind, 0) + 1
+        direction_counts[direction] = direction_counts.get(direction, 0) + 1
+    price_range = (
+        {"first_close": bars[0]["close"], "last_close": bars[-1]["close"]}
+        if bars
+        else {}
+    )
+    return {
+        "partition": "development",
+        "split": manifest.get("split"),
+        "engine": manifest.get("engine"),
+        "bars_count": len(bars),
+        "price_range": price_range,
+        "structure_summary": {
+            "total": len(structures),
+            "by_kind": kind_counts,
+            "by_direction": direction_counts,
+        },
+        "dev_metrics": dict(obs.get("metrics", {})),
+        "fills_count": len(obs.get("replay", {}).get("fills", [])),
+        "orders_denied_count": len(obs.get("replay", {}).get("orders", [])),
+    }
+
+
 def run_research_pipeline(
     *,
     ledger_path: Path,
@@ -334,6 +372,8 @@ def run_research_pipeline(
     bundle_bytes: bytes | None = None,
     license_bytes: bytes | None = None,
     provider=None,
+    async_council: bool = False,
+    max_workers: int = 1,
 ) -> dict:
     """Execute end-to-end research cycles using dev-only observations for proposals."""
     _validate_external_path(memory_path, ledger_path, registry_path)
@@ -355,29 +395,48 @@ def run_research_pipeline(
         )
         dataset_sha = record["record"]["dataset"]
         is_approved = dataset_sha in APPROVED_SYNTHETIC_FIXTURE_HASHES
-        council_out = run_structured_council(
-            memory_path,
-            exp_id,
-            record,
-            provider=active_provider,
-            synthetic_authorized=is_approved,
-            provenance_source="approved-synthetic-fixture" if is_approved else "unapproved-custom-fixture",
-        )
+        dev_ev = _extract_dev_evidence(ledger_path, obs_id)
+        if async_council:
+            council_out = run_async_research_council(
+                memory_path,
+                exp_id,
+                record,
+                provider=active_provider,
+                synthetic_authorized=is_approved,
+                provenance_source="approved-synthetic-fixture" if is_approved else "unapproved-custom-fixture",
+                dev_evidence=dev_ev,
+                max_workers=max_workers,
+            )
+        else:
+            council_out = run_structured_council(
+                memory_path,
+                exp_id,
+                record,
+                provider=active_provider,
+                synthetic_authorized=is_approved,
+                provenance_source="approved-synthetic-fixture" if is_approved else "unapproved-custom-fixture",
+                dev_evidence=dev_ev,
+            )
         proposal = propose_next_hypothesis(
             memory_path,
             record["propose"]["strategy_candidate"],
             record["record"]["dataset"],
         )
-        cycle_results.append({
+        cycle_entry = {
             "experiment_id": exp_id,
             "council_run_id": council_out["council_run_id"],
             "execution_mode": council_out.get("execution_mode", "deterministic-fallback"),
+            "execution_mode_counts": council_out.get("execution_mode_counts", {}),
+            "role_execution_modes": council_out.get("role_execution_modes", {}),
             "strategy": record["propose"]["strategy_candidate"],
             "prior_episodes_retrieved": len(council_out["prior_episode_ids"]),
             "prior_episode_ids": council_out["prior_episode_ids"],
             "evaluator_status": record["propose"]["status"],
             "proposal": proposal,
-        })
+        }
+        if "telemetry" in council_out:
+            cycle_entry["telemetry"] = council_out["telemetry"]
+        cycle_results.append(cycle_entry)
 
     with closing(sqlite3.connect(registry_path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
         verified_reg = list(verified_experiments(db))
@@ -402,7 +461,13 @@ def run_research_pipeline(
     provider_summary["last_execution_mode"] = (
         cycle_results[-1]["execution_mode"] if cycle_results else "none"
     )
+    provider_summary["execution_mode_counts"] = (
+        cycle_results[-1].get("execution_mode_counts", {}) if cycle_results else {}
+    )
     provider_summary["external_inference_succeeded"] = any(
+        c.get("execution_mode_counts", {}).get("external-ai", 0) > 0 for c in cycle_results
+    )
+    provider_summary["all_roles_external_ai"] = bool(cycle_results) and all(
         c["execution_mode"] == "external-ai" for c in cycle_results
     )
     provider_usage = (

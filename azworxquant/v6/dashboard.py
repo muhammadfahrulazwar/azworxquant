@@ -43,6 +43,7 @@ def render(database: Path, run_id: str, bundle: bytes, license_text: bytes,
         from azworxquant.v6.knowledge_graph import build_knowledge_graph, retrieve_evidence
         from azworxquant.v6.learning import (
             museum_of_failures,
+            summarize_execution_modes,
             verified_council_runs,
             verified_episodes,
             verified_lessons,
@@ -70,11 +71,9 @@ def render(database: Path, run_id: str, bundle: bytes, license_text: bytes,
                     "council_run_id": cr["council_run_id"],
                     "experiment_id": cr["experiment_id"],
                     "provider": cr["provider"],
-                    "execution_mode": (
-                        cr["opinions"][0].get("execution_mode", "deterministic-fallback")
-                        if cr.get("opinions")
-                        else "deterministic-fallback"
-                    ),
+                    "execution_mode": summarize_execution_modes(cr.get("opinions", []))[0],
+                    "execution_mode_counts": summarize_execution_modes(cr.get("opinions", []))[1],
+                    "role_execution_modes": summarize_execution_modes(cr.get("opinions", []))[2],
                     "prior_episode_ids": cr["prior_episode_ids"],
                     "opinions": cr.get("opinions", []),
                     "created_utc": cr["created_utc"],
