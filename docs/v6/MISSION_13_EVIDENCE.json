@@ -2,31 +2,34 @@
   "mission": "13",
   "date_utc": "2026-12-07",
   "branch": "feature/v6-integration-mvp",
-  "starting_commit": "d6a436f9c5c742a88fa7952a0abedc90f9a6dbe4",
+  "starting_commit": "70576f721f83519fa2ed45ed721079842756a674",
   "status": {
     "audit_findings_remediation": "COMPLETE",
     "operator_demonstration": "COMPLETE",
     "historical_data_recovery_tooling": "COMPLETE",
-    "first_real_9router_inference": "BLOCKED"
+    "nine_router_authentication": "COMPLETE",
+    "first_real_9router_structured_inference": "PARTIAL"
   },
-  "nine_router_bounded_attempt": {
+  "nine_router_authenticated_test": {
     "api_base_url": "http://localhost:20128/v1",
     "model_id": "oc/deepseek-v4.1-flash-free",
     "pricing_reference": "https://opencode.ai/docs/console/models/",
+    "authentication_succeeded": true,
     "request_budget": 1,
     "requests_used": 1,
     "budget_remaining": 0,
     "max_output_tokens": 256,
     "max_retries": 0,
-    "tokens_reserved": 604,
-    "tokens_reported": 0,
-    "returned_model": null,
+    "tokens_reserved": 589,
+    "tokens_reported": 1310,
+    "tokens_used": 1310,
+    "token_budget_remaining": 2786,
     "execution_mode": "deterministic-fallback",
     "fallback_provider": "offline-rule-council-v2",
-    "error_classification": "auth_error:401:HTTP Error 401: Unauthorized",
-    "external_inference_succeeded": false,
-    "blocker": "9Router /v1/chat/completions returned HTTP 401 Unauthorized because AZWORX_AI_API_KEY is not set in the local environment."
+    "error_classification": "invalid_response:Unterminated string starting at: line 1 column 13 (char 12)",
+    "root_cause": "oc/deepseek-v4.1-flash-free is a reasoning model; output truncated mid-JSON within 256 max_output_tokens, and fail-closed validator safely fell back to deterministic provider without retries or paid fallback."
   },
+  "oneshot_tool": "tools/test_9router_oneshot.py",
   "recovery_tool": "tools/recover_histdata.py",
   "tests": {
     "full_suite_total": 145,
