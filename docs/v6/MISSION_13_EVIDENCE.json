@@ -2,22 +2,22 @@
   "mission": "13",
   "date_utc": "2026-12-07",
   "branch": "feature/v6-integration-mvp",
-  "starting_commit": "1558227bbfee445d313f038fa86e657a2968479d",
+  "starting_commit": "b2d38fbfba8a0d44a189c4f37a72cd3c422e2cb3",
   "status": {
     "audit_findings_remediation": "COMPLETE",
     "operator_demonstration": "COMPLETE",
     "historical_data_recovery_tooling": "COMPLETE",
     "first_real_9router_inference": "BLOCKED"
   },
-  "nine_router_model_inspection": {
-    "endpoint": "http://localhost:20128/v1/models",
+  "nine_router_zero_cost_check": {
+    "api_base_url": "http://localhost:20128/v1",
     "model_id": "oc/deepseek-v4.1-flash-free",
-    "owned_by": "oc",
-    "context_length": 200000,
-    "max_completion_tokens": 32000,
-    "zero_cost_metadata_present": false,
+    "v1_models_has_pricing": false,
+    "api_pricing_status": "HTTP 401 Unauthorized",
+    "api_models_status": "HTTP 401 Unauthorized",
     "inference_executed": false,
-    "blocker": "A '-free' suffix alone is not sufficient zero-cost proof; explicit owner approval required before sending the first inference request."
+    "execution_mode": "not-executed-cost-unverified",
+    "blocker": "Zero-cost routing could not be verified (/api/pricing and /api/models returned HTTP 401 Unauthorized; /v1/models lacks pricing metadata). Stopped without sending inference request per conditional authorization."
   },
   "recovery_tool": "tools/recover_histdata.py",
   "tests": {

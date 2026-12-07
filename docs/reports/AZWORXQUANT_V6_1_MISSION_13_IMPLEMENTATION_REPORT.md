@@ -4,9 +4,12 @@
 
 ## 1. Status Inferensi Nyata Pertama (`oc/deepseek-v4.1-flash-free`)
 
-Pemeriksaan read-only pada `http://localhost:20128/v1/models` mengonfirmasi ketersediaan rute model `oc/deepseek-v4.1-flash-free` (`owned_by: "oc"`, `context_length: 200000`, `max_completion_tokens: 32000`). Namun, **metadata harga / bukti nol-biaya tidak tercantum di `/v1/models`**, sehingga akhiran `-free` saja belum cukup menjadi bukti nol-biaya. Sesuai aturan, **belum ada request inferensi keluar yang dikirim** (**BLOCKED** menunggu persetujuan eksplisit owner).
+Pemeriksaan lanjutan atas otorisasi bersyarat owner pada `http://localhost:20128`:
+- `GET /v1/models` mengonfirmasi rute `oc/deepseek-v4.1-flash-free` (`owned_by: "oc"`, `context_length: 200000`, `max_completion_tokens: 32000`), namun **tanpa field harga/biaya** (dan sempat timeout pada percobaan 5 detik).
+- `GET /api/pricing` dan `GET /api/models` mengembalikan **`HTTP 401 Unauthorized`**.
+- **Keputusan (Fail-Closed):** Karena kebijakan nol-biaya untuk `oc/deepseek-v4.1-flash-free` **tidak dapat diverifikasi**, eksekusi dihentikan **tanpa mengirim request `/v1/chat/completions`**, tanpa retry, dan tanpa berpindah provider (**BLOCKED**).
 
-> **Permintaan Persetujuan Owner:** Mohon konfirmasi eksplisit dari owner bahwa `oc/deepseek-v4.1-flash-free` di 9Router (`http://localhost:20128/v1`) berbiaya nol/diizinkan dan menyetujui pengiriman **tepat 1 request** inferensi terikat (`max_output_tokens=256`, `max_retries=0`, hanya fixture sintetis `synthetic_xauusd_mission01.csv`).
+Untuk membuka blokir pada sesi lokal berikutnya, owner dapat menetapkan `$env:AZWORX_AI_API_KEY` secara lokal dan memverifikasi status nol-biaya `oc/deepseek-v4.1-flash-free` di dashboard 9Router (`http://localhost:20128/dashboard`).
 
 ## 2. Perbaikan Temuan Audit
 
