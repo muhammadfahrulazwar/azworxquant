@@ -1,5 +1,7 @@
 # Project state — 7 December 2026
 
+**Current gate (02H): G02-A PASS (restricted scope, management approved); G02-B BLOCKED; overall G02 BLOCKED.**
+
 - Spec v5.0; software baseline v0.1.0. Phase 01 foundation published privately at 2c66087a9cb3e6daaa04ea0805f704a29c643340; main and develop verified at that commit before Phase 02B.
 - Phase 01 CI runs 47773830002 and 47773837905: eight successful Ubuntu/Windows Python 3.12/3.13 matrix jobs. AQ-107 remote history reconciled; owner hardware/OS and owner project license still unknown. AQ-108 foundation CI evidence verified; new dependency adoption remains open.
 - Phase 02 feature branch only: previous implementation a0b8aa389a489b8e99ca22db4a6c25c108e3bc07, push CI run 47774984346 successful (foundation checks only). Phase 02B adds fixture-oriented tests, storage, checkpoint and candidate transport; consult report for actual results. No approval of G02.
@@ -16,3 +18,5 @@
 
 
 02G (2026-12-07): security review fixes verified at aa80350222052fa59835bcd6bb2eb205d1680de1, CI 47784450332: 8/8 regression matrix and security job success; all nine pinned wheel digests, license metadata and publisher attestations verified, OSV zero findings for two packages. Proposed narrowly scoped adoption remains pending independent management approval. Owner terms/access eligibility not confirmed; no real acquisition. G02-A technical evidence complete for limited scope, approval pending; G02-B blocked. See 02G report.
+
+02H management decision (2026-12-07): G02-A PASS for restricted historical research only. ADR 0006 APPROVED by the management decision supplied in Mission 02H: exact verified DuckDB 1.4.4 artifacts, isolated private noncommercial paper-only research, local private storage, extension autoload/autoinstall disabled, no secrets. Websockets 16.0 remains legacy fixture-only. Residual native-binary and supply-chain risks remain; no formal certification or production approval. G02-B BLOCKED: no genuine owner terms acceptance or eligible execution environment confirmed, zero real candles; acquisition not attempted. Owner authorization is separate. G02 remains blocked, no merge or Phase 03. See 02H report. This decision supersedes earlier pending-adoption status, without rewriting historical reports.

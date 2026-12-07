@@ -9,13 +9,13 @@
 | AQ-105 | DONE local | MarketBar contract, synthetic fixture and deterministic replay |
 | AQ-106 | DONE local | 20 local tests, CI definition, evidence outputs |
 | AQ-107 | PARTIAL | private repo/history verified; owner hardware/OS and project license unknown |
-| AQ-108 | PARTIAL | Phase 01 remote matrix 8/8 verified; dependency adoption remains open |
-| AQ-201 | BLOCKED | official docs reviewed; written data archival permission and real semantics unverified |
+| AQ-108 | DONE (restricted scope) | CI, pinned wheel/security evidence and limited DuckDB adoption approved; no production approval |
+| AQ-201 | BLOCKED | Binance Vision selected; owner terms acceptance, eligible environment and actual semantics unverified |
 | AQ-202 | IMPLEMENTED / REVIEW | raw receipts, Decimal adapter, fixture tests; real semantics blocked |
-| AQ-203 | PARTIAL | candidate-pinned fixture Parquet/DuckDB implementation; adoption gate open |
-| AQ-204 | PARTIAL | fixture backfill/stream/checkpoint; live reconnect unverified |
+| AQ-203 | PASS (engineering scope) | fixture Parquet/DuckDB verified and limited adoption approved; actual dataset pending G02-B |
+| AQ-204 | PASS (historical fixture scope) | resume, abrupt process termination and concurrency verified; live stream deferred |
 | AQ-205 | PARTIAL | manifest and deterministic raw replay fixture path; real-data evidence blocked |
-| AQ-206 | PARTIAL | comparison helper and metadata assessment; live cross-check/import spike blocked |
+| AQ-206 | DEFERRED | CCXT/NautilusTrader and live stream not required for historical research |
 | AQ-301 | G02 | reference backtest, B0/B1/S1, locked experiment protocol |
 | AQ-401 | G03 | deterministic risk policy and safety tests |
 | AQ-501 | G04 | paper simulator, atomic ledger, reconciliation and kill switch |
@@ -35,3 +35,5 @@ G01 remote foundation CI verified. G02 not approved; use Phase 02B report for ex
 
 
 02G (2026-12-07): security review fixes verified at aa80350222052fa59835bcd6bb2eb205d1680de1, CI 47784450332: 8/8 regression matrix and security job success; all nine pinned wheel digests, license metadata and publisher attestations verified, OSV zero findings for two packages. Proposed narrowly scoped adoption remains pending independent management approval. Owner terms/access eligibility not confirmed; no real acquisition. G02-A technical evidence complete for limited scope, approval pending; G02-B blocked. See 02G report.
+
+02H management decision (2026-12-07): G02-A PASS for restricted historical research only. ADR 0006 APPROVED by the management decision supplied in Mission 02H: exact verified DuckDB 1.4.4 artifacts, isolated private noncommercial paper-only research, local private storage, extension autoload/autoinstall disabled, no secrets. Websockets 16.0 remains legacy fixture-only. Residual native-binary and supply-chain risks remain; no formal certification or production approval. G02-B BLOCKED: no genuine owner terms acceptance or eligible execution environment confirmed, zero real candles; acquisition not attempted. Owner authorization is separate. G02 remains blocked, no merge or Phase 03. See 02H report. This decision supersedes earlier pending-adoption status, without rewriting historical reports.
