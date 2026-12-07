@@ -1,0 +1,54 @@
+name: V6 native candidate build
+on:
+  push:
+    branches: [feature/v6-integration-mvp]
+    paths: ['.github/workflows/v6-native-review.yml', 'tools/v6_native_candidate.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      REV: 09d9233f940a52eeba235063367dc3338cd15313
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Prepare audited source inputs
+        run: |
+          mkdir -p evidence upstream
+          git -C upstream init
+          git -C upstream fetch --depth=1 https://github.com/nautechsystems/nautilus_trader.git "$REV"
+          git -C upstream checkout --detach FETCH_HEAD
+          test "$(git -C upstream rev-parse HEAD)" = "$REV"
+          echo "$REV" > evidence/source.txt
+          cp upstream/LICENSE evidence/LICENSE
+          python tools/v6_native_candidate.py upstream evidence
+      - name: Resolve exact source build and inventory
+        run: |
+          cd upstream
+          rustc --version --verbose | tee ../evidence/rustc.txt
+          cargo update -p serde_json --precise 1.0.157
+          git diff --binary > ../evidence/source.patch
+          cp Cargo.lock ../evidence/Cargo.lock
+          cargo metadata --locked --filter-platform x86_64-unknown-linux-gnu --manifest-path crates/pyo3/Cargo.toml --no-default-features --features extension-module,arrow,high-precision > ../evidence/cargo-metadata.json
+          python ../tools/v6_native_candidate.py --inventory ../evidence
+      - name: Build isolated candidate wheel
+        timeout-minutes: 12
+        run: |
+          python -m pip install --only-binary=:all: maturin==1.10.2
+          cd upstream/python
+          maturin --version | tee ../../evidence/maturin.txt
+          maturin build --locked --release --no-default-features --out ../../evidence/wheels
+          cd ../../evidence
+          sha256sum wheels/*.whl > wheel-sha256.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: v6-native-candidate-evidence
+          path: evidence/
