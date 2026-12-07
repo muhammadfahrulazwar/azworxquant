@@ -9,12 +9,13 @@
     "learning_cycle_and_vault_integration": "COMPLETE",
     "execution_isolation_and_telemetry": "COMPLETE",
     "operator_per_role_dashboard": "COMPLETE",
-    "live_seven_role_9router_cycle": "BLOCKED",
+    "live_seven_role_9router_cycle": "COMPLETE",
     "historical_xauusd_archive_recovery": "BLOCKED"
   },
   "live_seven_role_cycle_config": {
     "script": "tools/run_mission14_council.py",
     "model": "oc/deepseek-v4.1-flash-free",
+    "returned_model": "deepseek-v4.1-flash-free",
     "execution_mode": "sequential (max_workers=1 default)",
     "request_budget": 7,
     "max_output_tokens": 2048,
@@ -26,7 +27,27 @@
     "cache_deduplication": true,
     "generates_and_opens_dashboard": true,
     "end_to_end_mock_verified": true,
-    "blocker": "Awaiting explicit owner authorization and interactive getpass execution."
+    "live_session_evidence": {
+      "council_run_id": "98fb74712549c3ca2b15fd6dea14bdc9f8e0abf627d834a47df7142e0a4465bd",
+      "experiment_id": "dc1384bf43e98ef838e20fe36c500ef5dcf5a2f896fb06ab008ca324ab4fc757",
+      "provider": "universal:9router:oc/deepseek-v4.1-flash-free:db4b430a54bf",
+      "created_utc": "2026-12-07T14:13:01.499918Z",
+      "aggregate_execution_mode": "external-ai",
+      "execution_mode_counts": {
+        "external-ai": 7,
+        "deterministic-fallback": 0,
+        "cached": 0
+      },
+      "per_role_latency_ms": {
+        "MacroAnalyst": 5679.179,
+        "StructureAnalyst": 6445.741,
+        "PredictionAnalyst": 6504.707,
+        "RiskReviewer": 8381.361,
+        "ChallengerProposer": 7645.008,
+        "Evaluator": 6169.573,
+        "ReflectionArchivist": 7339.411
+      }
+    }
   },
   "historical_data_recovery": {
     "checked_downloads_for_xauusd_zip": true,

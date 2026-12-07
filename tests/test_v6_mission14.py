@@ -10,7 +10,7 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from azworxquant.market_data.core import checksum
+from azworxquant.market_data.core import StorageError, checksum, publish
 import azworxquant.v6.dashboard as dash
 from azworxquant.v6.ai_provider import (
     APPROVED_SYNTHETIC_FIXTURE_HASHES,
@@ -360,6 +360,25 @@ class TestMission14(unittest.TestCase):
             self.assertTrue((root / "out" / "dashboard.html").exists())
             self.assertTrue((root / "out" / "research_summary.md").exists())
             self.assertIn("learning-council-roles", (root / "out" / "dashboard.html").read_text(encoding="utf-8"))
+
+            # Repeated execution on the same output directory must succeed (atomic replacement of derived reports)
+            with patch.multiple(dash, BUNDLE_SHA256=checksum(bundle), LICENSE_SHA256=checksum(lic)), patch.multiple(
+                m14_runner, BUNDLE_SHA256=checksum(bundle), LICENSE_SHA256=checksum(lic)
+            ):
+                rc2 = m14_runner.main([
+                    "--output-dir", str(root / "out"),
+                    "--bundle", str(bundle_path),
+                    "--license", str(lic_path),
+                    "--mock",
+                    "--no-open",
+                ])
+            self.assertEqual(rc2, 0)
+
+            # Immutable market-data publish semantics remain strict
+            immut_path = root / "immutable.bin"
+            publish(immut_path, b"immutable-v1")
+            with self.assertRaises(StorageError):
+                publish(immut_path, b"immutable-v2")
 
 
 if __name__ == "__main__":

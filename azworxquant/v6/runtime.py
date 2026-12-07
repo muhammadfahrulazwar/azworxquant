@@ -322,6 +322,23 @@ def build_fixture_ledger(
     }
 
 
+def _atomic_write_derived(path: Path, data: bytes) -> None:
+    """Atomically write or update a derived report/dashboard without mutating immutable market data."""
+    _validate_external_path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_path, path)
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        raise
+
+
 def _extract_dev_evidence(ledger_path: Path, observation_id: str) -> dict:
     """Extract verified development-partition evidence from the simulation ledger without holdout data."""
     with closing(sqlite3.connect(ledger_path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
@@ -449,8 +466,7 @@ def run_research_pipeline(
 
     summary_written = None
     if summary_out is not None:
-        _validate_external_path(summary_out)
-        publish(summary_out, export_learning_summary(memory_path).encode("utf-8"))
+        _atomic_write_derived(summary_out, export_learning_summary(memory_path).encode("utf-8"))
         summary_written = str(summary_out)
 
     provider_summary = (
@@ -491,7 +507,7 @@ def run_research_pipeline(
             memory=memory_path,
             provider_status=provider_summary,
         )
-        publish(dashboard_out, html_bytes)
+        _atomic_write_derived(dashboard_out, html_bytes)
         dashboard_written = str(dashboard_out)
 
     return {
