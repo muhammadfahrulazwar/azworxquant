@@ -76,6 +76,7 @@ def render(database: Path, run_id: str, bundle: bytes, license_text: bytes,
                         else "deterministic-fallback"
                     ),
                     "prior_episode_ids": cr["prior_episode_ids"],
+                    "opinions": cr.get("opinions", []),
                     "created_utc": cr["created_utc"],
                 }
                 for cr in council_runs
@@ -143,6 +144,9 @@ a { color: #24568c }
 <h3>Riwayat Council</h3><div class="scroll"><table><thead>
 <tr><th>Council Run</th><th>Provider</th><th>Mode Eksekusi</th><th>Prior Episodes</th><th>Waktu UTC</th></tr>
 </thead><tbody id="learning-council"></tbody></table></div>
+<h3>Hasil AI per Peran</h3><div class="scroll"><table><thead>
+<tr><th>Peran</th><th>Provider</th><th>Mode</th><th>Latensi (ms)</th><th>Ringkasan</th></tr>
+</thead><tbody id="learning-council-roles"></tbody></table></div>
 </section>
 <section id="operator" hidden><h2>Konfigurasi Operator &amp; Multi-Pasar</h2>
 <p id="operator-summary"></p>
@@ -247,6 +251,12 @@ if (learning) {
     }
     for (const cr of learning.council_runs) {
         cellRow('#learning-council', [cr.council_run_id.slice(0, 12), cr.provider, cr.execution_mode || 'deterministic-fallback', String(cr.prior_episode_ids.length), cr.created_utc]);
+    }
+    const latestRun = learning.council_runs[learning.council_runs.length - 1];
+    if (latestRun && latestRun.opinions) {
+        for (const op of latestRun.opinions) {
+            cellRow('#learning-council-roles', [op.role, op.provider, op.execution_mode || 'deterministic-fallback', op.latency_ms != null ? String(op.latency_ms) : '-', op.summary]);
+        }
     }
 }
 if (operator) {

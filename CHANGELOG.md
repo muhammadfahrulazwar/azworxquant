@@ -72,3 +72,7 @@
 ## Unreleased — V6.1 Mission 13
 
 - Reject unapproved fixture hashes before simulation in `build_fixture_ledger`, remove `prior_regimes` from `sanitize_context`, bind council cache to endpoint/auth settings, track `tokens_reserved` vs `tokens_reported` + `returned_model`/`latency_ms`, and add `tools/recover_histdata.py` SHA-256 verifier.
+
+## Unreleased — V6.1 Mission 14
+
+- Add bounded asynchronous 7-role council (`run_async_research_council` in `azworxquant/v6/learning.py`) with per-role latency and `tracemalloc` telemetry, per-role AI opinion table `#learning-council-roles` in `dashboard.py`, and interactive session runner `tools/run_mission14_council.py`.

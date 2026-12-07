@@ -6,6 +6,7 @@ optional psutil RSS measurement.
 """
 
 from contextlib import closing
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from decimal import Decimal
 import json
@@ -795,4 +796,124 @@ def measure_learning_performance(
         "tracemalloc_peak_kb": round(peak_bytes / 1024.0, 2),
         "rss_before_mb": round(rss_before_mb, 2) if rss_before_mb is not None else None,
         "rss_after_mb": round(rss_after_mb, 2) if rss_after_mb is not None else None,
+    }
+
+
+def run_async_research_council(
+    memory_path: Path,
+    experiment_id: str,
+    record: dict,
+    *,
+    provider=None,
+    created_utc: str | None = None,
+    synthetic_authorized: bool = False,
+    provenance_source: str = "unverified",
+    max_workers: int = 1,
+) -> dict:
+    """Execute the 7-role council in a bounded worker pool with per-role timing and memory telemetry.
+
+    Advisory only; never blocks deterministic execution or mutates risk limits.
+    """
+    resolved = init_memory_db(memory_path)
+    strategy = record["propose"]["strategy_candidate"]
+    prior = [
+        {
+            "episode_id": ep["episode_id"],
+            "experiment_id": ep["experiment_id"],
+            "strategy": ep["strategy"],
+            "status": ep["status"],
+            "regime_tag": ep["regime_tag"],
+            "lesson": ep["lesson"],
+            "contradiction": ep["contradiction"],
+        }
+        for ep in verified_episodes(resolved)
+        if ep["strategy"] == strategy and ep["experiment_id"] != experiment_id
+    ]
+    sanitized_record = {k: v for k, v in record.items() if k != "evaluate"}
+    active_provider = provider or OfflineRuleCouncilProvider()
+    roles = (
+        "MacroAnalyst",
+        "StructureAnalyst",
+        "PredictionAnalyst",
+        "RiskReviewer",
+        "ChallengerProposer",
+        "Evaluator",
+        "ReflectionArchivist",
+    )
+    ctx = {
+        "experiment_id": experiment_id,
+        "strategy": strategy,
+        "status": record["propose"]["status"],
+        "dataset": record["record"]["dataset"],
+        "synthetic_authorized": synthetic_authorized,
+        "provenance_source": provenance_source,
+        "record": sanitized_record,
+        "prior_episodes": prior,
+    }
+
+    tracemalloc.start()
+    t_total_0 = time.perf_counter()
+    per_role_ms: dict[str, float] = {}
+
+    def _run_role(role_name: str) -> dict:
+        t0 = time.perf_counter()
+        op = validate_council_opinion(active_provider.synthesize(role_name, ctx))
+        per_role_ms[role_name] = round((time.perf_counter() - t0) * 1000.0, 3)
+        return op
+
+    with ThreadPoolExecutor(max_workers=max(1, min(max_workers, 7))) as pool:
+        opinions = list(pool.map(_run_role, roles))
+
+    total_ms = round((time.perf_counter() - t_total_0) * 1000.0, 3)
+    _, peak_bytes = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+
+    ingested = ingest_experiment(resolved, experiment_id, record, created_utc=created_utc)
+    prior_ids = [p["episode_id"] for p in prior]
+    opinions_json = encode(opinions)
+    prior_json = encode(prior_ids)
+    provider_id = getattr(active_provider, "provider_id", "custom")
+    if hasattr(active_provider, "config"):
+        cfg_sum = active_provider.config.public_summary()
+        auth_sig = checksum(
+            encode({
+                "url": cfg_sum["api_base_url"],
+                "ext": cfg_sum["external_inference_enabled"],
+                "paid": cfg_sum["paid_usage_permitted"],
+                "roles": cfg_sum["role_models"],
+            }).encode()
+        )[:12]
+        provider_binding = f"{provider_id}:{cfg_sum['default_model']}:{auth_sig}"
+    else:
+        provider_binding = provider_id
+
+    exec_mode = opinions[0].get("execution_mode", "deterministic-fallback") if opinions else "deterministic-fallback"
+    council_run_id = checksum(f"{experiment_id}:{provider_binding}:{opinions_json}".encode())
+    timestamp = created_utc or _utc_now_iso()
+    cr_digest = checksum(
+        encode([council_run_id, experiment_id, provider_binding, prior_json, opinions_json, timestamp]).encode()
+    )
+    with closing(sqlite3.connect(resolved)) as db, db:
+        db.execute(
+            """INSERT OR REPLACE INTO council_runs (
+                council_run_id, experiment_id, provider, prior_episode_ids,
+                opinions_json, created_utc, digest
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (council_run_id, experiment_id, provider_binding, prior_json, opinions_json, timestamp, cr_digest),
+        )
+
+    return {
+        "council_run_id": council_run_id,
+        "experiment_id": experiment_id,
+        "provider": provider_binding,
+        "execution_mode": exec_mode,
+        "prior_episode_ids": prior_ids,
+        "roles_executed": len(opinions),
+        "opinions": opinions,
+        "telemetry": {
+            "total_duration_ms": total_ms,
+            "per_role_latency_ms": per_role_ms,
+            "tracemalloc_peak_kb": round(peak_bytes / 1024.0, 2),
+        },
+        "episode": ingested,
     }

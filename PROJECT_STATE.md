@@ -64,3 +64,7 @@ Verified live 9Router discovery at `http://localhost:20128/v1` (86 models: 15 `*
 ### V6.1 Mission 13
 
 9Router connectivity & structured-output smoke test for `oc/deepseek-v4.1-flash-free` (`max_output_tokens=2048`, `use_json_response_format=True`) succeeded end-to-end (`execution_mode=external-ai`, `returned_model=deepseek-v4.1-flash-free`, `finish_reason=stop`, `latency_ms=7635.182`, `total_tokens=1374` including `reasoning_tokens=269`, `limits_mutable=false`). Native RC10 publication-age gate (until Dec 10, 2026) remains respected. See `docs/reports/AZWORXQUANT_V6_1_MISSION_13_IMPLEMENTATION_REPORT.md` and `docs/v6/MISSION_13_EVIDENCE.json`.
+
+### V6.1 Mission 14
+
+Added bounded asynchronous 7-role council (`run_async_research_council` with per-role latency and `tracemalloc` telemetry), `#learning-council-roles` per-role dashboard table (verified 7 rows in Playwright/Edge), and interactive 7-request session runner `tools/run_mission14_council.py` (`oc/deepseek-v4.1-flash-free`, `max_output_tokens=2048`, `max_total_tokens=32768`, `max_retries=0`, `paid_usage_permitted=False`). Live 7-request cycle and HistData XAU/USD archive recovery await owner authorization/interactive download. Native RC10 publication-age gate (until Dec 10, 2026) remains respected. See `docs/reports/AZWORXQUANT_V6_1_MISSION_14_IMPLEMENTATION_REPORT.md` and `docs/v6/MISSION_14_EVIDENCE.json`.

@@ -1,0 +1,50 @@
+{
+  "mission": "14",
+  "date_utc": "2026-12-07",
+  "branch": "feature/v6-integration-mvp",
+  "starting_commit": "1536527609bf7233bd86d98de161e8d1e2a4986f",
+  "status": {
+    "async_seven_role_council": "COMPLETE",
+    "learning_cycle_and_vault_integration": "COMPLETE",
+    "execution_isolation_and_telemetry": "COMPLETE",
+    "operator_per_role_dashboard": "COMPLETE",
+    "live_seven_role_9router_cycle": "BLOCKED",
+    "historical_xauusd_archive_recovery": "BLOCKED"
+  },
+  "live_seven_role_cycle_config": {
+    "script": "tools/run_mission14_council.py",
+    "model": "oc/deepseek-v4.1-flash-free",
+    "request_budget": 7,
+    "max_output_tokens": 2048,
+    "max_total_tokens": 32768,
+    "max_retries": 0,
+    "paid_usage_permitted": false,
+    "blocker": "Awaiting explicit owner authorization and interactive getpass execution."
+  },
+  "historical_data_recovery": {
+    "checked_downloads_for_xauusd_zip": true,
+    "present_on_local_laptop": false,
+    "expected_zip": "HISTDATA_COM_ASCII_XAUUSD_T_202611.zip",
+    "expected_zip_sha256": "34cfc9f2412e88ba345692077e952b4c34f17a011af0eb7b2fbac34165ec075f",
+    "expected_csv_sha256": "cfe21e5e20070d99d611d55db87a581a0747ee1b1273601676484f86c1d7f758",
+    "recovery_command": "python tools/recover_histdata.py --zip <path-to-zip> --out-dir <external-dir>",
+    "blocker": "HistData archive requires interactive browser download by owner and human review in MISSION_07B_DATASET_REVIEW_DRAFT.json."
+  },
+  "tests": {
+    "full_suite_total": 148,
+    "passed": 134,
+    "failed": 0,
+    "skipped": 14,
+    "mission08_to_14_suite": {
+      "total": 32,
+      "passed": 32,
+      "failed": 0,
+      "aq_require_intelligence": "1",
+      "aq_require_browser": "1"
+    }
+  },
+  "native_engine_gate": {
+    "blocked_until_wib": "2026-12-10T10:08:15.108030+07:00",
+    "bypassed": false
+  }
+}
