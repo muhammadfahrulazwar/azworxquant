@@ -1,19 +1,15 @@
 # AzworxQuant V6.1 — Laporan Implementasi Mission 13
 
-**7 Desember 2026.** Penyelesaian **Mission 13 — First Real AI Inference & Historical Data Recovery Preparation** pada cabang `feature/v6-integration-mvp` (dimulai dari commit `1558227bbfee445d313f038fa86e657a2968479d`). [Draft PR #2](https://github.com/muhammadfahrulazwar/azworxquant/pull/2)
+**7 Desember 2026.** Penyelesaian **Mission 13 — First Real AI Inference & Historical Data Recovery Preparation** pada cabang `feature/v6-integration-mvp`. [Draft PR #2](https://github.com/muhammadfahrulazwar/azworxquant/pull/2)
 
 ## 1. Status Inferensi Nyata Pertama (`oc/deepseek-v4.1-flash-free`)
 
-Setelah owner mengonfirmasi OpenCode sebagai provider nol-biaya ([OpenCode Models](https://opencode.ai/docs/console/models/)) dan mengizinkan tepat 1 request sintetis terikat (`request_budget=1`, `max_output_tokens=256`, `max_retries=0`, `paid_usage_permitted=false`) pada `http://localhost:20128/v1` menggunakan `synthetic_xauusd_mission01.csv`:
+Uji terautentikasi satu-kali dijalankan secara lokal oleh owner melalui [test_9router_oneshot.py](../../tools/test_9router_oneshot.py) (`getpass`, API key dihapus otomatis di blok `finally`) ke `http://localhost:20128/v1` dengan model nol-biaya OpenCode `oc/deepseek-v4.1-flash-free` ([OpenCode Models](https://opencode.ai/docs/console/models/)), `request_budget=1`, `max_output_tokens=256`, `max_retries=0`, `paid_usage_permitted=false`, dan fixture sintetis `synthetic_xauusd_mission01.csv`:
 
-- `requests_used`: `1` (`budget_remaining: 0`)
-- `tokens_reserved`: `604`, `tokens_reported`: `0`
-- `returned_model`: `null`
-- `error_classification`: **`auth_error:401:HTTP Error 401: Unauthorized`**
-- `execution_mode`: `deterministic-fallback` (`offline-rule-council-v2`)
-- **Status:** **BLOCKED** — 9Router menolak `/v1/chat/completions` dengan `HTTP 401 Unauthorized` karena `$env:AZWORX_AI_API_KEY` belum diisi di lingkungan lokal. Sistem berhenti tanpa retry dan tanpa fallback berbayar.
-
-Untuk menjalankan uji inferensi nyata di sesi lokal berikutnya, owner cukup mengisi `$env:AZWORX_AI_API_KEY` secara lokal di PowerShell (jangan kirim di chat).
+- **Autentikasi 9Router:** **BERHASIL** (`requests_used: 1`, `budget_remaining: 0`).
+- **Penggunaan Token Aktual:** `tokens_reserved: 589`, `tokens_reported: 1310`, `tokens_used: 1310`, `token_budget_remaining: 2786`.
+- **Validasi Output & Mode Eksekusi:** **`deterministic-fallback`** (`offline-rule-council-v2`) dengan `error_classification: "invalid_response:Unterminated string starting at: line 1 column 13 (char 12)"`.
+- **Analisis:** Karena `oc/deepseek-v4.1-flash-free` merupakan model *reasoning*, respons terpotong di tengah JSON dalam batas `256` output token. Validator fail-closed `UniversalAIProvider` menolak JSON tidak lengkap tersebut dan melakukan fallback deterministik dengan aman tanpa retry dan tanpa fallback berbayar (**PARTIAL** — autentikasi dan pelaporan token 9Router berhasil, validasi JSON terstruktur membutuhkan batas token lebih besar atau model non-reasoning).
 
 ## 2. Perbaikan Temuan Audit
 
