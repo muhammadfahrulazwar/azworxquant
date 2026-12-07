@@ -19,7 +19,8 @@ SUPPORTED_PROVIDERS = frozenset({
 })
 LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 APPROVED_SYNTHETIC_FIXTURE_HASHES = frozenset({
-    "38f995701906226b7ce8ae9872f62787797324473f53ba908c99ebaf671160fc",
+    "38f995701906226b7ce8ae9872f62787797324473f53ba908c99ebaf671160fc",  # CRLF (Windows checkout)
+    "d84d6739002f58b4a38473b7f02a6d2853a935ed5148422d0a71e79d9aa37f80",  # LF (Linux checkout)
 })
 
 
