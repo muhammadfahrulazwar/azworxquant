@@ -5,7 +5,7 @@ import os
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from .core import (DataError, GateBlocked, HOUR, HISTORY, MAX_BYTES, RawStore,
                    Receipt, TransportError, hour, missing_ranges, reconcile, utc,
@@ -30,8 +30,11 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def public_get(params: dict) -> Response:
+def public_get(params: dict, *, approval=None) -> Response:
     # Repeat the allowlist here, even if called outside Collector.
+    if approval is None:
+        raise GateBlocked("Public source approval required")
+    approval.require()
     if os.environ.get("AQ_MODE", "paper") != "paper":
         raise GateBlocked("Non-paper mode")
     if set(params) != {"symbol", "tf", "from", "to"} or params["symbol"] != "BTCIDR" or params["tf"] != "60":
@@ -41,7 +44,7 @@ def public_get(params: dict) -> Response:
     req = Request(BASE + HISTORY + "?" + urlencode(params),
                   headers={"Accept": "application/json", "User-Agent": "AzworxQuant/0.1"},
                   method="GET")
-    opener = build_opener(NoRedirect())
+    opener = build_opener(ProxyHandler({}), NoRedirect())
     try:
         try:
             response = opener.open(req, timeout=TIMEOUT)
@@ -65,11 +68,12 @@ class Collector:
             raise DataError("Fixture transport must be explicit")
         if not fixture and transport is not None:
             raise DataError("Real transport is fixed to official endpoint")
-        self.transport = transport or public_get
+        self.transport = transport or (lambda params: public_get(params, approval=self.store.approval))
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.sleep = sleep
         self.monotonic = monotonic
         self.next_request = 0.0
+        self.last_receipt = None
 
     def _page(self, start, end) -> str:
         params = {"symbol": "BTCIDR", "tf": "60",
@@ -87,8 +91,13 @@ class Collector:
                 if attempt + 1 < MAX_ATTEMPTS:
                     self.sleep(2 ** attempt)
                 continue
+            received = utc(self.clock())
             key = self.store.put(Receipt("fixture" if self.fixture else "public",
-                                         HISTORY, params, utc(self.clock()), res.status, res.body))
+                                         HISTORY, params, received, res.status, res.body))
+            if self.last_receipt is not None and received < self.last_receipt:
+                self.store.quarantine("Clock regression", [key])
+                raise DataError("Receipt clock regression")
+            self.last_receipt = received
             if res.status == 200:
                 return key
             last = TransportError("HTTP " + str(res.status))
@@ -127,6 +136,11 @@ class Collector:
         """Bounded REST catch-up after restart/disconnect; no fabricated bars."""
         validate_range(start, end)
         keys = list(previous)
+        if os.environ.get("AQ_MODE", "paper") != "paper":
+            raise GateBlocked("Non-paper mode")
+        for key in keys:
+            if self.store.read(key).origin != ("fixture" if self.fixture else "public"):
+                raise DataError("Recovery source mismatch")
         partial = reconcile(self.store, keys, start, end, complete=False)
         for left, right in missing_ranges(start, end, partial):
             keys.extend(self.collect(left, right))

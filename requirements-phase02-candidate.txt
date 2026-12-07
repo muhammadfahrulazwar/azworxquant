@@ -1,0 +1,3 @@
+# Isolated fixture-only candidates; not production approval or a hash lock.
+duckdb==1.4.4
+websockets==16.0

@@ -1,8 +1,7 @@
 # Project state — 7 December 2026
 
-- Spec: v5.0; offline software: v0.1.0; Phase 01 local foundation delivered, remote/complete adoption gate still open.
-- Existing library PRD v4.0 and implementation roadmap read/reconciled; v4 explicitly a preimplementation specification. Earlier plan was BTC perpetual before Solana. Preserve historical docs.
-- GitHub search for `azworxquant user:muhammadfahrulazwar` and installed repositories returned no match; exact repo lookup returned 404. This does not prove nonexistence (access or naming may differ). No remote mutation, creation, push or deployment performed.
-- Environment verified: Python 3.13.5, Git 2.47.3, Linux container. Owner machine specs and actual supported target environment unknown. No Docker executable found; no runtime installation of Polars, DuckDB, NautilusTrader or CCXT attempted.
-- Local evidence: 20 unit/integration-style CLI tests passed; doctor, synthetic replay with 8 bars, and compileall passed. No actual market fetch, backtest, paper order, ledger or real profitability result. CI workflow authored, not executed remotely. No SAST, SBOM, license scan or external dependency audit performed; do not claim security certification.
-- Next: AQ-201 (source rights and bounded public endpoint probe), then raw adapter/storage/replay. Keep paper-only and no paid service.
+- Spec v5.0; software baseline v0.1.0. Phase 01 foundation published privately at 2c66087a9cb3e6daaa04ea0805f704a29c643340; main and develop verified at that commit before Phase 02B.
+- Phase 01 CI runs 47773830002 and 47773837905: eight successful Ubuntu/Windows Python 3.12/3.13 matrix jobs. AQ-107 remote history reconciled; owner hardware/OS and owner project license still unknown. AQ-108 foundation CI evidence verified; new dependency adoption remains open.
+- Phase 02 feature branch only: previous implementation a0b8aa389a489b8e99ca22db4a6c25c108e3bc07, push CI run 47774984346 successful (foundation checks only). Phase 02B adds fixture-oriented tests, storage, checkpoint and candidate transport; consult report for actual results. No approval of G02.
+- Local container Python 3.13.5, Git 2.47.3; GitHub DNS resolution failed; connector used. No real market data, strategy, paper execution, deployment, or Phase 03. Rights, source semantics, dependency security and owner device are unresolved.
+- Preserve historical v4 specs. See DATA_SPEC.md, docs/adr/0004-market-data.md, docs/licenses/phase02.md and the independent audit gate.

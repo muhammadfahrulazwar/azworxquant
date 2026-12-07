@@ -8,14 +8,14 @@
 | AQ-104 | DONE local | runnable offline package, strict paper config |
 | AQ-105 | DONE local | MarketBar contract, synthetic fixture and deterministic replay |
 | AQ-106 | DONE local | 20 local tests, CI definition, evidence outputs |
-| AQ-107 | OPEN | owner hardware/OS, remote repository history and publishing/license decision |
-| AQ-108 | OPEN | resolve CI actions and run actual remote matrix; review dependency gates |
-| AQ-201 | NEXT | verify source data terms and probe official GET endpoints; document endpoint-specific semantics |
-| AQ-202 | TODO | capture raw fixtures, exact Decimal adapter, typed provider error handling |
-| AQ-203 | TODO | version/pin audited dependencies; Parquet append-only store and DuckDB manifest queries |
-| AQ-204 | TODO | requested-range validation, gap/backfill/reconnect, duplicate/collision quarantine |
-| AQ-205 | TODO | immutable dataset manifest and deterministic replay on verified data |
-| AQ-206 | TODO | CCXT independent cross-check and stable NautilusTrader compatibility spike |
+| AQ-107 | PARTIAL | private repo/history verified; owner hardware/OS and project license unknown |
+| AQ-108 | PARTIAL | Phase 01 remote matrix 8/8 verified; dependency adoption remains open |
+| AQ-201 | BLOCKED | official docs reviewed; written data archival permission and real semantics unverified |
+| AQ-202 | IMPLEMENTED / REVIEW | raw receipts, Decimal adapter, fixture tests; real semantics blocked |
+| AQ-203 | PARTIAL | candidate-pinned fixture Parquet/DuckDB implementation; adoption gate open |
+| AQ-204 | PARTIAL | fixture backfill/stream/checkpoint; live reconnect unverified |
+| AQ-205 | PARTIAL | manifest and deterministic raw replay fixture path; real-data evidence blocked |
+| AQ-206 | PARTIAL | comparison helper and metadata assessment; live cross-check/import spike blocked |
 | AQ-301 | G02 | reference backtest, B0/B1/S1, locked experiment protocol |
 | AQ-401 | G03 | deterministic risk policy and safety tests |
 | AQ-501 | G04 | paper simulator, atomic ledger, reconciliation and kill switch |
@@ -23,4 +23,4 @@
 | AQ-701 | G06 | forward paper soak and recovery |
 | AQ-801+ | G07 | model/agent/learning experiments after evidence gates |
 
-G01 local baseline only: no remote or dependency adoption pass. AQ-201 may proceed as local research after rights check; no access to private venue or actual funds.
+G01 remote foundation CI verified. G02 not approved; use Phase 02B report for exact test evidence. No Phase 03 or production adoption.

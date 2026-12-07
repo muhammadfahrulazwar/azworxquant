@@ -1,6 +1,6 @@
 # Test plan & gate evidence
 
-Phase 01 implemented `unittest` suite, CLI doctor and synthetic replay. Run `python -m unittest discover -s tests -v`, `python -m azworxquant doctor`, `python -m azworxquant replay fixtures/synthetic_btc_idr_1h.jsonl`. Local tests use Python 3.13; CI matrix targets Linux/Windows 3.12/3.13 but remote jobs not run. Future dependencies require pinned reproducible test environment.
+Phase 01 implemented `unittest` suite, CLI doctor and synthetic replay. Run `python -m unittest discover -s tests -v`, `python -m azworxquant doctor`, `python -m azworxquant replay fixtures/synthetic_btc_idr_1h.jsonl`. Local tests use Python 3.13; CI matrix Linux/Windows 3.12/3.13 passed on baseline (47773830002, 47773837905; 8 jobs). Future dependencies require pinned reproducible test environment.
 
 | Gate | Required tests | Status |
 |---|---|---|
@@ -13,4 +13,6 @@ Phase 01 implemented `unittest` suite, CLI doctor and synthetic replay. Run `pyt
 | G07 | forward operations, backup restore, interruption, no unresolved incidents | pending |
 | G08+ | model licenses, comparison, isolation, adversarial content, as-of memory, candidate rollback | pending |
 
-Each run records command, version, config/data hash, environment, failures and artifacts. Record skipped tests as skipped, never change expected values merely to pass. Use property-based and fault injection when execution added. Technical PASS not economic PASS. No remote CI or supply-chain audit claim from local test output.
+Each run records command, version, config/data hash, environment, failures and artifacts. Record skipped tests as skipped, never change expected values merely to pass. Use property-based and fault injection when execution added. Technical PASS not economic PASS. No supply-chain audit claim from local test output.
+
+Phase 02B tests: raw integrity and failure, malformed JSON, decimal, gap/conflict, receipt order, retry, stream protocol and restart checkpoint, optional candidate Parquet verification. Candidate CI must fail if dependency required but unavailable; no public endpoint requests. See report for actual results, not just defined tests.

@@ -5,8 +5,8 @@ Phases retain the 7 December approved roadmap. Each gate is evidence-based, not 
 | Phase | Scope | Required evidence / gate | Status |
 |---|---|---|---|
 | 00 | Discovery | desk research, candidate rationale | desk review done; adoption audits pending |
-| 01 | Foundation | PRD, ADR, research register, runnable offline scaffold, tests, local commit; repository reconciliation | local baseline done; adoption/remote pending |
-| 02 | Market data | public endpoint probe, source terms, timestamp/volume verification, raw snapshots, Parquet/DuckDB, replay/gap test | next; partial fixture core exists |
+| 01 | Foundation | PRD, ADR, research register, runnable offline scaffold, tests, local commit; repository reconciliation | baseline published privately; remote CI verified; hardware/license/adoption pending |
+| 02 | Market data | public endpoint probe, source terms, timestamp/volume verification, raw snapshots, Parquet/DuckDB, replay/gap test | implementation in feature branch; fixture evidence and real-data rights gate pending independent review |
 | 03 | Strategy lab | B0/B1/S1, cost and split manifest, deterministic backtest and independent parity | not started |
 | 04 | Risk | policy version, decision matrix, property tests, fail-closed state | not started |
 | 05 | Paper bot | simulated fill, durable ledger, reconciliation, crash/idempotency and kill switch | not started |
@@ -17,4 +17,4 @@ Phases retain the 7 December approved roadmap. Each gate is evidence-based, not 
 | 10 | Learning | approved memory/candidate registry, independent promotion and rollback | not started |
 | 11 | Expansion/live feasibility | separate authorization, current regulator/venue review | locked |
 
-Phase 01 has no external runtime dependencies. Phase 02 starts with read-only Indodax endpoint compatibility and rights audit, then pins a tested Python dependency set. Offline tests must stay runnable. Hardware and target OS are unknown; no purchase decision. GitHub publication/remote history is unresolved. Local-only work does not imply remote CI or owner device compatibility.
+Phase 01 has no external runtime dependencies. Phase 02 starts with read-only Indodax endpoint compatibility and rights audit, then pins a tested Python dependency set. Offline tests must stay runnable. Hardware and target OS are unknown; no purchase decision. Private GitHub publication and baseline CI verified. Owner device compatibility and external dependency adoption remain unresolved.

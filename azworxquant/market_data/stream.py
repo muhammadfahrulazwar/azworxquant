@@ -40,8 +40,9 @@ class StreamTracker:
         self.needs_recovery = True
 
     def begin(self, ack: bytes) -> None:
+        self.disconnect()
         if not self.fixture:
-            self.store.approval.require()
+            self.store.require_public()
         obj = decode(ack)
         try:
             r = obj["result"]
@@ -60,8 +61,12 @@ class StreamTracker:
         self.needs_recovery = True
 
     def ingest(self, payload: bytes, received: datetime) -> tuple[Tick, ...]:
-        key = self.store.put(Receipt("fixture" if self.fixture else "public", CHANNEL,
-                                     {"channel": CHANNEL}, received, 200, payload))
+        try:
+            key = self.store.put(Receipt("fixture" if self.fixture else "public", CHANNEL,
+                                         {"channel": CHANNEL}, received, 200, payload))
+        except (DataError, OSError):
+            self.disconnect()
+            raise
         try:
             if self.needs_recovery:
                 raise QualityError("Stream needs recovery")
@@ -107,21 +112,64 @@ class StreamTracker:
             raise PayloadError("Malformed stream frame") from exc
 
 
-def capture_public(store: RawStore, public_documented_token: str, *, max_frames: int = 100,
-                   clock=lambda: datetime.now(timezone.utc)):
-    """Candidate bounded session; no automatic background reconnect.
-
-    Caller supplies only the static token published in official public docs.
-    Never supply account credentials. After any disconnect call REST recover()
-    before starting another session. Ticks are observations, never final bars.
-    """
-    store.approval.require()
-    if os.environ.get("AQ_MODE", "paper") != "paper":
-        raise GateBlocked("Non-paper mode")
+def session(tracker, socket, *, auth_token, max_frames=100, clock=None):
+    """Protocol driver for a bounded, synchronous session; socket injection is for fixtures."""
+    if not tracker.fixture:
+        tracker.store.require_public()
     if type(max_frames) is not int or not 1 <= max_frames <= MAX_FRAMES:
         raise DataError("Frame budget exceeded")
-    if not public_documented_token:
-        raise GateBlocked("Official public static token required")
-    # Transport adoption is intentionally blocked until audited. No import or
-    # connection merely because an installed library happens to be present.
-    raise GateBlocked("WebSocket transport dependency has not passed adoption audit")
+    clock = clock or (lambda: datetime.now(timezone.utc))
+
+    def recv():
+        message = socket.recv(timeout=10)
+        return message.encode("utf-8") if isinstance(message, str) else message
+
+    tracker.disconnect()
+    try:
+        socket.send(json.dumps({"params": {"token": auth_token}, "id": 1}))
+        ack = decode(recv())
+        if not isinstance(ack, dict) or ack.get("id") != 1 or "error" in ack or not isinstance(ack.get("result"), dict):
+            raise PayloadError("Authentication acknowledgement rejected")
+        socket.send(json.dumps(subscribe()))
+        tracker.begin(recv())
+        ticks = []
+        for _ in range(max_frames):
+            ticks.extend(tracker.ingest(recv(), clock()))
+        return tuple(ticks)
+    except (DataError, OSError, TimeoutError):
+        raise
+    finally:
+        tracker.disconnect()
+
+
+def capture_public(store: RawStore, public_documented_token: str, *, max_frames: int = 100,
+                   clock=None):
+    """Only the documented static public token is accepted; no private API.
+    Candidate transport remains gated by rights, semantics and explicit dependency review.
+    """
+    from hashlib import sha256
+    from importlib.metadata import version, PackageNotFoundError
+    store.require_public()
+    # Pin the digest of the publicly documented production static token.
+    if not isinstance(public_documented_token, str) or sha256(public_documented_token.encode()).hexdigest() != PUBLIC_TOKEN_HASH:
+        raise GateBlocked("Only documented public token accepted")
+    try:
+        if version("websockets") != "16.0":
+            raise GateBlocked("Unexpected websocket dependency version")
+        from websockets.sync.client import connect
+        from websockets.exceptions import WebSocketException
+    except (ImportError, PackageNotFoundError) as exc:
+        raise GateBlocked("Pinned websocket dependency missing") from exc
+    try:
+        # No automatic redirect in the synchronous client; proxy disabled.
+        with connect(URL, proxy=None, open_timeout=10, close_timeout=3,
+                     max_size=2 * 1024 * 1024, ping_interval=20, ping_timeout=10) as socket:
+            return session(StreamTracker(store, fixture=False), socket,
+                           auth_token=public_documented_token, max_frames=max_frames, clock=clock)
+    except (OSError, TimeoutError, WebSocketException) as exc:
+        raise TransportError("Public websocket session failed; REST recovery required") from exc
+
+
+# Public token digest, not a credential; computed from official documentation.
+# Remains empty until independently verified; public connection fails closed.
+PUBLIC_TOKEN_HASH = ""

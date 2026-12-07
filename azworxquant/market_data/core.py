@@ -16,6 +16,7 @@ from ..replay import strict_object
 HOUR = timedelta(hours=1)
 MAX_HOURS = 24 * 31
 MAX_BYTES = 2 * 1024 * 1024
+MAX_RECEIPTS = 4096
 HISTORY = "/tradingview/history_v2"
 CHANNEL = "chart:tick-btcidr"
 
@@ -86,7 +87,7 @@ def fixed(value) -> str:
     if isinstance(value, bool) or not isinstance(value, (str, int, Decimal)):
         raise PayloadError("Not an exact decimal")
     if isinstance(value, Decimal):
-        if not value.is_finite() or value.adjusted() > 23 or value.as_tuple().exponent < -18:
+        if not value.is_finite() or value.is_signed() or value.adjusted() > 23 or value.as_tuple().exponent < -18 or value.as_tuple().exponent > 24:
             raise PayloadError("Decimal outside contract")
         value = format(value, "f")
     try:
@@ -116,8 +117,8 @@ def _sync_dir(path: Path) -> None:
 
 def publish(path: Path, content: bytes) -> None:
     """No-clobber atomic publication on a local filesystem supporting hard links."""
-    path.parent.mkdir(parents=True, exist_ok=True)
     try:
+        path.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
             tmp = Path(f.name)
             try:
@@ -192,9 +193,14 @@ class RawStore:
         self.root = Path(root)
         self.approval = approval
 
+    def require_public(self):
+        self.approval.require()
+        if os.environ.get("AQ_MODE", "paper") != "paper":
+            raise GateBlocked("Non-paper mode")
+
     def put(self, receipt: Receipt) -> str:
         if receipt.origin == "public":
-            self.approval.require()
+            self.require_public()
         data = canonical_json(receipt.record())
         key = checksum(data)
         publish(self.root / "raw" / (key + ".json"), data)
@@ -214,7 +220,7 @@ class RawStore:
             receipt = Receipt(obj["origin"], obj["endpoint"], obj["request"],
                               parse_utc(obj["received_at"]), obj["status"], payload)
             if receipt.origin == "public":
-                self.approval.require()
+                self.require_public()
             if canonical_json(receipt.record()) != data:
                 raise StorageError("Noncanonical receipt")
             return receipt
@@ -304,9 +310,15 @@ def reconcile(store: RawStore, keys: Iterable[str], start: datetime, end: dateti
     last_receipt = None
     source = None
     keys = tuple(keys)
+    if len(keys) > MAX_RECEIPTS:
+        raise QualityError("Receipt budget exceeded")
+    origin = None
     try:
         for key in keys:
             raw = store.read(key)
+            if origin is not None and raw.origin != origin:
+                raise QualityError("Mixed fixture and public receipts")
+            origin = raw.origin
             if last_receipt is not None and raw.received_at < last_receipt:
                 raise QualityError("Receipt timestamp regression")
             last_receipt = raw.received_at
