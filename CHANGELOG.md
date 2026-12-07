@@ -41,3 +41,7 @@
 - Connect verified local XAU/USD sessions to RC10 research with configurable assumptions, chronological splits and scenario metrics.
 - Execute offline Chronos-Bolt Tiny against a last-close baseline using a separate prediction journal.
 - Add dashboard strategy selection, comparison, structure, equity, drawdown, rejections and prediction inspection.
+
+## Unreleased — V6.1 Mission 08
+
+- Add deterministic episodic & semantic learning memory (`azworxquant/v6/learning.py`) outside the repository boundary with idempotent experiment ingestion, Museum of Failures repeat-blocking, and evidence-linked Markdown export.

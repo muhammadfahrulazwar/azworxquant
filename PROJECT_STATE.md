@@ -32,3 +32,7 @@ RC10 passes fixture parity in an isolated environment. S2 and the checkpoint led
 ### V6.1 Mission 04
 
 RC10 is the offline research candidate. Verified local XAU/USD sessions flow through the backtest and comparison ledger. The vendor-format pilot is synthetic. Chronos-Bolt Tiny runs offline in a separate CPU environment. Native wheel dependency closure and real-data permission remain open. See the Mission 04 report and runbook.
+
+### V6.1 Mission 08
+
+Engineering handover to Antigravity completed on `feature/v6-integration-mvp`. Added deterministic episodic/semantic continuous learning memory (`azworxquant/v6/learning.py`) and unit tests (`tests/test_v6_mission08.py`) while preserving the frozen council evaluator and the December 10, 2026 native build publication-age gate. See `docs/reports/AZWORXQUANT_V6_1_MISSION_08_IMPLEMENTATION_REPORT.md`.
