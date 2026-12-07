@@ -1,0 +1,9 @@
+# ADR 0006 — Proposed limited historical research dependency adoption
+
+Status: PROPOSED, not approved. Scope: DuckDB 1.4.4 only for isolated private noncommercial historical BTC/USDT spot research, local filesystem, paper-only. Websockets 16.0 retained solely for inactive legacy fixture regression, not a critical runtime dependency. No change to venue or execution capability.
+
+Evidence: commit aa80350222052fa59835bcd6bb2eb205d1680de1, CI run 47784450332, security job 146511058324. Nine wheel hashes match PyPI, license metadata enforced (MIT/BSD-3-Clause), publisher attestations verified by pypi-attestations 0.0.30, OSV direct-osv-audit/2 returned zero findings for both package versions. All eight regression matrix jobs pass. See docs/licenses/phase02g-audit-evidence.json and phase02-sbom.json.
+
+Residual risk: attestations establish publisher/artifact linkage, not native code safety. Native transitive libraries, full source audit and reproducible builds not independently verified; package-level SBOM is not complete native inventory. Isolated verifier transitive dependencies are not hash-locked or audited here; no verifier installed in historical runtime. GitHub runner warns of deprecated Node 20 action runtime. Do not claim security certification.
+
+Recommendation: approve exact pinned DuckDB artifacts only in a restricted local research venv, no secrets, disable extension autoload/autoinstall, restrict network to approved acquisition, private storage outside checkout. Re-review on dependency or terms changes, new advisory, or scope expansion. Management must explicitly accept residual risks before AQ_ARCHIVE_SECURITY_REVIEW is set to approved. Owner must separately accept applicable Binance terms and confirm eligible machine. No automatic approval, no real download, no merge or Phase 03.
