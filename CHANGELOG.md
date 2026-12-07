@@ -45,3 +45,4 @@
 ## Unreleased — V6.1 Mission 08
 
 - Add deterministic episodic & semantic learning memory (`azworxquant/v6/learning.py`) outside the repository boundary with idempotent experiment ingestion, Museum of Failures repeat-blocking, and evidence-linked Markdown export.
+- Mission 08B hardening: repair pure-stdlib CI, add hash-pinned `requirements-v6-intelligence.txt` (`networkx==3.7`, `psutil==7.2.2`) and CI `intelligence` job, enforce cryptographic episode/registry integrity, persist 7-role council runs with prior memory retrieval, extend dashboard UI & CLI (`--memory`), benchmark KG vs SQLite, and document local LLM blocker.

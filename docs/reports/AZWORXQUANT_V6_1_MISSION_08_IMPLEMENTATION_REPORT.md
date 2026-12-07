@@ -1,36 +1,33 @@
-# AzworxQuant V6.1 — Laporan Lengkap Mission 08
+# AzworxQuant V6.1 — Laporan Lengkap Mission 08 & 08B
 
-**7 Desember 2026.** Penyelesaian **Mission 08 — Intelligence, Memory & Continuous Learning Integration** pada cabang `feature/v6-integration-mvp`. [Draft PR #2](https://github.com/muhammadfahrulazwar/azworxquant/pull/2)
+**7 Desember 2026.** Penyelesaian **Mission 08 & 08B — Intelligence, Memory & Continuous Learning Integration (Regression Repair & Hardening)** pada cabang `feature/v6-integration-mvp`. [Draft PR #2](https://github.com/muhammadfahrulazwar/azworxquant/pull/2)
 
-## 1. Kendala Perangkat Keras, Lingkungan & Kepatuhan Gate
+## 1. Status Akhir per Komponen
 
-- **Lingkungan Antigravity (Windows, Python 3.13.17):** CPU 12-core AMD64, RAM total **7,33 GB** (`7.866.441.728` byte), ruang disk kosong 226,8 GB, tanpa GPU diskret, dan `ollama` tidak terpasang.
-- **Alasan Tidak Memasang Model/Dependensi Besar Baru:** Dengan RAM 7,33 GB CPU-only serta aturan keamanan repositori (larangan dependensi tanpa tinjauan lisensi/provenance/kerentanan), tidak dilakukan pengunduhan model LLM besar atau paket PyTorch/Chronos baru secara lokal.
-- **Kepatuhan Gate Native:** Gate usia publikasi dependensi untuk build native RC10 (`serde_json 1.0.157` hingga **10 Desember 2026, 10:08:15.108030 WIB**) tetap dipatuhi dan tidak dilewati.
-
-## 2. Rekomendasi & Adaptasi Komponen Upstream
-
-| Upstream | Komponen / Konsep | Status & Alasan Adaptasi |
+| Komponen | Status | Ringkasan |
 | --- | --- | --- |
-| **TradingAgents** | `AgentSpec`, `AgentOutcome`, 7 peran | Diadaptasi ke `run_structured_council` (7 peran) di `learning.py` tanpa menjalankan runtime Node/TS eksternal. |
-| **FinRobot** | Pemisahan peran analisis & review | Diadaptasi pada pemisahan `RiskReviewer`, `Evaluator`, dan `ReflectionArchivist`. |
-| **RD-Agent** | Pemisahan proposal, eksperimen, evaluator | Diadaptasi pada `propose_next_hypothesis` dengan evaluator beku `holdout-net-pnl-and-drawdown-v2`. |
-| **Hermes** | Batas memori eksternal di luar loop kerja | Diadaptasi pada `_validate_external_path` & SQLite eksternal di luar repo. |
-| **Graphify** | Jejak bukti (*evidence trace*) & graf | Diadaptasi pada [knowledge_graph.py](file:///c:/Users/HP/Workspace/azworxquant/azworxquant/v6/knowledge_graph.py) memakai `networkx 3.7` (BSD-3-Clause) yang sudah terpasang. |
+| **Perbaikan CI & Dependensi Opsional** | **COMPLETE** | Inti stdlib tetap bebas dependensi; `requirements-v6-intelligence.txt` hash-pinned (`networkx 3.7`, `psutil 7.2.2`) + job CI `intelligence` terpisah. |
+| **Integritas Memori & Knowledge Graph** | **COMPLETE** | `sync_from_registry` memakai `verified_experiments`; `ingest_experiment` memverifikasi `experiment_id` dan menolak duplikat konflik; ID SHA-256 penuh; deteksi tamper pada semua jalur baca/ekspor. |
+| **Integrasi Pembelajaran Berkelanjutan** | **COMPLETE** | `OfflineRuleCouncilProvider` 7-peran berbasis bukti nyata, pengambilan memori sebelumnya antar siklus, pemisahan `rejected` (`blocked-repeat`) vs `unvalidated` (`requires-real-data-validation`), evaluator beku & persetujuan manusia tetap utuh. |
+| **Dashboard, Obsidian Vault & Benchmark** | **COMPLETE** | Panel `#intelligence` & CLI `--memory` di [dashboard.py](../../azworxquant/v6/dashboard.py) terverifikasi di browser; ekspor vault Obsidian mencakup episode, pelajaran, kegagalan, dan keputusan; benchmark KG vs SQLite tercatat. |
+| **Inferensi LLM Lokal** | **BLOCKED** | RAM 7,33 GB CPU-only tanpa GPU dan tanpa `ollama` / model terverifikasi; tidak ada pengunduhan model besar tanpa tinjauan provenance/lisensi. |
 
-## 3. Implementasi Mission 08
+## 2. Perbaikan CI & Verifikasi Dependensi
 
-1. **Memori Episodik/Semantik & Multi-Siklus ([learning.py](file:///c:/Users/HP/Workspace/azworxquant/azworxquant/v6/learning.py)):** Ingesti idempoten berbasis SHA-256, klasifikasi `forecast-vs-pnl-divergence` (integrasi riset Chronos), *Museum of Failures* (`museum_of_failures`), `run_structured_council` (7 peran dengan `OfflineRuleCouncilProvider`), dan `run_learning_cycles`.
-2. **Knowledge Graph & Retrieval ([knowledge_graph.py](file:///c:/Users/HP/Workspace/azworxquant/azworxquant/v6/knowledge_graph.py)):** `build_knowledge_graph` dan `retrieve_evidence` menggunakan `networkx 3.7` untuk menelusuri relasi episode, strategi, dataset, regime, kontradiksi, dan referensi rollback.
-3. **Obsidian-Compatible Vault (`export_obsidian_vault`):** Mengekspor `00_Index.md` dan `episodes/<id>.md` dengan YAML frontmatter serta `[[wikilinks]]`.
-4. **Ekstensi Dashboard ([dashboard.py](file:///c:/Users/HP/Workspace/azworxquant/azworxquant/v6/dashboard.py)):** Parameter opsional `memory` pada `render(...)` untuk menyematkan data `episodes` dan `museum_of_failures` ke payload HTML statis secara kompatibel mundur.
-5. **Pengukuran Performa (`measure_learning_performance`):** Menggunakan `psutil 7.2.2` (BSD-3-Clause) dan `time.perf_counter()` untuk mencatat latensi siklus (ms) dan jejak memori RSS (MB).
+Kegagalan CI sebelumnya disebabkan oleh `import networkx` dan `import psutil` di lingkungan stdlib murni (`Foundation CI` dan `V6 CI`). Perbaikan memisahkan inti stdlib murni di [knowledge_graph.py](../../azworxquant/v6/knowledge_graph.py) dan [learning.py](../../azworxquant/v6/learning.py), serta menambahkan [requirements-v6-intelligence.txt](../../requirements-v6-intelligence.txt) dan job `intelligence` (`AQ_REQUIRE_INTELLIGENCE=1`) pada [.github/workflows/ci.yml](../../.github/workflows/ci.yml):
 
-## 4. Verifikasi Dependensi, Lisensi & Pengujian
+- `networkx==3.7` (**BSD-3-Clause**): `networkx-3.7-py3-none-any.whl` (`sha256:e3fd2c13a7814cee3746340d8d7f8598a67f16a58bf47fb7f8793fab6efca1b0`).
+- `psutil==7.2.2` (**BSD-3-Clause**): wheel `manylinux_x86_64`, `manylinux_aarch64`, dan `win_amd64` terpin SHA-256.
 
-- **Dependensi Terpakai:** `networkx 3.7` (BSD-3-Clause), `psutil 7.2.2` (BSD-3-Clause), `sqlite3` (Python stdlib, PSF).
-- **Hasil Pengujian (`python -m unittest discover -s tests -q`):**
-  - **Total dijalankan:** 122 tes (4,646 detik)
-  - **Passed:** 108 tes (termasuk 6 tes Mission 08 pada [test_v6_mission08.py](file:///c:/Users/HP/Workspace/azworxquant/tests/test_v6_mission08.py))
-  - **Failed:** 0 tes
-  - **Skipped:** 14 tes (khusus dependensi opsional/RC10 yang terisolasi)
+## 3. Pengukuran Performa & Benchmark
+
+Pengukuran nyata pada lingkungan Windows Python 3.13.17 (lihat [MISSION_08_EVIDENCE.json](../v6/MISSION_08_EVIDENCE.json)):
+
+- **Siklus Pembelajaran (`measure_learning_performance`, 10 siklus):** `elapsed_ms = 236,15 ms`, `tracemalloc_peak_kb = 445,92 KB`, `rss_before_mb = 27,01 MB`, `rss_after_mb = 28,38 MB`.
+- **Benchmark Retrieval (100 iterasi, 10 episode):** Knowledge Graph in-memory `5,813 ms` vs kueri SQLite langsung `11,897 ms` (kedua jalur mengembalikan 10 episode yang identik).
+
+## 4. Verifikasi Pengujian
+
+- **Suite Penuh (`python -m unittest discover -s tests -q`):** **124 tes dijalankan** — **110 passed**, **0 failed**, **14 skipped** (khusus dependensi opsional/RC10).
+- **Suite Intelligence (`AQ_REQUIRE_INTELLIGENCE=1 python -m unittest tests/test_v6_mission08.py -v`):** **8/8 passed** (termasuk verifikasi render UI dashboard `#intelligence` pada Playwright Edge/Chromium).
+- **Gate Native RC10:** Gate usia publikasi dependensi (`serde_json 1.0.157` hingga **10 Desember 2026, 10:08:15.108030 WIB**) tetap dipatuhi dan tidak dilewati.

@@ -47,3 +47,13 @@
 | Graphify | `graphify/build.py`, `_evidence` | REVIEWED · ADAPTED gagasan jejak evidence saat mengekspor Markdown. |
 | Chronos-Bolt Tiny | Adapter CPU Mission 04 | EXECUTED · INTEGRATED dengan identitas eksplisit, checksum forecast dan batas waktu ketersediaan. |
 | SQLite / Lightweight Charts | Registry council dan panel riset statis | INTEGRATED tanpa layanan tambahan. |
+
+## Mission 08 & 08B
+
+| Komponen | Status | Bukti |
+| --- | --- | --- |
+| Memori Episodik/Semantik & Council 7-Peran | COMPLETE (deterministik) | `azworxquant/v6/learning.py`: ingesti terverifikasi SHA-256, `sync_from_registry` via `verified_experiments`, multi-siklus & `council_runs` persisten. |
+| Knowledge Graph & Retrieval | COMPLETE | `azworxquant/v6/knowledge_graph.py`: inti stdlib murni + ekspor opsional `networkx 3.7` (BSD-3-Clause); benchmark 100 iterasi KG 5,813 ms vs SQLite 11,897 ms. |
+| Obsidian Vault & Dashboard Intelligence | COMPLETE | `export_obsidian_vault` + panel `#intelligence` & `--memory` di `azworxquant/v6/dashboard.py` terverifikasi di Chromium/Edge. |
+| Dependensi Opsional Intelligence | COMPLETE | `requirements-v6-intelligence.txt` (`networkx 3.7`, `psutil 7.2.2`, BSD-3-Clause, hash-pinned) + job `intelligence` di `.github/workflows/ci.yml`. |
+| Inferensi LLM Lokal | BLOCKED | RAM 7,33 GB CPU-only tanpa GPU dan tanpa `ollama` / model terverifikasi; memakai `OfflineRuleCouncilProvider`. |

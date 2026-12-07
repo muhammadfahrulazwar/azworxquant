@@ -33,6 +33,6 @@ RC10 passes fixture parity in an isolated environment. S2 and the checkpoint led
 
 RC10 is the offline research candidate. Verified local XAU/USD sessions flow through the backtest and comparison ledger. The vendor-format pilot is synthetic. Chronos-Bolt Tiny runs offline in a separate CPU environment. Native wheel dependency closure and real-data permission remain open. See the Mission 04 report and runbook.
 
-### V6.1 Mission 08
+### V6.1 Mission 08 & 08B
 
-Engineering handover to Antigravity completed on `feature/v6-integration-mvp`. Added deterministic episodic/semantic continuous learning memory (`azworxquant/v6/learning.py`) and unit tests (`tests/test_v6_mission08.py`) while preserving the frozen council evaluator and the December 10, 2026 native build publication-age gate. See `docs/reports/AZWORXQUANT_V6_1_MISSION_08_IMPLEMENTATION_REPORT.md`.
+Engineering handover to Antigravity completed on `feature/v6-integration-mvp`. Mission 08B hardened memory integrity (`verified_experiments`, tamper/duplicate checks, full SHA-256 IDs), repaired pure-stdlib CI alongside hash-pinned `requirements-v6-intelligence.txt` (`networkx==3.7`, `psutil==7.2.2`), added 7-role deterministic council persistence, Knowledge Graph retrieval & benchmark, Obsidian vault export, and dashboard `--memory` UI (verified in headless Edge/Chromium). Local LLM inference remains BLOCKED (7.33 GB RAM CPU-only, no Ollama/verified model). Native RC10 publication-age gate (until Dec 10, 2026) remains respected. See `docs/reports/AZWORXQUANT_V6_1_MISSION_08_IMPLEMENTATION_REPORT.md` and `docs/v6/MISSION_08_EVIDENCE.json`.

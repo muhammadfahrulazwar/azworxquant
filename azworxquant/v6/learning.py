@@ -1,20 +1,26 @@
 """Deterministic episodic memory and continuous learning integration for V6.1 Mission 08.
 
 Builds on the frozen council evaluator and external registry without modifying
-strategy execution, risk limits, or promotion gates.
+strategy execution, risk limits, or promotion gates. Pure-stdlib core with
+optional psutil RSS measurement.
 """
 
 from contextlib import closing
 from datetime import datetime, timezone
+from decimal import Decimal
 import json
+import os
 from pathlib import Path
 import sqlite3
+import time
+import tracemalloc
 
 from azworxquant.market_data.core import checksum
+from azworxquant.v6.council import verified_experiments
 from azworxquant.v6.ledger import encode
 from azworxquant.v6.tick_import import REPO
 
-LEARNING_SCHEMA_VERSION = "v6.1-mission08-v1"
+LEARNING_SCHEMA_VERSION = "v6.1-mission08b-v1"
 
 
 def _validate_external_path(path: Path, *forbidden: Path | None) -> Path:
@@ -67,6 +73,16 @@ def init_memory_db(memory_path: Path) -> Path:
                 latest_episode_id TEXT NOT NULL
             )"""
         )
+        db.execute(
+            """CREATE TABLE IF NOT EXISTS council_runs (
+                council_run_id TEXT PRIMARY KEY,
+                experiment_id TEXT NOT NULL UNIQUE,
+                provider TEXT NOT NULL,
+                prior_episode_ids TEXT NOT NULL,
+                opinions_json TEXT NOT NULL,
+                created_utc TEXT NOT NULL
+            )"""
+        )
     return resolved
 
 
@@ -93,16 +109,7 @@ def _classify_regime(record: dict) -> tuple[str, str | None]:
     return "review-ready-candidate", contradiction
 
 
-def ingest_experiment(
-    memory_path: Path,
-    experiment_id: str,
-    record: dict,
-    *,
-    created_utc: str | None = None,
-) -> dict:
-    """Idempotently ingest a council experiment record into episodic and semantic memory."""
-    resolved = init_memory_db(memory_path)
-    timestamp = created_utc or _utc_now_iso()
+def _canonical_episode_payload(experiment_id: str, record: dict) -> tuple[str, str, str, str | None]:
     strategy = record["propose"]["strategy_candidate"]
     status = record["propose"]["status"]
     dataset_sha256 = record["record"]["dataset"]
@@ -129,14 +136,93 @@ def ingest_experiment(
     }
     payload = encode(canonical)
     episode_id = checksum(payload.encode())
+    return episode_id, payload, regime_tag, contradiction
+
+
+def verified_episodes(memory_path: Path) -> list[dict]:
+    """Read and cryptographically verify all episodes from the external memory DB."""
+    resolved = _validate_external_path(memory_path)
+    with closing(sqlite3.connect(resolved.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        rows = db.execute(
+            "SELECT episode_id, experiment_id, dataset_sha256, strategy, status, "
+            "regime_tag, lesson, contradiction, prediction_mae, baseline_mae, "
+            "net_pnl_usd, drawdown_usd, rollback_reference, created_utc, payload "
+            "FROM episodes ORDER BY episode_id"
+        ).fetchall()
+    verified = []
+    for row in rows:
+        (
+            ep_id, exp_id, ds_sha, strategy, status, regime_tag, lesson,
+            contradiction, pred_mae, base_mae, net_pnl, drawdown, rollback_ref,
+            created_utc, payload,
+        ) = row
+        if checksum(payload.encode()) != ep_id:
+            raise ValueError(f"memory episode integrity mismatch for {ep_id}")
+        obj = json.loads(payload)
+        expected = (
+            obj.get("experiment_id"), obj.get("dataset_sha256"), obj.get("strategy"),
+            obj.get("status"), obj.get("regime_tag"), obj.get("lesson"),
+            obj.get("contradiction"), obj.get("prediction_mae"), obj.get("baseline_mae"),
+            obj.get("net_pnl_usd"), obj.get("drawdown_usd"), obj.get("rollback_reference"),
+        )
+        actual = (
+            exp_id, ds_sha, strategy, status, regime_tag, lesson,
+            contradiction, pred_mae, base_mae, net_pnl, drawdown, rollback_ref,
+        )
+        if expected != actual:
+            raise ValueError(f"memory episode field mismatch for {ep_id}")
+        verified.append({
+            "episode_id": ep_id,
+            "experiment_id": exp_id,
+            "dataset_sha256": ds_sha,
+            "strategy": strategy,
+            "status": status,
+            "regime_tag": regime_tag,
+            "lesson": lesson,
+            "contradiction": contradiction,
+            "prediction_mae": pred_mae,
+            "baseline_mae": base_mae,
+            "net_pnl_usd": net_pnl,
+            "drawdown_usd": drawdown,
+            "rollback_reference": rollback_ref,
+            "created_utc": created_utc,
+        })
+    return verified
+
+
+def ingest_experiment(
+    memory_path: Path,
+    experiment_id: str,
+    record: dict,
+    *,
+    created_utc: str | None = None,
+) -> dict:
+    """Verify experiment identity and idempotently ingest into episodic & semantic memory."""
+    expected_exp_id = checksum(encode(record).encode())
+    if experiment_id != expected_exp_id:
+        raise ValueError("experiment integrity mismatch: experiment_id does not match canonical record")
+
+    resolved = init_memory_db(memory_path)
+    timestamp = created_utc or _utc_now_iso()
+    episode_id, payload, regime_tag, contradiction = _canonical_episode_payload(experiment_id, record)
+
+    strategy = record["propose"]["strategy_candidate"]
+    status = record["propose"]["status"]
+    dataset_sha256 = record["record"]["dataset"]
+    challenger_metrics = record["evaluate"]["challenger"]
+    pred = record["observe"].get("prediction", {})
+    lesson = record["reflect"]["lesson"]
+    rollback_ref = record["validate"]["rollback_reference"]
     lesson_key = checksum(f"{strategy}:{regime_tag}:{lesson}".encode())
 
     with closing(sqlite3.connect(resolved)) as db, db:
         existing = db.execute(
-            "SELECT episode_id FROM episodes WHERE experiment_id = ?",
+            "SELECT episode_id, payload FROM episodes WHERE experiment_id = ?",
             (experiment_id,),
         ).fetchone()
         if existing is not None:
+            if existing[0] != episode_id or existing[1] != payload:
+                raise ValueError("conflicting duplicate experiment_id")
             return {"episode_id": existing[0], "inserted": False, "regime_tag": regime_tag}
 
         db.execute(
@@ -186,45 +272,36 @@ def ingest_experiment(
 
 
 def sync_from_registry(memory_path: Path, registry_path: Path) -> list[dict]:
-    """Read all experiments from a council registry and ingest them into memory."""
+    """Read verified experiments via council.verified_experiments and ingest them."""
     _validate_external_path(memory_path, registry_path)
     reg_resolved = _validate_external_path(registry_path)
     with closing(sqlite3.connect(reg_resolved.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        rows = db.execute("SELECT id, evidence FROM experiments ORDER BY id").fetchall()
+        verified = list(verified_experiments(db))
     results = []
-    for exp_id, evidence_json in rows:
-        record = json.loads(evidence_json)
+    for item in verified:
+        exp_id = item["id"]
+        record = {k: v for k, v in item.items() if k != "id"}
         results.append(ingest_experiment(memory_path, exp_id, record))
     return results
 
 
 def museum_of_failures(memory_path: Path, *, strategy: str | None = None) -> list[dict]:
-    """Return rejected or unvalidated episodes to prevent repeating failed hypotheses."""
-    resolved = _validate_external_path(memory_path)
-    query = (
-        "SELECT episode_id, experiment_id, dataset_sha256, strategy, status, "
-        "regime_tag, contradiction, rollback_reference "
-        "FROM episodes WHERE status IN ('rejected', 'unvalidated')"
-    )
-    params: tuple = ()
-    if strategy is not None:
-        query += " AND strategy = ?"
-        params = (strategy,)
-    query += " ORDER BY created_utc ASC, episode_id ASC"
-    with closing(sqlite3.connect(resolved.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        rows = db.execute(query, params).fetchall()
+    """Return verified rejected or unvalidated episodes."""
+    episodes = verified_episodes(memory_path)
     return [
         {
-            "episode_id": r[0],
-            "experiment_id": r[1],
-            "dataset_sha256": r[2],
-            "strategy": r[3],
-            "status": r[4],
-            "regime_tag": r[5],
-            "contradiction": r[6],
-            "rollback_reference": r[7],
+            "episode_id": ep["episode_id"],
+            "experiment_id": ep["experiment_id"],
+            "dataset_sha256": ep["dataset_sha256"],
+            "strategy": ep["strategy"],
+            "status": ep["status"],
+            "regime_tag": ep["regime_tag"],
+            "contradiction": ep["contradiction"],
+            "rollback_reference": ep["rollback_reference"],
         }
-        for r in rows
+        for ep in episodes
+        if ep["status"] in ("rejected", "unvalidated")
+        and (strategy is None or ep["strategy"] == strategy)
     ]
 
 
@@ -233,16 +310,31 @@ def propose_next_hypothesis(
     strategy: str,
     dataset_sha256: str,
 ) -> dict:
-    """Propose a research-only next step while blocking previously failed/unvalidated repeats."""
+    """Propose a research-only next step separating rejected vs unvalidated runs."""
     failures = museum_of_failures(memory_path, strategy=strategy)
     matching = [f for f in failures if f["dataset_sha256"] == dataset_sha256]
-    if matching:
+    rejected = [f for f in matching if f["status"] == "rejected"]
+    unvalidated = [f for f in matching if f["status"] == "unvalidated"]
+    if rejected:
+        latest = rejected[-1]
         return {
             "strategy": strategy,
             "dataset_sha256": dataset_sha256,
             "decision": "blocked-repeat",
-            "reason": f"prior {matching[-1]['status']} episode ({matching[-1]['regime_tag']}) recorded",
-            "prior_episode_id": matching[-1]["episode_id"],
+            "reason": f"prior rejected hypothesis ({latest['regime_tag']}) recorded on this dataset",
+            "prior_episode_id": latest["episode_id"],
+            "approval": "human-only",
+            "active_strategy_changed": False,
+            "limits_mutable": False,
+        }
+    if unvalidated:
+        latest = unvalidated[-1]
+        return {
+            "strategy": strategy,
+            "dataset_sha256": dataset_sha256,
+            "decision": "requires-real-data-validation",
+            "reason": f"prior unvalidated run ({latest['regime_tag']}) on this dataset; re-test permitted only with authorized unseen data",
+            "prior_episode_id": latest["episode_id"],
             "approval": "human-only",
             "active_strategy_changed": False,
             "limits_mutable": False,
@@ -259,14 +351,145 @@ def propose_next_hypothesis(
     }
 
 
+class OfflineRuleCouncilProvider:
+    """Deterministic role-specific research analyst grounded in verified evidence and prior memory."""
+
+    provider_id = "offline-rule-council-v2"
+
+    def synthesize(self, role: str, context: dict) -> dict:
+        rec = context["record"]
+        obs = rec["observe"]
+        pred = obs.get("prediction", {})
+        champ = rec["evaluate"]["champion"]
+        chall = rec["evaluate"]["challenger"]
+        prior = context.get("prior_episodes", [])
+        prior_rejected = [p for p in prior if p["status"] == "rejected"]
+        prior_unval = [p for p in prior if p["status"] == "unvalidated"]
+
+        if role == "MacroAnalyst":
+            summary = (
+                f"Dataset {rec['record']['dataset'][:12]} evaluated under {rec['workflow']} workflow; "
+                f"prior_episodes={len(prior)}."
+            )
+        elif role == "StructureAnalyst":
+            summary = f"Observed {obs.get('structures', 0)} causal structure events on observation run {obs.get('run')}."
+        elif role == "PredictionAnalyst":
+            m_mae, b_mae = pred.get("model_mae"), pred.get("baseline_mae")
+            if m_mae is not None and b_mae is not None:
+                delta = round(b_mae - m_mae, 6)
+                summary = f"Forecasts={pred.get('forecasts', 0)}, resolved={pred.get('resolved', 0)}; model_mae={m_mae} vs baseline_mae={b_mae} (delta={delta})."
+            else:
+                summary = f"Forecasts={pred.get('forecasts', 0)}, resolved={pred.get('resolved', 0)}; no MAE comparison available."
+        elif role == "RiskReviewer":
+            summary = (
+                f"Rejections={rec['risk']['rejections']}, challenger_drawdown_usd={chall['drawdown_usd']}, "
+                f"limits_mutable={rec['risk']['limits_mutable']}."
+            )
+        elif role == "ChallengerProposer":
+            pnl_diff = Decimal(str(chall["net_pnl_usd"])) - Decimal(str(champ["net_pnl_usd"]))
+            summary = (
+                f"Strategy {context['strategy']} net_pnl_delta_usd={pnl_diff}; "
+                f"prior_rejected={len(prior_rejected)}, prior_unvalidated={len(prior_unval)}."
+            )
+        elif role == "Evaluator":
+            summary = (
+                f"Frozen evaluator {rec['evaluator']} returned status={context['status']} "
+                f"({rec['validate']['reason']})."
+            )
+        else:  # ReflectionArchivist
+            prior_refs = [p["episode_id"][:12] for p in prior[-3:]]
+            summary = (
+                f"Lesson='{rec['reflect']['lesson']}'; contradiction={rec['reflect'].get('contradiction')}; "
+                f"prior_refs={prior_refs}."
+            )
+
+        return {
+            "role": role,
+            "provider": self.provider_id,
+            "summary": summary,
+            "prior_episode_count": len(prior),
+            "limits_mutable": False,
+        }
+
+
+def run_structured_council(
+    memory_path: Path,
+    experiment_id: str,
+    record: dict,
+    *,
+    provider=None,
+    created_utc: str | None = None,
+) -> dict:
+    """Retrieve prior memory, run 7-role council, persist council output & episode."""
+    resolved = init_memory_db(memory_path)
+    strategy = record["propose"]["strategy_candidate"]
+    prior = [ep for ep in verified_episodes(resolved) if ep["strategy"] == strategy]
+
+    active_provider = provider or OfflineRuleCouncilProvider()
+    roles = (
+        "MacroAnalyst",
+        "StructureAnalyst",
+        "PredictionAnalyst",
+        "RiskReviewer",
+        "ChallengerProposer",
+        "Evaluator",
+        "ReflectionArchivist",
+    )
+    ctx = {
+        "experiment_id": experiment_id,
+        "strategy": strategy,
+        "status": record["propose"]["status"],
+        "dataset": record["record"]["dataset"],
+        "record": record,
+        "prior_episodes": prior,
+    }
+    opinions = [active_provider.synthesize(role, ctx) for role in roles]
+    ingested = ingest_experiment(resolved, experiment_id, record, created_utc=created_utc)
+
+    prior_ids = [p["episode_id"] for p in prior]
+    opinions_json = encode(opinions)
+    prior_json = encode(prior_ids)
+    provider_id = getattr(active_provider, "provider_id", "custom")
+    council_run_id = checksum(f"{experiment_id}:{provider_id}:{opinions_json}".encode())
+    timestamp = created_utc or _utc_now_iso()
+
+    with closing(sqlite3.connect(resolved)) as db, db:
+        db.execute(
+            """INSERT OR IGNORE INTO council_runs (
+                council_run_id, experiment_id, provider, prior_episode_ids, opinions_json, created_utc
+            ) VALUES (?, ?, ?, ?, ?, ?)""",
+            (council_run_id, experiment_id, provider_id, prior_json, opinions_json, timestamp),
+        )
+
+    return {
+        "council_run_id": council_run_id,
+        "experiment_id": experiment_id,
+        "provider": provider_id,
+        "prior_episode_ids": prior_ids,
+        "roles_executed": len(opinions),
+        "opinions": opinions,
+        "episode": ingested,
+    }
+
+
+def run_learning_cycles(
+    memory_path: Path,
+    experiments: list[tuple[str, dict]],
+    *,
+    provider=None,
+) -> list[dict]:
+    """Run multiple sequential continuous learning cycles where each cycle sees prior memory."""
+    return [
+        run_structured_council(memory_path, exp_id, rec, provider=provider)
+        for exp_id, rec in experiments
+    ]
+
+
 def export_learning_summary(memory_path: Path) -> str:
-    """Export deterministic Markdown summary with SHA-256 evidence traces."""
+    """Export deterministic Markdown summary from cryptographically verified episodes."""
+    episodes = verified_episodes(memory_path)
     resolved = _validate_external_path(memory_path)
     with closing(sqlite3.connect(resolved.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        episodes = db.execute(
-            "SELECT episode_id, strategy, status, regime_tag, net_pnl_usd, drawdown_usd "
-            "FROM episodes ORDER BY episode_id"
-        ).fetchall()
         lessons = db.execute(
             "SELECT strategy, regime_tag, occurrence_count, lesson, latest_episode_id "
             "FROM lessons ORDER BY strategy, regime_tag"
@@ -282,92 +505,37 @@ def export_learning_summary(memory_path: Path) -> str:
         "| Episode ID | Strategy | Status | Regime | Net P&L (USD) | Drawdown (USD) |",
         "| --- | --- | --- | --- | --- | --- |",
     ]
-    for ep_id, strat, status, regime, pnl, dd in episodes:
-        lines.append(f"| `{ep_id[:12]}` | {strat} | {status} | {regime} | {pnl} | {dd} |")
+    for ep in episodes:
+        lines.append(
+            f"| `{ep['episode_id']}` | {ep['strategy']} | {ep['status']} | {ep['regime_tag']} | "
+            f"{ep['net_pnl_usd']} | {ep['drawdown_usd']} |"
+        )
 
     lines.extend(["", "## Consolidated Lessons", ""])
     for strat, regime, count, lesson, latest_ep in lessons:
         lines.append(
-            f"- **{strat}** (`{regime}`, count={count}, evidence=`{latest_ep[:12]}`): {lesson}"
+            f"- **{strat}** (`{regime}`, count={count}, evidence=`{latest_ep}`): {lesson}"
         )
     lines.append("")
     return "\n".join(lines)
 
 
-class OfflineRuleCouncilProvider:
-    """Deterministic fallback when no local LLM runtime (e.g. Ollama) is installed."""
-
-    provider_id = "offline-rule-council-v1"
-
-    def synthesize(self, role: str, context: dict) -> dict:
-        return {
-            "role": role,
-            "provider": self.provider_id,
-            "summary": f"{role} reviewed strategy={context.get('strategy')} status={context.get('status')}",
-            "limits_mutable": False,
-        }
-
-
-def run_structured_council(
-    memory_path: Path,
-    experiment_id: str,
-    record: dict,
-    *,
-    provider=None,
-) -> dict:
-    """Execute the 7-role structured research council and record the learning episode."""
-    active_provider = provider or OfflineRuleCouncilProvider()
-    roles = (
-        "MacroAnalyst",
-        "StructureAnalyst",
-        "PredictionAnalyst",
-        "RiskReviewer",
-        "ChallengerProposer",
-        "Evaluator",
-        "ReflectionArchivist",
-    )
-    ctx = {
-        "experiment_id": experiment_id,
-        "strategy": record["propose"]["strategy_candidate"],
-        "status": record["propose"]["status"],
-        "dataset": record["record"]["dataset"],
-    }
-    opinions = [active_provider.synthesize(role, ctx) for role in roles]
-    ingested = ingest_experiment(memory_path, experiment_id, record)
-    return {
-        "experiment_id": experiment_id,
-        "provider": getattr(active_provider, "provider_id", "custom"),
-        "roles_executed": len(opinions),
-        "opinions": opinions,
-        "episode": ingested,
-    }
-
-
-def run_learning_cycles(
-    memory_path: Path,
-    experiments: list[tuple[str, dict]],
-    *,
-    provider=None,
-) -> list[dict]:
-    """Run multiple continuous learning cycles across a sequence of experiments."""
-    return [
-        run_structured_council(memory_path, exp_id, rec, provider=provider)
-        for exp_id, rec in experiments
-    ]
-
-
 def export_obsidian_vault(memory_path: Path, vault_dir: Path) -> dict:
-    """Export an Obsidian-compatible Markdown vault with YAML frontmatter and wikilinks."""
+    """Export an Obsidian-compatible Markdown vault with lessons, experiments, failures, and decisions."""
+    episodes = verified_episodes(memory_path)
     resolved_mem = _validate_external_path(memory_path)
     resolved_vault = _validate_external_path(vault_dir)
-    episodes_dir = resolved_vault / "episodes"
-    episodes_dir.mkdir(parents=True, exist_ok=True)
+    for sub in ("episodes", "lessons", "decisions"):
+        (resolved_vault / sub).mkdir(parents=True, exist_ok=True)
 
     with closing(sqlite3.connect(resolved_mem.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        episodes = db.execute(
-            "SELECT episode_id, experiment_id, dataset_sha256, strategy, status, "
-            "regime_tag, lesson, contradiction, rollback_reference "
-            "FROM episodes ORDER BY episode_id"
+        lessons = db.execute(
+            "SELECT lesson_key, strategy, regime_tag, occurrence_count, lesson, latest_episode_id "
+            "FROM lessons ORDER BY lesson_key"
+        ).fetchall()
+        council_rows = db.execute(
+            "SELECT council_run_id, experiment_id, provider, prior_episode_ids "
+            "FROM council_runs ORDER BY council_run_id"
         ).fetchall()
 
     index_lines = [
@@ -378,54 +546,123 @@ def export_obsidian_vault(memory_path: Path, vault_dir: Path) -> dict:
         "",
         "# AzworxQuant V6.1 — Learning Vault",
         "",
+        "- [[museum_of_failures|Museum of Failures]]",
+        "",
         "## Episodes",
         "",
     ]
-    for ep_id, exp_id, ds_sha, strat, status, regime, lesson, contra, rollback in episodes:
-        short_id = ep_id[:12]
-        index_lines.append(f"- [[episodes/{short_id}|{strat} ({status}) — {regime}]]")
+    failure_lines = [
+        "---",
+        "tags: [azworxquant, museum-of-failures]",
+        "---",
+        "",
+        "# Museum of Failures",
+        "",
+    ]
+    for ep in episodes:
+        ep_id = ep["episode_id"]
+        index_lines.append(f"- [[episodes/{ep_id}|{ep['strategy']} ({ep['status']}) — {ep['regime_tag']}]]")
+        if ep["status"] in ("rejected", "unvalidated"):
+            failure_lines.append(
+                f"- [[episodes/{ep_id}|{ep_id[:12]}]] — **{ep['strategy']}** `{ep['status']}` "
+                f"(`{ep['regime_tag']}`), rollback: `{ep['rollback_reference']}`"
+            )
         ep_content = [
             "---",
             f"episode_id: {ep_id}",
-            f"experiment_id: {exp_id}",
-            f"strategy: {strat}",
-            f"status: {status}",
-            f"regime: {regime}",
-            f"dataset_sha256: {ds_sha}",
-            f"rollback_reference: {rollback}",
+            f"experiment_id: {ep['experiment_id']}",
+            f"strategy: {ep['strategy']}",
+            f"status: {ep['status']}",
+            f"regime: {ep['regime_tag']}",
+            f"dataset_sha256: {ep['dataset_sha256']}",
+            f"rollback_reference: {ep['rollback_reference']}",
             "---",
             "",
-            f"# Episode {short_id}",
+            f"# Episode {ep_id}",
             "",
-            f"- **Lesson:** {lesson}",
-            f"- **Contradiction:** {contra or 'None'}",
-            f"- **Back to:** [[00_Index]]",
+            f"- **Lesson:** {ep['lesson']}",
+            f"- **Contradiction:** {ep['contradiction'] or 'None'}",
+            f"- **Index:** [[00_Index]]",
             "",
         ]
-        (episodes_dir / f"{short_id}.md").write_text("\n".join(ep_content), encoding="utf-8")
+        (resolved_vault / "episodes" / f"{ep_id}.md").write_text("\n".join(ep_content), encoding="utf-8")
 
+    index_lines.extend(["", "## Lessons", ""])
+    for l_key, strat, regime, count, lesson, latest_ep in lessons:
+        index_lines.append(f"- [[lessons/{l_key}|{strat} — {regime} (count={count})]]")
+        l_content = [
+            "---",
+            f"lesson_key: {l_key}",
+            f"strategy: {strat}",
+            f"regime: {regime}",
+            f"occurrence_count: {count}",
+            f"latest_episode_id: {latest_ep}",
+            "---",
+            "",
+            f"# Lesson {l_key[:12]}",
+            "",
+            lesson,
+            "",
+            f"Latest evidence: [[episodes/{latest_ep}]]",
+            "",
+        ]
+        (resolved_vault / "lessons" / f"{l_key}.md").write_text("\n".join(l_content), encoding="utf-8")
+
+    index_lines.extend(["", "## Decision Records", ""])
+    for cr_id, exp_id, provider, prior_ids_json in council_rows:
+        index_lines.append(f"- [[decisions/{cr_id}|Council {cr_id[:12]} ({provider})]]")
+        d_content = [
+            "---",
+            f"council_run_id: {cr_id}",
+            f"experiment_id: {exp_id}",
+            f"provider: {provider}",
+            f"approval: human-only",
+            "---",
+            "",
+            f"# Council Decision {cr_id}",
+            "",
+            f"Prior episodes referenced: `{prior_ids_json}`",
+            "",
+        ]
+        (resolved_vault / "decisions" / f"{cr_id}.md").write_text("\n".join(d_content), encoding="utf-8")
+
+    (resolved_vault / "museum_of_failures.md").write_text("\n".join(failure_lines) + "\n", encoding="utf-8")
     (resolved_vault / "00_Index.md").write_text("\n".join(index_lines) + "\n", encoding="utf-8")
-    return {"vault_dir": str(resolved_vault), "episodes_exported": len(episodes)}
+    return {
+        "vault_dir": str(resolved_vault),
+        "episodes_exported": len(episodes),
+        "lessons_exported": len(lessons),
+        "decisions_exported": len(council_rows),
+    }
 
 
 def measure_learning_performance(
     memory_path: Path,
     experiments: list[tuple[str, dict]],
+    *,
+    require_psutil: bool = False,
 ) -> dict:
-    """Measure latency and RSS memory footprint for continuous learning cycles."""
-    import os
-    import time
-    import psutil
+    """Measure latency and memory footprint for continuous learning cycles."""
+    psutil_mod = None
+    try:
+        import psutil as psutil_mod  # type: ignore
+    except ImportError:
+        if require_psutil:
+            raise
 
-    proc = psutil.Process(os.getpid())
-    rss_before_mb = proc.memory_info().rss / (1024 * 1024)
+    tracemalloc.start()
+    rss_before_mb = psutil_mod.Process(os.getpid()).memory_info().rss / (1024 * 1024) if psutil_mod else None
     t0 = time.perf_counter()
     results = run_learning_cycles(memory_path, experiments)
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
-    rss_after_mb = proc.memory_info().rss / (1024 * 1024)
+    _, peak_bytes = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    rss_after_mb = psutil_mod.Process(os.getpid()).memory_info().rss / (1024 * 1024) if psutil_mod else None
+
     return {
         "cycles": len(results),
         "elapsed_ms": round(elapsed_ms, 3),
-        "rss_before_mb": round(rss_before_mb, 2),
-        "rss_after_mb": round(rss_after_mb, 2),
+        "tracemalloc_peak_kb": round(peak_bytes / 1024.0, 2),
+        "rss_before_mb": round(rss_before_mb, 2) if rss_before_mb is not None else None,
+        "rss_after_mb": round(rss_after_mb, 2) if rss_after_mb is not None else None,
     }

@@ -39,19 +39,35 @@ def render(database: Path, run_id: str, bundle: bytes, license_text: bytes,
             research = list(verified_experiments(db))
     learning = None
     if memory is not None:
-        from azworxquant.v6.learning import museum_of_failures
+        from azworxquant.v6.knowledge_graph import build_knowledge_graph, retrieve_evidence
+        from azworxquant.v6.learning import museum_of_failures, verified_episodes
+
+        eps = verified_episodes(memory)
+        graph = build_knowledge_graph(memory)
+        evidence_links = retrieve_evidence(graph)
         with closing(sqlite3.connect(memory.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-            eps = db.execute(
-                "SELECT episode_id, strategy, status, regime_tag, net_pnl_usd, drawdown_usd "
-                "FROM episodes ORDER BY episode_id"
+            c_rows = db.execute(
+                "SELECT council_run_id, experiment_id, provider, prior_episode_ids, created_utc "
+                "FROM council_runs ORDER BY created_utc, council_run_id"
             ).fetchall()
         learning = {
-            "episodes": [
-                {"episode_id": e[0], "strategy": e[1], "status": e[2],
-                 "regime_tag": e[3], "net_pnl_usd": e[4], "drawdown_usd": e[5]}
-                for e in eps
-            ],
+            "episodes": eps,
             "museum_of_failures": museum_of_failures(memory),
+            "knowledge_graph": {
+                "nodes": len(graph.nodes),
+                "edges": sum(len(v) for v in graph.edges.values()),
+                "evidence": evidence_links,
+            },
+            "council_runs": [
+                {
+                    "council_run_id": r[0],
+                    "experiment_id": r[1],
+                    "provider": r[2],
+                    "prior_episode_ids": json.loads(r[3]),
+                    "created_utc": r[4],
+                }
+                for r in c_rows
+            ],
         }
     data = json.dumps({"runs": runs, "research": research, "learning": learning}, allow_nan=False).replace("<", "\\u003c")
     return ("""<!doctype html>
@@ -91,13 +107,26 @@ a { color: #24568c }
 <tr><th>Diterbitkan UTC</th><th>Model</th><th>Horizon</th><th>Prediksi</th><th>Baseline</th><th>Aktual</th></tr>
 </thead><tbody id="predictions"></tbody></table></div></section>
 <section id="research" hidden><h2>Riwayat riset</h2><p>RC10 terisolasi · kesiapan data mengikuti provenance replay</p><pre id="experiments"></pre></section>
+<section id="intelligence" hidden><h2>Kecerdasan, Memori &amp; Pembelajaran Berkelanjutan</h2>
+<p id="learning-summary"></p>
+<h3>Riwayat Episode</h3><div class="scroll"><table><thead>
+<tr><th>Episode</th><th>Strategi</th><th>Status</th><th>Regime</th><th>P&amp;L USD</th><th>Drawdown USD</th></tr>
+</thead><tbody id="learning-episodes"></tbody></table></div>
+<h3>Museum of Failures</h3><ul id="learning-failures"></ul>
+<h3>Relasi Knowledge Graph</h3><div class="scroll"><table><thead>
+<tr><th>Episode</th><th>Relasi</th><th>Target</th></tr>
+</thead><tbody id="learning-kg"></tbody></table></div>
+<h3>Riwayat Council</h3><div class="scroll"><table><thead>
+<tr><th>Council Run</th><th>Provider</th><th>Prior Episodes</th><th>Waktu UTC</th></tr>
+</thead><tbody id="learning-council"></tbody></table></div>
+</section>
 <footer>TradingView Lightweight Charts™ · Copyright © 2025 TradingView, Inc. ·
 <a href="https://www.tradingview.com/">TradingView</a> · Apache-2.0</footer>
 <details><summary>Lisensi Apache 2.0</summary><pre>""" + escape(license_text.decode()) + """</pre></details>
 <script>""" + bundle.decode("utf-8") + "\n</script>\n<script type=\"application/json\" id=\"data\">"
         + data + """</script>
 <script>
-const {runs, research} = JSON.parse(document.querySelector('#data').textContent);
+const {runs, research, learning} = JSON.parse(document.querySelector('#data').textContent);
 const chart = LightweightCharts.createChart(document.querySelector('#chart'), {
     autoSize: true, attributionLogo: true, timeScale: { timeVisible: true }
 });
@@ -158,6 +187,30 @@ selector.addEventListener('change', show);
 show();
 document.querySelector('#research').hidden = !research.length;
 document.querySelector('#experiments').textContent = JSON.stringify(research, null, 2);
+if (learning) {
+    document.querySelector('#intelligence').hidden = false;
+    document.querySelector('#learning-summary').textContent =
+        `${learning.episodes.length} episode · ${learning.museum_of_failures.length} entri Museum of Failures · ` +
+        `Knowledge Graph: ${learning.knowledge_graph.nodes} simpul, ${learning.knowledge_graph.edges} sisi · ` +
+        `${learning.council_runs.length} siklus council`;
+    for (const ep of learning.episodes) {
+        cellRow('#learning-episodes', [ep.episode_id.slice(0, 12), ep.strategy, ep.status, ep.regime_tag, ep.net_pnl_usd, ep.drawdown_usd]);
+    }
+    const failList = document.querySelector('#learning-failures');
+    for (const f of learning.museum_of_failures) {
+        const li = document.createElement('li');
+        li.textContent = `${f.episode_id.slice(0, 12)} · ${f.strategy} (${f.status}) · ${f.regime_tag} · rollback: ${f.rollback_reference}`;
+        failList.append(li);
+    }
+    for (const ev of learning.knowledge_graph.evidence) {
+        for (const rel of ev.relations) {
+            cellRow('#learning-kg', [ev.episode_id.slice(0, 12), rel.relation, rel.target]);
+        }
+    }
+    for (const cr of learning.council_runs) {
+        cellRow('#learning-council', [cr.council_run_id.slice(0, 12), cr.provider, String(cr.prior_episode_ids.length), cr.created_utc]);
+    }
+}
 document.documentElement.dataset.ready = 'true';
 </script></html>
 """).encode()
@@ -206,9 +259,11 @@ def main():
     parser.add_argument("--compare", action="append", default=[])
     parser.add_argument("--predictions", type=Path)
     parser.add_argument("--registry", type=Path)
+    parser.add_argument("--memory", type=Path)
     args = parser.parse_args()
     publish(args.output, render(args.database, args.run_id, args.bundle.read_bytes(), args.license.read_bytes(),
-                                    compare=args.compare, journal=args.predictions, registry=args.registry))
+                                    compare=args.compare, journal=args.predictions, registry=args.registry,
+                                    memory=args.memory))
 
 
 if __name__ == "__main__":
