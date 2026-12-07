@@ -201,7 +201,7 @@ if (learning) {
         `Integritas Memori: ${learning.integrity_verified ? 'TERVERIFIKASI' : 'GAGAL'} · ` +
         `${learning.episodes.length} episode · ${learning.museum_of_failures.length} entri Museum of Failures · ` +
         `Knowledge Graph: ${learning.knowledge_graph.nodes} simpul, ${learning.knowledge_graph.edges} sisi · ` +
-        `${learning.council_runs.length} siklus council · Engine Gate: ${ai.engine_gate || 'CLOSED'}`;
+        `${learning.council_runs.length} siklus council · Engine Gate: ${(ai.engine_readiness && ai.engine_readiness.native_rc10_gate) || ai.engine_gate || 'CLOSED'}`;
     for (const ep of learning.episodes) {
         cellRow('#learning-episodes', [ep.episode_id.slice(0, 12), ep.strategy, ep.status, ep.regime_tag, ep.net_pnl_usd, ep.drawdown_usd]);
     }

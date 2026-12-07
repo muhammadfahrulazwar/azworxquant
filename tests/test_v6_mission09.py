@@ -1,6 +1,6 @@
-"""Tests for V6.1 Mission 09 — Functional AI Research Runtime."""
+"""Tests for V6.1 Mission 09 & 09B — Functional AI Research Runtime & Browser Verification."""
 
-from contextlib import closing
+from contextlib import closing, nullcontext
 import os
 from pathlib import Path
 import sqlite3
@@ -16,7 +16,7 @@ from azworxquant.v6.learning import (
     verified_council_runs,
     verified_lessons,
 )
-from azworxquant.v6.runtime import _seed_demo_ledger, run_research_pipeline
+from azworxquant.v6.runtime import build_fixture_ledger, run_research_pipeline
 from tests.test_v6_mission08 import _sample_record
 
 
@@ -29,7 +29,6 @@ class TestMission09Runtime(unittest.TestCase):
             first = run_structured_council(mem, exp_id, rec, created_utc="2026-12-07T12:00:00Z")
             self.assertEqual(first["prior_episode_ids"], [])
 
-            # Re-running same experiment returns exact persisted council_run_id and does NOT self-retrieve
             second = run_structured_council(mem, exp_id, rec, created_utc="2026-12-07T12:05:00Z")
             self.assertEqual(first["council_run_id"], second["council_run_id"])
             self.assertEqual(second["prior_episode_ids"], [])
@@ -39,13 +38,11 @@ class TestMission09Runtime(unittest.TestCase):
             self.assertEqual(runs[0]["council_run_id"], first["council_run_id"])
             self.assertEqual(len(verified_lessons(mem)), 1)
 
-            # Tamper council_runs -> must fail closed
             with closing(sqlite3.connect(mem)) as db, db:
                 db.execute("UPDATE council_runs SET provider = 'tampered' WHERE experiment_id = ?", (exp_id,))
             with self.assertRaises(ValueError):
                 verified_council_runs(mem)
 
-            # Tamper lessons -> must fail closed
             with closing(sqlite3.connect(mem)) as db, db:
                 db.execute("UPDATE lessons SET occurrence_count = 99")
             with self.assertRaises(ValueError):
@@ -61,32 +58,67 @@ class TestMission09Runtime(unittest.TestCase):
                 "limits_mutable": True,
             })
 
-    def test_unified_pipeline_and_operator_browser_rendering(self) -> None:
+    def test_requires_dev_observation_for_hypothesis_generation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ledger = root / "ledger.sqlite"
+            seeded = build_fixture_ledger(ledger)
+            runs = seeded["runs"]
+            with self.assertRaisesRegex(ValueError, "observation_id"):
+                run_research_pipeline(
+                    ledger_path=ledger,
+                    registry_path=root / "registry.sqlite",
+                    memory_path=root / "memory.sqlite",
+                    vault_dir=root / "vault",
+                    cycles=[{"champion_id": runs["S0:split-1:holdout"], "challenger_id": runs["S2:split-1:holdout"]}],
+                )
+
+    def test_unified_fixture_pipeline_and_mandatory_browser_rendering(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             ledger = root / "ledger.sqlite"
             dashboard_path = root / "dashboard.html"
-            champ, challs = _seed_demo_ledger(ledger, "e" * 64)
+            summary_path = root / "research_summary.md"
+            seeded = build_fixture_ledger(ledger)
+            self.assertGreater(seeded["ticks"], 100)
+            self.assertGreater(seeded["bars"], 10)
+            runs = seeded["runs"]
 
-            bundle = b"window.LightweightCharts={createChart:()=>({addSeries:()=>({setData:()=>{}}),timeScale:()=>({fitContent:()=>{}})}),createSeriesMarkers:()=>({setMarkers:()=>{}}),CandlestickSeries:'c',LineSeries:'l'};"
-            lic = b"Apache-2.0"
+            cycles = [
+                {"champion_id": runs["S0:split-1:holdout"], "challenger_id": runs["S2:split-1:holdout"], "observation_id": runs["S2:split-1:dev"]},
+                {"champion_id": runs["S0:split-2:holdout"], "challenger_id": runs["S2:split-2:holdout"], "observation_id": runs["S2:split-2:dev"]},
+            ]
 
-            with patch.object(dash, "BUNDLE_SHA256", checksum(bundle)), patch.object(dash, "LICENSE_SHA256", checksum(lic)):
+            bundle_env = os.environ.get("AQ_LIGHTWEIGHT_BUNDLE")
+            lic_env = os.environ.get("AQ_LIGHTWEIGHT_LICENSE")
+            if bundle_env and lic_env:
+                bundle = Path(bundle_env).read_bytes()
+                lic = Path(lic_env).read_bytes()
+                cm = nullcontext()
+            else:
+                bundle = b"window.LightweightCharts={createChart:()=>({addSeries:()=>({setData:()=>{}}),timeScale:()=>({fitContent:()=>{}})}),createSeriesMarkers:()=>({setMarkers:()=>{}}),CandlestickSeries:'c',LineSeries:'l'};"
+                lic = b"Apache-2.0"
+                cm = patch.multiple(dash, BUNDLE_SHA256=checksum(bundle), LICENSE_SHA256=checksum(lic))
+
+            with cm:
                 result = run_research_pipeline(
                     ledger_path=ledger,
                     registry_path=root / "registry.sqlite",
                     memory_path=root / "memory.sqlite",
                     vault_dir=root / "vault",
-                    champion_id=champ,
-                    challenger_ids=challs,
+                    cycles=cycles,
+                    summary_out=summary_path,
                     dashboard_out=dashboard_path,
                     bundle_bytes=bundle,
                     license_bytes=lic,
                 )
 
             self.assertEqual(result["ai_readiness"]["local_llm_status"], "BLOCKED")
+            self.assertEqual(result["cycles"][0]["prior_episodes_retrieved"], 0)
+            self.assertEqual(result["cycles"][1]["prior_episodes_retrieved"], 1)
             self.assertEqual(result["verified_registry_count"], 2)
             self.assertEqual(result["verified_council_runs_count"], 2)
+            self.assertTrue(summary_path.exists())
             self.assertTrue(dashboard_path.exists())
             html_text = dashboard_path.read_text(encoding="utf-8")
             self.assertIn("offline-rule-council-v2", html_text)

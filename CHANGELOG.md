@@ -50,3 +50,4 @@
 ## Unreleased — V6.1 Mission 09
 
 - Add unified executable research runtime (`azworxquant/v6/runtime.py` with `--demo` CLI), cryptographic digest verification for `council_runs` and `lessons`, self-retrieval prevention, operator readiness display in `dashboard.py`, and enforced browser/intelligence tests (`tests/test_v6_mission09.py`).
+- Mission 09B completion: align Python 3.13 / Pyrefly config (`.python-version`, `pyproject.toml`), add hash-pinned `requirements-v6-browser.txt` and mandatory `browser-verification` CI job with real Lightweight Charts 5.3.0 bundle, replace demo metrics with fixture-backed `build_fixture_ledger`, require dev-only `observation_id` across 2 distinct `S2` cycles, and record exact `Qwen/Qwen2.5-0.5B-Instruct-GGUF` provenance.

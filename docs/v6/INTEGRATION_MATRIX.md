@@ -65,3 +65,12 @@
 | Unified Research Runtime (`azworxquant/v6/runtime.py`) | COMPLETE | `python -m azworxquant.v6.runtime --demo` menghubungkan ledger → council → memori → KG → Obsidian → dashboard. |
 | Integritas `council_runs` & `lessons` | COMPLETE | `verified_council_runs`, `verified_lessons`, pencegahan *self-retrieval*, `validate_council_opinion`. |
 | Evaluasi Runtime LLM CPU (`onnxruntime-genai 0.20.0`, `llama-cpp-python 0.3.38`) | BLOCKED | `llama-cpp-python` tanpa wheel `cp313`; belum ada bobot model terpin; fallback `offline-rule-council-v2`. |
+
+## Mission 09B
+
+| Komponen | Status | Bukti |
+| --- | --- | --- |
+| Lingkungan Python 3.13 & Pyrefly | COMPLETE | `.python-version` (`3.13`) + `[tool.pyrefly]` di `pyproject.toml`; `playwright.sync_api` terverifikasi. |
+| Browser Verification CI (`requirements-v6-browser.txt`) | COMPLETE | Job `browser-verification` (`AQ_REQUIRE_BROWSER=1`) dengan Chromium & Lightweight Charts 5.3.0 asli. |
+| Simulasi Fixture Nyata & Output Persisten (`--output-dir`) | COMPLETE | `build_fixture_ledger` (128 tick, 31 bar M1, 24 struktur) + 2 siklus `S2` dev-only observation. |
+| Kandidat LLM (`Qwen/Qwen2.5-0.5B-Instruct-GGUF`) | BLOCKED | Artefak `qwen2.5-0.5b-instruct-q4_k_m.gguf` (Apache-2.0, SHA-256 terverifikasi) menunggu persetujuan unduhan owner. |

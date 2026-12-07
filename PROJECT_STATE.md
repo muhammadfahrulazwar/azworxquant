@@ -40,3 +40,7 @@ Engineering handover to Antigravity completed on `feature/v6-integration-mvp`. M
 ### V6.1 Mission 09
 
 Added unified executable research runtime (`azworxquant/v6/runtime.py` with `--demo` CLI), cryptographic verification for `council_runs` and `lessons`, self-retrieval prevention, operator readiness UI in `dashboard.py`, and enforced Playwright browser verification (`AQ_REQUIRE_BROWSER=1`). Local generative LLM inference remains BLOCKED (evaluated `onnxruntime-genai 0.20.0` MIT and `llama-cpp-python 0.3.38` MIT; no cp313 wheel for llama-cpp-python and no hash-pinned local model weights staged). See `docs/reports/AZWORXQUANT_V6_1_MISSION_09_IMPLEMENTATION_REPORT.md` and `docs/v6/MISSION_09_EVIDENCE.json`.
+
+### V6.1 Mission 09B
+
+Aligned Python 3.13 & Pyrefly config (`.python-version`, `pyproject.toml`), added hash-pinned `requirements-v6-browser.txt` and mandatory `browser-verification` CI job using real Lightweight Charts 5.3.0 bundle, replaced handcrafted demo metrics with fixture-backed `build_fixture_ledger` + persistent `--output-dir` CLI + dev-only `observation_id` across 2 `S2` cycles, and documented exact `Qwen/Qwen2.5-0.5B-Instruct-GGUF` (`9217f5db79a29953eb74d5343926648285ec7e67`) artifact provenance pending owner download approval. See `docs/reports/AZWORXQUANT_V6_1_MISSION_09B_IMPLEMENTATION_REPORT.md` and `docs/v6/MISSION_09B_EVIDENCE.json`.

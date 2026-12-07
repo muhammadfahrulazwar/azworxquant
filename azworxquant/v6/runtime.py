@@ -1,24 +1,30 @@
-"""Unified executable AI research runtime for V6.1 Mission 09.
+"""Unified executable AI research runtime for V6.1 Mission 09 & 09B.
 
-Connects verified ledger runs, prediction analysis, council registry,
-episodic/semantic memory, knowledge graph, Obsidian vault, and dashboard
-without altering frozen evaluators, risk limits, or execution gates.
+Connects real synthetic fixture parsing, candle aggregation, causal market
+structure, deterministic paper simulation, council registry, episodic/semantic
+memory, knowledge graph, Obsidian vault, and dashboard without altering frozen
+evaluators, risk limits, or execution gates.
 """
 
 import argparse
 from contextlib import closing
+from decimal import Decimal
+import importlib.util
 import json
+import os
 from pathlib import Path
 import sqlite3
 import tempfile
 
 from azworxquant.market_data.core import checksum, publish
+from azworxquant.v6.candles import CandleAggregator
 from azworxquant.v6.council import cycle as council_cycle, verified_experiments
-from azworxquant.v6.dashboard import BUNDLE_SHA256, LICENSE_SHA256, render as render_dashboard
+from azworxquant.v6.dashboard import render as render_dashboard
 from azworxquant.v6.knowledge_graph import benchmark_retrieval, build_knowledge_graph
 from azworxquant.v6.learning import (
     OfflineRuleCouncilProvider,
     _validate_external_path,
+    export_learning_summary,
     export_obsidian_vault,
     propose_next_hypothesis,
     run_structured_council,
@@ -26,24 +32,229 @@ from azworxquant.v6.learning import (
     verified_lessons,
 )
 from azworxquant.v6.ledger import encode
+from azworxquant.v6.quotes import parse_fixture
+from azworxquant.v6.scalping import EmaCross, FEE, RiskPolicy, START_CASH
+from azworxquant.v6.structure import MarketStructure
+
+DEFAULT_FIXTURE = Path(__file__).resolve().parents[2] / "fixtures/synthetic_xauusd_mission01.csv"
+
+CANDIDATE_LLM_ARTIFACT = {
+    "model": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+    "revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+    "filename": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "size_bytes": 491400032,
+    "sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+    "license": "Apache-2.0",
+    "expected_rss_mb": 1100,
+    "approval_required": True,
+}
 
 
 def local_ai_readiness() -> dict:
-    """Report verified local AI runtime availability and resource-aware bounds."""
+    """Inspect actual runtime state, hardware, and engine/LLM availability."""
+    ram_gb = None
+    try:
+        import psutil
+
+        ram_gb = round(psutil.virtual_memory().total / (1024**3), 2)
+    except ImportError:
+        pass
+
+    has_genai = importlib.util.find_spec("onnxruntime_genai") is not None
+    has_nautilus = importlib.util.find_spec("nautilus_trader") is not None
+    nautilus_ver = None
+    if has_nautilus:
+        from importlib.metadata import version
+
+        nautilus_ver = version("nautilus_trader")
+
     return {
         "active_provider": OfflineRuleCouncilProvider.provider_id,
         "local_llm_status": "BLOCKED",
         "reason": (
-            "7.33 GB RAM CPU-only host without discrete GPU, Ollama, or hash-pinned "
-            "quantized local LLM weights; llama-cpp-python 0.3.38 lacks cp313 wheels."
+            "Owner approval required to download reviewed GGUF artifact "
+            f"({CANDIDATE_LLM_ARTIFACT['filename']}, {CANDIDATE_LLM_ARTIFACT['size_bytes']} bytes); "
+            "onnxruntime-genai installed=" + str(has_genai)
         ),
+        "candidate_artifact": CANDIDATE_LLM_ARTIFACT,
+        "hardware": {
+            "cpu_cores": os.cpu_count(),
+            "ram_gb": ram_gb,
+            "onnxruntime_genai_installed": has_genai,
+        },
         "bounds": {
             "max_context_chars": 2048,
             "max_output_tokens": 256,
             "max_rss_mb": 4096,
             "timeout_seconds": 30.0,
         },
-        "engine_gate": "CLOSED_UNTIL_2026_12_10_10_08_15_WIB",
+        "engine_readiness": {
+            "nautilus_installed": has_nautilus,
+            "nautilus_version": nautilus_ver,
+            "native_rc10_gate": "CLOSED_UNTIL_2026_12_10_10_08_15_WIB",
+        },
+    }
+
+
+def _simulate_fixture_strategy(
+    ticks: list,
+    structures: list,
+    strategy: str,
+) -> dict:
+    """Run deterministic pure-stdlib paper simulation over parsed synthetic ticks."""
+    cash = Decimal(START_CASH)
+    peak = cash
+    max_dd = Decimal("0.00")
+    agg = CandleAggregator()
+    ema = EmaCross()
+    policy = RiskPolicy()
+    fills: list[dict] = []
+    orders: list[dict] = []
+    equity: list[dict] = []
+    position_price: Decimal | None = None
+    closed_trades = 0
+    rejections = 0
+    entries = 0
+
+    ob_times = {e.available_at for e in structures if e.kind == "order_block"}
+
+    for q in ticks:
+        closed = agg.add(q)
+        if not closed:
+            continue
+        sig = ema.signal(closed) if strategy != "S0" else None
+        bar = closed[-1]
+        if strategy == "S2" and sig == "entry" and bar.available_at not in ob_times and len(ob_times) > 0:
+            sig = None
+
+        if sig == "entry" and position_price is None:
+            denial = policy.entry_denial(q, cash, entries, False)
+            if denial:
+                orders.append({"signal_utc": bar.available_at.isoformat(), "status": "denied", "denial": denial})
+                rejections += 1
+            else:
+                position_price = q.ask + policy.slippage
+                cash -= policy.fee
+                entries += 1
+                fills.append({"utc": bar.available_at.isoformat(), "side": "BUY", "price": str(position_price), "fee": str(policy.fee)})
+        elif sig == "exit" and position_price is not None:
+            exit_price = q.bid - policy.slippage
+            pnl = (exit_price - position_price) - policy.fee
+            cash += pnl
+            closed_trades += 1
+            position_price = None
+            fills.append({"utc": bar.available_at.isoformat(), "side": "SELL", "price": str(exit_price), "fee": str(policy.fee)})
+
+        mark_equity = cash + ((q.bid - position_price) if position_price is not None else Decimal("0"))
+        policy.observe(mark_equity)
+        if mark_equity > peak:
+            peak = mark_equity
+        dd = peak - mark_equity
+        if dd > max_dd:
+            max_dd = dd
+        if bar.minutes == 1:
+            equity.append({"utc": bar.available_at.isoformat(), "equity": float(mark_equity), "drawdown": float(dd)})
+
+    net_pnl = cash - Decimal(START_CASH)
+    return {
+        "replay": {
+            "strategy": strategy,
+            "synthetic": True,
+            "cash_usd": str(cash.quantize(Decimal("0.01"))),
+            "net_pnl_usd": str(net_pnl.quantize(Decimal("0.01"))),
+            "max_drawdown_usd": str(max_dd.quantize(Decimal("0.01"))),
+            "fills": fills,
+            "orders": orders,
+        },
+        "metrics": {
+            "net_pnl_usd": str(net_pnl.quantize(Decimal("0.01"))),
+            "drawdown_usd": str(max_dd.quantize(Decimal("0.01"))),
+            "closed_trades": closed_trades,
+            "rejections": rejections,
+        },
+        "equity": equity,
+    }
+
+
+def build_fixture_ledger(
+    ledger_path: Path,
+    fixture_path: Path = DEFAULT_FIXTURE,
+) -> dict:
+    """Build a verified research ledger from authorized synthetic XAU/USD fixtures."""
+    raw = fixture_path.read_bytes()
+    dataset_sha = checksum(raw)
+    ticks = parse_fixture(raw)
+    agg = CandleAggregator()
+    bars = [b for q in ticks for b in agg.add(q) if b.minutes == 1]
+    ms = MarketStructure(1, order_blocks=True)
+    structures = [e for b in bars for e in ms.add(b)]
+
+    serialized_bars = [
+        {
+            "start": b.start.isoformat(),
+            "open": str(b.open),
+            "high": str(b.high),
+            "low": str(b.low),
+            "close": str(b.close),
+        }
+        for b in bars
+    ]
+    serialized_structures = [
+        {
+            "kind": e.kind,
+            "direction": e.direction,
+            "minutes": e.minutes,
+            "available_at": e.available_at.isoformat(),
+        }
+        for e in structures
+    ]
+
+    mid = max(1, len(ticks) // 2)
+    splits = {
+        "split-1": (ticks[:mid] or ticks, "development", "holdout"),
+        "split-2": (ticks[mid:] or ticks, "development", "holdout"),
+    }
+
+    def _insert(db, strategy: str, partition: str, split_name: str, slice_ticks: list) -> str:
+        sim = _simulate_fixture_strategy(slice_ticks, structures, strategy)
+        manifest = {
+            "strategy": strategy,
+            "scenario": "baseline",
+            "partition": partition,
+            "dataset": {"sha256": dataset_sha},
+            "split": split_name,
+            "engine": "stdlib-fixture-reference",
+            "code_sha256": dataset_sha,
+            "configuration": {"synthetic": True, "fixture": fixture_path.name},
+        }
+        evidence = {
+            **sim,
+            "bars": serialized_bars,
+            "structure": serialized_structures,
+        }
+        man_json = encode(manifest)
+        ev_json = encode(evidence)
+        run_id = checksum(man_json.encode())
+        digest = checksum(encode([man_json, ev_json]).encode())
+        db.execute("INSERT OR IGNORE INTO simulation_run VALUES (?, ?, ?, ?)", (run_id, man_json, ev_json, "completed"))
+        db.execute("INSERT OR IGNORE INTO simulation_integrity VALUES (?, ?)", (run_id, digest))
+        return run_id
+
+    runs: dict[str, str] = {}
+    with closing(sqlite3.connect(ledger_path)) as db, db:
+        db.execute("CREATE TABLE IF NOT EXISTS simulation_run (id TEXT PRIMARY KEY, manifest TEXT NOT NULL, evidence TEXT NOT NULL, status TEXT NOT NULL)")
+        db.execute("CREATE TABLE IF NOT EXISTS simulation_integrity (run_id TEXT PRIMARY KEY, digest TEXT NOT NULL)")
+        for split_name, (slice_bars, dev_part, hold_part) in splits.items():
+            runs[f"S0:{split_name}:holdout"] = _insert(db, "S0", hold_part, split_name, slice_bars)
+            runs[f"S2:{split_name}:holdout"] = _insert(db, "S2", hold_part, split_name, slice_bars)
+            runs[f"S2:{split_name}:dev"] = _insert(db, "S2", dev_part, split_name, slice_bars)
+
+    return {
+        "dataset_sha256": dataset_sha,
+        "ticks": len(ticks),
+        "bars": len(bars),
+        "structures": len(structures),
+        "runs": runs,
     }
 
 
@@ -53,22 +264,30 @@ def run_research_pipeline(
     registry_path: Path,
     memory_path: Path,
     vault_dir: Path,
-    champion_id: str,
-    challenger_ids: list[str],
+    cycles: list[dict],
     journal_path: Path | None = None,
     dashboard_out: Path | None = None,
+    summary_out: Path | None = None,
     bundle_bytes: bytes | None = None,
     license_bytes: bytes | None = None,
     provider=None,
 ) -> dict:
-    """Execute end-to-end research cycles from verified ledger to dashboard."""
+    """Execute end-to-end research cycles using dev-only observations for proposals."""
     _validate_external_path(memory_path, ledger_path, registry_path)
     _validate_external_path(vault_dir, ledger_path, registry_path)
 
     cycle_results = []
-    for chall_id in challenger_ids:
+    for spec in cycles:
+        obs_id = spec.get("observation_id")
+        if obs_id is None:
+            raise ValueError("development-only observation_id is required for hypothesis generation")
         exp_id, record = council_cycle(
-            ledger_path, registry_path, champion_id, chall_id, journal=journal_path
+            ledger_path,
+            registry_path,
+            spec["champion_id"],
+            spec["challenger_id"],
+            journal=journal_path,
+            observation_id=obs_id,
         )
         council_out = run_structured_council(memory_path, exp_id, record, provider=provider)
         proposal = propose_next_hypothesis(
@@ -79,7 +298,9 @@ def run_research_pipeline(
         cycle_results.append({
             "experiment_id": exp_id,
             "council_run_id": council_out["council_run_id"],
+            "strategy": record["propose"]["strategy_candidate"],
             "prior_episodes_retrieved": len(council_out["prior_episode_ids"]),
+            "prior_episode_ids": council_out["prior_episode_ids"],
             "evaluator_status": record["propose"]["status"],
             "proposal": proposal,
         })
@@ -93,14 +314,22 @@ def run_research_pipeline(
     council_runs = verified_council_runs(memory_path)
     bench = benchmark_retrieval(memory_path, iterations=25)
 
+    summary_written = None
+    if summary_out is not None:
+        _validate_external_path(summary_out)
+        publish(summary_out, export_learning_summary(memory_path).encode("utf-8"))
+        summary_written = str(summary_out)
+
     dashboard_written = None
     if dashboard_out is not None and bundle_bytes is not None and license_bytes is not None:
+        _validate_external_path(dashboard_out)
+        compare_ids = [c["challenger_id"] for c in cycles]
         html_bytes = render_dashboard(
             ledger_path,
-            champion_id,
+            cycles[0]["champion_id"],
             bundle_bytes,
             license_bytes,
-            compare=challenger_ids,
+            compare=compare_ids,
             journal=journal_path,
             registry=registry_path,
             memory=memory_path,
@@ -117,99 +346,67 @@ def run_research_pipeline(
         "knowledge_graph_nodes": len(graph.nodes),
         "knowledge_graph_edges": sum(len(v) for v in graph.edges.values()),
         "vault": vault_info,
+        "summary": summary_written,
         "retrieval_benchmark": bench,
         "dashboard": dashboard_written,
     }
 
 
-def _seed_demo_ledger(ledger_path: Path, dataset_sha: str) -> tuple[str, list[str]]:
-    """Create a synthetic verified ledger with S0 champion and S1/S2 challengers."""
-    def _insert_run(db, strategy: str, net_pnl: str, dd: str) -> str:
-        manifest = {
-            "strategy": strategy,
-            "scenario": "baseline",
-            "partition": "holdout",
-            "dataset": {"sha256": dataset_sha},
-            "split": "synthetic-split-v1",
-            "engine": "synthetic-fixture",
-            "code_sha256": "0" * 64,
-            "configuration": {"synthetic": True},
-        }
-        evidence = {
-            "replay": {
-                "strategy": strategy,
-                "synthetic": True,
-                "cash_usd": "1000.00",
-                "net_pnl_usd": net_pnl,
-                "max_drawdown_usd": dd,
-                "fills": [],
-                "orders": [],
-            },
-            "bars": [
-                {"start": "2026-12-07T00:00:00+00:00", "open": "2650", "high": "2651", "low": "2649", "close": "2650.5"}
-            ],
-            "structure": [{"available_at": "2026-12-07T00:00:00+00:00", "minutes": 1, "kind": "ob"}],
-            "equity": [{"utc": "2026-12-07T00:00:00+00:00", "equity": 1000.0, "drawdown": 0.0}],
-            "metrics": {"net_pnl_usd": net_pnl, "drawdown_usd": dd, "closed_trades": 0, "rejections": 0},
-        }
-        man_json = encode(manifest)
-        ev_json = encode(evidence)
-        run_id = checksum(man_json.encode())
-        digest = checksum(encode([man_json, ev_json]).encode())
-        db.execute("INSERT INTO simulation_run VALUES (?, ?, ?, ?)", (run_id, man_json, ev_json, "completed"))
-        db.execute("INSERT INTO simulation_integrity VALUES (?, ?)", (run_id, digest))
-        return run_id
-
-    with closing(sqlite3.connect(ledger_path)) as db, db:
-        db.execute("CREATE TABLE simulation_run (id TEXT PRIMARY KEY, manifest TEXT NOT NULL, evidence TEXT NOT NULL, status TEXT NOT NULL)")
-        db.execute("CREATE TABLE simulation_integrity (run_id TEXT PRIMARY KEY, digest TEXT NOT NULL)")
-        s0 = _insert_run(db, "S0", "0.00", "0.00")
-        s1 = _insert_run(db, "S1", "1.10", "0.40")
-        s2 = _insert_run(db, "S2", "1.25", "0.50")
-    return s0, [s1, s2]
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--demo", action="store_true", help="Run self-contained synthetic 2-cycle demo")
-    parser.add_argument("--ledger", type=Path)
-    parser.add_argument("--registry", type=Path)
-    parser.add_argument("--memory", type=Path)
-    parser.add_argument("--vault", type=Path)
-    parser.add_argument("--champion")
-    parser.add_argument("--challenger", action="append", default=[])
-    parser.add_argument("--journal", type=Path)
+    parser.add_argument("--demo", action="store_true", help="Run 2-cycle synthetic fixture research demo")
+    parser.add_argument("--output-dir", type=Path, help="Persistent external directory for artifacts")
+    parser.add_argument("--fixture", type=Path, default=DEFAULT_FIXTURE)
+    parser.add_argument("--bundle", type=Path, help="Path to verified Lightweight Charts 5.3.0 bundle JS")
+    parser.add_argument("--license", type=Path, help="Path to Lightweight Charts 5.3.0 LICENSE")
     args = parser.parse_args()
 
-    if args.demo:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            ledger = root / "ledger.sqlite"
-            champ, challs = _seed_demo_ledger(ledger, "d" * 64)
-            summary = run_research_pipeline(
-                ledger_path=ledger,
-                registry_path=root / "registry.sqlite",
-                memory_path=root / "memory.sqlite",
-                vault_dir=root / "vault",
-                champion_id=champ,
-                challenger_ids=challs,
-            )
-            print(json.dumps(summary, indent=2))
+    if not args.demo and args.output_dir is None:
+        parser.error("Provide --demo or --output-dir <external-dir>")
+
+    if args.output_dir is not None:
+        root = args.output_dir.resolve()
+        _validate_external_path(root)
+        root.mkdir(parents=True, exist_ok=True)
+        ledger = root / "ledger.sqlite"
+        seeded = build_fixture_ledger(ledger, args.fixture)
+        runs = seeded["runs"]
+        cycles = [
+            {"champion_id": runs["S0:split-1:holdout"], "challenger_id": runs["S2:split-1:holdout"], "observation_id": runs["S2:split-1:dev"]},
+            {"champion_id": runs["S0:split-2:holdout"], "challenger_id": runs["S2:split-2:holdout"], "observation_id": runs["S2:split-2:dev"]},
+        ]
+        summary = run_research_pipeline(
+            ledger_path=ledger,
+            registry_path=root / "registry.sqlite",
+            memory_path=root / "memory.sqlite",
+            vault_dir=root / "vault",
+            cycles=cycles,
+            summary_out=root / "research_summary.md",
+            dashboard_out=root / "dashboard.html" if (args.bundle and args.license) else None,
+            bundle_bytes=args.bundle.read_bytes() if args.bundle else None,
+            license_bytes=args.license.read_bytes() if args.license else None,
+        )
+        print(json.dumps({"fixture": {"ticks": seeded["ticks"], "bars": seeded["bars"], "structures": seeded["structures"]}, **summary}, indent=2))
         return
 
-    if not all((args.ledger, args.registry, args.memory, args.vault, args.champion, args.challenger)):
-        parser.error("Provide --demo or all of --ledger, --registry, --memory, --vault, --champion, --challenger")
-
-    summary = run_research_pipeline(
-        ledger_path=args.ledger,
-        registry_path=args.registry,
-        memory_path=args.memory,
-        vault_dir=args.vault,
-        champion_id=args.champion,
-        challenger_ids=args.challenger,
-        journal_path=args.journal,
-    )
-    print(json.dumps(summary, indent=2))
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        ledger = root / "ledger.sqlite"
+        seeded = build_fixture_ledger(ledger, args.fixture)
+        runs = seeded["runs"]
+        cycles = [
+            {"champion_id": runs["S0:split-1:holdout"], "challenger_id": runs["S2:split-1:holdout"], "observation_id": runs["S2:split-1:dev"]},
+            {"champion_id": runs["S0:split-2:holdout"], "challenger_id": runs["S2:split-2:holdout"], "observation_id": runs["S2:split-2:dev"]},
+        ]
+        summary = run_research_pipeline(
+            ledger_path=ledger,
+            registry_path=root / "registry.sqlite",
+            memory_path=root / "memory.sqlite",
+            vault_dir=root / "vault",
+            cycles=cycles,
+            summary_out=root / "research_summary.md",
+        )
+        print(json.dumps({"fixture": {"ticks": seeded["ticks"], "bars": seeded["bars"], "structures": seeded["structures"]}, **summary}, indent=2))
 
 
 if __name__ == "__main__":
