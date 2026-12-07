@@ -49,6 +49,7 @@ class AIProviderConfig:
     paid_usage_permitted: bool = False
     non_loopback_approved: bool = False
     authorized_synthetic_only: bool = True
+    use_json_response_format: bool = False
     api_key_env_var: str = "AZWORX_AI_API_KEY"
 
     def __post_init__(self) -> None:
@@ -163,6 +164,7 @@ class UniversalAIProvider:
         self.tokens_reserved = 0
         self.tokens_reported = 0
         self.tokens_used = 0
+        self.last_response_metadata: dict | None = None
         self.errors: list[dict] = []
 
     def _api_key(self) -> str:
@@ -256,7 +258,7 @@ class UniversalAIProvider:
 
         system_prompt = (
             f"You are {role} in an offline-first quantitative research council. "
-            "Reply ONLY with JSON containing keys: summary (string) and limits_mutable (false)."
+            "Reply ONLY with valid JSON containing keys: summary (string, at most 30 words) and limits_mutable (false)."
         )
         user_content = json.dumps(sanitized)[: self.config.max_context_tokens]
         # Byte length is a guaranteed upper bound on token count (at least 1 byte per token)
@@ -266,7 +268,7 @@ class UniversalAIProvider:
             self.errors.append({"role": role, "classification": "context_limit_exceeded"})
             return self._fallback_opinion(role, context, "context_limit_exceeded")
 
-        payload = {
+        payload: dict = {
             "model": model,
             "max_tokens": self.config.max_output_tokens,
             "temperature": 0,
@@ -275,6 +277,8 @@ class UniversalAIProvider:
                 {"role": "user", "content": user_content},
             ],
         }
+        if self.config.use_json_response_format:
+            payload["response_format"] = {"type": "json_object"}
 
         import time
 
@@ -300,7 +304,18 @@ class UniversalAIProvider:
                     self.tokens_reported += reported_tokens
                     if reported_tokens > reserved_tokens:
                         self.tokens_used += reported_tokens - reserved_tokens
-                content = resp["choices"][0]["message"]["content"]
+                choice = (resp.get("choices") or [{}])[0]
+                comp_details = usage.get("completion_tokens_details") or {}
+                self.last_response_metadata = {
+                    "returned_model": resp.get("model"),
+                    "finish_reason": choice.get("finish_reason"),
+                    "latency_ms": latency_ms,
+                    "prompt_tokens": usage.get("prompt_tokens"),
+                    "completion_tokens": usage.get("completion_tokens"),
+                    "reasoning_tokens": comp_details.get("reasoning_tokens", usage.get("reasoning_tokens")),
+                    "total_tokens": reported_tokens,
+                }
+                content = choice["message"]["content"]
                 parsed = json.loads(content)
                 cited = parsed.get("cited_episode_ids", [])
                 if not isinstance(cited, list) or any(c not in allowed_prior_ids for c in cited):
@@ -345,5 +360,6 @@ class UniversalAIProvider:
             "tokens_reported": self.tokens_reported,
             "tokens_used": self.tokens_used,
             "token_budget_remaining": max(0, self.config.max_total_tokens - self.tokens_used),
+            "last_response_metadata": self.last_response_metadata,
             "errors": list(self.errors),
         }

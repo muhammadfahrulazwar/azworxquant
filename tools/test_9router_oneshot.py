@@ -1,4 +1,4 @@
-"""One-shot interactive authenticated 9Router synthetic inference test for Mission 13."""
+"""One-shot interactive authenticated 9Router synthetic smoke test for Mission 13."""
 
 import getpass
 import hashlib
@@ -25,13 +25,14 @@ def main() -> None:
             default_model="oc/deepseek-v4.1-flash-free",
             allowed_models=["oc/deepseek-v4.1-flash-free"],
             free_models=["oc/deepseek-v4.1-flash-free"],
-            max_output_tokens=256,
+            max_output_tokens=2048,
             max_total_tokens=4096,
             request_budget=1,
-            timeout_seconds=30.0,
+            timeout_seconds=60.0,
             max_retries=0,
             external_inference_enabled=True,
             paid_usage_permitted=False,
+            use_json_response_format=True,
         )
         prov = UniversalAIProvider(cfg)
         ctx = {
@@ -43,7 +44,16 @@ def main() -> None:
             "prior_episodes": [],
         }
         opinion = prov.synthesize("MacroAnalyst", ctx)
-        print(json.dumps({"opinion": opinion, "usage": prov.usage_report()}, indent=2))
+        print(
+            json.dumps(
+                {
+                    "test_classification": "connectivity-and-structured-output-smoke-test (not quantitative research)",
+                    "opinion": opinion,
+                    "usage": prov.usage_report(),
+                },
+                indent=2,
+            )
+        )
     finally:
         os.environ.pop("AZWORX_AI_API_KEY", None)
         key = ""

@@ -9,7 +9,8 @@ Uji terautentikasi satu-kali dijalankan secara lokal oleh owner melalui [test_9r
 - **Autentikasi 9Router:** **BERHASIL** (`requests_used: 1`, `budget_remaining: 0`).
 - **Penggunaan Token Aktual:** `tokens_reserved: 589`, `tokens_reported: 1310`, `tokens_used: 1310`, `token_budget_remaining: 2786`.
 - **Validasi Output & Mode Eksekusi:** **`deterministic-fallback`** (`offline-rule-council-v2`) dengan `error_classification: "invalid_response:Unterminated string starting at: line 1 column 13 (char 12)"`.
-- **Analisis:** Karena `oc/deepseek-v4.1-flash-free` merupakan model *reasoning*, respons terpotong di tengah JSON dalam batas `256` output token. Validator fail-closed `UniversalAIProvider` menolak JSON tidak lengkap tersebut dan melakukan fallback deterministik dengan aman tanpa retry dan tanpa fallback berbayar (**PARTIAL** — autentikasi dan pelaporan token 9Router berhasil, validasi JSON terstruktur membutuhkan batas token lebih besar atau model non-reasoning).
+- **Analisis:** Karena `oc/deepseek-v4.1-flash-free` merupakan model *reasoning*, respons terpotong di tengah JSON dalam batas `256` output token. Validator fail-closed `UniversalAIProvider` menolak JSON tidak lengkap tersebut dan melakukan fallback deterministik dengan aman tanpa retry dan tanpa fallback berbayar (**PARTIAL**).
+- **Pembaruan Uji Lanjutan (`tools/test_9router_oneshot.py`):** Disiapkan untuk 1 uji *connectivity & structured-output smoke test* (bukan riset kuantitatif) dengan `max_output_tokens=2048`, `max_total_tokens=4096`, `use_json_response_format=True`, instruksi ringkasan maks 30 kata, dan perekaman metadata `finish_reason`, `returned_model`, `latency_ms`, `prompt_tokens`, `completion_tokens`, serta `reasoning_tokens` pada `last_response_metadata`. Menunggu otorisasi & eksekusi lokal owner.
 
 ## 2. Perbaikan Temuan Audit
 

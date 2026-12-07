@@ -118,6 +118,67 @@ class TestMission13(unittest.TestCase):
                 self.assertTrue(res["human_review_required"])
                 self.assertTrue(Path(res["csv_extracted"]).exists())
 
+    def test_captures_response_metadata_and_json_response_format(self) -> None:
+        class _MetaHandler(BaseHTTPRequestHandler):
+            seen_body: dict = {}
+
+            def log_message(self, format, *args):
+                return
+
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length", "0"))
+                _MetaHandler.seen_body = json.loads(self.rfile.read(length).decode("utf-8"))
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(json.dumps({
+                    "model": "oc/deepseek-v4.1-flash-free",
+                    "choices": [{"finish_reason": "length", "message": {"content": '{"summary": "cut'}}],
+                    "usage": {
+                        "prompt_tokens": 120,
+                        "completion_tokens": 256,
+                        "total_tokens": 376,
+                        "completion_tokens_details": {"reasoning_tokens": 240},
+                    },
+                }).encode())
+
+        approved_sha = next(iter(APPROVED_SYNTHETIC_FIXTURE_HASHES))
+        _, rec = _sample_record(status="unvalidated", dataset=approved_sha)
+        ctx = {
+            "strategy": "S1",
+            "dataset": approved_sha,
+            "synthetic_authorized": True,
+            "provenance_source": "approved-synthetic-fixture",
+            "record": rec,
+            "prior_episodes": [],
+        }
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), _MetaHandler)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            cfg = AIProviderConfig(
+                api_base_url=f"http://127.0.0.1:{srv.server_port}/v1",
+                default_model="oc/deepseek-v4.1-flash-free",
+                allowed_models=["oc/deepseek-v4.1-flash-free"],
+                free_models=["oc/deepseek-v4.1-flash-free"],
+                max_output_tokens=2048,
+                max_total_tokens=4096,
+                max_retries=0,
+                external_inference_enabled=True,
+                use_json_response_format=True,
+            )
+            prov = UniversalAIProvider(cfg)
+            op = prov.synthesize("MacroAnalyst", ctx)
+            self.assertEqual(op["execution_mode"], "deterministic-fallback")
+            self.assertEqual(_MetaHandler.seen_body.get("response_format"), {"type": "json_object"})
+            meta = prov.usage_report()["last_response_metadata"]
+            self.assertEqual(meta["finish_reason"], "length")
+            self.assertEqual(meta["prompt_tokens"], 120)
+            self.assertEqual(meta["completion_tokens"], 256)
+            self.assertEqual(meta["reasoning_tokens"], 240)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()
