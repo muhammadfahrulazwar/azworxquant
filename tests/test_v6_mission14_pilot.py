@@ -54,9 +54,11 @@ class PilotGateTests(unittest.TestCase):
 
 class DashboardGateBrowserTests(unittest.TestCase):
     def test_admission_gate_table_renders_in_real_browser(self):
-        gates = [{"gate": "human-owner-approval", "status": "CLOSED", "detail": "unsigned"},
-                 {"gate": "native-rc10-publication-age", "status": "CLOSED", "detail": "opens later"},
-                 {"gate": "native-rc10-admission-evidence", "status": "CLOSED", "detail": "evidence missing"}]
+        # Real gate states at the exact publication-age instant: approval CLOSED, age PASS, evidence CLOSED.
+        gates = pilot.gates(None, now=pilot.NATIVE_GATE_UTC)
+        expected = [("human-owner-approval", "CLOSED"), ("native-rc10-publication-age", "PASS"),
+                    ("native-rc10-admission-evidence", "CLOSED")]
+        self.assertEqual([(g["gate"], g["status"]) for g in gates], expected)
         bundle = b"window.LightweightCharts={createChart:()=>({addSeries:()=>({setData:()=>{}}),timeScale:()=>({fitContent:()=>{}})}),createSeriesMarkers:()=>({setMarkers:()=>{}}),CandlestickSeries:'c',LineSeries:'l'};"
         lic = b"Apache-2.0"
         with tempfile.TemporaryDirectory() as tmp:
@@ -87,8 +89,12 @@ class DashboardGateBrowserTests(unittest.TestCase):
             page = browser.new_page()
             page.set_content(html_text)
             self.assertEqual(page.get_attribute("html", "data-ready"), "true")
-            self.assertEqual(page.locator("#operator-gates tr").count(), 3)
-            self.assertEqual(page.locator("#operator-gates tr").first.inner_text().split("\t")[1], "CLOSED")
+            rows = page.locator("#operator-gates tr")
+            self.assertEqual(rows.count(), 3)
+            for index, (gate, status) in enumerate(expected):
+                cells = rows.nth(index).locator("td")
+                self.assertEqual(cells.nth(0).inner_text(), gate)
+                self.assertEqual(cells.nth(1).inner_text(), status)
             browser.close()
 
 if __name__ == "__main__":

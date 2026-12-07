@@ -100,8 +100,8 @@
     }
   },
   "tests": {
-    "full_suite_total": 167,
-    "passed": 153,
+    "full_suite_total": 172,
+    "passed": 158,
     "failed": 0,
     "skipped": 14,
     "mission08_to_14_suite": {
@@ -111,7 +111,7 @@
       "aq_require_intelligence": "1",
       "aq_require_browser": "1"
     },
-    "note": "admission tests are valid with or without a repository pin; real-browser gate table verified earlier with AQ_REQUIRE_BROWSER=1"
+    "note": "local run without AQ_REQUIRE_BROWSER for the full suite; pilot/preflight files run with AQ_REQUIRE_BROWSER=1 (10 tests OK)"
   },
   "native_engine_gate": {
     "blocked_until_wib": "2026-12-10T10:08:15.108030+07:00",
@@ -119,13 +119,10 @@
   },
   "pilot": {
     "tool": "tools/mission14_pilot.py",
-    "command": "python -m tools.mission14_pilot run --approval <signed.json> --workdir <outside-repo> --instrument-spec-ref <ref> --rc10-python <py> --ai-python <py> --chronos-src <dir> --chronos-model <dir>",
+    "command": "python -m tools.mission14_pilot run --approval <signed.json> --native-evidence <evidence.json> --workdir <outside-repo> --instrument-spec-ref <ref> --rc10-python <py> --ai-python <py> --chronos-src <dir> --chronos-model <dir>",
     "stages": "tick_import; S0/S1/S2 development + holdout; Chronos-Bolt Tiny on baseline runs",
-    "gate_human_owner_approval": "CLOSED",
-    "gate_native_rc10": "CLOSED until 2026-12-10T10:08:15.108030+07:00",
     "executed": false,
     "note": "Deadline alone never admits historical data. Admission logic tested with synthetic evidence only; the real gate was not opened.",
-    "gate_native_rc10_admission_evidence": "CLOSED (no pinned evidence in repository)",
     "admission_requirements": [
       "publication-age deadline",
       "hash-pinned reviewed evidence (docs/v6/NATIVE_ADMISSION_PIN.json, absent)",
@@ -134,6 +131,54 @@
       "installed-wheel RECORD integrity",
       "S0/S1/S2 fixture parity baseline==RC10",
       "native wheel target match: installed WHEEL tag == evidence tag == host CPython tag/ABI/OS/CPU; native binaries (.so/.pyd/.dylib) listed in RECORD and re-hashed"
-    ]
+    ],
+    "gates": [
+      {
+        "gate": "human-owner-approval",
+        "status": "CLOSED"
+      },
+      {
+        "gate": "native-rc10-publication-age",
+        "status": "CLOSED until 2026-12-10T10:08:15.108030+07:00"
+      },
+      {
+        "gate": "native-rc10-admission-evidence",
+        "status": "CLOSED (no pin in repository)"
+      }
+    ],
+    "required_arguments_include": "--native-evidence"
+  },
+  "preflight": {
+    "date_utc": "2026-12-07",
+    "base_commit": "9c661e0358c33958888a96bdf289b7a3d54694df",
+    "execution_environment": {
+      "windows": "Windows 11 Home",
+      "wsl_version": 2,
+      "virtualization_enabled": true,
+      "wsl_distributions": [
+        "docker-desktop (stopped, internal)"
+      ],
+      "suitable_linux_python": false,
+      "docker_daemon_running": false,
+      "recommendation": "Ubuntu 24.04 on WSL2 with CPython 3.13 venv; requires owner approval before installation",
+      "installed": false
+    },
+    "chronos": {
+      "code_checkout_present": false,
+      "model_weights_present": false,
+      "torch_present": false,
+      "safetensors_present": false,
+      "pinned_code_revision": "e92ce1f306e69c4a2f734057178dc33b7d11e218",
+      "pinned_model_revision": "a0e552de83495b5c28c14c71c374f3e33280b340"
+    },
+    "native_evidence_tool": "tools/native_evidence.py",
+    "procedure": "docs/v6/MISSION_14_NATIVE_EVIDENCE_PROCEDURE.md",
+    "owner_review_packet": "docs/v6/MISSION_14_OWNER_REVIEW_PACKET.md",
+    "ci_browser_verification_includes": "tests/test_v6_mission14_pilot.py (3 gate rows with names and statuses)",
+    "rc10_built": false,
+    "history_replayed": false,
+    "ai_inference_repeated": false,
+    "approval_fabricated": false,
+    "pin_created": false
   }
 }

@@ -123,4 +123,4 @@ jobs:
           curl --fail --location --max-time 30 'https://unpkg.com/lightweight-charts@5.3.0/LICENSE' -o "$RUNNER_TEMP/lwc/LICENSE"
           echo "AQ_LIGHTWEIGHT_BUNDLE=$RUNNER_TEMP/lwc/bundle.js" >> "$GITHUB_ENV"
           echo "AQ_LIGHTWEIGHT_LICENSE=$RUNNER_TEMP/lwc/LICENSE" >> "$GITHUB_ENV"
-      - run: python -m unittest tests/test_v6_mission09.py -v
+      - run: python -m unittest tests/test_v6_mission09.py tests/test_v6_mission14_pilot.py -v
