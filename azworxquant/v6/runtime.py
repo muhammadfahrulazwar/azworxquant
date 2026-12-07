@@ -212,11 +212,14 @@ def build_fixture_ledger(
     fixture_path: Path = DEFAULT_FIXTURE,
     *,
     engine_mode: str = "auto",
+    require_approved_fixture: bool = True,
 ) -> dict:
     """Build a verified research ledger from authorized synthetic XAU/USD fixtures."""
     raw = fixture_path.read_bytes()
     dataset_sha = checksum(raw)
     is_approved_synthetic = dataset_sha in APPROVED_SYNTHETIC_FIXTURE_HASHES
+    if require_approved_fixture and not is_approved_synthetic:
+        raise ValueError(f"unapproved synthetic fixture hash: {dataset_sha}")
     ticks = parse_fixture(raw)
     agg = CandleAggregator()
     bars = [b for q in ticks for b in agg.add(q) if b.minutes == 1]
@@ -395,6 +398,12 @@ def run_research_pipeline(
         active_provider.config.public_summary()
         if hasattr(active_provider, "config")
         else {"provider_name": getattr(active_provider, "provider_id", "custom")}
+    )
+    provider_summary["last_execution_mode"] = (
+        cycle_results[-1]["execution_mode"] if cycle_results else "none"
+    )
+    provider_summary["external_inference_succeeded"] = any(
+        c["execution_mode"] == "external-ai" for c in cycle_results
     )
     provider_usage = (
         active_provider.usage_report()

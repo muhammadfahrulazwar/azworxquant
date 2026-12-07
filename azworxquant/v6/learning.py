@@ -510,7 +510,15 @@ def run_structured_council(
     provider_id = getattr(active_provider, "provider_id", "custom")
     if hasattr(active_provider, "config"):
         cfg_sum = active_provider.config.public_summary()
-        provider_binding = f"{provider_id}:{cfg_sum['default_model']}:{checksum(encode(cfg_sum['role_models']).encode())[:12]}"
+        auth_sig = checksum(
+            encode({
+                "url": cfg_sum["api_base_url"],
+                "ext": cfg_sum["external_inference_enabled"],
+                "paid": cfg_sum["paid_usage_permitted"],
+                "roles": cfg_sum["role_models"],
+            }).encode()
+        )[:12]
+        provider_binding = f"{provider_id}:{cfg_sum['default_model']}:{auth_sig}"
     else:
         provider_binding = provider_id
 

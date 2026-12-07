@@ -60,3 +60,7 @@ Enforced explicit approved synthetic provenance (`APPROVED_SYNTHETIC_FIXTURE_HAS
 ### V6.1 Mission 12
 
 Verified live 9Router discovery at `http://localhost:20128/v1` (86 models: 15 `*-free`, 71 paid/unknown) with zero unauthorized inference. Hardened pre-request token reservation (including timeouts), UTF-8 byte token upper bound, immutable `authorized_synthetic_only`, private memory ID exclusion, provider/model-bound council caching, and nonzero exit on failed connection checks. Verified real local dashboard rendering in Edge/Playwright and documented private XAU/USD recovery plan. Native RC10 publication-age gate (until Dec 10, 2026) remains respected. See `docs/reports/AZWORXQUANT_V6_1_MISSION_12_IMPLEMENTATION_REPORT.md` and `docs/v6/MISSION_12_EVIDENCE.json`.
+
+### V6.1 Mission 13
+
+Inspected `oc/deepseek-v4.1-flash-free` on 9Router `/v1/models` (route available, no zero-cost metadata in `/v1/models`; first inference BLOCKED pending explicit owner approval). Remediated remaining audit findings (pre-simulation fixture hash gate, `prior_regimes` removal, endpoint/auth-bound council cache, `tokens_reserved` vs `tokens_reported`, and `last_execution_mode` readiness) and added `tools/recover_histdata.py`. Native RC10 publication-age gate (until Dec 10, 2026) remains respected. See `docs/reports/AZWORXQUANT_V6_1_MISSION_13_IMPLEMENTATION_REPORT.md` and `docs/v6/MISSION_13_EVIDENCE.json`.

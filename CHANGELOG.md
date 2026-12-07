@@ -68,3 +68,7 @@
 
 - Verify live 9Router `/v1/models` discovery (86 models: 15 `*-free`, 71 paid/unknown) without executing unauthorized inference.
 - Harden pre-request token reservation (including timeouts), UTF-8 byte-length token upper bound, immutable `authorized_synthetic_only`, private memory ID stripping, provider/model-bound council cache, and nonzero exit status on failed connection checks.
+
+## Unreleased — V6.1 Mission 13
+
+- Reject unapproved fixture hashes before simulation in `build_fixture_ledger`, remove `prior_regimes` from `sanitize_context`, bind council cache to endpoint/auth settings, track `tokens_reserved` vs `tokens_reported` + `returned_model`/`latency_ms`, and add `tools/recover_histdata.py` SHA-256 verifier.

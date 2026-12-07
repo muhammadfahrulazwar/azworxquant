@@ -148,7 +148,6 @@ def sanitize_context(
         "structures_count": obs.get("structures", 0),
         "prediction": obs.get("prediction", {}),
         "prior_episode_count": len(prior),
-        "prior_regimes": sorted({str(p.get("regime_tag", "")) for p in prior if p.get("regime_tag")}),
     }
 
 
@@ -161,6 +160,8 @@ class UniversalAIProvider:
         self._fallback = OfflineRuleCouncilProvider()
         self._opener = opener or urllib.request.build_opener(_NoRedirectHandler())
         self.requests_used = 0
+        self.tokens_reserved = 0
+        self.tokens_reported = 0
         self.tokens_used = 0
         self.errors: list[dict] = []
 
@@ -275,6 +276,8 @@ class UniversalAIProvider:
             ],
         }
 
+        import time
+
         allowed_prior_ids = {p["episode_id"] for p in context.get("prior_episodes", [])}
         last_err = "unknown"
         for _attempt in range(self.config.max_retries + 1):
@@ -285,13 +288,18 @@ class UniversalAIProvider:
                 last_err = "token_budget_exhausted"
                 break
             self.requests_used += 1
+            self.tokens_reserved += reserved_tokens
             self.tokens_used += reserved_tokens
+            t0 = time.perf_counter()
             try:
                 resp = self._http_json("/chat/completions", method="POST", body=payload)
+                latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
                 usage = resp.get("usage", {})
                 reported_tokens = usage.get("total_tokens")
-                if isinstance(reported_tokens, int) and reported_tokens > reserved_tokens:
-                    self.tokens_used += reported_tokens - reserved_tokens
+                if isinstance(reported_tokens, int) and reported_tokens >= 0:
+                    self.tokens_reported += reported_tokens
+                    if reported_tokens > reserved_tokens:
+                        self.tokens_used += reported_tokens - reserved_tokens
                 content = resp["choices"][0]["message"]["content"]
                 parsed = json.loads(content)
                 cited = parsed.get("cited_episode_ids", [])
@@ -300,6 +308,8 @@ class UniversalAIProvider:
                 opinion = {
                     "role": role,
                     "provider": f"{self.provider_id}:{model}",
+                    "returned_model": resp.get("model"),
+                    "latency_ms": latency_ms,
                     "execution_mode": "external-ai",
                     "summary": redact_secret(str(parsed["summary"]), self._api_key()),
                     "prior_episode_count": len(allowed_prior_ids),
@@ -331,6 +341,8 @@ class UniversalAIProvider:
             "provider": self.config.provider_name,
             "requests_used": self.requests_used,
             "budget_remaining": max(0, self.config.request_budget - self.requests_used),
+            "tokens_reserved": self.tokens_reserved,
+            "tokens_reported": self.tokens_reported,
             "tokens_used": self.tokens_used,
             "token_budget_remaining": max(0, self.config.max_total_tokens - self.tokens_used),
             "errors": list(self.errors),

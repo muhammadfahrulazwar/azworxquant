@@ -106,3 +106,11 @@
 | Discovery 9Router (`localhost:20128/v1`) | COMPLETE | `reachable=true`, 86 model terdeteksi (15 berlabel `*-free`, 71 berbayar/tak dikenal). |
 | Hardening Token/Cache/Exit Code | COMPLETE | Reservasi token sebelum request (termasuk timeout), batas byte UTF-8, `authorized_synthetic_only` terkunci, cache terikat provider/model, exit 1 saat gagal koneksi. |
 | Uji Inferensi Eksternal Terbatas Pertama | BLOCKED | Menunggu pilihan model eksplisit & izin owner. |
+
+## Mission 13
+
+| Komponen | Status | Bukti |
+| --- | --- | --- |
+| Audit Hardening (`runtime.py`, `ai_provider.py`, `learning.py`) | COMPLETE | Tolak fixture tak disetujui, hapus `prior_regimes`, ikat cache ke endpoint/auth, pisahkan `tokens_reserved` vs `tokens_reported`. |
+| Verifikator Pemulihan HistData (`tools/recover_histdata.py`) | COMPLETE | Verifikasi SHA-256 ZIP/CSV privat di luar repo dengan kewajiban review manusia. |
+| Inferensi Nyata Pertama (`oc/deepseek-v4.1-flash-free`) | BLOCKED | `/v1/models` 9Router mengonfirmasi rute model, namun tanpa metadata nol-biaya; menunggu persetujuan eksplisit owner. |
