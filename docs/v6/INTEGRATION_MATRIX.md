@@ -35,3 +35,15 @@
 | Chronos-Bolt Tiny | REVIEWED · INSTALLED dependensi · EXECUTED · INTEGRATED di jurnal prediksi | Model univariat Apache-2.0, revision dan hash terverifikasi. Jalur penelitian CPU terpisah dari engine. |
 | Kronos | REVIEWED | Model terkecil telah ditinjau. Input tokenizer mencakup volume dan amount yang tidak tersedia pada tick bid/ask. Ditangguhkan. |
 | TradingView Lightweight Charts | EXECUTED · INTEGRATED | Pemilih replay, perbandingan, ekuitas, drawdown, marker struktur, provenance dan prediksi pada HTML lokal. |
+
+## Mission 05
+
+| Upstream | Komponen ditinjau | Status |
+| --- | --- | --- |
+| TradingAgents | `src/agents/loop.ts`, `AgentSpec`, `AgentOutcome` | REVIEWED · ADAPTED konsep input dan output per peran. |
+| FinRobot | `finrobot_autogen/finrobot/agents/agent_library.py` | REVIEWED · ADAPTED pembagian peran analisis dan review. |
+| RD-Agent | `rdagent/core/evolving_agent.py`, `EvoAgent`, `RAGEvaluator` | REVIEWED · ADAPTED pemisahan proposal, eksperimen dan evaluator. |
+| Hermes | `agent/agent_init_memory_provider.py`, `resolve_memory_provider` | REVIEWED · ADAPTED batas penyimpanan memori di luar loop kerja. |
+| Graphify | `graphify/build.py`, `_evidence` | REVIEWED · ADAPTED gagasan jejak evidence saat mengekspor Markdown. |
+| Chronos-Bolt Tiny | Adapter CPU Mission 04 | EXECUTED · INTEGRATED dengan identitas eksplisit, checksum forecast dan batas waktu ketersediaan. |
+| SQLite / Lightweight Charts | Registry council dan panel riset statis | INTEGRATED tanpa layanan tambahan. |

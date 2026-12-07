@@ -41,6 +41,7 @@ def chronos(directory: Path):
                                                  prediction_length=horizon, quantile_levels=[0.5])
         return mean[0].tolist()
 
+    predict.identity = {"model": MODEL, "revision": REVISION, "artifacts": FILES}
     predict.runtime = {name: version(name) for name in ("torch", "transformers", "safetensors")}
     return predict
 
@@ -60,6 +61,13 @@ def evaluate(bars, db, run_id, predictor, *, window=8, horizon=1, synthetic=True
         id TEXT PRIMARY KEY, run_id TEXT NOT NULL, forecast TEXT NOT NULL,
         latency_ms REAL NOT NULL, outcome TEXT
     )""")
+    db.execute("""CREATE TABLE IF NOT EXISTS prediction_integrity (
+        id TEXT PRIMARY KEY, digest TEXT NOT NULL
+    )""")
+    identity = getattr(predictor, "identity", {"model": "custom-unverified" if predictor else "last-close",
+                                                "revision": None})
+    if predictor and identity["model"] == MODEL and identity != {"model": MODEL, "revision": REVISION, "artifacts": FILES}:
+        raise ValueError("invalid Chronos identity")
     count = 0
     for end in range(window - 1, len(bars), horizon):
         prefix = bars[end - window + 1:end + 1]
@@ -72,14 +80,13 @@ def evaluate(bars, db, run_id, predictor, *, window=8, horizon=1, synthetic=True
         # Forecast must be available before the final target candle closes.
         if origin >= target_start + timedelta(minutes=1):
             continue
-        provenance = {"run_id": run_id, "model": MODEL if predictor else "last-close",
-                      "revision": REVISION if predictor else None,
+        provenance = {"run_id": run_id, **identity, "schema": 2,
                       "runtime": getattr(predictor, "runtime", {}), "window": window,
                       "window_start_utc": times[0].isoformat(), "context_sha256": checksum(encode(prefix).encode()),
                       "origin_utc": origin.isoformat(), "target_start_utc": target_start.isoformat(),
                       "horizon_minutes": horizon, "synthetic": synthetic}
         key = checksum(encode(provenance).encode())
-        stored = db.execute("SELECT forecast FROM predictions WHERE id = ?", (key,)).fetchone()
+        stored = db.execute("SELECT forecast, latency_ms FROM predictions WHERE id = ?", (key,)).fetchone()
         if stored is None:
             start = perf_counter()
             values = predictor(context, horizon) if predictor else [context[-1]] * horizon
@@ -87,16 +94,25 @@ def evaluate(bars, db, run_id, predictor, *, window=8, horizon=1, synthetic=True
             if len(values) != horizon:
                 raise ValueError("model returned the wrong forecast horizon")
             forecast = {**provenance, "prediction": values[-1], "baseline": context[-1]}
+            forecast["available_at"] = (origin + timedelta(milliseconds=elapsed)).isoformat()
             text = json.dumps(forecast, sort_keys=True, allow_nan=False)
             with db:
-                db.execute("INSERT OR IGNORE INTO predictions VALUES (?, ?, ?, ?, NULL)",
-                           (key, run_id, text, elapsed))
-        else:
-            forecast = json.loads(stored[0])
+                cursor = db.execute("INSERT OR IGNORE INTO predictions VALUES (?, ?, ?, ?, NULL)",
+                                    (key, run_id, text, elapsed))
+                if cursor.rowcount:
+                    db.execute("INSERT INTO prediction_integrity VALUES (?, ?)",
+                               (key, checksum(encode([text, elapsed]).encode())))
+        stored = db.execute("SELECT forecast, latency_ms FROM predictions WHERE id = ?", (key,)).fetchone()
+        expected = db.execute("SELECT digest FROM prediction_integrity WHERE id = ?", (key,)).fetchone()
+        if expected != (checksum(encode(list(stored)).encode()),):
+            raise ValueError("forecast integrity mismatch")
+        forecast = json.loads(stored[0])
+        available = datetime.fromisoformat(forecast["available_at"])
         target_index = end + horizon
-        if target_index < len(bars):
+        if target_index < len(bars) and available < target_start + timedelta(minutes=1):
             target = bars[target_index]
-            if (datetime.fromisoformat(target["start"]) == target_start
+            if (all(starts[end + i] == times[-1] + timedelta(minutes=i) for i in range(1, horizon + 1))
+                    and datetime.fromisoformat(target["start"]) == target_start
                     and datetime.fromisoformat(target["available_at"]) > origin):
                 actual = float(target["close"])
                 outcome = encode({"close": actual, "available_at": target["available_at"],

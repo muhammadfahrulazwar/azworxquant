@@ -16,7 +16,7 @@ LICENSE_SHA256 = "70c9d5382506dd184465425c08a99ad9bd6d9ac1313c252968ba0b585e5ef8
 
 
 def render(database: Path, run_id: str, bundle: bytes, license_text: bytes,
-           *, compare=(), journal=None) -> bytes:
+           *, compare=(), journal=None, registry=None) -> bytes:
     if checksum(bundle) != BUNDLE_SHA256:
         raise ValueError("expected verified Lightweight Charts 5.3.0 bundle")
     if checksum(license_text) != LICENSE_SHA256:
@@ -34,7 +34,14 @@ def render(database: Path, run_id: str, bundle: bytes, license_text: bytes,
                         (run["run"],),
                     )
                 ]
-    data = json.dumps(runs, allow_nan=False).replace("<", "\\u003c")
+    research = []
+    if registry is not None:
+        with closing(sqlite3.connect(registry.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            for key, payload in db.execute("SELECT id,evidence FROM experiments ORDER BY id"):
+                if checksum(payload.encode()) != key:
+                    raise ValueError("experiment integrity mismatch")
+                research.append({"id": key, **json.loads(payload)})
+    data = json.dumps({"runs": runs, "research": research}, allow_nan=False).replace("<", "\\u003c")
     return ("""<!doctype html>
 <html lang="id"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -71,13 +78,14 @@ a { color: #24568c }
 <section id="prediction-panel" hidden><h2>Prediksi riset</h2><div class="scroll"><table><thead>
 <tr><th>Diterbitkan UTC</th><th>Model</th><th>Horizon</th><th>Prediksi</th><th>Baseline</th><th>Aktual</th></tr>
 </thead><tbody id="predictions"></tbody></table></div></section>
+<section id="research" hidden><h2>Riwayat riset</h2><p>RC10 terisolasi · kesiapan data mengikuti provenance replay</p><pre id="experiments"></pre></section>
 <footer>TradingView Lightweight Charts™ · Copyright © 2025 TradingView, Inc. ·
 <a href="https://www.tradingview.com/">TradingView</a> · Apache-2.0</footer>
 <details><summary>Lisensi Apache 2.0</summary><pre>""" + escape(license_text.decode()) + """</pre></details>
 <script>""" + bundle.decode("utf-8") + "\n</script>\n<script type=\"application/json\" id=\"data\">"
         + data + """</script>
 <script>
-const runs = JSON.parse(document.querySelector('#data').textContent);
+const {runs, research} = JSON.parse(document.querySelector('#data').textContent);
 const chart = LightweightCharts.createChart(document.querySelector('#chart'), {
     autoSize: true, attributionLogo: true, timeScale: { timeVisible: true }
 });
@@ -136,6 +144,8 @@ function show() {
 }
 selector.addEventListener('change', show);
 show();
+document.querySelector('#research').hidden = !research.length;
+document.querySelector('#experiments').textContent = JSON.stringify(research, null, 2);
 document.documentElement.dataset.ready = 'true';
 </script></html>
 """).encode()
@@ -186,9 +196,10 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--compare", action="append", default=[])
     parser.add_argument("--predictions", type=Path)
+    parser.add_argument("--registry", type=Path)
     args = parser.parse_args()
     publish(args.output, render(args.database, args.run_id, args.bundle.read_bytes(), args.license.read_bytes(),
-                                    compare=args.compare, journal=args.predictions))
+                                    compare=args.compare, journal=args.predictions, registry=args.registry))
 
 
 if __name__ == "__main__":
