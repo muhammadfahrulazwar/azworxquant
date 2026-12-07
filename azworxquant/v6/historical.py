@@ -139,7 +139,7 @@ def main():
     parser.add_argument("--max-gap-seconds", type=int, default=60)
     args = parser.parse_args()
     config = json.loads(args.config.read_text()) if args.config else {}
-    config = {key: value if key in {"slippage_ticks", "latency_ms", "price_precision"}
+    config = {key: value if key in {"slippage_ticks", "latency_ms", "price_precision", "settlement"}
               else Decimal(value) for key, value in config.items()}
 
     def offline(event, _args):

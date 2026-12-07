@@ -18,6 +18,7 @@ class Assumptions:
     max_drawdown: Decimal = Decimal("6.00")
     max_notional: Decimal = Decimal("2500.00")
     max_trade_risk: Decimal = Decimal("2.00")
+    settlement: str = "exact-cent"
 
     def __post_init__(self):
         if (type(self.price_precision) is not int or not 1 <= self.price_precision <= 6
@@ -28,12 +29,15 @@ class Assumptions:
                       self.max_loss, self.max_drawdown, self.max_notional, self.max_trade_risk):
             if not isinstance(value, Decimal) or not value.is_finite() or not 0 <= value <= 1_000_000:
                 raise ValueError("invalid decimal research assumption")
+        if self.settlement not in {"exact-cent", "native-exact"}:
+            raise ValueError("unsupported settlement policy")
         if (not 0 < self.quantity_step <= self.quantity
                 or self.quantity % self.quantity_step
                 or self.quantity_step.as_tuple().exponent < -6
                 or self.quantity.as_tuple().exponent < -6
                 or self.fee % Decimal("0.01")
-                or self.price_tick * self.quantity % Decimal("0.01")):
+                or (self.settlement == "exact-cent"
+                    and self.price_tick * self.quantity % Decimal("0.01"))):
             raise ValueError("quantity, tick and commission must settle to exact USD cents")
 
     @property

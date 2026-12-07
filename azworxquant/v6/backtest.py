@@ -39,6 +39,8 @@ def _run(strategy_name, kill_switch, raw, on_closed_bar, *, rc10: bool, on_fill=
         for kind in {quote.source for quote in dataset}:
             require_research_source(kind)
     config_values = assumptions or Assumptions()
+    if config_values.settlement == "native-exact" and not rc10:
+        raise ValueError("native-exact settlement requires RC10")
     fee, slip, quantity = config_values.fee, config_values.slippage, config_values.quantity
     latency = timedelta(milliseconds=config_values.latency_ms)
     instrument_fees = {}
@@ -319,6 +321,7 @@ def _run(strategy_name, kill_switch, raw, on_closed_bar, *, rc10: bool, on_fill=
                 "commission_usd": str(fee), "slippage_usd": str(slip),
                 "latency_ms": config_values.latency_ms,
                 "native_latency_ms": 0, "seed": 42, "quantity_oz": str(quantity) if dataset is not None else 1,
+                **({"settlement": config_values.settlement} if dataset is not None else {}),
             },
             "fills": strategy.fills, "orders": strategy.orders,
             "cash_usd": str(engine_cash), "net_equity_usd": str(equity),
