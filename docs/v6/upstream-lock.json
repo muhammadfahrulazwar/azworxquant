@@ -10,15 +10,20 @@
       "role": "engine candidate",
       "wheel": "nautilus_trader-1.231.0-cp313-cp313-manylinux_2_35_x86_64.whl",
       "sha256": "429ea61c33a32cd8498d39e0ea95ebaa12b8dbfc25c71fbaba845f2b05e8ab91",
-      "provenance": "PyPI published hash; bytes/attestation not yet checked locally; unsigned Git tag",
-      "install_evidence": "Local network blocked; candidate CI requested",
-      "test_evidence": "Pending candidate CI; no runtime adoption",
+      "provenance": "Published PyPI SHA-256 checked against local CPython 3.12 wheel and compared for CI CPython 3.13. Attestation not independently verified.",
+      "install_evidence": "NautilusTrader 1.231.0 imports on Linux x86_64 CPython 3.12.16; pip check passed. CPython 3.13 candidate baseline CI run 47789396904 succeeded.",
+      "test_evidence": "Adapted synthetic quickstart and XAU/USD smoke passed locally, followed by S0/S1 fixtures and risk tests. See Mission 01 report.",
       "risks": [
+        "CVE-2026-104851 affects the exact fsspec==2026.2.0 dependency. Restrict to isolated checked-in fixtures pending upstream resolution.",
         "Native binary and transitive dependencies not fully audited",
         "v2 documentation differs",
         "No sample data rights inferred"
       ],
-      "decision": "candidate"
+      "decision": "candidate",
+      "local_wheel": {
+        "filename": "nautilus_trader-1.231.0-cp312-cp312-manylinux_2_35_x86_64.whl",
+        "sha256": "8c438e95c275a13df0c0ddb7012c462708b5e99ff3612e36a1b7bd49ab39c216"
+      }
     },
     {
       "name": "LEAN",
@@ -26,7 +31,7 @@
       "revision": null,
       "license": null,
       "role": "fallback",
-      "install_evidence": "not run; no local Docker/.NET",
+      "install_evidence": "Not run; primary engine passed fixture checks",
       "test_evidence": "not run",
       "decision": "deferred"
     }

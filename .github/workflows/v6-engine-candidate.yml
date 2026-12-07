@@ -5,7 +5,7 @@ on:
     paths-ignore: ['docs/v6/reports/**']
   pull_request:
     branches: [develop]
-    paths: ['azworxquant/v6/**', 'tools/v6_upstream_example.py', 'requirements-v6-engine-candidate.txt', '.github/workflows/v6-engine-candidate.yml']
+    paths: ['azworxquant/v6/**', 'tests/test_v6_*.py', 'fixtures/synthetic_xauusd*.csv', 'tools/v6_upstream_example.py', 'requirements-v6-engine-candidate.txt', '.github/workflows/v6-engine-candidate.yml']
 permissions:
   contents: read
 jobs:
@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: '3.13'
       - name: Local quote boundary
-        run: python -m unittest discover -s tests -p test_v6_quotes.py -v
+        run: python -m unittest discover -s tests -p 'test_v6_*.py' -v
       - name: Download verified candidate wheel and resolve isolated dependencies
         id: install
         run: |
@@ -52,3 +52,9 @@ jobs:
             echo 'non-paper mode accepted' >&2
             exit 1
           fi
+      - name: Mission 01 deterministic fixture backtests
+        env:
+          AQ_REQUIRE_V6_ENGINE: '1'
+        run: |
+          "$RUNNER_TEMP/aq-v6-env/bin/python" -m unittest discover -s tests -p 'test_v6_*.py' -v
+          "$RUNNER_TEMP/aq-v6-env/bin/python" -m azworxquant.v6.backtest
