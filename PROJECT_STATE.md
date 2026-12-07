@@ -24,3 +24,7 @@
 ## V6.1 Mission 02
 
 V6 fixture replay kini menyediakan observasi struktur kausal dan arsip SQLite. Baseline Nautilus 1.231.0 tetap khusus fixture. RC10 menjalankan contoh offline, tetapi API V1 belum kompatibel. Data historis XAU/USD berizin masih kosong. Lihat [arsitektur](docs/v6/ARCHITECTURE_V6.1.md) dan [inventaris](docs/v6/OPEN_SOURCE_COMPONENT_INVENTORY.md).
+
+### V6.1 Mission 03
+
+RC10 passes fixture parity in an isolated environment. S2 and the checkpoint ledger run there. Native dependency review and permitted XAU/USD data are still open; regular runtime adoption is pending. The local static dashboard reads completed synthetic evidence. See the V6.1 Mission 03 report and runbook.

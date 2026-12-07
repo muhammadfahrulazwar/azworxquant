@@ -29,3 +29,9 @@
 
 - Tambahkan pengamatan struktur pasar dari bar tertutup dan arsip bukti SQLite untuk replay fixture XAU/USD.
 - Catat sumber upstream, lisensi, SBOM dan hasil uji kandidat Nautilus V2 RC10 yang terisolasi.
+
+## Unreleased — V6.1 Mission 03
+
+- Evaluate NautilusTrader RC10 with isolated XAU/USD fixture parity, causal S2 and order-block events.
+- Reconcile a durable SQLite fill ledger on restart and export a static Lightweight Charts inspection view.
+- Validate authorized local XAU/USD session files with explicit source and rights metadata.

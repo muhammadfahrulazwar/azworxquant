@@ -12,3 +12,15 @@
 | Agen/model/UI | Workflow dan dependensi terpisah | REFERENCE ONLY, STANDALONE SERVICE, DEFER atau REJECT sesuai inventaris | Akuisisi/kajian sumber |
 
 [Keputusan per kandidat dan tautan ke file sumber](OPEN_SOURCE_COMPONENT_INVENTORY.md)
+
+## Mission 03
+
+| Komponen | Status | Bukti |
+| --- | --- | --- |
+| Nautilus V1 1.231.0 | CLONED · REVIEWED · INSTALLED · EXECUTED · INTEGRATED sebelumnya | Pembanding fixture terbatas. Parameter S0 dan S1 tetap sama. |
+| Nautilus V2 RC10, `09d9233f940a52eeba235063367dc3338cd15313` | CLONED · REVIEWED · INSTALLED · EXECUTED · ADAPTED · INTEGRATED di jalur evaluasi terisolasi | `BacktestEngine`, `OneTickSlippageFillModel`, `StaticLatencyModel` dan callback baru. Paritas tujuh skenario. Adopsi runtime reguler tertahan hingga tinjauan native/release. |
+| Smart Money Concepts, `1b62fd6c41e1f508e7ed76831a039fa4c82d42f6` | CLONED · REVIEWED · ADAPTED | `smc.ob` dan struktur sebagai referensi. Order block kausal dan S2 diuji dengan fixture. Tidak ada impor paket SMC di jalur ini. |
+| SQLite stdlib | EXECUTED · INTEGRATED | Checkpoint fill, kas dan posisi atomik. Restart deterministik dan rekonsiliasi; snapshot Mission 02 tetap tersedia. |
+| Lightweight Charts 5.3.0, `0bad38a070220e6315aa779bb80483fe97cf6d1b` | REVIEWED · EXECUTED · INTEGRATED | Bundle npm berdigest tetap. Candlestick bid M1 dan marker fill pada laporan HTML lokal. |
+| HistData dan ekspor UTC | REVIEWED · ADAPTED | Validasi lokal dan storage content-addressed memakai checksum serta publish V5. Nol data nyata. |
+| FastAPI, Polars, DuckDB di V6 | Ditangguhkan | Ekspor HTML statis dan SQLite mencukupi satu fixture. DuckDB V5 tetap mengikuti scope yang ada. |

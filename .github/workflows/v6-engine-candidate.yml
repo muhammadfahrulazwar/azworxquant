@@ -5,7 +5,7 @@ on:
     paths-ignore: ['docs/v6/reports/**']
   pull_request:
     branches: [develop]
-    paths: ['azworxquant/v6/**', 'tests/test_v6_*.py', 'fixtures/synthetic_xauusd*.csv', 'tools/v6_upstream_example.py', 'requirements-v6-engine-candidate.txt', '.github/workflows/v6-engine-candidate.yml']
+    paths: ['azworxquant/v6/**', 'tests/test_v6_*.py', 'fixtures/synthetic_xauusd*.csv', 'tools/v6_upstream_example.py', 'requirements-v6-engine-candidate.txt', 'requirements-v6-rc10.txt', 'tools/v6_compare_rc10.py', '.github/workflows/v6-engine-candidate.yml']
 permissions:
   contents: read
 jobs:
@@ -67,3 +67,12 @@ jobs:
           second=$("$p" -m azworxquant.v6.research "$db")
           test "$first" = "$second"
           echo "Evidence SHA-256: $first"
+      - name: Isolated RC10 fixture parity and recovery
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/aq-rc10"
+          p="$RUNNER_TEMP/aq-rc10/bin/python"
+          "$p" -m pip install --only-binary=:all: --require-hashes -r requirements-v6-rc10.txt
+          "$p" -m pip check
+          "$p" -m unittest discover -s tests -p 'test_v6_mission03.py' -v
+          python -m tools.v6_compare_rc10 --v1-python "$RUNNER_TEMP/aq-v6-env/bin/python" --rc10-python "$p"

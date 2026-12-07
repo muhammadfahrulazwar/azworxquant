@@ -21,8 +21,10 @@ class StructureEvent:
 class MarketStructure:
     """Confirm pivots after a right-hand bar and consume each level on its first break."""
 
-    def __init__(self, minutes: int) -> None:
+    def __init__(self, minutes: int, *, order_blocks: bool = False) -> None:
         self.minutes = minutes
+        self._order_blocks = order_blocks
+        self._opposite: dict[str, ClosedBar] = {}
         self._bars: deque[ClosedBar] = deque(maxlen=3)
         self._resistance: ClosedBar | None = None
         self._support: ClosedBar | None = None
@@ -38,6 +40,7 @@ class MarketStructure:
                 raise ValueError("expected an ordered stream from one source")
             if bar.start != previous.end:
                 self._bars.clear()
+                self._opposite.clear()
                 self._resistance = self._support = None
                 self._trend = None
 
@@ -58,12 +61,20 @@ class MarketStructure:
                     self._resistance = None
                 else:
                     self._support = None
+                block = self._opposite.get(direction)
+                if self._order_blocks and block is not None and block.start >= pivot.start:
+                    events.append(StructureEvent(
+                        "order_block", direction, self.minutes, block.start, bar.available_at,
+                        block.low, block.high,
+                    ))
             else:
                 kind = "sweep"
             events.append(StructureEvent(
                 kind, direction, self.minutes, pivot.start, bar.available_at, level, level,
             ))
 
+        if self._order_blocks and bar.close != bar.open:
+            self._opposite["down" if bar.close > bar.open else "up"] = bar
         self._bars.append(bar)
         if len(self._bars) < 3:
             return tuple(events)

@@ -6,6 +6,8 @@ P0: one engine candidate, offline synthetic XAU/USD tick smoke, narrow data boun
 
 Mission 02 adds offline structure research and a SQLite replay archive using the existing synthetic engine boundary. Read docs/v6/ARCHITECTURE_V6.1.md and the V6.1 specifications. Keep market structure observational and the RC engine isolated until parity and dependency review pass.
 
+Mission 03 authorizes an isolated RC10 fixture evaluation, research-only S2, local historical validation for documented sources, and a static synthetic replay dashboard. See docs/v6/MISSION_03_RUNBOOK.md. V1 stays a restricted reference. The historical importer is separate from execution.
+
 Historical V5 instructions follow, preserved for reference only; their market and phase restrictions do not override the V6 scope, but all safety invariants remain binding.
 
 # Coding-agent instructions
