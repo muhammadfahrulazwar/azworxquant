@@ -234,10 +234,10 @@ class TestMission10(unittest.TestCase):
 
             with closing(sqlite3.connect(ledger)) as db:
                 dev_row = json.loads(
-                    db.execute("SELECT evidence FROM simulation_run WHERE id = ?", (runs["S2:window-a:dev"],)).fetchone()[0]
+                    db.execute("SELECT evidence FROM simulation_run WHERE id = ?", (runs["S1:window-a:dev"],)).fetchone()[0]
                 )
                 hold_row = json.loads(
-                    db.execute("SELECT evidence FROM simulation_run WHERE id = ?", (runs["S2:window-a:holdout"],)).fetchone()[0]
+                    db.execute("SELECT evidence FROM simulation_run WHERE id = ?", (runs["S1:window-a:holdout"],)).fetchone()[0]
                 )
             dev_times = {row["utc"] for row in dev_row["equity"]}
             hold_times = {row["utc"] for row in hold_row["equity"]}

@@ -283,8 +283,8 @@ def build_fixture_ledger(
         db.execute("CREATE TABLE IF NOT EXISTS simulation_integrity (run_id TEXT PRIMARY KEY, digest TEXT NOT NULL)")
         for win_name, (dev_ticks, hold_ticks) in windows.items():
             runs[f"S0:{win_name}:holdout"] = _insert(db, "S0", "holdout", win_name, hold_ticks)
-            runs[f"S2:{win_name}:holdout"] = _insert(db, "S2", "holdout", win_name, hold_ticks)
-            runs[f"S2:{win_name}:dev"] = _insert(db, "S2", "development", win_name, dev_ticks)
+            runs[f"S1:{win_name}:holdout"] = _insert(db, "S1", "holdout", win_name, hold_ticks)
+            runs[f"S1:{win_name}:dev"] = _insert(db, "S1", "development", win_name, dev_ticks)
 
     return {
         "dataset_sha256": dataset_sha,
@@ -440,8 +440,8 @@ def main() -> None:
         seeded = build_fixture_ledger(ledger, args.fixture)
         runs = seeded["runs"]
         cycles = [
-            {"champion_id": runs["S0:window-a:holdout"], "challenger_id": runs["S2:window-a:holdout"], "observation_id": runs["S2:window-a:dev"]},
-            {"champion_id": runs["S0:window-b:holdout"], "challenger_id": runs["S2:window-b:holdout"], "observation_id": runs["S2:window-b:dev"]},
+            {"champion_id": runs["S0:window-a:holdout"], "challenger_id": runs["S1:window-a:holdout"], "observation_id": runs["S1:window-a:dev"]},
+            {"champion_id": runs["S0:window-b:holdout"], "challenger_id": runs["S1:window-b:holdout"], "observation_id": runs["S1:window-b:dev"]},
         ]
         summary = run_research_pipeline(
             ledger_path=ledger,
