@@ -506,7 +506,18 @@ def run_structured_council(
 ) -> dict:
     """Retrieve prior memory (excluding self & holdout P&L), run 7-role council, persist & verify."""
     resolved = init_memory_db(memory_path)
-    existing_runs = [r for r in verified_council_runs(resolved) if r["experiment_id"] == experiment_id]
+    active_provider = provider or OfflineRuleCouncilProvider()
+    provider_id = getattr(active_provider, "provider_id", "custom")
+    if hasattr(active_provider, "config"):
+        cfg_sum = active_provider.config.public_summary()
+        provider_binding = f"{provider_id}:{cfg_sum['default_model']}:{checksum(encode(cfg_sum['role_models']).encode())[:12]}"
+    else:
+        provider_binding = provider_id
+
+    existing_runs = [
+        r for r in verified_council_runs(resolved)
+        if r["experiment_id"] == experiment_id and r["provider"] == provider_binding
+    ]
     if existing_runs:
         prev = existing_runs[0]
         ingested = ingest_experiment(resolved, experiment_id, record, created_utc=created_utc)
@@ -538,7 +549,6 @@ def run_structured_council(
 
     # Strip holdout evaluation metrics before passing context to any council provider
     sanitized_record = {k: v for k, v in record.items() if k != "evaluate"}
-    active_provider = provider or OfflineRuleCouncilProvider()
     roles = (
         "MacroAnalyst",
         "StructureAnalyst",
@@ -564,27 +574,26 @@ def run_structured_council(
     prior_ids = [p["episode_id"] for p in prior]
     opinions_json = encode(opinions)
     prior_json = encode(prior_ids)
-    provider_id = getattr(active_provider, "provider_id", "custom")
     exec_mode = opinions[0].get("execution_mode", "deterministic-fallback") if opinions else "deterministic-fallback"
-    council_run_id = checksum(f"{experiment_id}:{provider_id}:{opinions_json}".encode())
+    council_run_id = checksum(f"{experiment_id}:{provider_binding}:{opinions_json}".encode())
     timestamp = created_utc or _utc_now_iso()
     cr_digest = checksum(
-        encode([council_run_id, experiment_id, provider_id, prior_json, opinions_json, timestamp]).encode()
+        encode([council_run_id, experiment_id, provider_binding, prior_json, opinions_json, timestamp]).encode()
     )
 
     with closing(sqlite3.connect(resolved)) as db, db:
         db.execute(
-            """INSERT INTO council_runs (
+            """INSERT OR REPLACE INTO council_runs (
                 council_run_id, experiment_id, provider, prior_episode_ids,
                 opinions_json, created_utc, digest
             ) VALUES (?, ?, ?, ?, ?, ?, ?)""",
-            (council_run_id, experiment_id, provider_id, prior_json, opinions_json, timestamp, cr_digest),
+            (council_run_id, experiment_id, provider_binding, prior_json, opinions_json, timestamp, cr_digest),
         )
 
     return {
         "council_run_id": council_run_id,
         "experiment_id": experiment_id,
-        "provider": provider_id,
+        "provider": provider_binding,
         "execution_mode": exec_mode,
         "prior_episode_ids": prior_ids,
         "roles_executed": len(opinions),

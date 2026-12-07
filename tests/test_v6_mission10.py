@@ -167,7 +167,7 @@ class TestMission10(unittest.TestCase):
                     allowed_models=["mock-free"],
                     free_models=["mock-free"],
                     max_output_tokens=100,
-                    max_total_tokens=220,
+                    max_total_tokens=600,
                     max_response_bytes=512,
                     timeout_seconds=0.15,
                     max_retries=0,
@@ -186,10 +186,11 @@ class TestMission10(unittest.TestCase):
                 self.assertIn("response_too_large", prov_size.synthesize("MacroAnalyst", ctx)["fallback_reason"])
 
                 # Auth error redacts key
+                prov_auth = UniversalAIProvider(cfg_free)
                 _MockGatewayHandler.mode = "auth_error"
-                op_auth = prov_size.synthesize("MacroAnalyst", ctx)
+                op_auth = prov_auth.synthesize("MacroAnalyst", ctx)
                 self.assertTrue(op_auth["fallback_reason"].startswith("auth_error"))
-                self.assertNotIn("sk-secret-token-9999", json.dumps(prov_size.usage_report()))
+                self.assertNotIn("sk-secret-token-9999", json.dumps(prov_auth.usage_report()))
         finally:
             server.shutdown()
             server.server_close()

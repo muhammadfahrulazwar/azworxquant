@@ -98,3 +98,11 @@
 | Keamanan Final AI & Isolasi Holdout (`ai_provider.py`, `learning.py`) | COMPLETE | `APPROVED_SYNTHETIC_FIXTURE_HASHES`, reservasi token konservatif, penghapusan `evaluate` dari fallback, validasi `cited_episode_ids`. |
 | Aplikasi Operator Lokal (`tools/launch_operator.ps1`, `dashboard.py`) | COMPLETE | Peluncuran lokal Windows + dashboard HTML dengan `execution_mode` (`external-ai` / `cached` / `deterministic-fallback`). |
 | Inferensi 9Router Nyata | BLOCKED | Menunggu pemilihan model & pengisian `AZWORX_AI_API_KEY` lokal oleh owner. |
+
+## Mission 12
+
+| Komponen | Status | Bukti |
+| --- | --- | --- |
+| Discovery 9Router (`localhost:20128/v1`) | COMPLETE | `reachable=true`, 86 model terdeteksi (15 berlabel `*-free`, 71 berbayar/tak dikenal). |
+| Hardening Token/Cache/Exit Code | COMPLETE | Reservasi token sebelum request (termasuk timeout), batas byte UTF-8, `authorized_synthetic_only` terkunci, cache terikat provider/model, exit 1 saat gagal koneksi. |
+| Uji Inferensi Eksternal Terbatas Pertama | BLOCKED | Menunggu pilihan model eksplisit & izin owner. |

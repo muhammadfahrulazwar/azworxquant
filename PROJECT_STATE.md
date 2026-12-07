@@ -56,3 +56,7 @@ Resolved all Pyrefly/type diagnostics, enforced fail-closed AI security & paid-u
 ### V6.1 Mission 11
 
 Enforced explicit approved synthetic provenance (`APPROVED_SYNTHETIC_FIXTURE_HASHES`), conservative token reservation, holdout stripping from all council providers, explicit `--engine` selection, `execution_mode` dashboard visibility, and reproducible Windows launcher (`tools/launch_operator.ps1`). Confirmed private HistData XAU/USD files are absent on this local laptop. Native RC10 publication-age gate (until Dec 10, 2026) remains respected. See `docs/reports/AZWORXQUANT_V6_1_MISSION_11_IMPLEMENTATION_REPORT.md` and `docs/v6/MISSION_11_EVIDENCE.json`.
+
+### V6.1 Mission 12
+
+Verified live 9Router discovery at `http://localhost:20128/v1` (86 models: 15 `*-free`, 71 paid/unknown) with zero unauthorized inference. Hardened pre-request token reservation (including timeouts), UTF-8 byte token upper bound, immutable `authorized_synthetic_only`, private memory ID exclusion, provider/model-bound council caching, and nonzero exit on failed connection checks. Verified real local dashboard rendering in Edge/Playwright and documented private XAU/USD recovery plan. Native RC10 publication-age gate (until Dec 10, 2026) remains respected. See `docs/reports/AZWORXQUANT_V6_1_MISSION_12_IMPLEMENTATION_REPORT.md` and `docs/v6/MISSION_12_EVIDENCE.json`.

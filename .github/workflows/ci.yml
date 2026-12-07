@@ -94,7 +94,7 @@ jobs:
           -r requirements-v6-intelligence.txt
       - run: python -m pip check
       - run: python -m pip show networkx psutil
-      - run: python -m unittest tests/test_v6_mission08.py tests/test_v6_mission09.py tests/test_v6_mission10.py tests/test_v6_mission11.py -v
+      - run: python -m unittest tests/test_v6_mission08.py tests/test_v6_mission09.py tests/test_v6_mission10.py tests/test_v6_mission11.py tests/test_v6_mission12.py -v
   browser-verification:
     runs-on: ubuntu-latest
     timeout-minutes: 15

@@ -63,6 +63,8 @@ class AIProviderConfig:
             raise ValueError("token and response limits must be positive")
         if self.request_budget < 0 or self.timeout_seconds <= 0 or not (0 <= self.max_retries <= 3):
             raise ValueError("invalid budget, timeout, or retry configuration")
+        if self.authorized_synthetic_only is not True:
+            raise ValueError("authorized_synthetic_only cannot be disabled")
         validate_endpoint_url(self.api_base_url, non_loopback_approved=self.non_loopback_approved)
 
     def resolved_model(self, role: str) -> str:
@@ -126,7 +128,9 @@ def sanitize_context(
     authorized_synthetic_only: bool = True,
     approved_hashes: frozenset[str] = APPROVED_SYNTHETIC_FIXTURE_HASHES,
 ) -> dict:
-    """Require explicit synthetic provenance & approved hash; strip holdout/private fields."""
+    """Require explicit synthetic provenance & approved hash; exclude holdout/private IDs."""
+    if authorized_synthetic_only is not True:
+        raise ValueError("authorized_synthetic_only cannot be disabled")
     rec = context.get("record", {})
     obs = rec.get("observe", {})
     dataset_sha = str(context.get("dataset", ""))
@@ -135,15 +139,16 @@ def sanitize_context(
         and context.get("provenance_source") == "approved-synthetic-fixture"
         and dataset_sha in approved_hashes
     )
-    if authorized_synthetic_only and not is_explicitly_authorized:
+    if not is_explicitly_authorized:
         raise ValueError("missing explicit approved synthetic provenance for external AI")
+    prior = context.get("prior_episodes", [])
     return {
         "strategy": context.get("strategy"),
         "dataset": dataset_sha,
-        "observation_run": obs.get("run"),
         "structures_count": obs.get("structures", 0),
         "prediction": obs.get("prediction", {}),
-        "prior_episode_ids": [p["episode_id"] for p in context.get("prior_episodes", [])],
+        "prior_episode_count": len(prior),
+        "prior_regimes": sorted({str(p.get("regime_tag", "")) for p in prior if p.get("regime_tag")}),
     }
 
 
@@ -252,8 +257,9 @@ class UniversalAIProvider:
             f"You are {role} in an offline-first quantitative research council. "
             "Reply ONLY with JSON containing keys: summary (string) and limits_mutable (false)."
         )
-        user_content = json.dumps(sanitized)[: self.config.max_context_tokens * 4]
-        est_input_tokens = max(1, (len(system_prompt) + len(user_content) + 3) // 4)
+        user_content = json.dumps(sanitized)[: self.config.max_context_tokens]
+        # Byte length is a guaranteed upper bound on token count (at least 1 byte per token)
+        est_input_tokens = len(system_prompt.encode("utf-8")) + len(user_content.encode("utf-8"))
         reserved_tokens = est_input_tokens + self.config.max_output_tokens
         if est_input_tokens > self.config.max_context_tokens:
             self.errors.append({"role": role, "classification": "context_limit_exceeded"})
@@ -269,7 +275,7 @@ class UniversalAIProvider:
             ],
         }
 
-        allowed_prior_ids = set(sanitized["prior_episode_ids"])
+        allowed_prior_ids = {p["episode_id"] for p in context.get("prior_episodes", [])}
         last_err = "unknown"
         for _attempt in range(self.config.max_retries + 1):
             if self.requests_used >= self.config.request_budget:
@@ -279,12 +285,13 @@ class UniversalAIProvider:
                 last_err = "token_budget_exhausted"
                 break
             self.requests_used += 1
+            self.tokens_used += reserved_tokens
             try:
                 resp = self._http_json("/chat/completions", method="POST", body=payload)
                 usage = resp.get("usage", {})
                 reported_tokens = usage.get("total_tokens")
-                charged = int(reported_tokens) if isinstance(reported_tokens, int) and reported_tokens >= est_input_tokens else reserved_tokens
-                self.tokens_used += max(charged, reserved_tokens if reported_tokens is None else 0)
+                if isinstance(reported_tokens, int) and reported_tokens > reserved_tokens:
+                    self.tokens_used += reported_tokens - reserved_tokens
                 content = resp["choices"][0]["message"]["content"]
                 parsed = json.loads(content)
                 cited = parsed.get("cited_episode_ids", [])

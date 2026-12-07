@@ -458,10 +458,16 @@ def main() -> None:
 
     provider = _build_provider_from_args(args.provider_config)
     if args.discover_models:
-        print(json.dumps(provider.discover_models(), indent=2))
+        disc = provider.discover_models()
+        print(json.dumps(disc, indent=2))
+        if not disc["ok"]:
+            raise SystemExit(1)
         return
     if args.test_connection:
-        print(json.dumps({"health": provider.health_check(), "config": provider.config.public_summary()}, indent=2))
+        health = provider.health_check()
+        print(json.dumps({"health": health, "config": provider.config.public_summary()}, indent=2))
+        if not health["reachable"]:
+            raise SystemExit(1)
         return
 
     if not args.demo and args.output_dir is None:

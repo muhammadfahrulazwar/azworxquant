@@ -101,7 +101,7 @@ class TestMission11(unittest.TestCase):
                 allowed_models=["mock-free"],
                 free_models=["mock-free"],
                 max_output_tokens=100,
-                max_total_tokens=220,
+                max_total_tokens=600,
                 external_inference_enabled=True,
             )
             prov = UniversalAIProvider(cfg)

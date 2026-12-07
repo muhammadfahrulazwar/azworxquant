@@ -63,3 +63,8 @@
 
 - Enforce explicit approved synthetic provenance (`APPROVED_SYNTHETIC_FIXTURE_HASHES`), conservative pre-request token reservation, holdout-metric stripping from all council providers, and `cited_episode_ids` validation.
 - Add explicit `--engine` (`auto`, `nautilus`, `stdlib-reference`) mode, `execution_mode` display in `dashboard.py`, and reproducible Windows PowerShell launcher (`tools/launch_operator.ps1`).
+
+## Unreleased — V6.1 Mission 12
+
+- Verify live 9Router `/v1/models` discovery (86 models: 15 `*-free`, 71 paid/unknown) without executing unauthorized inference.
+- Harden pre-request token reservation (including timeouts), UTF-8 byte-length token upper bound, immutable `authorized_synthetic_only`, private memory ID stripping, provider/model-bound council cache, and nonzero exit status on failed connection checks.
