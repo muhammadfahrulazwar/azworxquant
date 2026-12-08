@@ -588,6 +588,120 @@ class Mission22BTests(unittest.TestCase):
                 gw.server_close()
                 gw_thread.join(timeout=5)
 
+    def test_fresh_launch_save_connect_and_research_job(self):
+        import http.cookiejar
+        import http.server
+        import socket
+        import urllib.request
+        import uvicorn
+        from azworxquant.v6.terminal import create_app
+
+        def _req(opener, url, origin, method="GET", payload=None):
+            data = json.dumps(payload).encode("utf-8") if payload is not None else None
+            headers = {"Origin": origin, "X-AQ-Local": "1"}
+            if data is not None:
+                headers["Content-Type"] = "application/json"
+            req = urllib.request.Request(url, data=data, headers=headers, method=method)
+            with opener.open(req, timeout=5) as resp:
+                return resp.status, json.loads(resp.read().decode("utf-8"))
+
+        with tempfile.TemporaryDirectory() as tmp, _loopback_provider() as (gw_port, received, _state):
+            class _ModelsAndChatHandler(http.server.BaseHTTPRequestHandler):
+                def do_GET(self):
+                    if self.path == "/v1/models":
+                        body = json.dumps({"data": [{"id": "auto"}]}).encode("utf-8")
+                        self.send_response(200)
+                        self.send_header("Content-Type", "application/json")
+                        self.send_header("Content-Length", str(len(body)))
+                        self.end_headers()
+                        self.wfile.write(body)
+                        return
+                    self.send_response(404)
+                    self.end_headers()
+
+                def do_POST(self):
+                    length = int(self.headers.get("Content-Length", "0"))
+                    raw = self.rfile.read(length)
+                    req = urllib.request.Request(
+                        f"http://127.0.0.1:{gw_port}{self.path}",
+                        data=raw,
+                        headers={"Content-Type": "application/json", "Authorization": self.headers.get("Authorization", "")},
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(req, timeout=5) as resp:
+                        out = resp.read()
+                        self.send_response(resp.status)
+                        self.send_header("Content-Type", "application/json")
+                        self.send_header("Content-Length", str(len(out)))
+                        self.end_headers()
+                        self.wfile.write(out)
+
+                def log_message(self, *_args):
+                    return
+
+            proxy = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _ModelsAndChatHandler)
+            proxy_thread = threading.Thread(target=proxy.serve_forever, daemon=True)
+            proxy_thread.start()
+            root = Path(tmp)
+            with socket.socket() as s:
+                s.bind(("127.0.0.1", 0))
+                port = s.getsockname()[1]
+            origin = f"http://127.0.0.1:{port}"
+            token = "tok-fresh-connect-0123456789012345"
+            app = create_app(root, port=port, bootstrap_token=token)
+            server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
+            thread = threading.Thread(target=server.run, daemon=True)
+            thread.start()
+            try:
+                for _ in range(50):
+                    if server.started:
+                        break
+                    threading.Event().wait(0.05)
+                opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+                login_status, _ = _req(opener, f"{origin}/api/v1/session", origin, method="POST", payload={"token": token})
+                self.assertEqual(login_status, 200)
+                gw_url = f"http://127.0.0.1:{proxy.server_address[1]}/v1"
+                conn_status, _ = _req(
+                    opener,
+                    f"{origin}/api/v1/providers/connect",
+                    origin,
+                    method="POST",
+                    payload={"base_url": gw_url, "secret": "sk-fresh-connect-secret", "tier": "free"},
+                )
+                self.assertEqual(conn_status, 200)
+                self.assertEqual(app.state.jobs.research_sources.get("provider"), str((root / "gateway_provider.json").resolve()))
+                submit_status, job = _req(
+                    opener,
+                    f"{origin}/api/v1/orchestrator",
+                    origin,
+                    method="POST",
+                    payload={
+                        "dataset": aligned.DATASET,
+                        "mode": "configured-external",
+                        "external_authorized": True,
+                        "enabled_evidence": ["market", "structure"],
+                        "max_cycles": 1,
+                        "experiment_budget": 1,
+                        "request_budget": 7,
+                        "token_budget": 16384,
+                        "cost_budget": 0,
+                    },
+                )
+                self.assertEqual(submit_status, 202)
+                for _ in range(120):
+                    _, trace_resp = _req(opener, f"{origin}/api/v1/orchestrator/{job['id']}", origin)
+                    if trace_resp["job"]["state"] in ("completed", "failed", "cancelled"):
+                        break
+                    threading.Event().wait(0.1)
+                self.assertEqual(trace_resp["job"]["state"], "completed")
+                self.assertGreaterEqual(len(received), 1)
+            finally:
+                server.should_exit = True
+                thread.join(timeout=5)
+                proxy.shutdown()
+                proxy.server_close()
+                proxy_thread.join(timeout=5)
+
     def test_gateway_connection_and_config_builder(self):
         import http.server
         from azworxquant.v6.terminal_broker import build_gateway_config, test_gateway_connection
@@ -712,6 +826,120 @@ class Mission22BTests(unittest.TestCase):
                 gw.shutdown()
                 gw.server_close()
                 gw_thread.join(timeout=5)
+
+    def test_fresh_launch_save_connect_and_research_job(self):
+        import http.cookiejar
+        import http.server
+        import socket
+        import urllib.request
+        import uvicorn
+        from azworxquant.v6.terminal import create_app
+
+        def _req(opener, url, origin, method="GET", payload=None):
+            data = json.dumps(payload).encode("utf-8") if payload is not None else None
+            headers = {"Origin": origin, "X-AQ-Local": "1"}
+            if data is not None:
+                headers["Content-Type"] = "application/json"
+            req = urllib.request.Request(url, data=data, headers=headers, method=method)
+            with opener.open(req, timeout=5) as resp:
+                return resp.status, json.loads(resp.read().decode("utf-8"))
+
+        with tempfile.TemporaryDirectory() as tmp, _loopback_provider() as (gw_port, received, _state):
+            class _ModelsAndChatHandler(http.server.BaseHTTPRequestHandler):
+                def do_GET(self):
+                    if self.path == "/v1/models":
+                        body = json.dumps({"data": [{"id": "auto"}]}).encode("utf-8")
+                        self.send_response(200)
+                        self.send_header("Content-Type", "application/json")
+                        self.send_header("Content-Length", str(len(body)))
+                        self.end_headers()
+                        self.wfile.write(body)
+                        return
+                    self.send_response(404)
+                    self.end_headers()
+
+                def do_POST(self):
+                    length = int(self.headers.get("Content-Length", "0"))
+                    raw = self.rfile.read(length)
+                    req = urllib.request.Request(
+                        f"http://127.0.0.1:{gw_port}{self.path}",
+                        data=raw,
+                        headers={"Content-Type": "application/json", "Authorization": self.headers.get("Authorization", "")},
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(req, timeout=5) as resp:
+                        out = resp.read()
+                        self.send_response(resp.status)
+                        self.send_header("Content-Type", "application/json")
+                        self.send_header("Content-Length", str(len(out)))
+                        self.end_headers()
+                        self.wfile.write(out)
+
+                def log_message(self, *_args):
+                    return
+
+            proxy = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _ModelsAndChatHandler)
+            proxy_thread = threading.Thread(target=proxy.serve_forever, daemon=True)
+            proxy_thread.start()
+            root = Path(tmp)
+            with socket.socket() as s:
+                s.bind(("127.0.0.1", 0))
+                port = s.getsockname()[1]
+            origin = f"http://127.0.0.1:{port}"
+            token = "tok-fresh-connect-0123456789012345"
+            app = create_app(root, port=port, bootstrap_token=token)
+            server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
+            thread = threading.Thread(target=server.run, daemon=True)
+            thread.start()
+            try:
+                for _ in range(50):
+                    if server.started:
+                        break
+                    threading.Event().wait(0.05)
+                opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+                login_status, _ = _req(opener, f"{origin}/api/v1/session", origin, method="POST", payload={"token": token})
+                self.assertEqual(login_status, 200)
+                gw_url = f"http://127.0.0.1:{proxy.server_address[1]}/v1"
+                conn_status, _ = _req(
+                    opener,
+                    f"{origin}/api/v1/providers/connect",
+                    origin,
+                    method="POST",
+                    payload={"base_url": gw_url, "secret": "sk-fresh-connect-secret", "tier": "free"},
+                )
+                self.assertEqual(conn_status, 200)
+                self.assertEqual(app.state.jobs.research_sources.get("provider"), str((root / "gateway_provider.json").resolve()))
+                submit_status, job = _req(
+                    opener,
+                    f"{origin}/api/v1/orchestrator",
+                    origin,
+                    method="POST",
+                    payload={
+                        "dataset": aligned.DATASET,
+                        "mode": "configured-external",
+                        "external_authorized": True,
+                        "enabled_evidence": ["market", "structure"],
+                        "max_cycles": 1,
+                        "experiment_budget": 1,
+                        "request_budget": 7,
+                        "token_budget": 16384,
+                        "cost_budget": 0,
+                    },
+                )
+                self.assertEqual(submit_status, 202)
+                for _ in range(120):
+                    _, trace_resp = _req(opener, f"{origin}/api/v1/orchestrator/{job['id']}", origin)
+                    if trace_resp["job"]["state"] in ("completed", "failed", "cancelled"):
+                        break
+                    threading.Event().wait(0.1)
+                self.assertEqual(trace_resp["job"]["state"], "completed")
+                self.assertGreaterEqual(len(received), 1)
+            finally:
+                server.should_exit = True
+                thread.join(timeout=5)
+                proxy.shutdown()
+                proxy.server_close()
+                proxy_thread.join(timeout=5)
 
 
 if __name__ == "__main__":

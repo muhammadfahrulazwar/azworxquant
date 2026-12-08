@@ -336,11 +336,14 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
         res = test_gateway_connection(base_url.strip(), secret)
         if not res.get("ok"):
             return JSONResponse(status_code=400, content={"status": "error", "error": res.get("error", "unavailable_route"), "message": res.get("message", "Gateway connection failed.")})
-        model = (body.get("model") or "").strip() or res.get("resolved_model") or "auto"
+        model = (body.get("model") or "").strip() or res.get("resolved_model")
+        if not model:
+            return JSONResponse(status_code=400, content={"status": "error", "error": "unavailable_route", "message": "Gateway did not advertise an automatic routing model; specify a Route / Model override in Advanced Settings."})
         cfg = build_gateway_config(
             base_url.strip(),
             model,
             tier=tier,
+            total_token_budget=int(body.get("token_budget") or 16384),
             cost_nano_usd=cost_nano_usd,
             provider_id="gateway",
         )
@@ -352,6 +355,7 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
         session_secrets["gateway"] = secret
         app.state.provider_config = cfg_path
         app.state.external_authorized = True
+        app.state.jobs.research_sources["provider"] = str(cfg_path)
         app.state.jobs.external_broker = TerminalBroker(
             cfg_path,
             session_secrets,
