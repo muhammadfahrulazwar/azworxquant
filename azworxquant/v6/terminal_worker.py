@@ -1,6 +1,7 @@
 """A fixed offline task invoked only by the terminal supervisor."""
 
 import base64
+from functools import partial
 from contextlib import closing
 import json
 import os
@@ -8,6 +9,7 @@ from pathlib import Path
 import sqlite3
 import sys
 import time
+from uuid import uuid4
 
 from azworxquant.v6.forecast_lab import run_benchmark
 from azworxquant.v6.macro import MacroLedger
@@ -21,17 +23,20 @@ def deny_network(event, _args):
         raise RuntimeError("offline terminal worker")
 
 
-def broker_transport(root):
+def broker_transport(root, generation, cycle):
     from azworxquant.v6.ai_gateway import AttemptError
 
-    req_path = root / "broker_req.json"
-    resp_path = root / "broker_resp.json"
-    err_path = root / "broker_err.json"
+    req_path = root / f"broker_req_{generation}.json"
+    resp_path = root / f"broker_resp_{generation}.json"
+    err_path = root / f"broker_err_{generation}.json"
 
     def exchange(profile, path, _secret, body):
         for p in (resp_path, err_path):
             p.unlink(missing_ok=True)
+        request_id = uuid4().hex
         payload = {
+            "id": request_id,
+            "cycle": cycle,
             "provider": profile.id,
             "path": path,
             "body_b64": base64.b64encode(body).decode("ascii") if body is not None else None,
@@ -42,15 +47,17 @@ def broker_transport(root):
             if (root / "cancel.request").exists():
                 raise AttemptError("cancelled")
             if resp_path.exists():
-                data = json.loads(safe_file(root, "broker_resp.json", limit=2 * 1024 * 1024).read_bytes())
+                data = json.loads(safe_file(root, f"broker_resp_{generation}.json", limit=2 * 1024 * 1024).read_bytes())
                 resp_path.unlink(missing_ok=True)
-                return base64.b64decode(data["body_b64"])
+                if data.get("id") == request_id:
+                    return base64.b64decode(data["body_b64"], validate=True)
             if err_path.exists():
-                data = json.loads(safe_file(root, "broker_err.json", limit=16 * 1024).read_bytes())
+                data = json.loads(safe_file(root, f"broker_err_{generation}.json", limit=16 * 1024).read_bytes())
                 err_path.unlink(missing_ok=True)
-                raise AttemptError(data.get("error", "provider_unavailable"))
+                if data.get("id") == request_id:
+                    raise AttemptError(data.get("error", "provider_unavailable"))
             time.sleep(0.02)
-        raise AttemptError("provider_timeout")
+        raise AttemptError("timeout")
 
     return exchange
 
@@ -81,8 +88,9 @@ def execute(root):
         sources = {key: Path(value) for key in ("provider", "mock", "chronos")
                    if (value := os.environ.get("AQ_RESEARCH_" + key.upper()))}
         if cfg.mode == "configured-external":
-            sources["transport"] = broker_transport(root)
+            sources["broker_transport"] = partial(broker_transport, root, os.environ["AQ_BROKER_GENERATION"])
             sources["broker_managed"] = True
+            sources["external_mock"] = os.environ.get("AQ_BROKER_MOCK") != "0"
         trace = run(root, cfg, stage_changed=stage, cancelled=(root / "cancel.request").exists, sources=sources)
         result["checkpoint"] = trace[-1]["id"]
     elif spec["kind"] == "strategy-lab":

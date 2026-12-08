@@ -1,27 +1,116 @@
 {
+  "schema": 2,
   "mission": "22B",
-  "title": "Windows Operator Integration, Live AI Gateway, Security Hardening & Application Readiness",
-  "timestamp_utc": "2026-12-08T12:55:00Z",
+  "timestamp_utc": "2026-12-08T14:34:51+00:00",
   "branch": "feature/v6-integration-mvp",
-  "baseline_commit": "2971650ff45623daea9c6a5fe4437479baaf8b01",
+  "audited_commit": "8321b0e99d1754a550f809976c88b56761c9a149",
   "environment": {
-    "os": "Windows",
-    "python_version": "3.13.17",
-    "browser_channel": "msedge",
-    "wsl_distro": "Ubuntu-24.04"
+    "os": "Codex Cloud Linux x86_64",
+    "python_primary": "3.13.18",
+    "python_secondary": "3.12.14",
+    "playwright_primary": "1.65.3 (repository hash lock)",
+    "playwright_secondary": "1.62.0 (Cloud runtime)",
+    "browser": "System Chromium 156.0.8078.79",
+    "browser_distribution_note": "Playwright CDN denied by cloud egress policy. The system browser exercised the required scenarios.",
+    "requirements": [
+      "AQ_REQUIRE_BROWSER",
+      "AQ_REQUIRE_INTELLIGENCE",
+      "AQ_REQUIRE_ANALYTICS",
+      "AQ_REQUIRE_TERMINAL",
+      "AQ_REQUIRE_CANDIDATES"
+    ]
   },
-  "security_boundaries": {
-    "worker_network_isolation": "sys.addaudithook(deny_network) preserved for all workers",
-    "external_mode_default": false,
-    "external_broker": "file-based IPC in terminal_jobs.py supervisor",
-    "historical_admission": "closed (gates b and c remain BLOCKED)"
+  "regression": {
+    "command": "python -m unittest discover -s tests -v",
+    "python_3_13": {
+      "total": 303,
+      "passed": 291,
+      "skipped": 12,
+      "failed": 0,
+      "errors": 0,
+      "seconds": 83.681,
+      "skip_reasons": {
+        "isolated NautilusTrader candidate not installed": 5,
+        "isolated RC10 environment required": 5,
+        "locally verified Chronos evidence artifact unavailable": 1,
+        "optional engine unavailable": 1
+      }
+    },
+    "python_3_12": {
+      "total": 303,
+      "passed": 291,
+      "skipped": 12,
+      "failed": 0,
+      "errors": 0,
+      "seconds": 81.284,
+      "skip_reasons": {
+        "isolated NautilusTrader candidate not installed": 5,
+        "isolated RC10 environment required": 5,
+        "locally verified Chronos evidence artifact unavailable": 1,
+        "optional engine unavailable": 1
+      }
+    },
+    "browser": {
+      "passed": 10,
+      "failed": 0,
+      "cases": [
+        "test_unified_fixture_pipeline_and_mandatory_browser_rendering",
+        "test_admission_gate_table_renders_in_real_browser",
+        "test_gateway_dashboard",
+        "test_forecasting_lab_in_chromium",
+        "test_actual_benchmark_dashboard",
+        "test_real_terminal_navigation_jobs_and_charts",
+        "test_macro_navigation_charts_and_responsive_screenshots",
+        "test_strategy_lab_real_batch_and_mobile_charts",
+        "test_browser_completed_and_safely_stopped",
+        "test_terminal_runs_aligned_research_and_reuses_verified_memory"
+      ]
+    },
+    "mission22b": {
+      "passed": 7,
+      "skipped": 0,
+      "failed": 0
+    },
+    "isolated_nautilus_1_231": {
+      "total": 13,
+      "passed": 13,
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "seconds": 0.746,
+      "skip_reasons": {}
+    },
+    "isolated_rc10": {
+      "total": 21,
+      "passed": 21,
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0,
+      "seconds": 0.425,
+      "skip_reasons": {}
+    },
+    "optional_artifact_unavailable": "Verified Mission 22 aligned Chronos forecast on this machine"
   },
-  "test_results": {
-    "mission22_with_edge": {"passed": 9, "skipped": 2, "failed": 0},
-    "mission22b_focused": {"passed": 5, "failed": 0, "skipped": 0}
+  "integration_trace": {
+    "path": "evidence/mission22b-broker-trace.json",
+    "sha256": "8c2e6e12d2eceb841decb87a22bf1ec77e5b184e6782f291a5f31c9eb0a1f64f"
   },
-  "live_external_inference": {
-    "status": "NOT EXECUTED",
-    "reason": "Awaiting explicit operator authorization and local hidden credential entry for Stage B/C"
+  "boundaries": {
+    "provider_transport": "Controlled loopback HTTP and injected fixtures, labeled external-mock",
+    "live_provider_requests": 0,
+    "worker_network_isolation": "Audit hook retained on all workers",
+    "historical_admission": "Three gates independent and closed",
+    "private_historical_data_accessed": false,
+    "risk_limits_changed": false,
+    "mission_23_started": false
+  },
+  "windows_verification": {
+    "status": "pending on fixed revision",
+    "remaining": [
+      "PowerShell 5.1 launcher, .venv discovery and occupied-port handling",
+      "Microsoft Edge authenticated browser and broker flow",
+      "%LOCALAPPDATA% workspace persistence, Windows SQLite and owner lock restart",
+      "WSL2/Windows hand-off for the verified Chronos artifact if used"
+    ]
   }
 }

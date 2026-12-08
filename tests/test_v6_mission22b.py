@@ -1,20 +1,23 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing, contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
+import sqlite3
 from pathlib import Path
 import tempfile
 import threading
 import unittest
 
-import pytest
-
 from azworxquant.v6 import orchestrator
 from azworxquant.v6 import research_evidence as aligned
 from azworxquant.v6.ai_gateway import AttemptError
-from azworxquant.v6.research_intelligence import external_profile_binding
+from azworxquant.v6.research_intelligence import external_profile_binding, validate_suggestion
+from azworxquant.v6.terminal_broker import TerminalBroker
 from azworxquant.v6.terminal_jobs import Jobs, JobError
 
 
-def _write_gateway_config(path: Path, *, mode="free-only", tier="free", paid_price=0):
+def _write_gateway_config(path: Path, *, mode="free-only", tier="free", paid_price=0, port=None, registry_limits=None, provider_limits=None):
     pricing = {"tier": tier}
     if tier == "paid":
         pricing.update({"fixed_nano_usd": paid_price, "max_nano_usd_per_token": 10})
@@ -23,7 +26,7 @@ def _write_gateway_config(path: Path, *, mode="free-only", tier="free", paid_pri
     cfg = {
         "schema_version": 2,
         "mode": mode,
-        "limits": {"requests": 20, "tokens": 50000, "spend_nano_usd": 1000000},
+        "limits": registry_limits or {"requests": 20, "tokens": 50000, "spend_nano_usd": 1000000},
         "providers": [
             {
                 "id": "mock-a",
@@ -31,12 +34,12 @@ def _write_gateway_config(path: Path, *, mode="free-only", tier="free", paid_pri
                 "enabled": True,
                 "protocol": "openai-compatible",
                 "capabilities": ["chat", "structured_output"],
-                "api_base_url": "https://api.example.invalid/v1",
+                "api_base_url": f"http://127.0.0.1:{port}/v1" if port else "https://api.example.invalid/v1",
                 "api_key_env_var": "AQ_TEST_API_KEY",
                 "default_model": "test-model",
-                "non_loopback_approved": True,
-                "execution": "remote",
-                "limits": {"requests": 20, "tokens": 50000, "spend_nano_usd": 1000000},
+                "non_loopback_approved": port is None,
+                "execution": "local" if port else "remote",
+                "limits": provider_limits or {"requests": 20, "tokens": 50000, "spend_nano_usd": 1000000},
                 "models": {"test-model": pricing},
             }
         ],
@@ -79,6 +82,35 @@ def _fake_external_transport(*, malformed=False, unsafe_candidate=False):
         }).encode("utf-8")
 
     return exchange
+
+
+@contextmanager
+def _loopback_provider():
+    requests = []
+    state = {"unsafe": False, "status": 200}
+
+    class Provider(BaseHTTPRequestHandler):
+        def do_POST(self):
+            raw = self.rfile.read(int(self.headers["Content-Length"]))
+            requests.append((self.path, self.headers["Authorization"] == "Bearer sk-secret-123", raw))
+            response = _fake_external_transport(unsafe_candidate=state["unsafe"])(None, None, None, raw)
+            self.send_response(state["status"])
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(response)))
+            self.end_headers()
+            self.wfile.write(response)
+
+        def log_message(self, *args):
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Provider) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield server.server_port, requests, state
+        finally:
+            server.shutdown()
+            thread.join()
 
 
 class Mission22BTests(unittest.TestCase):
@@ -145,9 +177,9 @@ class Mission22BTests(unittest.TestCase):
                 },
             )
             council = next(r for r in trace if r["stage"] == "council")
-            self.assertEqual(council["output"]["mode"], "external-ai")
+            self.assertEqual(council["output"]["mode"], "external-mock")
             proposal = next(r for r in trace if r["stage"] == "proposal")
-            self.assertEqual(proposal["output"]["proposal_source"], "external-ai")
+            self.assertEqual(proposal["output"]["proposal_source"], "external-mock")
 
             # Budget exhaustion
             cfg_short = orchestrator.configuration({
@@ -187,6 +219,76 @@ class Mission22BTests(unittest.TestCase):
             terminal_unsafe = next(r for r in trace_unsafe if r["stage"] == "terminal")
             self.assertEqual(terminal_unsafe["output"]["stop"], "provider_proposal_rejected")
 
+    def test_supervisor_rejects_independently_exhausted_budgets(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            body = b'{"model":"test-model","max_tokens":10,"messages":[{"role":"system","content":"a"},{"role":"user","content":"b"}]}'
+            tokens = len(body) + 64 + 10
+            spec = {"mode": "configured-external", "external_authorized": True, "request_budget": 7,
+                    "provider_request_budget": 7, "token_budget": 50000, "cost_budget": 1000000,
+                    "paid_authorized": True}
+            limits = {"requests": 20, "tokens": 50000, "spend_nano_usd": 1000000}
+            for index, (registry_limits, provider_limits, session_caps, reason) in enumerate((
+                ({"requests": 0}, {}, {}, "request_budget_exhausted"),
+                ({}, {"requests": 0}, {}, "provider_request_budget_exhausted"),
+                ({}, {"tokens": tokens - 1}, {}, "token_budget_exhausted"),
+                ({"tokens": tokens - 1}, {}, {}, "token_budget_exhausted"),
+                ({}, {}, {"token_budget": tokens - 1}, "token_budget_exhausted"),
+                ({"spend_nano_usd": 100 + 10 * tokens - 1}, {}, {}, "cost_budget_exhausted"),
+                ({}, {"spend_nano_usd": 100 + 10 * tokens - 1}, {}, "cost_budget_exhausted"),
+                ({}, {}, {"cost_budget": 100 + 10 * tokens - 1}, "cost_budget_exhausted"),
+            )):
+                with self.subTest(reason=reason, registry=registry_limits, provider=provider_limits,
+                                  session=session_caps):
+                    path = _write_gateway_config(
+                        root / f"limits-{index}.json", mode="budget-controlled", tier="paid", paid_price=100,
+                        registry_limits=limits | registry_limits, provider_limits=limits | provider_limits,
+                    )
+                    broker = TerminalBroker(path, {"mock-a": "fixture-secret"}, paid_authorized=True,
+                                            transport=lambda *_: self.fail("transport called without reservation"))
+                    profile = broker.registry.providers["mock-a"]
+                    with self.assertRaisesRegex(AttemptError, "^" + reason + "$"):
+                        broker(profile.id, profile.chat_path, body, session_cfg=spec | session_caps,
+                               work=root / str(index), cycle=1)
+
+    def test_supervisor_atomic_reservation_survives_failure_and_restart(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = _write_gateway_config(root / "subscription.json", mode="subscription-allowed",
+                                         tier="subscription")
+            configured = json.loads(path.read_bytes())
+            configured["providers"][0]["models"]["test-model"]["subscription_requests"] = 1
+            path.write_text(json.dumps(configured), encoding="utf-8")
+            calls = []
+            spec = {"mode": "configured-external", "external_authorized": True, "request_budget": 7,
+                    "provider_request_budget": 7, "token_budget": 50000, "cost_budget": 0}
+            body = b'{"model":"test-model","max_tokens":10,"messages":[{"role":"system","content":"a"},{"role":"user","content":"b"}]}'
+
+            def fail_after_reservation(*_):
+                with closing(sqlite3.connect(root / "jobs.sqlite")) as db:
+                    self.assertEqual(db.execute("SELECT count(*) FROM broker_reservations").fetchone(), (1,))
+                calls.append(True)
+                raise AttemptError("timeout")
+
+            def attempt(job, mode_path=path):
+                broker = TerminalBroker(mode_path, {"mock-a": "fixture-secret"}, transport=fail_after_reservation)
+                profile = broker.registry.providers["mock-a"]
+                try:
+                    broker(profile.id, profile.chat_path, body, session_cfg=spec, work=root / job, cycle=1)
+                except AttemptError as exc:
+                    return str(exc)
+                self.fail("unexpected response")
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                self.assertCountEqual(list(pool.map(attempt, ["job", "job"])), ["timeout", "broker_duplicate_request"])
+            self.assertEqual(attempt("job"), "broker_duplicate_request")
+            self.assertEqual(attempt("other-job"), "subscription_exhausted")
+            self.assertEqual(len(calls), 1)
+            configured["mode"] = "free-only"
+            path.write_text(json.dumps(configured), encoding="utf-8")
+            self.assertEqual(attempt("new-job"), "subscription_usage_blocked")
+            self.assertEqual(len(calls), 1)
+
     def test_terminal_secret_endpoint_and_security_status(self):
         import http.cookiejar
         import socket
@@ -212,9 +314,9 @@ class Mission22BTests(unittest.TestCase):
             except urllib.error.HTTPError as exc:
                 return exc.code, json.loads(exc.read().decode("utf-8"))
 
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, _loopback_provider() as (provider_port, received, provider_state):
             root = Path(tmp)
-            provider_cfg = _write_gateway_config(root / "provider.json")
+            provider_cfg = _write_gateway_config(root / "provider.json", port=provider_port)
 
             for ext_auth, expected_mode, expected_secret_status in (
                 (False, "offline-only", 403),
@@ -229,7 +331,6 @@ class Mission22BTests(unittest.TestCase):
                     bootstrap_token=token,
                     provider_config=provider_cfg,
                     external_authorized=ext_auth,
-                    external_transport=_fake_external_transport(),
                 )
                 server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
                 thread = threading.Thread(target=server.run, daemon=True)
@@ -254,8 +355,15 @@ class Mission22BTests(unittest.TestCase):
                     )
                     self.assertEqual(status, expected_secret_status)
                     self.assertNotIn("sk-secret-123", json.dumps(resp))
-                    if ext_auth:
-                        # Submit an end-to-end configured-external job through the authenticated Terminal broker
+                    if not ext_auth:
+                        continue
+                    for unsafe, provider_status, expected_stop, expected_attempts in (
+                        (False, 200, None, 7),
+                        (True, 200, "provider_proposal_rejected", 5),
+                        (False, 401, "authentication_failed", 1),
+                    ):
+                        provider_state.update(unsafe=unsafe, status=provider_status)
+                        received.clear()
                         submit_status, job = _req(
                             opener,
                             f"{origin}/api/v1/orchestrator",
@@ -281,10 +389,44 @@ class Mission22BTests(unittest.TestCase):
                                 break
                             threading.Event().wait(0.1)
                         self.assertEqual(trace_resp["job"]["state"], "completed")
-                        council = next(r for r in trace_resp["trace"] if r["stage"] == "council")
-                        self.assertEqual(council["output"]["mode"], "external-ai")
-                        proposal = next(r for r in trace_resp["trace"] if r["stage"] == "proposal")
-                        self.assertEqual(proposal["output"]["proposal_source"], "external-ai")
+                        trace = {row["stage"]: row["output"] for row in trace_resp["trace"]}
+                        self.assertIn("council", trace, trace.get("terminal"))
+                        council = trace["council"]
+                        self.assertEqual(council["mode"], "external-mock")
+                        self.assertEqual(council["stop"], expected_stop, trace["terminal"])
+                        self.assertEqual(len(received), expected_attempts)
+                        if provider_status == 200:
+                            self.assertEqual([attempt["role"] for attempt in council["attempts"]],
+                                             list(orchestrator.ROLES[:expected_attempts]))
+                        self.assertTrue(all(path == "/v1/chat/completions" and auth for path, auth, _ in received))
+                        with closing(sqlite3.connect(root / "ws_True" / "jobs.sqlite")) as db:
+                            charges = db.execute(
+                                "SELECT tokens FROM broker_reservations WHERE job_id=? ORDER BY rowid", (job_id,)
+                            ).fetchall()
+                        self.assertEqual(charges, [(len(raw) + 64 + json.loads(raw)["max_tokens"],)
+                                                   for _, _, raw in received])
+                        _, logs = _req(opener, f"{origin}/api/v1/jobs/{job_id}/log", origin)
+                        errors = [row["detail"] for row in logs if row["stage"] == "broker-error"]
+                        self.assertEqual(errors, ["authentication_failed"] if provider_status == 401 else [])
+                        if expected_stop is None:
+                            self.assertIn("proposal", trace, trace["terminal"])
+                            proposal = trace["proposal"]
+                            self.assertEqual(proposal["proposal_source"], "external-mock")
+                            self.assertEqual(proposal["advisory"], council["suggestion"])
+                            self.assertEqual(proposal["advisory"], validate_suggestion(
+                                proposal["advisory"], council["candidates"], council["evidence"],
+                            ))
+                            self.assertEqual([row["role"] for row in council["opinions"]], list(orchestrator.ROLES))
+                        else:
+                            self.assertEqual(trace["terminal"]["stop"], expected_stop)
+                            self.assertNotIn("proposal", trace)
+                        if evidence_path := os.getenv("AQ_22B_TRACE"):
+                            with Path(evidence_path).open("a", encoding="utf-8") as evidence:
+                                json.dump({"terminal": trace["terminal"], "broker_errors": errors,
+                                           "council": council, "proposal": trace.get("proposal"),
+                                           "proposal_validation": ("accepted" if "proposal" in trace else
+                                               "rejected" if unsafe else "not_reached")}, evidence)
+                                evidence.write("\n")
                 finally:
                     server.should_exit = True
                     thread.join(timeout=5)

@@ -650,13 +650,15 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
                 raise Stop("external_not_authorized")
             if source_binding(sources, mode=cfg.mode) != record("initialization")["output"]["provider_binding"]:
                 raise Stop("configured_provider_changed")
+            broker_transport = sources.get("broker_transport")
+            transport = broker_transport(cycle) if broker_transport else sources["transport"]
             output = intel.external_council(
                 cfg, history,
                 intel.external_profile_binding(sources["provider"], paid_authorized=cfg.paid_authorized),
-                scoped, sources["transport"], guard,
+                scoped, transport, guard,
                 paid_authorized=cfg.paid_authorized,
                 broker_managed=bool(sources.get("broker_managed", False)),
-                mode_label="external-mock" if sources.get("external_mock") else "external-ai",
+                external_mock=not broker_transport or sources.get("external_mock", True),
             )
         elif cfg.mode == "configured-mock":
             if source_binding(sources) != record("initialization")["output"]["provider_binding"]:

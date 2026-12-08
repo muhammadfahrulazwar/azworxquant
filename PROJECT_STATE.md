@@ -120,3 +120,7 @@ Research Orchestrator menjalankan sesi sintetis yang dimulai operator dari Termi
 ### V6.1 Mission 22
 
 Research Orchestrator mendukung fixture sintetis selaras, macro point-in-time, hasil CPU Chronos-Bolt Tiny melalui artefak tersegel, proposal melalui profil Gateway mock, dan transfer memori terverifikasi berdasarkan pilihan operator. Validasi provider nyata dan Windows Edge masih terpisah. Tiga gate admisi tetap diperlukan. [Laporan Mission 22](docs/reports/AZWORXQUANT_V6_1_MISSION_22_IMPLEMENTATION_REPORT.md)
+
+### V6.1 Mission 22B
+
+Audit Cloud atas `8321b0e` mereproduksi dan memperbaiki kegagalan broker sebelum request pertama. Alur Terminal terautentikasi lolos untuk tujuh peran dan proposal tervalidasi dengan provider loopback berlabel `external-mock`. Regresi juga mencakup penolakan proposal di luar grid dan kegagalan autentikasi HTTP. SQLite supervisor menyimpan reservasi atomik untuk batas sesi, registry, provider dan subscription, serta menolak duplikat setelah restart. Verifikasi launcher PowerShell, Microsoft Edge dan pemulihan workspace Windows pada revisi ini masih terbuka. Inferensi provider nyata belum dijalankan dalam misi ini. Tiga gate admisi historis tetap tertutup. [Laporan audit](docs/reports/AZWORXQUANT_V6_1_MISSION_22B_WINDOWS_VERIFICATION_REPORT.md)

@@ -221,3 +221,14 @@
 | Episode lintas sesi | Terintegrasi | Pilihan operator, verifikasi artefak sumber, deduplikasi dan pengecualian parameter yang telah diuji. |
 
 [Runbook](MISSION_22_RUNBOOK.md) · [Manifest bukti](MISSION_22_EVIDENCE.json)
+
+## Mission 22B
+
+| Komponen | Keputusan | Bukti |
+| --- | --- | --- |
+| Terminal → worker → broker supervisor | INTEGRATED · VERIFIED ON CLOUD | Login, secret sesi, tujuh peran, proposal valid, penolakan proposal di luar grid, dan HTTP 401 diuji melalui endpoint loopback terkontrol. |
+| Ledger reservasi broker SQLite | INTEGRATED · VERIFIED ON CLOUD | Reservasi input dan output sebelum I/O, batas sesi/registry/provider, kebijakan subscription, percobaan atomik dan penolakan duplikat setelah timeout. |
+| Provenance inferensi | VERIFIED WITH MOCK | Transport injeksi dan endpoint fixture loopback dilabeli `external-mock`. Inferensi provider nyata belum dijalankan dalam Mission 22B. |
+| Operator Windows | VERIFICATION PENDING ON FIXED REVISION | PowerShell, Microsoft Edge, workspace persisten, konflik port, lock dan restart Windows. |
+
+[Temuan audit dan verifikasi](../reports/AZWORXQUANT_V6_1_MISSION_22B_WINDOWS_VERIFICATION_REPORT.md) · [Manifest bukti](MISSION_22B_EVIDENCE.json)

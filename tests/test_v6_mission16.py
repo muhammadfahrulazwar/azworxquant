@@ -297,6 +297,7 @@ class ForecastBrowserTests(unittest.TestCase):
                 self.fail("verified chart assets required")
             self.skipTest("verified chart assets required")
         from playwright.sync_api import sync_playwright
+        from tests.v6_browser_fixture import generated_page
 
         with tempfile.TemporaryDirectory() as tmp, sync_playwright() as playwright:
             root = Path(tmp)
@@ -309,7 +310,8 @@ class ForecastBrowserTests(unittest.TestCase):
                 page = browser.new_page(viewport={"width": 1440, "height": 1100})
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
-                page.goto(output.as_uri())
+                with generated_page(output) as url:
+                    page.goto(url)
                 page.locator("html[data-ready=true]").wait_for(state="attached")
                 self.assertTrue(page.locator("#forecast-lab").is_visible())
                 self.assertEqual(page.locator("#lab-models tr").count(), 3)

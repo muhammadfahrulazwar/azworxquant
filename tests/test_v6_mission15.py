@@ -371,6 +371,7 @@ class GatewayBrowserTests(unittest.TestCase):
                 self.fail("missing verified chart bundle and license")
             self.skipTest("verified chart bundle and license required")
         from playwright.sync_api import sync_playwright
+        from tests.v6_browser_fixture import generated_page
 
         with tempfile.TemporaryDirectory() as tmp, sync_playwright() as playwright:
             root = Path(tmp)
@@ -379,7 +380,8 @@ class GatewayBrowserTests(unittest.TestCase):
                 page = browser.new_page()
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
-                page.goto((root / "dashboard.html").as_uri())
+                with generated_page(root / "dashboard.html") as url:
+                    page.goto(url)
                 page.locator("html[data-ready=true]").wait_for(state="attached")
                 self.assertTrue(page.locator("#ai-gateway").is_visible())
                 self.assertEqual(page.locator("#gateway-providers tr").count(), 2)

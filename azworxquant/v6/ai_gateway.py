@@ -38,6 +38,18 @@ TIERS = ("free", "subscription", "paid", "unknown")
 IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:/@-]{0,127}")
 PATH = re.compile(r"(?:/[A-Za-z0-9_-]+)+")
 TRANSIENT = frozenset({"timeout", "unreachable", "http_502", "http_503", "http_504"})
+ATTEMPT_FAILURE = re.compile(
+    r"http_[1-5][0-9]{2}|timeout|unreachable|redirect_blocked|authentication_failed|"
+    r"network_destination_blocked|response_too_large|credential_in_response|"
+    r"provider_unavailable|broker_duplicate_request|invalid_broker_request|broker_legacy_usage|"
+    r"(?:provider_)?request_budget_exhausted|token_budget_exhausted|cost_budget_exhausted|"
+    r"subscription_exhausted|subscription_usage_blocked|provider_usage_overage|"
+    r"provider_allowance_unavailable|invalid_usage|invalid_response|invalid_request_payload|"
+    r"external_not_authorized|provider_not_authorized|capability_not_authorized|model_not_authorized|"
+    r"model_availability_unverified|paid_usage_blocked|unknown_pricing|context_limit_exceeded|"
+    r"credential_unavailable|credential_reused_across_providers"
+)
+
 
 
 def strict_json(value):
@@ -965,10 +977,7 @@ class AIGateway:
                     raise AttemptError("credential_in_response")
             except AttemptError as exc:
                 label = str(exc)
-                failure = label if re.fullmatch(
-                    r"http_[1-5][0-9]{2}|timeout|unreachable|redirect_blocked|authentication_failed|"
-                    r"network_destination_blocked|response_too_large|credential_in_response", label
-                ) else "transport_failed"
+                failure = label if ATTEMPT_FAILURE.fullmatch(label) else "transport_failed"
             except Exception:
                 failure = "invalid_usage" if invalid_usage else "invalid_response"
             latency = round((perf_counter() - start) * 1000, 3)

@@ -218,7 +218,7 @@ def configured_council(cfg, history, registry, scoped, transport, guard):
 
 
 def external_council(cfg, history, registry, scoped, transport, guard, *, paid_authorized=False, broker_managed=False,
-                     mode_label="external-ai"):
+                     external_mock=True):
     class BrokerGateway(AIGateway):
         def _key(self, profile):
             if broker_managed:
@@ -242,6 +242,8 @@ def external_council(cfg, history, registry, scoped, transport, guard, *, paid_a
         paid_authorized=paid_authorized,
         transport=transport,
     )
+    gateway._mock = external_mock or not broker_managed
+    mode_label = "external-mock" if gateway._mock else "external-ai"
     return _run_gateway_council(cfg, registry, scoped, gateway, mode_label, guard)
 
 

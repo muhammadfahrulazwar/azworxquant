@@ -27,6 +27,17 @@ Tambahkan `-AllowPaid` hanya jika profil menggunakan mode `budget-controlled` de
 ## 3. Batas Keamanan
 
 - Worker riset (`terminal_worker.py`) tetap menjalankan `sys.addaudithook(deny_network)` untuk seluruh jenis job.
-- Komunikasi eksternal hanya melewati broker file-based di supervisor (`terminal_jobs.py`) ketika `external_authorized=True`.
+- Komunikasi eksternal hanya melewati broker IPC di supervisor (`terminal_jobs.py`, `terminal_broker.py`) ketika `external_authorized=True`.
 - Kredensial tidak pernah diteruskan ke `child_env` worker, database SQLite, log, atau artefak riset.
 - Ketiga gate admisi historis XAU/USD tetap tertutup secara independen.
+
+
+## 4. Verifikasi Cloud dengan fixture loopback
+
+Aktifkan variabel `AQ_REQUIRE_*` dan aset grafik terverifikasi sesuai [runbook Mission 20](MISSION_20_RUNBOOK.md). Jalankan dari root repo:
+
+```sh
+AQ_22B_TRACE=/tmp/mission22b-trace.jsonl python -m unittest discover -s tests -v
+```
+
+Gunakan path trace baru di luar checkout untuk setiap run. Tes Mission 22B membuka provider HTTP sintetis pada port loopback sementara dan tidak memerlukan key operator. Trace memuat stop terminal, error broker, Council dan hasil validasi proposal. Gunakan `Resume session` hanya untuk job yang dapat dipulihkan. Council yang terputus tidak mengulang percobaan provider yang belum pasti.

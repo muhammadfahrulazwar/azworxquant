@@ -131,3 +131,8 @@
 - Mengikat observasi sintetis, jadwal macro, statistik dan artefak Chronos-Bolt pada identitas bukti dan cutoff yang sama.
 - Menambahkan Council mock berprofil Gateway v2 dan validasi proposal yang dapat memilih kandidat S3 yang diizinkan.
 - Menggunakan kembali trial development yang terverifikasi lintas sesi dan menampilkan asalnya di Terminal.
+
+### V6.1 Mission 22B
+
+- Fixed authenticated Terminal Council calls through the supervisor broker. Added durable input-plus-output budget reservations, subscription checks and duplicate-request protection.
+- Verified accepted and rejected proposals and authentication errors against a controlled loopback provider. Trace and proposal provenance identify simulated responses as mock.

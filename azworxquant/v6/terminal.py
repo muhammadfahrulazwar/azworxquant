@@ -154,57 +154,12 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
     session_secrets = {}
     external_broker = None
     if external_authorized and "provider" in research_sources:
-        from azworxquant.v6.ai_gateway import AttemptError, http_transport
-        from azworxquant.v6.research_intelligence import external_profile_binding
+        from azworxquant.v6.terminal_broker import TerminalBroker
 
-        bound_registry = external_profile_binding(research_sources["provider"], paid_authorized=paid_authorized)
-        transport_fn = external_transport or http_transport
-
-        def _broker(provider_id, path, body, *, session_cfg=None, work=None):
-            if not session_cfg or not session_cfg.get("external_authorized") or session_cfg.get("mode") != "configured-external":
-                raise AttemptError("external_not_authorized")
-            if provider_id not in bound_registry.providers:
-                raise AttemptError("provider_not_authorized")
-            profile = bound_registry.providers[provider_id]
-            if path != profile.chat_path:
-                raise AttemptError("capability_not_authorized")
-            if body is None:
-                raise AttemptError("invalid_request_payload")
-            try:
-                payload = json.loads(body.decode("utf-8"))
-            except (UnicodeDecodeError, json.JSONDecodeError):
-                raise AttemptError("invalid_request_payload") from None
-            model_id = payload.get("model") if isinstance(payload, dict) else None
-            if not isinstance(model_id, str) or model_id not in profile.models:
-                raise AttemptError("model_not_authorized")
-            pricing = profile.models[model_id]
-            if pricing.tier == "unknown":
-                raise AttemptError("unknown_pricing_rejected")
-            if pricing.tier == "paid" and not (paid_authorized and session_cfg.get("paid_authorized")):
-                raise AttemptError("paid_not_authorized")
-            max_tokens = int(payload.get("max_tokens") or payload.get("max_completion_tokens") or 2048)
-            est_cost = pricing.estimate(max_tokens) or 0
-            if work is not None:
-                usage_file = work / "broker_usage.json"
-                usage = json.loads(usage_file.read_text(encoding="utf-8")) if usage_file.exists() else {
-                    "requests": 0, "tokens": 0, "cost_nano_usd": 0
-                }
-                if usage["requests"] + 1 > session_cfg.get("request_budget", 0):
-                    raise AttemptError("budget_exhausted")
-                if usage["tokens"] + max_tokens > session_cfg.get("token_budget", 0):
-                    raise AttemptError("budget_exhausted")
-                if usage["cost_nano_usd"] + est_cost > session_cfg.get("cost_budget", 0):
-                    raise AttemptError("budget_exhausted")
-                usage["requests"] += 1
-                usage["tokens"] += max_tokens
-                usage["cost_nano_usd"] += est_cost
-                usage_file.write_text(json.dumps(usage), encoding="utf-8")
-            secret = session_secrets.get(provider_id) or (os.environ.get(profile.api_key_env_var, "") if profile.api_key_env_var else "")
-            if profile.api_key_env_var and not secret:
-                raise AttemptError("missing_api_key")
-            return transport_fn(profile, path, secret, body)
-
-        external_broker = _broker
+        external_broker = TerminalBroker(
+            research_sources["provider"], session_secrets,
+            paid_authorized=paid_authorized, transport=external_transport,
+        )
 
     @asynccontextmanager
     async def lifespan(app):

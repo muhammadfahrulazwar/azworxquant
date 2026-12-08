@@ -6,6 +6,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 import json
 import os
+import re
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -241,6 +242,10 @@ class Jobs:
         if is_session:
             for name, path in self.research_sources.items():
                 child_env["AQ_RESEARCH_" + name.upper()] = str(path)
+        generation = uuid4().hex
+        if self.external_broker is not None:
+            child_env["AQ_BROKER_GENERATION"] = generation
+            child_env["AQ_BROKER_MOCK"] = "1" if getattr(self.external_broker, "mock", True) else "0"
         try:
             with subprocess.Popen([sys.executable, "-m", "azworxquant.v6.terminal_worker", str(work)],
                                   cwd=REPO, env=child_env, stdin=subprocess.DEVNULL,
@@ -278,8 +283,8 @@ class Jobs:
                         self.db("UPDATE jobs SET stage=? WHERE id=?", (stage, job_id))
                         self.log(job_id, stage)
                     if (is_session and job["spec"]["session"]["mode"] == "configured-external"
-                            and self.external_broker is not None and (work / "broker_req.json").exists()):
-                        self._handle_broker_request(work, job["spec"])
+                            and self.external_broker is not None and (work / f"broker_req_{generation}.json").exists()):
+                        self._handle_broker_request(work, job["spec"], generation)
                     self._shutdown.wait(0.08)
                 else:
                     if worker.returncode == 0:
@@ -294,34 +299,47 @@ class Jobs:
             self.db("UPDATE jobs SET state=?,stage=?,ended=?,duration=?,error=? WHERE id=?",
                     (state, state, now(), round(monotonic() - start, 3), reason, job_id))
 
-    def _handle_broker_request(self, work, job_spec):
+    def _handle_broker_request(self, work, job_spec, generation):
         import base64
-        from azworxquant.v6.ai_gateway import AttemptError
+        from azworxquant.v6.ai_gateway import ATTEMPT_FAILURE, AttemptError
         from azworxquant.v6.runtime import _atomic_write_derived
 
-        req_path = work / "broker_req.json"
+        req_path = work / f"broker_req_{generation}.json"
+        request_id = None
         try:
             if (job_spec.get("kind") != "orchestrator"
                     or job_spec.get("session", {}).get("mode") != "configured-external"
                     or not job_spec.get("session", {}).get("external_authorized")):
                 raise AttemptError("external_not_authorized")
-            req = json.loads(safe_file(work, "broker_req.json", limit=2 * 1024 * 1024).read_bytes())
-            if not isinstance(req, dict) or set(req.keys()) != {"provider", "path", "body_b64"}:
+            req = json.loads(safe_file(work, f"broker_req_{generation}.json", limit=2 * 1024 * 1024).read_bytes())
+            if not isinstance(req, dict) or set(req) != {"id", "cycle", "provider", "path", "body_b64"}:
                 raise AttemptError("invalid_broker_request")
+            if (not all(isinstance(req[key], str) for key in req if key != "cycle")
+                    or not re.fullmatch(r"[a-f0-9]{32}", req["id"])
+                    or type(req["cycle"]) is not int
+                    or not 1 <= req["cycle"] <= job_spec["session"]["max_cycles"]):
+                raise AttemptError("invalid_broker_request")
+            request_id = req["id"]
             req_path.unlink(missing_ok=True)
-            body = base64.b64decode(req["body_b64"]) if req.get("body_b64") is not None else None
+            body = base64.b64decode(req["body_b64"], validate=True)
             raw_resp = self.external_broker(req["provider"], req["path"], body,
-                                            session_cfg=job_spec["session"], work=work)
+                                            session_cfg=job_spec["session"], work=work, cycle=req["cycle"])
             _atomic_write_derived(
-                work / "broker_resp.json",
-                json.dumps({"body_b64": base64.b64encode(raw_resp).decode("ascii")}, allow_nan=False).encode(),
+                work / f"broker_resp_{generation}.json",
+                json.dumps({"id": request_id, "body_b64": base64.b64encode(raw_resp).decode("ascii")}, allow_nan=False).encode(),
             )
+            return
         except AttemptError as exc:
-            req_path.unlink(missing_ok=True)
-            _atomic_write_derived(work / "broker_err.json", json.dumps({"error": str(exc)}).encode())
+            label = str(exc)
+            reason = label if ATTEMPT_FAILURE.fullmatch(label) else "provider_unavailable"
+        except (ValueError, TypeError):
+            reason = "invalid_broker_request"
         except Exception:
-            req_path.unlink(missing_ok=True)
-            _atomic_write_derived(work / "broker_err.json", json.dumps({"error": "provider_unavailable"}).encode())
+            reason = "provider_unavailable"
+        req_path.unlink(missing_ok=True)
+        self.log(work.name, "broker-error", reason)
+        _atomic_write_derived(work / f"broker_err_{generation}.json",
+                              json.dumps({"id": request_id, "error": reason}).encode())
 
     def close(self):
         self._shutdown.set()
