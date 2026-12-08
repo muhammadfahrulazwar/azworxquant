@@ -456,8 +456,11 @@ class ResearchInput:
     previous_close_cents: int | None = None
     benchmark: tuple = ()
     mock_macro: tuple = ()
+    scoped: dict | None = None
 
     def body(self, role):
+        if self.scoped is not None:
+            return self.scoped
         bars = {"development_bars": self.bars_count}
         prices = {"first_close_cents": self.first_close_cents, "last_close_cents": self.last_close_cents}
         structure = {"structure_events": self.structures_count}
@@ -553,6 +556,12 @@ class OpenAICompatibleAdapter:
             if capability == "decision" else
             'Return a JSON object with exactly "summary" (1–30 words) and "limits_mutable": false.'
         )
+        if role == "ChallengerProposer" and getattr(evidence, "scoped", None) is not None:
+            instruction = (
+                'Return JSON with summary (1–30 words), limits_mutable false, and proposal. '
+                'Proposal keys are strategy, parameters, evidence, hypothesis, expected, limitations, falsification. '
+                'Choose one listed S3 parameter pair and cite only supplied evidence IDs. Keep text brief.'
+            )
         body = {
             "model": target.model, "max_tokens": self.profile.max_output_tokens,
             "messages": [{"role": "system", "content": f"Research only. Role: {role}. {instruction}"},
@@ -587,12 +596,13 @@ class OpenAICompatibleAdapter:
             if result["decision"] not in DECISIONS:
                 raise ValueError("invalid research decision")
             return DecisionResult(model, result["decision"])
-        fields(result, ("summary", "limits_mutable"))
+        with_proposal = "candidate_grid" in (getattr(evidence, "scoped", None) or {})
+        fields(result, ("summary", "limits_mutable", "proposal") if with_proposal else ("summary", "limits_mutable"))
         summary = result["summary"]
         if (result["limits_mutable"] is not False or not isinstance(summary, str)
                 or not summary.isprintable() or len(summary) > 512 or not 1 <= len(summary.split()) <= 30):
             raise ValueError("invalid council opinion")
-        return summary
+        return result if with_proposal else summary
 
 
 class SystemOneAdapter:
@@ -946,7 +956,9 @@ class AIGateway:
                     invalid_usage = True
                     raise
                 value = adapter.decode(capability, route.model, response, evidence)
-                displayed = (response["model"], value) if isinstance(value, str) else (response["model"],)
+                displayed = (response["model"],)
+                if isinstance(value, (str, dict)):
+                    displayed += (json.dumps(value, ensure_ascii=False) if isinstance(value, dict) else value,)
                 if capability == "forecast" and value.revision:
                     displayed += (value.revision,)
                 if any(key and key in text for key in self._keys.values() for text in displayed):

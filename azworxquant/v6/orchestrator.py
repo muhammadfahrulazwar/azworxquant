@@ -2,12 +2,13 @@
 from contextlib import closing, contextmanager
 from dataclasses import asdict, dataclass
 from decimal import Decimal
+from hashlib import sha256
 from itertools import product
 import json
 import sqlite3
 from time import monotonic
 
-from azworxquant.v6 import strategy_lab as lab
+from azworxquant.v6 import research_evidence as aligned, strategy_lab as lab
 from azworxquant.v6.ai_gateway import ROLES, integer
 from azworxquant.v6.candles import CandleAggregator
 from azworxquant.v6.council import register_experiment
@@ -20,7 +21,7 @@ from azworxquant.v6.terminal_jobs import now, open_readonly, safe_file
 
 BOOT = ("initialization", "provenance", "observations", "features", "macro", "forecast")
 CYCLE = ("council", "proposal", "validation", "experiment", "evaluation", "critique", "reflection", "next-cycle")
-SOURCES = ("market", "structure", "macro", "forecast", "memory")
+SOURCES = ("market", "structure", "macro", "forecast", "chronos", "memory")
 ALL_STAGES = (*BOOT, *CYCLE, "terminal")
 
 
@@ -31,7 +32,7 @@ class SessionConfig:
     policy: str = "synthetic-research-v1"
     lookbacks: tuple = LOOKBACKS
     dip_cents: tuple = (20,)
-    enabled_evidence: tuple = SOURCES
+    enabled_evidence: tuple = ("market", "structure", "macro", "forecast", "memory")
     required_evidence: tuple = ("market", "structure")
     mode: str = "deterministic"
     routes: tuple = ("mock-a", "mock-b", "mock-a", "mock-b", "mock-a", "mock-b", "mock-a")
@@ -45,12 +46,13 @@ class SessionConfig:
     wall_seconds: int = 25
     memory_mib: int = 256
     concurrency: int = 1
+    memory_sessions: tuple = ()
 
 
 def configuration(raw):
     cfg = SessionConfig(**raw)
-    if (cfg.dataset != "strategy-lab-v1" or cfg.policy != "synthetic-research-v1"
-            or cfg.mode not in ("deterministic", "mock")
+    if (cfg.dataset not in ("strategy-lab-v1", aligned.DATASET) or cfg.policy != "synthetic-research-v1"
+            or cfg.mode not in ("deterministic", "mock", "configured-mock")
             or not isinstance(cfg.objective, str) or not 1 <= len(cfg.objective.strip()) <= 160
             or not cfg.objective.isprintable()):
         raise ValueError("invalid research session scope")
@@ -81,7 +83,28 @@ def configuration(raw):
         raise ValueError("invalid fallback routing")
     values["fallback_roles"] = tuple(role for role in ROLES if role in cfg.fallback_roles)
     values["routes"] = tuple(cfg.routes)
+    from azworxquant.v6.research_intelligence import SESSION_ID
+
+    if (not isinstance(cfg.memory_sessions, (tuple, list)) or len(cfg.memory_sessions) > 8
+            or any(not isinstance(sid, str) or not SESSION_ID.fullmatch(sid) for sid in cfg.memory_sessions)
+            or len(cfg.memory_sessions) != len(set(cfg.memory_sessions))):
+        raise ValueError("invalid source session list")
+    values["memory_sessions"] = tuple(cfg.memory_sessions)
+    if cfg.dataset != aligned.DATASET and (cfg.memory_sessions or cfg.mode == "configured-mock"
+                                          or "chronos" in enabled):
+        raise ValueError("aligned evidence requires the aligned dataset")
+    if cfg.memory_sessions and "memory" not in enabled:
+        raise ValueError("source sessions require memory evidence")
+    if "chronos" in enabled and "forecast" not in enabled:
+        raise ValueError("Chronos requires the forecast evidence source")
     return SessionConfig(**values)
+
+
+def checkpoint_config(cfg):
+    configuration = asdict(cfg)
+    if cfg.dataset != aligned.DATASET:
+        configuration.pop("memory_sessions")
+    return configuration
 
 
 class Stop(ValueError):
@@ -106,7 +129,7 @@ def position(records):
 
 
 def read_trace(db, session, config):
-    previous = lab.digest([session, asdict(config)])
+    previous = lab.digest([session, checkpoint_config(config)])
     records = []
     for body, seal in db.execute("SELECT payload, seal FROM checkpoints ORDER BY sequence"):
         record = json.loads(body)
@@ -127,7 +150,7 @@ def append(db, records, session, config, stage, cycle, output, *, started, secon
         raise ValueError("invalid stage transition")
     record = {"stage": stage, "cycle": cycle, "started": started, "ended": now(),
               "seconds": seconds, "status": status, "mode": mode, "error": error,
-              "input_sha256": records[-1]["id"] if records else lab.digest([session, asdict(config)]),
+              "input_sha256": records[-1]["id"] if records else lab.digest([session, checkpoint_config(config)]),
               "output_sha256": lab.digest(output), "output": output, "peak_rss_bytes": lab.peak_memory()}
     seal = lab.digest(record)
     db.execute("INSERT INTO checkpoints(payload,seal) VALUES (?,?)", (encode(record), seal))
@@ -204,11 +227,11 @@ def numerical_evaluation(batch):
             "criteria_met": accepted, "status": "synthetic-only"}
 
 
-def publish_memory(root, evaluation, evidence, critique):
+def publish_memory(root, evaluation, evidence, critique, dataset_sha256=lab.FIXTURE_SHA):
     challenger = evaluation["challenger"]
     record = {
         "observe": {"run": evidence["source"]["sha256"]},
-        "record": {"dataset": lab.FIXTURE_SHA, "batch": evaluation["batch"]},
+        "record": {"dataset": dataset_sha256, "batch": evaluation["batch"]},
         "evaluate": {"challenger": challenger},
         "propose": {"strategy_candidate": "S3",
                     "status": "unvalidated" if evaluation["criteria_met"] else "rejected"},
@@ -243,7 +266,7 @@ def session_owner(root):
 
 
 def run(root, cfg, *, stage_changed=lambda _: None, cancelled=lambda: False,
-        after_checkpoint=lambda _: None):
+        after_checkpoint=lambda _: None, sources=None):
     """Run under the terminal supervisor's exclusive workspace ownership."""
     checkpoint = root / "orchestrator.sqlite"
     for suffix in ("", "-journal", "-wal", "-shm"):
@@ -258,7 +281,7 @@ def run(root, cfg, *, stage_changed=lambda _: None, cancelled=lambda: False,
         if pending:
             if pending[:2] != position(records):
                 raise ValueError("pending checkpoint does not match trace")
-            if pending[1] == "council" and cfg.mode == "mock":
+            if pending[1] == "council" and cfg.mode in ("mock", "configured-mock"):
                 append(db, records, root.name, cfg, pending[1], pending[0], {}, started=pending[2],
                        seconds=None, status="failed", mode="mock", error="uncertain_provider_attempt")
         deadline = monotonic() + max(0, cfg.wall_seconds - sum(r["seconds"] or 0 for r in records))
@@ -279,7 +302,7 @@ def run(root, cfg, *, stage_changed=lambda _: None, cancelled=lambda: False,
             try:
                 if stage != "terminal":
                     guard()
-                output = perform(root, cfg, records, cycle, stage, deadline=deadline, guard=guard)
+                output = perform(root, cfg, records, cycle, stage, deadline=deadline, guard=guard, sources=sources or {})
                 mode = output.get("mode", mode)
                 if stage == "council" and output["stop"]:
                     error, status = output["stop"], "failed"
@@ -426,18 +449,30 @@ def resolved_forecast(market):
             "outcomes": output}
 
 
-def perform(root, cfg, history, cycle, stage, *, deadline=None, guard=lambda: None):
+def perform(root, cfg, history, cycle, stage, *, deadline=None, guard=lambda: None, sources=None):
     def record(name, number=0):
         return next(row for row in history if row["stage"] == name and row["cycle"] == number)
 
+    current = cfg.dataset == aligned.DATASET
+    sources = sources or {}
     if stage == "terminal":
         last = history[-1]
         return {"stop": last["error"] or last["output"]["stop"],
                 "completed_cycles": sum(r["stage"] == "reflection" and r["status"] == "completed" for r in history)}
     if stage == "initialization":
-        return {"session": root.name, "config": asdict(cfg), "strategies": [*lab.BASELINES, "S3"]}
+        output = {"session": root.name, "config": checkpoint_config(cfg), "strategies": [*lab.BASELINES, "S3"]}
+        if cfg.mode == "configured-mock":
+            output["provider_binding"] = source_binding(sources)
+        if current and "chronos" in cfg.enabled_evidence and sources.get("chronos"):
+            output["chronos_source_sha256"] = source_digest(sources["chronos"], 256 * 1024)
+        return output
     recipe, sessions = lab.fixture()
     session = sessions[0]
+    dataset = aligned.FINGERPRINT if current else lab.FIXTURE_SHA
+    identity = aligned.Identity(root.name, dataset, lab.digest(checkpoint_config(cfg)),
+                                session.descriptor()["sha256"], session.end.isoformat())
+    if current and aligned.aligned_recipe()["development_session"] != session.id:
+        raise Stop("integrity_validation_failed")
     if stage == "provenance":
         from datetime import datetime
 
@@ -445,17 +480,25 @@ def perform(root, cfg, history, cycle, stage, *, deadline=None, guard=lambda: No
         for index, evaluation in enumerate(sessions[1:], 1):
             lab.validate_fold(sessions[:index], evaluation, boundary)
         risk = lab.experiment_manifest(lab.configuration(lab.DEFAULT_CONFIG), recipe, sessions)["risk_policy_sha256"]
-        return {"dataset_sha256": lab.FIXTURE_SHA, "source": session.descriptor(), "risk_policy_sha256": risk}
+        return {"dataset_sha256": dataset, "source": session.descriptor(), "risk_policy_sha256": risk,
+                **({"identity": asdict(identity)} if current else {})}
     if record("provenance")["output"]["source"] != session.descriptor():
         raise Stop("integrity_validation_failed")
     if stage == "observations":
         return {"source": session.descriptor(), "partition": "development", "cutoff": session.end.isoformat()}
     if stage == "features":
-        return prepare_market(session)
+        market = prepare_market(session)
+        return aligned.envelope(identity, "market", market, observed_at=identity.cutoff,
+                                available_at=identity.cutoff, artifact_sha256=identity.market_sha256) if current else market
     market = record("features")["output"]
+    if current:
+        market = aligned.verify(identity, market)
     if (market["partition"] != "development" or market["source"] != session.descriptor()
             or market["available_at"] != session.end.isoformat()):
         raise Stop("integrity_validation_failed")
+    if current:
+        return perform_aligned(root, cfg, history, cycle, stage, record, identity, market, recipe, sessions,
+                               sources, deadline, guard)
     if stage == "macro" or (stage == "forecast" and stage not in cfg.enabled_evidence):
         return {"source": stage, "available": False, "mode": "unavailable",
                 "reason": ("Evidence source disabled." if stage not in cfg.enabled_evidence else
@@ -514,4 +557,129 @@ def perform(root, cfg, history, cycle, stage, *, deadline=None, guard=lambda: No
                 "council": deliberation["id"], "limits_mutable": False}
     if stage == "reflection":
         return publish_memory(root, evaluation, market, record("critique", cycle)["output"])
+    return {"stop": "maximum_cycle_count" if cycle >= cfg.max_cycles else None}
+
+
+def source_digest(path, limit):
+    return sha256(safe_file(path.parent, path.name, limit=limit).read_bytes()).hexdigest()
+
+
+def source_binding(sources):
+    hashes = {}
+    for key in ("provider", "mock"):
+        path = sources.get(key)
+        if path is None:
+            raise Stop("configured_mock_unavailable")
+        hashes[key] = source_digest(path, 128 * 1024)
+    return hashes
+
+
+def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, recipe, sessions,
+                    sources, deadline, guard):
+    from pathlib import Path
+    from statistics import fmean
+
+    from azworxquant.v6 import research_intelligence as intel
+
+    if stage == "macro":
+        if "macro" not in cfg.enabled_evidence:
+            return {"available": False, "mode": "unavailable", "reason": "source_disabled"}
+        return aligned.macro_report(identity)
+    if stage == "forecast":
+        if "forecast" not in cfg.enabled_evidence:
+            return {"available": False, "mode": "unavailable", "reason": "source_disabled"}
+        stats = resolved_forecast(market)
+        scores = {model: {"mae": fmean(float(row["absolute_error_usd"]) for row in stats["outcomes"]
+                                      if row["model"] == model)}
+                  for model in ("last-close", "moving-average")}
+        chronos_path = Path(sources["chronos"]) if "chronos" in cfg.enabled_evidence and sources.get("chronos") else None
+        observed = source_digest(chronos_path, 256 * 1024) if chronos_path else None
+        if observed != record("initialization")["output"].get("chronos_source_sha256"):
+            raise Stop("chronos_artifact_changed")
+        chronos = aligned.chronos_report(chronos_path, market)
+        return aligned.envelope(identity, "forecast", {**stats, "scores": scores, "chronos": chronos},
+                                observed_at=identity.cutoff, available_at=identity.cutoff)
+    macro_record, forecast_record = (record(name)["output"] for name in ("macro", "forecast"))
+    macro = aligned.verify(identity, macro_record) if "id" in macro_record else macro_record
+    forecast = aligned.verify(identity, forecast_record) if "id" in forecast_record else forecast_record
+    refs = [record("features")["output"]["id"]]
+    refs += [row["id"] for row in (macro_record, forecast_record) if "id" in row]
+    if stage == "council":
+        if sum(r["stage"] == "experiment" and r["status"] == "completed" for r in history) >= cfg.experiment_budget:
+            raise Stop("experiment_budget_exhausted")
+        memory = intel.reuse(root, cfg, identity, market, record("initialization")["started"])
+        previous = [r["output"]["parameters"] for r in history if r["stage"] == "proposal" and r["status"] == "completed"]
+        seen = previous + [item["development"]["parameters"] for item in memory]
+        candidates = [{"lookback": a, "dip_cents": b} for a, b in product(cfg.lookbacks, cfg.dip_cents)
+                      if {"lookback": a, "dip_cents": b} not in seen]
+        if not candidates:
+            raise Stop("no_eligible_new_hypothesis")
+        available = {"market": True, "structure": True, "macro": bool(macro.get("observations")),
+                     "forecast": forecast.get("available", False), "chronos": forecast.get("chronos", {}).get("available", False),
+                     "memory": bool(memory)}
+        if any(not available[k] for k in cfg.required_evidence):
+            raise Stop("required_evidence_unavailable")
+        causal_memory = [{"episode": item["episode"], "session": item["source_session"],
+                          **item["development"]} for item in memory]
+        citations = refs + [item["id"] for item in memory]
+        scoped = {
+            "MacroAnalyst": {"observations": {key: value["actual"] for key, value in macro.get("observations", {}).items()},
+                             "missing": macro.get("missing", []), "stale": macro.get("stale", [])},
+            "StructureAnalyst": {"bars": market["bars"], "events": len(market["structure"]),
+                                 "latest_features": market["latest_features"]},
+            "PredictionAnalyst": {"resolved": forecast.get("resolved", 0), "statistical": forecast.get("scores"),
+                                  "chronos": forecast.get("chronos", {}).get("scores")},
+            "RiskReviewer": {"immutable_policy": record("provenance")["output"]["risk_policy_sha256"]},
+            "ChallengerProposer": {"candidate_grid": candidates, "evidence": citations,
+                                   "memory": causal_memory},
+            "Evaluator": {"development_experiments": len(causal_memory), "independent_evaluation": False},
+            "ReflectionArchivist": {"prior_episodes": [item["episode"] for item in memory]},
+        }
+        if cfg.mode == "configured-mock":
+            if source_binding(sources) != record("initialization")["output"]["provider_binding"]:
+                raise Stop("configured_provider_changed")
+            output = intel.configured_council(cfg, history, intel.profile_binding(sources["provider"]),
+                                             scoped, intel.scripted_transport(sources["mock"]), guard)
+        elif cfg.mode == "mock":
+            output = council(cfg, history, market, forecast, available, guard)
+        else:
+            output = {"opinions": [{"role": role, "mode": "deterministic", "summary": encode(scoped[role])}
+                                   for role in ROLES], "mode": "deterministic", "stop": None,
+                      "attempts": [], "usage": {"attempts": 0, "charged_tokens": 0, "charged_nano_usd": 0}}
+        return {**output, "identity": asdict(identity), "reused_memory": memory, "candidates": candidates,
+                "evidence": citations, "role_context_sha256": {role: lab.digest(body) for role, body in scoped.items()},
+                "available": available}
+    opinion = record("council", cycle)["output"]
+    suggestion = opinion.get("suggestion")
+    candidates, refs = opinion["candidates"], opinion["evidence"]
+    parameters = intel.validate_suggestion(suggestion, candidates, refs)["parameters"] if suggestion else candidates[0]
+    template = proposal_template(cfg, refs, 1)
+    selected = {**template, "parameters": parameters, "proposal_source": "mock" if suggestion else "deterministic",
+                "advisory": suggestion, "identity": asdict(identity)}
+    if stage == "proposal":
+        return selected
+    if record("proposal", cycle)["output"] != selected:
+        raise Stop("proposal_integrity_failed")
+    config = lab.configuration({**lab.DEFAULT_CONFIG, "lookbacks": [parameters["lookback"]],
+                               "dip_cents": [parameters["dip_cents"]]})
+    if stage == "validation":
+        return {"configuration_sha256": lab.digest(asdict(config)), "proposal": record("proposal", cycle)["id"]}
+    if stage == "experiment":
+        key, cached = lab.cached_experiment(root / "experiments.sqlite", config, deadline=deadline, before_trial=guard)
+        return {"batch": key, "mode": "cached" if cached else "deterministic", "trials": config.run_count}
+    batch = read_batch(root, record("experiment", cycle)["output"]["batch"])
+    if batch["id"] != lab.digest(lab.experiment_manifest(config, recipe, sessions)):
+        raise Stop("integrity_validation_failed")
+    if stage == "evaluation":
+        return {**numerical_evaluation(batch), "population": "repeatedly-explored-synthetic-folds",
+                "identity": asdict(identity)}
+    evaluation = record("evaluation", cycle)["output"]
+    if stage == "critique":
+        return {"lesson": ("Candidate met the exploratory criterion." if evaluation["criteria_met"]
+                           else "Candidate failed the exploratory base-case criterion."),
+                "evaluation": record("evaluation", cycle)["id"], "limits_mutable": False}
+    if stage == "reflection":
+        published = publish_memory(root, evaluation, market, record("critique", cycle)["output"], identity.dataset_sha256)
+        return {**published, "development": intel.development_trial(batch, market), "schema": 2,
+                "identity": asdict(identity)}
     return {"stop": "maximum_cycle_count" if cycle >= cfg.max_cycles else None}

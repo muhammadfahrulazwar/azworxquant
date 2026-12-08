@@ -16,13 +16,13 @@ from azworxquant.v6.terminal_strategy import JobID
 class SessionBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     objective: str = SessionConfig.objective
-    dataset: Literal["strategy-lab-v1"] = SessionConfig.dataset
+    dataset: Literal["strategy-lab-v1", "strategy-lab-aligned-v2"] = SessionConfig.dataset
     policy: Literal["synthetic-research-v1"] = SessionConfig.policy
     lookbacks: tuple[StrictInt, ...] = SessionConfig.lookbacks
     dip_cents: tuple[StrictInt, ...] = SessionConfig.dip_cents
     enabled_evidence: tuple[str, ...] = SessionConfig.enabled_evidence
     required_evidence: tuple[str, ...] = SessionConfig.required_evidence
-    mode: Literal["deterministic", "mock"] = SessionConfig.mode
+    mode: Literal["deterministic", "mock", "configured-mock"] = SessionConfig.mode
     routes: tuple[str, ...] = SessionConfig.routes
     fallback_roles: tuple[str, ...] = SessionConfig.fallback_roles
     provider_request_budget: StrictInt = SessionConfig.provider_request_budget
@@ -34,11 +34,12 @@ class SessionBody(BaseModel):
     wall_seconds: StrictInt = SessionConfig.wall_seconds
     memory_mib: StrictInt = SessionConfig.memory_mib
     concurrency: StrictInt = SessionConfig.concurrency
+    memory_sessions: tuple[str, ...] = SessionConfig.memory_sessions
 
 
 class SessionJobSpec(BaseModel):
     kind: Literal["orchestrator"]
-    dataset: Literal["strategy-lab-v1"]
+    dataset: Literal["strategy-lab-v1", "strategy-lab-aligned-v2"]
     strategy: Literal["S3"]
     engine: Literal["stdlib-reference"]
     session: SessionBody
@@ -47,7 +48,7 @@ class SessionJobSpec(BaseModel):
 def mount_orchestrator(app, workspace):
     @app.post("/api/v1/orchestrator", status_code=202)
     def submit(body: SessionBody):
-        spec = {"kind": "orchestrator", "dataset": "strategy-lab-v1", "strategy": "S3",
+        spec = {"kind": "orchestrator", "dataset": body.dataset, "strategy": "S3",
                 "engine": "stdlib-reference", "session": body.model_dump()}
         try:
             job, _ = app.state.jobs.submit(spec)

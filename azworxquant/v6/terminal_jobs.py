@@ -67,10 +67,14 @@ def validate_spec(spec):
 
         if set(spec) != {"kind", "dataset", "strategy", "engine", "session"} or (
             spec["dataset"], spec["strategy"], spec["engine"]
-        ) != ("strategy-lab-v1", "S3", "stdlib-reference"):
+        ) not in {("strategy-lab-v1", "S3", "stdlib-reference"),
+                  ("strategy-lab-aligned-v2", "S3", "stdlib-reference")}:
             raise JobError("unsupported_job")
         try:
-            return {**spec, "session": asdict(configuration(spec["session"]))}
+            cfg = configuration(spec["session"])
+            if cfg.dataset != spec["dataset"]:
+                raise ValueError("session dataset mismatch")
+            return {**spec, "session": asdict(cfg)}
         except (ValueError, TypeError):
             raise JobError("invalid_research_configuration") from None
     if isinstance(spec, dict) and spec.get("kind") == "strategy-lab":
@@ -101,7 +105,8 @@ def validate_spec(spec):
 
 
 class Jobs:
-    def __init__(self, directory):
+    def __init__(self, directory, *, research_sources=None):
+        self.research_sources = research_sources or {}
         self.root = controlled_root(directory)
         self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
         if (self.root / "jobs.sqlite").exists():
@@ -229,6 +234,9 @@ class Jobs:
         )}
         child_env.update(AQ_MODE="paper", OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1",
                          POLARS_MAX_THREADS="1", HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
+        if is_session:
+            for name, path in self.research_sources.items():
+                child_env["AQ_RESEARCH_" + name.upper()] = str(path)
         try:
             with subprocess.Popen([sys.executable, "-m", "azworxquant.v6.terminal_worker", str(work)],
                                   cwd=REPO, env=child_env, stdin=subprocess.DEVNULL,

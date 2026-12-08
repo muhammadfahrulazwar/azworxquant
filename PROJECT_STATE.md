@@ -116,3 +116,7 @@ Verifikasi Windows lokal pada `feature/v6-integration-mvp`: menambahkan `.gitatt
 ### V6.1 Mission 21
 
 Research Orchestrator menjalankan sesi sintetis yang dimulai operator dari Terminal. Checkpoint SQLite merekam perkembangan siklus dari verifikasi fixture sampai evaluasi dan pelajaran. Strategy Lab, Experiment Registry, dan Museum of Failures menyimpan hasil terverifikasi. Council memakai mode deterministik atau dua provider mock. Macro yang cocok, Chronos pada fixture yang sama, Playwright Edge untuk revisi ini, dan admisi historis tetap belum tersedia. [Laporan Mission 21](docs/reports/AZWORXQUANT_V6_1_MISSION_21_IMPLEMENTATION_REPORT.md)
+
+### V6.1 Mission 22
+
+Research Orchestrator mendukung fixture sintetis selaras, macro point-in-time, hasil CPU Chronos-Bolt Tiny melalui artefak tersegel, proposal melalui profil Gateway mock, dan transfer memori terverifikasi berdasarkan pilihan operator. Validasi provider nyata dan Windows Edge masih terpisah. Tiga gate admisi tetap diperlukan. [Laporan Mission 22](docs/reports/AZWORXQUANT_V6_1_MISSION_22_IMPLEMENTATION_REPORT.md)

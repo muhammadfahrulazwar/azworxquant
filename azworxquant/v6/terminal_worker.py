@@ -20,7 +20,7 @@ def deny_network(event, _args):
 
 
 def execute(root):
-    spec = validate_spec(json.loads(safe_file(root, "config.json", limit=2048).read_bytes()))
+    spec = validate_spec(json.loads(safe_file(root, "config.json", limit=4096).read_bytes()))
 
     def stage(value):
         _atomic_write_derived(root / "stage", value.encode())
@@ -38,11 +38,13 @@ def execute(root):
         with closing(sqlite3.connect(jobs_path.as_uri() + "?mode=ro", uri=True)) as db:
             db.execute("PRAGMA trusted_schema=OFF")
             row = db.execute("SELECT spec FROM jobs WHERE id=? AND state='running'", (root.name,)).fetchone()
-        if not row or row[0] != encode(spec):
+        if not row or encode(validate_spec(json.loads(row[0]))) != encode(spec):
             raise ValueError("session configuration does not match queued job")
         cfg = configuration(spec["session"])
         result["memory_limit_enforced"] = limits(cfg)
-        trace = run(root, cfg, stage_changed=stage, cancelled=(root / "cancel.request").exists)
+        sources = {key: Path(value) for key in ("provider", "mock", "chronos")
+                   if (value := os.environ.get("AQ_RESEARCH_" + key.upper()))}
+        trace = run(root, cfg, stage_changed=stage, cancelled=(root / "cancel.request").exists, sources=sources)
         result["checkpoint"] = trace[-1]["id"]
     elif spec["kind"] == "strategy-lab":
         from azworxquant.v6.strategy_critique import critique

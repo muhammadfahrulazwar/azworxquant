@@ -46,3 +46,9 @@ Profil referensi eksperimen memakai candle, sinyal dan kebijakan risiko yang sud
 ## Mission 21 — Research Orchestrator
 
 Sesi dimulai oleh operator melalui Terminal dan dieksekusi oleh supervisor offline. Alur boot memverifikasi dataset, mengumpulkan observasi, lalu menyiapkan fitur, macro dan forecast. Siklus selanjutnya memanggil Council, membentuk dan memvalidasi proposal, menjalankan Strategy Lab, mengevaluasi numerik, mengkritik, menerbitkan memori dan memutuskan siklus berikutnya. Tahap penutupan menyimpan alasan berhenti. Checkpoint SQLite berantai dan lock memastikan recovery eksplisit. Pendapat model bersifat informatif dan validasi hanya menerima konfigurasi penelitian yang diizinkan. [ADR](ADR-0006-research-orchestrator.md) · [Runbook](MISSION_21_RUNBOOK.md)
+
+## Mission 22 — Bukti riset selaras dan memori lintas sesi
+
+Fixture selaras mengikat fingerprint resep market Strategy Lab dengan kalender macro sintetis baru. Envelope bukti mengikat sesi, konfigurasi, instrumen, timeframe, partisi development dan cutoff. Loader macro dan forecast memeriksa ketersediaan setiap observasi. Artefak Chronos dibuat oleh proses CPU offline yang terisolasi dan dimasukkan setelah verifikasi origin dan model. Baseline statistik dan Chronos mengevaluasi target yang sama.
+
+Gateway memakai profil v2 melalui transport mock milik operator. Batas sesi dan provider diterapkan sebelum percobaan. Challenger dapat memilih parameter dari grid yang tersedia dengan referensi bukti sah. Proposal tetap advisory dan kandidat akhirnya divalidasi lagi sebelum Strategy Lab menerima parameter. Seleksi memori memakai jejak sesi asal, receipt, Experiment Registry, batch, episode, dan pelajaran tersegel. Council hanya melihat trial development yang sudah cocok. Hasil fold eksploratori tetap tersedia untuk inspeksi dan Museum of Failures. [Runbook](MISSION_22_RUNBOOK.md)

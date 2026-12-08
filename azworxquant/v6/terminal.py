@@ -118,7 +118,8 @@ def verified_asset(path, digest, bound):
 
 
 def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytics_root=None,
-               analytics_id=None, provider_config=None, bundle=None, license_path=None, macro_config=None):
+               analytics_id=None, provider_config=None, bundle=None, license_path=None, macro_config=None,
+               research_mock=None, research_chronos=None):
     from azworxquant.v6.terminal_macro import mount_macro
 
     origin = f"http://127.0.0.1:{port}"
@@ -143,9 +144,15 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
     macro_ledger = seed_fixture(macro_path)
     macro_profiles = load_profiles(macro_config) if macro_config else ()
 
+    research_sources = {}
+    for key, path in (("provider", provider_config), ("mock", research_mock), ("chronos", research_chronos)):
+        if path and (key != "provider" or research_mock):
+            path = Path(path).absolute()
+            research_sources[key] = safe_file(controlled_root(path.parent), path.name, limit=256 * 1024)
+
     @asynccontextmanager
     async def lifespan(app):
-        app.state.jobs = Jobs(workspace)
+        app.state.jobs = Jobs(workspace, research_sources=research_sources)
         try:
             yield
         finally:
@@ -392,6 +399,8 @@ def main():
     parser.add_argument("--analytics-id")
     parser.add_argument("--provider-config", type=Path)
     parser.add_argument("--macro-config", type=Path)
+    parser.add_argument("--research-mock", type=Path)
+    parser.add_argument("--research-chronos", type=Path)
     parser.add_argument("--bundle", type=Path)
     parser.add_argument("--license", type=Path)
     args = parser.parse_args()
@@ -402,7 +411,8 @@ def main():
         app = create_app(args.workspace, port=args.port, bootstrap_token=token,
                          evidence_root=args.evidence_root, analytics_root=args.analytics_root,
                          analytics_id=args.analytics_id, provider_config=args.provider_config,
-                         bundle=args.bundle, license_path=args.license, macro_config=args.macro_config)
+                         bundle=args.bundle, license_path=args.license, macro_config=args.macro_config,
+                         research_mock=args.research_mock, research_chronos=args.research_chronos)
     except (OSError, TypeError, ValueError, sqlite3.Error):
         parser.error("invalid terminal roots, configuration, macro ledger, benchmark identity, or chart assets")
     launch = f"http://127.0.0.1:{args.port}/#{token}"

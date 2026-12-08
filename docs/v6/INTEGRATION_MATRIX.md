@@ -208,3 +208,16 @@
 | Macro Intelligence | Bukti tidak tersedia | Status dan alasan eksplisit sampai tersedia rilis yang cocok dengan provenance fixture. |
 
 [Manifest bukti](MISSION_21_EVIDENCE.json) · [Inventaris framework](MISSION_21_FRAMEWORK_INVENTORY.md)
+
+## Mission 22
+
+| Komponen | Status | Bukti dan batas |
+| --- | --- | --- |
+| Envelope bukti V2 | Terintegrasi | Fingerprint fixture, konfigurasi, sesi, timestamp dan batas partisi development. |
+| Macro Intelligence | Terintegrasi | Schedule sintetis selaras, revision, delay, late acquisition, missing dan stale. |
+| Chronos-Bolt Tiny | Terintegrasi melalui artefak CPU | Bobot dan sumber yang dipin, pembandingan 57 origin, worker tetap ringan dan offline. |
+| Gateway v2 | Terintegrasi melalui mock berprofil | Role routing, alias, fallback dan reservasi. Validasi live belum tersedia pada Terminal. |
+| Proposal Council | Terintegrasi | Pilihan parameter tervalidasi memengaruhi replay S3. |
+| Episode lintas sesi | Terintegrasi | Pilihan operator, verifikasi artefak sumber, deduplikasi dan pengecualian parameter yang telah diuji. |
+
+[Runbook](MISSION_22_RUNBOOK.md) · [Manifest bukti](MISSION_22_EVIDENCE.json)

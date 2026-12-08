@@ -421,10 +421,27 @@ const views = {
       return field;
     };
     const objective = input('Research objective', 'Compare causal S3 parameters with matched synthetic baselines', 'text');
-    const mode = options('Council mode', [['deterministic', 'Deterministic'], ['mock', 'Two mock providers']]);
+    const dataset = options('Evidence dataset', [['strategy-lab-v1', 'Mission 21 fixture'],
+      ['strategy-lab-aligned-v2', 'Aligned market, macro and forecasts']]);
+    const mode = options('Council mode', [['deterministic', 'Deterministic'], ['mock', 'Two mock providers'],
+      ['configured-mock', 'Configured Gateway mock']]);
+    const prior = options('Reuse verified source session', [['', 'None']]);
     const required = options('Required evidence', [['core', 'Market and structure'], ['macro', 'Include macro'],
-      ['forecast', 'Include same-session forecasts']]);
-    form.append(mode.wrapper, required.wrapper);
+      ['forecast', 'Include same-session forecasts'], ['chronos', 'Require Chronos-Bolt']]);
+    function updateAligned() {
+      const aligned = dataset.select.value === 'strategy-lab-aligned-v2';
+      prior.select.disabled = !aligned;
+      mode.select.options[2].disabled = !aligned;
+      required.select.options[3].disabled = !aligned;
+      if (!aligned) {
+        if (mode.select.value === 'configured-mock') mode.select.value = 'deterministic';
+        if (required.select.value === 'chronos') required.select.value = 'core';
+        prior.select.value = '';
+      }
+    }
+    dataset.select.addEventListener('change', updateAligned);
+    updateAligned();
+    form.append(dataset.wrapper, mode.wrapper, required.wrapper, prior.wrapper);
     const cycles = input('Maximum cycles', 3, 'number', 1, 9);
     const experiments = input('Experiment budget', 3, 'number', 0, 9);
     const requests = input('Request budget', 21, 'number', 0, 63);
@@ -441,11 +458,20 @@ const views = {
     const history = panel(parent, 'Research session history');
     parent.append(output);
     const id = selectedJob;
+    const admission = panel(parent, 'Historical admission');
+    const security = await api('/security');
+    table(admission, ['Gate', 'Status'], security.data.gates.map(gate => [gate.gate, stateLabel(gate.status)]));
 
     async function list() {
       const jobs = (await api('/jobs')).filter(j => j.spec.kind === 'orchestrator');
       history.replaceChildren(el('h2', 'Research session history'));
       jobTable(history, jobs);
+      const previous = prior.select.value;
+      prior.select.replaceChildren(new Option('None', ''));
+      for (const job of jobs.filter(j => j.state === 'completed' && j.spec.dataset === 'strategy-lab-aligned-v2')) {
+        prior.select.add(new Option(short(job.id), job.id));
+      }
+      if ([...prior.select.options].some(option => option.value === previous)) prior.select.value = previous;
       return jobs;
     }
     async function follow(jobId) {
@@ -478,7 +504,10 @@ const views = {
         const sources = ['market', 'structure'];
         if (required.select.value !== 'core') sources.push(required.select.value);
         const job = await withNotice(status, () => api('/orchestrator', {
-          objective: objective.value, mode: mode.select.value, required_evidence: sources,
+          dataset: dataset.select.value, objective: objective.value, mode: mode.select.value, required_evidence: sources,
+          enabled_evidence: ['market', 'structure', 'macro', 'forecast', 'memory',
+            ...(dataset.select.value === 'strategy-lab-aligned-v2' ? ['chronos'] : [])],
+          memory_sessions: prior.select.value ? [prior.select.value] : [],
           max_cycles: Number(cycles.value), experiment_budget: Number(experiments.value),
           request_budget: Number(requests.value), token_budget: Number(tokens.value),
           wall_seconds: Number(runtime.value), memory_mib: Number(memory.value),
@@ -656,21 +685,43 @@ function drawOrchestration(output, trace, finished) {
     [r.cycle, r.stage, stateLabel(r.status), r.mode, r.seconds, short(r.output_sha256), r.error]));
   const evidence = panel(output, 'Evidence availability');
   table(evidence, ['Source', 'Status', 'Detail'], trace.filter(r =>
-    ['observations', 'features', 'macro', 'forecast'].includes(r.stage)).map(r =>
-    [r.stage, r.output.available === false ? 'Unavailable' : r.status, r.output.reason || r.output.available_at]));
+    ['observations', 'features', 'macro', 'forecast'].includes(r.stage)).map(r => {
+      const data = r.output.payload || r.output;
+      return [r.stage, data.available === false ? 'Unavailable' : data.status || r.status,
+        data.reason || data.as_of || data.available_at];
+    }));
+  const macro = trace.find(r => r.stage === 'macro')?.output.payload;
+  if (macro?.observations) {
+    table(evidence, ['Macro series', 'Reading', 'Vintage', 'Available UTC', 'Status'],
+      Object.entries(macro.observations).map(([name, row]) =>
+        [name, row.actual, row.vintage, row.availability, row.stale ? 'Stale' : 'Available']));
+  }
+  const forecast = trace.find(r => r.stage === 'forecast')?.output.payload;
+  if (forecast?.scores) {
+    const models = Object.entries(forecast.scores).map(([name, score]) => [name, 'Resolved', score.mae]);
+    models.push(['Chronos-Bolt Tiny', forecast.chronos.available ? 'Verified CPU artifact' : 'Unavailable',
+      forecast.chronos.scores?.mae]);
+    table(evidence, ['Forecast model', 'Status', 'MAE (USD)'], models);
+  }
   const opinions = trace.filter(r => r.stage === 'council' && r.output.opinions);
   if (opinions.length) {
     const view = panel(output, 'Council opinions');
     table(view, ['Cycle', 'Role', 'Provider', 'Mode', 'Opinion'], opinions.flatMap(r =>
       r.output.opinions.map(o => [r.cycle, o.role, o.provider, o.mode, o.summary || o.error])));
-    table(view, ['Cycle', 'Requests used', 'Tokens charged'], opinions.map(r =>
-      [r.cycle, r.output.usage.attempts, r.output.usage.charged_tokens]));
+    table(view, ['Cycle', 'Requests used', 'Tokens charged', 'Cost (nano USD)', 'Latency (ms)'], opinions.map(r =>
+      [r.cycle, r.output.usage.attempts, r.output.usage.charged_tokens, r.output.usage.charged_nano_usd,
+        r.output.usage.latency_ms]));
+    const reused = opinions.flatMap(r => (r.output.reused_memory || []).map(memory => [r.cycle,
+      short(memory.source_session), short(memory.episode), short(memory.experiment), short(memory.development.trial)]));
+    if (reused.length) table(panel(output, 'Reused development memory'),
+      ['Cycle', 'Source session', 'Episode', 'Experiment', 'Development trial'], reused);
   }
   const proposals = trace.filter(r => r.stage === 'proposal' && r.status === 'completed');
   if (proposals.length) {
     const view = panel(output, 'Hypotheses and validation');
-    table(view, ['Cycle', 'Hypothesis', 'Lookback', 'Dip (cents)', 'Validation'], proposals.map(r =>
-      [r.cycle, r.output.hypothesis, r.output.parameters.lookback, r.output.parameters.dip_cents,
+    table(view, ['Cycle', 'Source', 'Hypothesis', 'Lookback', 'Dip (cents)', 'Validation'], proposals.map(r =>
+      [r.cycle, r.output.proposal_source || 'deterministic', r.output.advisory?.hypothesis || r.output.hypothesis,
+        r.output.parameters.lookback, r.output.parameters.dip_cents,
         trace.find(v => v.cycle === r.cycle && v.stage === 'validation')?.status]));
   }
   const results = trace.filter(r => r.stage === 'evaluation' && r.status === 'completed');

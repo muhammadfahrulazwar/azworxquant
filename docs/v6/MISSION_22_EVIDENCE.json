@@ -1,0 +1,2682 @@
+{
+  "schema": 2,
+  "mission": 22,
+  "baseline_commit": "7f8dfa3ec68ab6cdd6320017d405c3292bd15590",
+  "environment": {
+    "host": "Cloud Linux x86_64",
+    "python": "3.13.5",
+    "browser": "Chromium",
+    "windows_verified": false
+  },
+  "fixture": {
+    "path": "fixtures/research_aligned_v2.json",
+    "sha256": "8f439babaf03f5d44bfee5936fd928e9e1a32036ec86176b73edccf99c19b9b9"
+  },
+  "tests": {
+    "baseline": {
+      "total": 285,
+      "passed": 274,
+      "skipped": 11,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 83.382,
+      "skip_reasons": {
+        "isolated NautilusTrader candidate not installed": 5,
+        "isolated RC10 environment required": 5,
+        "optional engine unavailable": 1
+      }
+    },
+    "mission22": {
+      "total": 296,
+      "passed": 285,
+      "skipped": 11,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 110.676,
+      "skip_reasons": {
+        "isolated NautilusTrader candidate not installed": 5,
+        "isolated RC10 environment required": 5,
+        "optional engine unavailable": 1
+      }
+    }
+  },
+  "startup": {
+    "baseline": {
+      "seconds": [
+        0.664804181999898,
+        0.6767001789999085,
+        0.6791777270000239,
+        0.7848764410000513,
+        0.7891807000000881,
+        0.7274876000001314,
+        0.6673317820000193
+      ],
+      "median_seconds": 0.6791777270000239
+    },
+    "mission22": {
+      "seconds": [
+        0.6045358450001004,
+        0.6077335360000689,
+        0.6692092769999363,
+        0.6825245580002957,
+        0.6659542620000138,
+        0.7279950009997265,
+        0.8050910209999529
+      ],
+      "median_seconds": 0.6692092769999363
+    }
+  },
+  "paired_session_measurements": {
+    "mission21": {
+      "job": {
+        "id": "91c9300924a041e6a90bc0241c71f546",
+        "spec": {
+          "dataset": "strategy-lab-v1",
+          "engine": "stdlib-reference",
+          "kind": "orchestrator",
+          "session": {
+            "concurrency": 1,
+            "cost_budget": 0,
+            "dataset": "strategy-lab-v1",
+            "dip_cents": [
+              20
+            ],
+            "enabled_evidence": [
+              "forecast",
+              "macro",
+              "market",
+              "memory",
+              "structure"
+            ],
+            "experiment_budget": 3,
+            "fallback_roles": [],
+            "lookbacks": [
+              3,
+              5,
+              8
+            ],
+            "max_cycles": 1,
+            "memory_mib": 256,
+            "memory_sessions": [],
+            "mode": "deterministic",
+            "objective": "Compare causal S3 parameters with matched synthetic baselines",
+            "policy": "synthetic-research-v1",
+            "provider_request_budget": 63,
+            "request_budget": 21,
+            "required_evidence": [
+              "market",
+              "structure"
+            ],
+            "routes": [
+              "mock-a",
+              "mock-b",
+              "mock-a",
+              "mock-b",
+              "mock-a",
+              "mock-b",
+              "mock-a"
+            ],
+            "token_budget": 16384,
+            "wall_seconds": 25
+          },
+          "strategy": "S3"
+        },
+        "state": "completed",
+        "stage": "completed",
+        "created": "2026-12-08T12:16:22.244114+00:00",
+        "started": "2026-12-08T12:16:22.257156+00:00",
+        "ended": "2026-12-08T12:16:24.609726+00:00",
+        "duration": 2.354,
+        "error": null,
+        "cancel_requested": false
+      },
+      "terminal": {
+        "cycle": 1,
+        "ended": "2026-12-08T12:16:24.510894+00:00",
+        "error": null,
+        "input_sha256": "0524b728f2ed8eee64c9e55bc851777424b6f822f7f79d73c97f688539118c19",
+        "mode": "deterministic",
+        "output": {
+          "completed_cycles": 1,
+          "stop": "maximum_cycle_count"
+        },
+        "output_sha256": "44c66992306d94a071e70eb4164b51bc077260a4eda4776e6bea53eb615ea4be",
+        "peak_rss_bytes": 34201600,
+        "seconds": 0.004986900999938371,
+        "stage": "terminal",
+        "started": "2026-12-08T12:16:24.505890+00:00",
+        "status": "completed",
+        "id": "c0b7aec0704fb6edc4052b27a5bc34d53a62d1d00d9c88d602704129512bd267"
+      },
+      "council_seconds": 0.04125616099963736,
+      "storage_bytes": 659456,
+      "peak_rss_bytes": 34201600
+    },
+    "mission22": {
+      "job": {
+        "id": "3488069211e54c19b447519d2e7adbb1",
+        "spec": {
+          "dataset": "strategy-lab-aligned-v2",
+          "engine": "stdlib-reference",
+          "kind": "orchestrator",
+          "session": {
+            "concurrency": 1,
+            "cost_budget": 0,
+            "dataset": "strategy-lab-aligned-v2",
+            "dip_cents": [
+              20
+            ],
+            "enabled_evidence": [
+              "chronos",
+              "forecast",
+              "macro",
+              "market",
+              "memory",
+              "structure"
+            ],
+            "experiment_budget": 3,
+            "fallback_roles": [],
+            "lookbacks": [
+              3,
+              5,
+              8
+            ],
+            "max_cycles": 1,
+            "memory_mib": 256,
+            "memory_sessions": [],
+            "mode": "deterministic",
+            "objective": "Compare causal S3 parameters with matched synthetic baselines",
+            "policy": "synthetic-research-v1",
+            "provider_request_budget": 63,
+            "request_budget": 21,
+            "required_evidence": [
+              "chronos",
+              "forecast",
+              "macro"
+            ],
+            "routes": [
+              "mock-a",
+              "mock-b",
+              "mock-a",
+              "mock-b",
+              "mock-a",
+              "mock-b",
+              "mock-a"
+            ],
+            "token_budget": 16384,
+            "wall_seconds": 25
+          },
+          "strategy": "S3"
+        },
+        "state": "completed",
+        "stage": "completed",
+        "created": "2026-12-08T12:16:24.620809+00:00",
+        "started": "2026-12-08T12:16:24.629252+00:00",
+        "ended": "2026-12-08T12:16:26.683732+00:00",
+        "duration": 2.055,
+        "error": null,
+        "cancel_requested": false
+      },
+      "terminal": {
+        "cycle": 1,
+        "ended": "2026-12-08T12:16:26.592423+00:00",
+        "error": null,
+        "input_sha256": "2298afb2e05a58a4b22ea88e66434872d908215e87e14a837d0a64109b2fb9f7",
+        "mode": "deterministic",
+        "output": {
+          "completed_cycles": 1,
+          "stop": "maximum_cycle_count"
+        },
+        "output_sha256": "44c66992306d94a071e70eb4164b51bc077260a4eda4776e6bea53eb615ea4be",
+        "peak_rss_bytes": 34471936,
+        "seconds": 0.006688012999802595,
+        "stage": "terminal",
+        "started": "2026-12-08T12:16:26.585714+00:00",
+        "status": "completed",
+        "id": "d3cfead1338a8df6a82911fd9f0caeca469dd82ce05fb47af64dd043d0b77d11"
+      },
+      "council_seconds": 0.03802650399984486,
+      "storage_bytes": 675840,
+      "peak_rss_bytes": 34471936,
+      "statistical_scores": {
+        "last-close": {
+          "mae": 0.15
+        },
+        "moving-average": {
+          "mae": 0.3030701754386316
+        }
+      },
+      "chronos": {
+        "artifact_sha256": "d75c0a89900dfc84d36c1bf089b0acae9d861c9f715e67dd7c948cc93505ee4d",
+        "available": true,
+        "identity": {
+          "artifacts": {
+            "config.json": "278f0086733031635fb1c861cb01c1bad6477420c7fcb19381a2993e335785e0",
+            "model.safetensors": "75068728d376d2bec670379eeef4bfb4d24c0cfe24d957451f8d19b447030a32"
+          },
+          "model": "amazon/chronos-bolt-tiny",
+          "revision": "a0e552de83495b5c28c14c71c374f3e33280b340",
+          "source_revision": "e92ce1f306e69c4a2f734057178dc33b7d11e218"
+        },
+        "inference_seconds": 0.6832176960028846,
+        "resolved": 57,
+        "runtime": {
+          "safetensors": "0.8.0",
+          "torch": "2.15.0+cpu",
+          "transformers": "5.26.0"
+        },
+        "scores": {
+          "direction_accuracy": 0.5789473684210527,
+          "interval_coverage": 1.0,
+          "mae": 0.12612561677632297,
+          "mean_interval_width": 0.8886568839089912,
+          "rmse": 0.14565631338211613
+        }
+      }
+    }
+  },
+  "chronos_cpu": {
+    "artifact_seal": "d75c0a89900dfc84d36c1bf089b0acae9d861c9f715e67dd7c948cc93505ee4d",
+    "identity": {
+      "artifacts": {
+        "config.json": "278f0086733031635fb1c861cb01c1bad6477420c7fcb19381a2993e335785e0",
+        "model.safetensors": "75068728d376d2bec670379eeef4bfb4d24c0cfe24d957451f8d19b447030a32"
+      },
+      "model": "amazon/chronos-bolt-tiny",
+      "revision": "a0e552de83495b5c28c14c71c374f3e33280b340",
+      "source_revision": "e92ce1f306e69c4a2f734057178dc33b7d11e218"
+    },
+    "cold_start_seconds": 14.951984339999854,
+    "peak_rss_bytes": 508428288
+  },
+  "dependencies": {
+    "terminal_packages_added": 0,
+    "prediction_environment_packages": 46,
+    "prediction_site_packages_bytes": 1073596972
+  },
+  "historical_admission": {
+    "status": "closed",
+    "publication_age_passed": false,
+    "publication_deadline": "2026-12-10T10:08:15.108030+07:00",
+    "native_pin_present": false,
+    "historical_replay_executed": false
+  },
+  "live_external_ai_requests": 0,
+  "scenarios": {
+    "aligned-deterministic": {
+      "trace": "traces/aligned-deterministic.json",
+      "session": "3488069211e54c19b447519d2e7adbb1",
+      "completed_cycles": 1,
+      "stop": "maximum_cycle_count",
+      "proposal": {
+        "dip_cents": 20,
+        "lookback": 3
+      },
+      "proposal_source": "deterministic",
+      "experiment": {
+        "batch": "7e2c3ba8b7c5b695617c3f9fb65d5802fe46a9bfdeec6ee2bba7fe26fbddac87",
+        "mode": "deterministic",
+        "trials": 87
+      },
+      "reflection": {
+        "development": {
+          "closed_trades": 0,
+          "net_pnl_usd": "0",
+          "parameters": {
+            "dip_cents": 20,
+            "lookback": 3
+          },
+          "trial": "846a46c18b10591783c3820084f46029da9d7f17dd44f7cbb8e9de2f2e75b761"
+        },
+        "episode_id": "f59745a8bad8322f81a77982c4a95237f19eae9e1672402a39c32514604bd5d7",
+        "experiment_id": "c06e55e6915a1cbd89549d1d6ad03af33a89472fa6236bf744d1e6318402891c",
+        "failure": true,
+        "graph_links": 5,
+        "identity": {
+          "configuration_sha256": "29d9186294d5e79df97029db3ebbc0b6f67d2c048ab4cd9b7ccafe566b00c020",
+          "cutoff": "2026-01-12T15:03:30+00:00",
+          "dataset_sha256": "8f439babaf03f5d44bfee5936fd928e9e1a32036ec86176b73edccf99c19b9b9",
+          "instrument": "XAU/USD.V6SIM",
+          "market_sha256": "944801ab0fdd71e0d8abf6e2ccc60aa981b15f7b0a1facdd56f6d958995b3709",
+          "partition": "development",
+          "schema": 2,
+          "session": "3488069211e54c19b447519d2e7adbb1",
+          "timeframe": "M1"
+        },
+        "schema": 2
+      },
+      "reused_memory": [],
+      "usage": {
+        "attempts": 0,
+        "charged_nano_usd": 0,
+        "charged_tokens": 0
+      },
+      "stages": [
+        {
+          "stage": "initialization",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "3fb5f5c6964a0bd37f2a2878d7576e28dd51cf957314ff313427a8acc3636134",
+          "input_sha256": "e17d4b0400385be5e4fb869afe1c4446830a5a797a317498a182ec0c8e6a734e",
+          "output_sha256": "7bb599bd2ce42917459079e2293eccb01da1661e6c7231c74d578254d61fc409",
+          "seconds": 0.004903567999917868
+        },
+        {
+          "stage": "provenance",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "de924c8e352a279aa3b27952f932ffbbd4ef914f852dac01e8d6447d67e1f8ef",
+          "input_sha256": "3fb5f5c6964a0bd37f2a2878d7576e28dd51cf957314ff313427a8acc3636134",
+          "output_sha256": "722f2689d79d5878ab876c1d836f49162768f3678ef9ee35f34a1d4dfd879c6f",
+          "seconds": 0.03220813100006126
+        },
+        {
+          "stage": "observations",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "4747f5b0d5f4b0324b087de5a04fd222d1983d3e41babe984508e36c8ea5b66d",
+          "input_sha256": "de924c8e352a279aa3b27952f932ffbbd4ef914f852dac01e8d6447d67e1f8ef",
+          "output_sha256": "ecb7a46146b53ffc6f01f6cb8985552f5e7550c0963e35710f82fcc068b3a803",
+          "seconds": 0.03136767099977078
+        },
+        {
+          "stage": "features",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "6b013a74c9ad3f453a5cba6c01346c22510941d6a883e9091373a2907d9ef6c4",
+          "input_sha256": "4747f5b0d5f4b0324b087de5a04fd222d1983d3e41babe984508e36c8ea5b66d",
+          "output_sha256": "e89d4a80e2c3919d7cac2b2c3a0ac11442d3795e279f7c95a9b5da6431cfabad",
+          "seconds": 0.04241008899998633
+        },
+        {
+          "stage": "macro",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "435b0cdfe5aecdd1d4d81bcaacf3733c1b500fad781222735d3c480ccaa82626",
+          "input_sha256": "6b013a74c9ad3f453a5cba6c01346c22510941d6a883e9091373a2907d9ef6c4",
+          "output_sha256": "4cf6d449c61fdab010499875408be756d13fa17801f542f2c14b777ad28a45b9",
+          "seconds": 0.0469603870001265
+        },
+        {
+          "stage": "forecast",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "97832e70554e1cb6d0e40e9ba32ddadc696c361f81205528c7eafa696ecc8abe",
+          "input_sha256": "435b0cdfe5aecdd1d4d81bcaacf3733c1b500fad781222735d3c480ccaa82626",
+          "output_sha256": "c81b3000672b888573a19ad48730fae466d3101308078b60e61afd2d71416f32",
+          "seconds": 0.058539607000057
+        },
+        {
+          "stage": "council",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "80333bcb6be46af6e34e66f081bd52251285b7da8623b7956a2ed6253e6fdae6",
+          "input_sha256": "97832e70554e1cb6d0e40e9ba32ddadc696c361f81205528c7eafa696ecc8abe",
+          "output_sha256": "090f938f5d6077314d17e5e58914425af4f258eafda6f2e974849699afcbb27d",
+          "seconds": 0.03802650399984486
+        },
+        {
+          "stage": "proposal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "a55389e2e0b92e5c501bd2c766ce03f6b850c270db5129a923f2cc6418e913b7",
+          "input_sha256": "80333bcb6be46af6e34e66f081bd52251285b7da8623b7956a2ed6253e6fdae6",
+          "output_sha256": "b4d57f500e3d3ea6f8c4b320d0f4594da98b9980c89a7ddf30953362bb5fd42f",
+          "seconds": 0.028956809000192152
+        },
+        {
+          "stage": "validation",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "99c0428e1524595a124c4c16babb7ce7ab55b671c076bebc30672272e6534218",
+          "input_sha256": "a55389e2e0b92e5c501bd2c766ce03f6b850c270db5129a923f2cc6418e913b7",
+          "output_sha256": "0a3d2a51ecf0a32981ec542a3ec8ff94bc8742f168697c9706726f651e8ae63a",
+          "seconds": 0.02869557999974859
+        },
+        {
+          "stage": "experiment",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "3637cd0bf01a4d659dd4d9f1a8d11e1df3465429b73a9ec1a1ef0e501ed0ee9f",
+          "input_sha256": "99c0428e1524595a124c4c16babb7ce7ab55b671c076bebc30672272e6534218",
+          "output_sha256": "b113d524ba2e2b67b8306b32bf3fccfa41fa4c62083e89c42956e550cc4a4997",
+          "seconds": 1.0127001809996727
+        },
+        {
+          "stage": "evaluation",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "4078572264465408be54b08ec24d64c1c099e54f543a54753a0ffcbcb87703f7",
+          "input_sha256": "3637cd0bf01a4d659dd4d9f1a8d11e1df3465429b73a9ec1a1ef0e501ed0ee9f",
+          "output_sha256": "79934900a6ccfdf7bedae5e86ff7ef9d2d2f5d034a18f6ff01713b48d2e859a3",
+          "seconds": 0.049234561000048416
+        },
+        {
+          "stage": "critique",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "b6e0284c112714d98402451d31b61768e1622e859c30b83f81a55afec2ff70ec",
+          "input_sha256": "4078572264465408be54b08ec24d64c1c099e54f543a54753a0ffcbcb87703f7",
+          "output_sha256": "51940b8ed7fe6a5d11688b8a505b6224c95887a6a9aed1421cbceeab2a5963d8",
+          "seconds": 0.04409686700000748
+        },
+        {
+          "stage": "reflection",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "b20c4bcd35444c3e29431d9125af730d343b7173118c2f3c390197ad8265be84",
+          "input_sha256": "b6e0284c112714d98402451d31b61768e1622e859c30b83f81a55afec2ff70ec",
+          "output_sha256": "91be5f1bfd5a8b45a9fdab01d16f9603bdc554f7573501119ec4321826b6681f",
+          "seconds": 0.10086146899993764
+        },
+        {
+          "stage": "next-cycle",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "2298afb2e05a58a4b22ea88e66434872d908215e87e14a837d0a64109b2fb9f7",
+          "input_sha256": "b20c4bcd35444c3e29431d9125af730d343b7173118c2f3c390197ad8265be84",
+          "output_sha256": "0aeae42024e51338c481abde8cb74a587edf02109cbbc037c0086150cbf7dac2",
+          "seconds": 0.03902798900026028
+        },
+        {
+          "stage": "terminal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "d3cfead1338a8df6a82911fd9f0caeca469dd82ce05fb47af64dd043d0b77d11",
+          "input_sha256": "2298afb2e05a58a4b22ea88e66434872d908215e87e14a837d0a64109b2fb9f7",
+          "output_sha256": "44c66992306d94a071e70eb4164b51bc077260a4eda4776e6bea53eb615ea4be",
+          "seconds": 0.006688012999802595
+        }
+      ]
+    },
+    "browser-completed": {
+      "trace": "traces/browser-completed.json",
+      "session": "a10bfea351f04773b6dcd12fec7640da",
+      "completed_cycles": 1,
+      "stop": "maximum_cycle_count",
+      "proposal": {
+        "dip_cents": 20,
+        "lookback": 5
+      },
+      "proposal_source": "mock",
+      "experiment": {
+        "batch": "0ac723a193ba3e5b9a3a9868091301c78d10007860c812ae63b0ab36e8dc8437",
+        "mode": "deterministic",
+        "trials": 87
+      },
+      "reflection": {
+        "development": {
+          "closed_trades": 4,
+          "net_pnl_usd": "-2.96",
+          "parameters": {
+            "dip_cents": 20,
+            "lookback": 5
+          },
+          "trial": "9a37b7ce2ba55f6b792580c3f44e4b3b1bceb5167820e2ba67bc857c81ece1e9"
+        },
+        "episode_id": "4725a4eb96469bd5ec6cd843ac6892b5ac797ad5cefde9a5178bd02e40934d58",
+        "experiment_id": "707c6cf7ae2a9d11b941e526df15bacfa64f08317b1a5cb175e7ce221fc5a017",
+        "failure": true,
+        "graph_links": 5,
+        "identity": {
+          "configuration_sha256": "437785893de3a1c1849320110e1a803bf5714000f6e99e3d4d5bd0e55be79757",
+          "cutoff": "2026-01-12T15:03:30+00:00",
+          "dataset_sha256": "8f439babaf03f5d44bfee5936fd928e9e1a32036ec86176b73edccf99c19b9b9",
+          "instrument": "XAU/USD.V6SIM",
+          "market_sha256": "944801ab0fdd71e0d8abf6e2ccc60aa981b15f7b0a1facdd56f6d958995b3709",
+          "partition": "development",
+          "schema": 2,
+          "session": "a10bfea351f04773b6dcd12fec7640da",
+          "timeframe": "M1"
+        },
+        "schema": 2
+      },
+      "reused_memory": [
+        {
+          "available_at": "2026-01-12T15:03:30+00:00",
+          "batch": "7e2c3ba8b7c5b695617c3f9fb65d5802fe46a9bfdeec6ee2bba7fe26fbddac87",
+          "development": {
+            "closed_trades": 0,
+            "net_pnl_usd": "0",
+            "parameters": {
+              "dip_cents": 20,
+              "lookback": 3
+            },
+            "trial": "846a46c18b10591783c3820084f46029da9d7f17dd44f7cbb8e9de2f2e75b761"
+          },
+          "episode": "f59745a8bad8322f81a77982c4a95237f19eae9e1672402a39c32514604bd5d7",
+          "experiment": "c06e55e6915a1cbd89549d1d6ad03af33a89472fa6236bf744d1e6318402891c",
+          "id": "109cea7061aeb1fba84786201835506f815fbdb1482556bdefc0f5ee5e9b7e06",
+          "published_at": "2026-12-08T12:18:00.149730Z",
+          "schema": 2,
+          "source_session": "74b860b23d0b43a38736658b4c68a22c"
+        }
+      ],
+      "usage": {
+        "attempts": 7,
+        "charged_nano_usd": 0,
+        "charged_tokens": 5859,
+        "estimated_nano_usd": 0,
+        "failed": 0,
+        "latency_ms": 3.0130000000000003,
+        "overage": false,
+        "remaining_nano_usd": 0,
+        "remaining_requests": 0,
+        "remaining_tokens": 10141,
+        "reported_cost_nano_usd": null,
+        "reported_tokens": 0,
+        "reserved_tokens": 5859,
+        "spending_ceiling_nano_usd": 0,
+        "successful": 7
+      },
+      "stages": [
+        {
+          "stage": "initialization",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "6dbccaa7975a9379c460af86d4a99b05de69852c5d92bfceb90011caa2f6fde7",
+          "input_sha256": "058d38470a42a874ec7fb1bb96a8d5717d04cf565a1d4e2c5e7e1867d9a482bf",
+          "output_sha256": "21ad838367192df964224d68f9528a75ef75dd806003e527c992d04cda46d4cb",
+          "seconds": 0.006352516000333708
+        },
+        {
+          "stage": "provenance",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "b9672dc54c017ed9a1c9544e3a53b52f4100ec19da228f765a79199ec95491a5",
+          "input_sha256": "6dbccaa7975a9379c460af86d4a99b05de69852c5d92bfceb90011caa2f6fde7",
+          "output_sha256": "08a272556a52147aad747a643673de9b427c7e9bd227ca4bd74f744be4a6d9fb",
+          "seconds": 0.03698609299999589
+        },
+        {
+          "stage": "observations",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "3d67da6090ea8841223cbfe12dfaad6440482d07df6e55b9930e54eb35b0721f",
+          "input_sha256": "b9672dc54c017ed9a1c9544e3a53b52f4100ec19da228f765a79199ec95491a5",
+          "output_sha256": "ecb7a46146b53ffc6f01f6cb8985552f5e7550c0963e35710f82fcc068b3a803",
+          "seconds": 0.02462961599985647
+        },
+        {
+          "stage": "features",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "e6f9be2d92c4d877d1acf25be44fcc0853ba740f1cc08f0571421db8703d06a2",
+          "input_sha256": "3d67da6090ea8841223cbfe12dfaad6440482d07df6e55b9930e54eb35b0721f",
+          "output_sha256": "549165dab2df382423c9cec71bc7a42b1dd6e75b322c2220cda561f06f5e59d0",
+          "seconds": 0.03373155100007352
+        },
+        {
+          "stage": "macro",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "45c863786ef62ab7d4413085aad89699c298186d9e4e827a22a34090698a0792",
+          "input_sha256": "e6f9be2d92c4d877d1acf25be44fcc0853ba740f1cc08f0571421db8703d06a2",
+          "output_sha256": "c0a625a2c97f7352ebffce6d9e2d204309136adc249e1e1b318749ea9a554764",
+          "seconds": 0.034977676999915275
+        },
+        {
+          "stage": "forecast",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "84b73e7c146fe6d112cf276c1950cb0782a7345b5ed8dc3edc6c0c8db8c34645",
+          "input_sha256": "45c863786ef62ab7d4413085aad89699c298186d9e4e827a22a34090698a0792",
+          "output_sha256": "711861f0b89fffdd5e1a46b78e7778cb44c79a4b5160ab331cb53227e5538719",
+          "seconds": 0.05421642999999676
+        },
+        {
+          "stage": "council",
+          "mode": "mock",
+          "status": "completed",
+          "error": null,
+          "id": "712905544ede3309b1f7af9de25a253b4118dc2f02334b77542558f09dbfcb7a",
+          "input_sha256": "84b73e7c146fe6d112cf276c1950cb0782a7345b5ed8dc3edc6c0c8db8c34645",
+          "output_sha256": "7697e9dde02570b97b14b205b9b24d3cda8dec69d470095f96fa521f623cd472",
+          "seconds": 0.07039717399993606
+        },
+        {
+          "stage": "proposal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "6a74c75219ebb9e24db18828958023661a66f9563b012ae141d5127e5883dfd4",
+          "input_sha256": "712905544ede3309b1f7af9de25a253b4118dc2f02334b77542558f09dbfcb7a",
+          "output_sha256": "33715ff603fad43627e5e514f406667ff9f1a7c8b1b8cd0e4509d2b6830871d4",
+          "seconds": 0.03606207300026654
+        },
+        {
+          "stage": "validation",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "1b34347f8ee737fb8ab5fa38aa476b77e643bdcb51b3a58a6bb9cb47e0c9e8ef",
+          "input_sha256": "6a74c75219ebb9e24db18828958023661a66f9563b012ae141d5127e5883dfd4",
+          "output_sha256": "6f5bff58fb7ea5c489e377d76b0c8918da5a22d3742b3fd156b3415419f30387",
+          "seconds": 0.0241125969996574
+        },
+        {
+          "stage": "experiment",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "ea69acbe18c11409cca441b29492b7e5abf6c93015165612201ec9f769d6c889",
+          "input_sha256": "1b34347f8ee737fb8ab5fa38aa476b77e643bdcb51b3a58a6bb9cb47e0c9e8ef",
+          "output_sha256": "4c32bd9c8dfb3f60d8a6a2638fb4820df993594f6532723b8baf921990433ecd",
+          "seconds": 1.0557284070000605
+        },
+        {
+          "stage": "evaluation",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "06c6c3ccdb50c635979ed958c28d6ab2a9935d0ef92849be4c6ccc21b960db09",
+          "input_sha256": "ea69acbe18c11409cca441b29492b7e5abf6c93015165612201ec9f769d6c889",
+          "output_sha256": "8d9b624e8693c00221890cd8c715e106f18ef1f40691c72b1134c1c17cfc6bab",
+          "seconds": 0.05203048100020169
+        },
+        {
+          "stage": "critique",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "4937b998b33f01fc43c22600939743e357fa5ebd595581ddca59a6a503405107",
+          "input_sha256": "06c6c3ccdb50c635979ed958c28d6ab2a9935d0ef92849be4c6ccc21b960db09",
+          "output_sha256": "711e8e5503801482ff1f5342a04bfcf689607df7a6cdad672c66892d8a83d680",
+          "seconds": 0.047076125999865326
+        },
+        {
+          "stage": "reflection",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "48229946e923417250a21e7902ff692eeede326528914593be6e8ee59ef2f214",
+          "input_sha256": "4937b998b33f01fc43c22600939743e357fa5ebd595581ddca59a6a503405107",
+          "output_sha256": "de58d6a3d29dc64410be0e7da80aa2707f7cd2b979adef6e516291f5f3fbd600",
+          "seconds": 0.10197387000016533
+        },
+        {
+          "stage": "next-cycle",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "77ca365a9ff64736ddb020f4c0f40541107edd6f1bf4514095664766e8ba3c0e",
+          "input_sha256": "48229946e923417250a21e7902ff692eeede326528914593be6e8ee59ef2f214",
+          "output_sha256": "0aeae42024e51338c481abde8cb74a587edf02109cbbc037c0086150cbf7dac2",
+          "seconds": 0.05144651299997349
+        },
+        {
+          "stage": "terminal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "2141256597535116226b463e4b57e388db02263c07bc8815738ceecc54505b63",
+          "input_sha256": "77ca365a9ff64736ddb020f4c0f40541107edd6f1bf4514095664766e8ba3c0e",
+          "output_sha256": "44c66992306d94a071e70eb4164b51bc077260a4eda4776e6bea53eb615ea4be",
+          "seconds": 0.010103895999691304
+        }
+      ]
+    },
+    "budget-stop": {
+      "trace": "traces/budget-stop.json",
+      "session": "tmpres80la7",
+      "completed_cycles": 0,
+      "stop": "request_budget_exhausted",
+      "proposal": null,
+      "proposal_source": null,
+      "experiment": null,
+      "reflection": null,
+      "reused_memory": [],
+      "usage": {
+        "attempts": 2,
+        "charged_nano_usd": 0,
+        "charged_tokens": 1602,
+        "estimated_nano_usd": 0,
+        "failed": 0,
+        "latency_ms": 0.184,
+        "overage": false,
+        "remaining_nano_usd": 0,
+        "remaining_requests": 0,
+        "remaining_tokens": 14398,
+        "reported_cost_nano_usd": null,
+        "reported_tokens": 0,
+        "reserved_tokens": 1602,
+        "spending_ceiling_nano_usd": 0,
+        "successful": 2
+      },
+      "stages": [
+        {
+          "stage": "initialization",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "c88eb8c61c785345498952ada536497c09bdab17c293bb9da8abd273cd21b34c",
+          "input_sha256": "b4f43c9441fc992f38ccdd5ebdeed7980565f857b74d5bebe717760a900002f9",
+          "output_sha256": "23d7d842149c7dd89a077b48e517254b1fca34a79d78299bdd4570941cfd4faf",
+          "seconds": 0.0035947579999628942
+        },
+        {
+          "stage": "provenance",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "6cf95874438cc6fcafc87409b63f627656da55e74021aab9b390aa6ba84aed45",
+          "input_sha256": "c88eb8c61c785345498952ada536497c09bdab17c293bb9da8abd273cd21b34c",
+          "output_sha256": "dec348500aa306e5cdd5d7b121747ac7ae180d69fac4f315bb7bdde7d44702ac",
+          "seconds": 0.024154186000032496
+        },
+        {
+          "stage": "observations",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "e250d54409e957cb534f2254d5c776d819fca68862196ec735ba824582c9f233",
+          "input_sha256": "6cf95874438cc6fcafc87409b63f627656da55e74021aab9b390aa6ba84aed45",
+          "output_sha256": "ecb7a46146b53ffc6f01f6cb8985552f5e7550c0963e35710f82fcc068b3a803",
+          "seconds": 0.027972319000127754
+        },
+        {
+          "stage": "features",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "d01e9b376a3c1790b2739597fceea22e1a08097d3174e61c646a86c529e316b2",
+          "input_sha256": "e250d54409e957cb534f2254d5c776d819fca68862196ec735ba824582c9f233",
+          "output_sha256": "a698df581b9ca7c03f63342a8c234c95df59d0a3084b0e599c131eb6270e96bf",
+          "seconds": 0.036794071000258555
+        },
+        {
+          "stage": "macro",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "ad5f0d9f52f2e16e559ac7606b741ad7c939c2d422c75d5ba01d989031737021",
+          "input_sha256": "d01e9b376a3c1790b2739597fceea22e1a08097d3174e61c646a86c529e316b2",
+          "output_sha256": "401d32f1fd5075b30b1687aca619c3935d507cd8917994750767311ac4a2c644",
+          "seconds": 0.02682022799990591
+        },
+        {
+          "stage": "forecast",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "0abf6c042a9aa2bc86f780fd69e218257625d95f2cc3cf3a84ffb22e87fa48c3",
+          "input_sha256": "ad5f0d9f52f2e16e559ac7606b741ad7c939c2d422c75d5ba01d989031737021",
+          "output_sha256": "e005ca9b11bdbad10b4aa4edd179a18f1aa3b7bc03c5b14f82285078cce6bb35",
+          "seconds": 0.02890257200033375
+        },
+        {
+          "stage": "council",
+          "mode": "mock",
+          "status": "failed",
+          "error": "request_budget_exhausted",
+          "id": "0f22a266b7d734954329b70bd598176f02944ecd4d31f6e6a06da6fd02400085",
+          "input_sha256": "0abf6c042a9aa2bc86f780fd69e218257625d95f2cc3cf3a84ffb22e87fa48c3",
+          "output_sha256": "f4436bc7ed9603b9ace72dd7c7d37ba3948b40bd73526213b18034d7ba92b8bf",
+          "seconds": 0.033272016999944753
+        },
+        {
+          "stage": "terminal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "1c23006522d2d35b50e707e0b5313a5f736f48a23d78c8defb8b62b6513145f5",
+          "input_sha256": "0f22a266b7d734954329b70bd598176f02944ecd4d31f6e6a06da6fd02400085",
+          "output_sha256": "139fdefb326ed26a4756577f1c9deaec83623d4aab373ebffc9639f866594309",
+          "seconds": 0.006409636000171304
+        }
+      ]
+    },
+    "cancelled": {
+      "trace": "traces/cancelled.json",
+      "session": "tmppp20wcjs",
+      "completed_cycles": 0,
+      "stop": "operator_cancelled",
+      "proposal": null,
+      "proposal_source": null,
+      "experiment": null,
+      "reflection": null,
+      "reused_memory": [],
+      "usage": null,
+      "stages": [
+        {
+          "stage": "initialization",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "4e44738e18075250f368d84a2e5d6bf3904b06df29248b2fe2979c71fe57feb5",
+          "input_sha256": "4ac2364f36f4ae8587982c3f324ba1f7f3e8d6b48cdaadf682e602a42588faf3",
+          "output_sha256": "2932657dafc781808bb8b4477722aa89061b24a5aa9a8ff38adefaab5b2f9c47",
+          "seconds": 0.0028786269999727665
+        },
+        {
+          "stage": "provenance",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "96df61a1e3f1e8fafbd18bcffe7008da0eea5565f09177cfcaf4b0e083280f9c",
+          "input_sha256": "4e44738e18075250f368d84a2e5d6bf3904b06df29248b2fe2979c71fe57feb5",
+          "output_sha256": "b6c8d9e9cceee8584e3e2fc54ec7dea0557db8e13cc87dcb74dd097e8c9750be",
+          "seconds": 0.028525667999929283
+        },
+        {
+          "stage": "observations",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "8e9f253026aa3ee2722ee28f84b38521b72975c65eb36553e9d140cad2e15d0d",
+          "input_sha256": "96df61a1e3f1e8fafbd18bcffe7008da0eea5565f09177cfcaf4b0e083280f9c",
+          "output_sha256": "ecb7a46146b53ffc6f01f6cb8985552f5e7550c0963e35710f82fcc068b3a803",
+          "seconds": 0.027857347000008303
+        },
+        {
+          "stage": "features",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "9fe0bb63f06ca96f6c80e0f977cee51f56be53e84aae5ce9b522c1dcf9e064cb",
+          "input_sha256": "8e9f253026aa3ee2722ee28f84b38521b72975c65eb36553e9d140cad2e15d0d",
+          "output_sha256": "42abdca57f06bdd8abf4f1f1e0ca5a9410b725fd0885f12055a71de2521b9f3e",
+          "seconds": 0.034416772999975365
+        },
+        {
+          "stage": "macro",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "f6148671add1e506e75571c3e58a1c0232b860c79a836067e1d1280299da7a7d",
+          "input_sha256": "9fe0bb63f06ca96f6c80e0f977cee51f56be53e84aae5ce9b522c1dcf9e064cb",
+          "output_sha256": "8547f0e806b95e9339953b1baad0830145822a388a575f11c84fadbbb52a39f2",
+          "seconds": 0.02564429400035806
+        },
+        {
+          "stage": "forecast",
+          "mode": "deterministic",
+          "status": "failed",
+          "error": "operator_cancelled",
+          "id": "e4f42dd13ec4235678cc8a2343fc447a34889ac14b1e31756ef1c4c8ecb79209",
+          "input_sha256": "f6148671add1e506e75571c3e58a1c0232b860c79a836067e1d1280299da7a7d",
+          "output_sha256": "e3eb06de9e85bac865d32c507e279575bd018fab08c2a01d4578ff29864414ed",
+          "seconds": 0.0029029849997641577
+        },
+        {
+          "stage": "terminal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "19e68739a14194acb000614536312f2ee4088dbb17338c33c499c37d94cfe99b",
+          "input_sha256": "e4f42dd13ec4235678cc8a2343fc447a34889ac14b1e31756ef1c4c8ecb79209",
+          "output_sha256": "384123d325ed1691bbee28fc46710e114f69a64f7575c403142413efc7918a7b",
+          "seconds": 0.0031318010001086805
+        }
+      ]
+    },
+    "checkpoint-recovery": {
+      "trace": "traces/checkpoint-recovery.json",
+      "session": "tmp4p0jyws0",
+      "completed_cycles": 1,
+      "stop": "maximum_cycle_count",
+      "proposal": {
+        "dip_cents": 20,
+        "lookback": 3
+      },
+      "proposal_source": "deterministic",
+      "experiment": {
+        "batch": "7e2c3ba8b7c5b695617c3f9fb65d5802fe46a9bfdeec6ee2bba7fe26fbddac87",
+        "mode": "cached",
+        "trials": 87
+      },
+      "reflection": {
+        "development": {
+          "closed_trades": 0,
+          "net_pnl_usd": "0",
+          "parameters": {
+            "dip_cents": 20,
+            "lookback": 3
+          },
+          "trial": "846a46c18b10591783c3820084f46029da9d7f17dd44f7cbb8e9de2f2e75b761"
+        },
+        "episode_id": "f59745a8bad8322f81a77982c4a95237f19eae9e1672402a39c32514604bd5d7",
+        "experiment_id": "c06e55e6915a1cbd89549d1d6ad03af33a89472fa6236bf744d1e6318402891c",
+        "failure": true,
+        "graph_links": 5,
+        "identity": {
+          "configuration_sha256": "56387b8d4567fdd1b0b059c578d8120098de09f8b01d93394422908c8b1a1f26",
+          "cutoff": "2026-01-12T15:03:30+00:00",
+          "dataset_sha256": "8f439babaf03f5d44bfee5936fd928e9e1a32036ec86176b73edccf99c19b9b9",
+          "instrument": "XAU/USD.V6SIM",
+          "market_sha256": "944801ab0fdd71e0d8abf6e2ccc60aa981b15f7b0a1facdd56f6d958995b3709",
+          "partition": "development",
+          "schema": 2,
+          "session": "tmp4p0jyws0",
+          "timeframe": "M1"
+        },
+        "schema": 2
+      },
+      "reused_memory": [],
+      "usage": {
+        "attempts": 0,
+        "charged_nano_usd": 0,
+        "charged_tokens": 0
+      },
+      "stages": [
+        {
+          "stage": "initialization",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "27da0a84daa5fc2582fce43ace34e9e994768be1b681446edd1fc0d43b3e5b70",
+          "input_sha256": "ab29105d339124d0d161b3c916300086048055c371d8bd8f4c187a244c150d09",
+          "output_sha256": "796b680518d3f367ed9a3a9201821eb83275da76426cd5a639a03ea67f94e462",
+          "seconds": 0.0026171180002165784
+        },
+        {
+          "stage": "provenance",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "fe01b947d77da5be511961e5c912e81241abe362f4cb98fd7ee9efefc00a0734",
+          "input_sha256": "27da0a84daa5fc2582fce43ace34e9e994768be1b681446edd1fc0d43b3e5b70",
+          "output_sha256": "f964b9e26a6e68dc9dabf17121869337a1832f0cbc38f63fe43fb17a731ad7e6",
+          "seconds": 0.03227322699967772
+        },
+        {
+          "stage": "observations",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "e13726ca8f72815f6b090de177cbea22841cf12b61e5115eb64e10dee001caa4",
+          "input_sha256": "fe01b947d77da5be511961e5c912e81241abe362f4cb98fd7ee9efefc00a0734",
+          "output_sha256": "ecb7a46146b53ffc6f01f6cb8985552f5e7550c0963e35710f82fcc068b3a803",
+          "seconds": 0.028726272999847424
+        },
+        {
+          "stage": "features",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "3e0935fa949b187f98eef26abffde258420b04242c9a2ae5057c948350f98148",
+          "input_sha256": "e13726ca8f72815f6b090de177cbea22841cf12b61e5115eb64e10dee001caa4",
+          "output_sha256": "44a551a1d012ffa28f3b9af9bfc13d282d97c60df9c553c8c4e9c3bae4a9f574",
+          "seconds": 0.04108904099985011
+        },
+        {
+          "stage": "macro",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "94bffa35afbe5b068214ae902de781119e41a48c07add78b8b55c6a42ae6ccf5",
+          "input_sha256": "3e0935fa949b187f98eef26abffde258420b04242c9a2ae5057c948350f98148",
+          "output_sha256": "45284899c034009f913a4eaa9d4932b1af82dbf6f20efceea2bfa42c9308c2da",
+          "seconds": 0.036333468000066205
+        },
+        {
+          "stage": "forecast",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "83574f34420b1c76c5063f958485e125fa2272bc185c0d7062a205de0cc8726b",
+          "input_sha256": "94bffa35afbe5b068214ae902de781119e41a48c07add78b8b55c6a42ae6ccf5",
+          "output_sha256": "b094b969e5ede6ad1bee015fec8df4276420413a52dc79b8334fce7351e7a544",
+          "seconds": 0.03476803100011239
+        },
+        {
+          "stage": "council",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "9e36522c4025d2b316f050d64d1fe8b4880bf8474df93f1c2bc29fe413504c49",
+          "input_sha256": "83574f34420b1c76c5063f958485e125fa2272bc185c0d7062a205de0cc8726b",
+          "output_sha256": "266855ffd50c40b81702020d4c6723ca085874626d52cca0ed5fb874fa6a4bc3",
+          "seconds": 0.025172963999921194
+        },
+        {
+          "stage": "proposal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "b539522a904f9a6727300f813aa86f0a80a15c5a13a16d383be0a76923be0896",
+          "input_sha256": "9e36522c4025d2b316f050d64d1fe8b4880bf8474df93f1c2bc29fe413504c49",
+          "output_sha256": "3a373a1c22a0c06dea1f92aa02a446b463aac592c740aadf494c6a0816a4c042",
+          "seconds": 0.03219249299991134
+        },
+        {
+          "stage": "validation",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "68192fa2a4b517bfcebcfe36efce5b85b6a46605f35656d7c3074733744a2869",
+          "input_sha256": "b539522a904f9a6727300f813aa86f0a80a15c5a13a16d383be0a76923be0896",
+          "output_sha256": "10391f1fc62c9cfcc361fe198225fc5a4db26dfc2bd947c84f09256007afd1ca",
+          "seconds": 0.04627587799996036
+        },
+        {
+          "stage": "experiment",
+          "mode": "cached",
+          "status": "completed",
+          "error": null,
+          "id": "542171ac83ce13a0f915843c1c80f35e25be2527044c15c36f8c09fd759cd914",
+          "input_sha256": "68192fa2a4b517bfcebcfe36efce5b85b6a46605f35656d7c3074733744a2869",
+          "output_sha256": "fa7e517025ece3c2cbf12fd23f8473eca3093ccb06d34f600e04f6b3e23ba83f",
+          "seconds": 0.053432321999935084
+        },
+        {
+          "stage": "evaluation",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "9237facb817eecaed10b05b621d6c6c3af1a6c87f391ad7af832f9ed89096834",
+          "input_sha256": "542171ac83ce13a0f915843c1c80f35e25be2527044c15c36f8c09fd759cd914",
+          "output_sha256": "0d440d0a376809ef9a002a207a7e1eba92a39f0e21354f97c37057cb138f1692",
+          "seconds": 0.031681495000157156
+        },
+        {
+          "stage": "critique",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "40fc14e2aa5dbd53a451be68d9f1683bd4e2846abef94e7b62e7cbe05c38e11f",
+          "input_sha256": "9237facb817eecaed10b05b621d6c6c3af1a6c87f391ad7af832f9ed89096834",
+          "output_sha256": "69c2998ac6a1eadd146e0ea4beb3134f4842864e206cc861c296d116c22486a9",
+          "seconds": 0.04034201300009954
+        },
+        {
+          "stage": "reflection",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "c6bddb625bcc8ba625ae17f445ed507f19da5ac111ebe3d5422ad6f99d58cfd7",
+          "input_sha256": "40fc14e2aa5dbd53a451be68d9f1683bd4e2846abef94e7b62e7cbe05c38e11f",
+          "output_sha256": "6eccced8c6b07508bd178ec155316778fab5f2d93de56fac8a45b62c4e39e003",
+          "seconds": 0.06950125699995624
+        },
+        {
+          "stage": "next-cycle",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "2e46fb2a031c5b506ee18541db2019193e56848d37e1d2570b8f3a5560af4102",
+          "input_sha256": "c6bddb625bcc8ba625ae17f445ed507f19da5ac111ebe3d5422ad6f99d58cfd7",
+          "output_sha256": "0aeae42024e51338c481abde8cb74a587edf02109cbbc037c0086150cbf7dac2",
+          "seconds": 0.15226086500024394
+        },
+        {
+          "stage": "terminal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "7f4858d0a91fa3b16e374cfd42e58683d703ecbca7cdaaf8c6991081a289ee03",
+          "input_sha256": "2e46fb2a031c5b506ee18541db2019193e56848d37e1d2570b8f3a5560af4102",
+          "output_sha256": "44c66992306d94a071e70eb4164b51bc077260a4eda4776e6bea53eb615ea4be",
+          "seconds": 0.003065817999868159
+        }
+      ]
+    },
+    "incompatible-memory": {
+      "trace": "traces/incompatible-memory.json",
+      "session": "0a81c2c150114322933184746fb6a276",
+      "completed_cycles": 0,
+      "stop": "integrity_validation_failed",
+      "proposal": null,
+      "proposal_source": null,
+      "experiment": null,
+      "reflection": null,
+      "reused_memory": [],
+      "usage": null,
+      "stages": [
+        {
+          "stage": "initialization",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "ce2bb7e0f2ce773d1f21e947344d269774af68ea0a0d4a84e8fbe4142a936db2",
+          "input_sha256": "41128e1ff79fc2ec17819c44ea99397785327d475c1353e2764683e10e7f2dc5",
+          "output_sha256": "331c31eed18360e685a124c27d1e933064e1239756b89f69846fcdb2a2ce6b2a",
+          "seconds": 0.016493483999965974
+        },
+        {
+          "stage": "provenance",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "0882f60fe3d28a4d8de61986de546bede22f3910fba0097e214ca18dd82298a6",
+          "input_sha256": "ce2bb7e0f2ce773d1f21e947344d269774af68ea0a0d4a84e8fbe4142a936db2",
+          "output_sha256": "664df4fc0f4c0064a3ca77eb854d89fc4c448d734f32f7c18a6413f9f9c2ca53",
+          "seconds": 0.04090618500003984
+        },
+        {
+          "stage": "observations",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "4d503c0c4a432624b4bb608cb31e11a54c081a009838c9c0dc9ce127b6555a13",
+          "input_sha256": "0882f60fe3d28a4d8de61986de546bede22f3910fba0097e214ca18dd82298a6",
+          "output_sha256": "ecb7a46146b53ffc6f01f6cb8985552f5e7550c0963e35710f82fcc068b3a803",
+          "seconds": 0.03282071800003905
+        },
+        {
+          "stage": "features",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "578caba015a488229348b5d720e74fbdf597f81af5b1b34a52d9b813f36a3731",
+          "input_sha256": "4d503c0c4a432624b4bb608cb31e11a54c081a009838c9c0dc9ce127b6555a13",
+          "output_sha256": "340303d3edeed1f457d9466c78d5e3a2706b78a8d340016ccd80fdc100910ac9",
+          "seconds": 0.04301678999991054
+        },
+        {
+          "stage": "macro",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "c64bcf6f7fde1aea6047afe3bcbfbb80bab5dee5c0c9c6801f11375726839619",
+          "input_sha256": "578caba015a488229348b5d720e74fbdf597f81af5b1b34a52d9b813f36a3731",
+          "output_sha256": "50fb44150614835b23e151ade721f53ca6863bf9971b6fed212aea93a9710755",
+          "seconds": 0.03404342900012125
+        },
+        {
+          "stage": "forecast",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "99dac9a83096d85423f5d5b6764b69f4fb8dfdcb7ec8fea7c7ba6e81463026d9",
+          "input_sha256": "c64bcf6f7fde1aea6047afe3bcbfbb80bab5dee5c0c9c6801f11375726839619",
+          "output_sha256": "c9d57bad045060252bd2a9d4456893c2a6f4cb5b4ceb821f6495700ca6cff38f",
+          "seconds": 0.04834133099984683
+        },
+        {
+          "stage": "council",
+          "mode": "deterministic",
+          "status": "failed",
+          "error": "integrity_validation_failed",
+          "id": "29532d1e6d839fb8b1ccf5e02884f86e1620af4ce639979615912bce114ff5a1",
+          "input_sha256": "99dac9a83096d85423f5d5b6764b69f4fb8dfdcb7ec8fea7c7ba6e81463026d9",
+          "output_sha256": "5ab6c0a2b2f187ba5d1d23632120d67e7efe163845bacf7a3e6dd75e5257a859",
+          "seconds": 0.0273266600001989
+        },
+        {
+          "stage": "terminal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "f766283e1e176cea5781366abf0ff8e1d2a9a93443b08726d53633bc751eb793",
+          "input_sha256": "29532d1e6d839fb8b1ccf5e02884f86e1620af4ce639979615912bce114ff5a1",
+          "output_sha256": "ec6bfd22c2327ee4a285cb99e9dd917209f12ffe6c597675ae3ca1bb9f520833",
+          "seconds": 0.004649288000109664
+        }
+      ]
+    },
+    "memory-reuse": {
+      "trace": "traces/memory-reuse.json",
+      "session": "3e40635ffb7e4b56b094beaae076cc42",
+      "completed_cycles": 1,
+      "stop": "maximum_cycle_count",
+      "proposal": {
+        "dip_cents": 20,
+        "lookback": 5
+      },
+      "proposal_source": "deterministic",
+      "experiment": {
+        "batch": "0ac723a193ba3e5b9a3a9868091301c78d10007860c812ae63b0ab36e8dc8437",
+        "mode": "deterministic",
+        "trials": 87
+      },
+      "reflection": {
+        "development": {
+          "closed_trades": 4,
+          "net_pnl_usd": "-2.96",
+          "parameters": {
+            "dip_cents": 20,
+            "lookback": 5
+          },
+          "trial": "9a37b7ce2ba55f6b792580c3f44e4b3b1bceb5167820e2ba67bc857c81ece1e9"
+        },
+        "episode_id": "4725a4eb96469bd5ec6cd843ac6892b5ac797ad5cefde9a5178bd02e40934d58",
+        "experiment_id": "707c6cf7ae2a9d11b941e526df15bacfa64f08317b1a5cb175e7ce221fc5a017",
+        "failure": true,
+        "graph_links": 5,
+        "identity": {
+          "configuration_sha256": "fb9f15db2e52062a16c556841ebe1f7a46f5c5a7085fc0abdb30d06b85748c2a",
+          "cutoff": "2026-01-12T15:03:30+00:00",
+          "dataset_sha256": "8f439babaf03f5d44bfee5936fd928e9e1a32036ec86176b73edccf99c19b9b9",
+          "instrument": "XAU/USD.V6SIM",
+          "market_sha256": "944801ab0fdd71e0d8abf6e2ccc60aa981b15f7b0a1facdd56f6d958995b3709",
+          "partition": "development",
+          "schema": 2,
+          "session": "3e40635ffb7e4b56b094beaae076cc42",
+          "timeframe": "M1"
+        },
+        "schema": 2
+      },
+      "reused_memory": [
+        {
+          "available_at": "2026-01-12T15:03:30+00:00",
+          "batch": "7e2c3ba8b7c5b695617c3f9fb65d5802fe46a9bfdeec6ee2bba7fe26fbddac87",
+          "development": {
+            "closed_trades": 0,
+            "net_pnl_usd": "0",
+            "parameters": {
+              "dip_cents": 20,
+              "lookback": 3
+            },
+            "trial": "846a46c18b10591783c3820084f46029da9d7f17dd44f7cbb8e9de2f2e75b761"
+          },
+          "episode": "f59745a8bad8322f81a77982c4a95237f19eae9e1672402a39c32514604bd5d7",
+          "experiment": "c06e55e6915a1cbd89549d1d6ad03af33a89472fa6236bf744d1e6318402891c",
+          "id": "109cea7061aeb1fba84786201835506f815fbdb1482556bdefc0f5ee5e9b7e06",
+          "published_at": "2026-12-08T12:18:08.829113Z",
+          "schema": 2,
+          "source_session": "cab3b1da22d045368cb7f175f9a41f79"
+        }
+      ],
+      "usage": {
+        "attempts": 0,
+        "charged_nano_usd": 0,
+        "charged_tokens": 0
+      },
+      "stages": [
+        {
+          "stage": "initialization",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "cf418d26aa519e08693ec125a158cddd2324bddbcaa0c7e4895b5dcdf67edd81",
+          "input_sha256": "ae3e0a78713e1335a2dec748dd36b13d459113f81726ed77f729267129f0beaf",
+          "output_sha256": "ed764d10354a5906b071e67656028ece74cd49ad8cab0e545795db29fe641203",
+          "seconds": 0.005919920999986061
+        },
+        {
+          "stage": "provenance",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "ed5ffcce0c20749119b98bf4c5118a560bd351b9fe4054e9ba953f711ff9aab2",
+          "input_sha256": "cf418d26aa519e08693ec125a158cddd2324bddbcaa0c7e4895b5dcdf67edd81",
+          "output_sha256": "76dbfa9f29ee8ba327b8c27fbd0025f157e9c27774f3bdaf6369f144397f295a",
+          "seconds": 0.030431481000050553
+        },
+        {
+          "stage": "observations",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "960d800df2dcec4b0a20979c198a37c1bc419ceaa4dd8c10d0ff28386c94d826",
+          "input_sha256": "ed5ffcce0c20749119b98bf4c5118a560bd351b9fe4054e9ba953f711ff9aab2",
+          "output_sha256": "ecb7a46146b53ffc6f01f6cb8985552f5e7550c0963e35710f82fcc068b3a803",
+          "seconds": 0.030902707999757695
+        },
+        {
+          "stage": "features",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "cee08617b40a4712afdedceb496a9c94cc56039910b5aed3dcf253ef4bb414e7",
+          "input_sha256": "960d800df2dcec4b0a20979c198a37c1bc419ceaa4dd8c10d0ff28386c94d826",
+          "output_sha256": "44cd7754e7f821ec9d27bf979ac25aa1957d851ed017ed507eead260a4f11a36",
+          "seconds": 0.034198471999843605
+        },
+        {
+          "stage": "macro",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "c3832c49cd1fd6ba7e226b7c38be363251264a9f95c3a864178780038c64967f",
+          "input_sha256": "cee08617b40a4712afdedceb496a9c94cc56039910b5aed3dcf253ef4bb414e7",
+          "output_sha256": "17f36daa57cec5ae7765b8b5db2c6d744f72f87b4ed2c6b7dce85841ee9630df",
+          "seconds": 0.046112746999824594
+        },
+        {
+          "stage": "forecast",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "f837ecc966a0caddca2215a9e8ac384c07fc4d7ec52d27b9fce1bb64f16e1e77",
+          "input_sha256": "c3832c49cd1fd6ba7e226b7c38be363251264a9f95c3a864178780038c64967f",
+          "output_sha256": "558425ec149db53312f6c4802337369370231b9e1793c822039b5b7c534dab72",
+          "seconds": 0.04309781199981444
+        },
+        {
+          "stage": "council",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "ee6f76fd1a5d0024a39a0c7e1885959dabd7fd725ab44256872c5c8c308c446e",
+          "input_sha256": "f837ecc966a0caddca2215a9e8ac384c07fc4d7ec52d27b9fce1bb64f16e1e77",
+          "output_sha256": "79a161e72819354255a008bebc1365dc577e0b5522290018b919b766e532931e",
+          "seconds": 0.059571128000243334
+        },
+        {
+          "stage": "proposal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "3d75ff1927f014a05fc0312e59ba864a1efd6b707e9b58c470d9d4de359655f8",
+          "input_sha256": "ee6f76fd1a5d0024a39a0c7e1885959dabd7fd725ab44256872c5c8c308c446e",
+          "output_sha256": "ac128f272e9f69c4fce2d1dcbf42f9723b3bda65c3f2ade7b71d5aeae7e8d044",
+          "seconds": 0.03190019699968616
+        },
+        {
+          "stage": "validation",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "cc5462d5159ce4c6cdd3f775f52e1e8c45f530c9ff2b56e7c7d19563bb69b09b",
+          "input_sha256": "3d75ff1927f014a05fc0312e59ba864a1efd6b707e9b58c470d9d4de359655f8",
+          "output_sha256": "8e2f4573071e815a71ff74b9746517aabca650566f61e3e1279a2c61c776ea91",
+          "seconds": 0.02513524799996958
+        },
+        {
+          "stage": "experiment",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "d05e9dd6c8bd3a6eb1e86c769ce600a1e007440cbe49dec7fb88f799a5df7a50",
+          "input_sha256": "cc5462d5159ce4c6cdd3f775f52e1e8c45f530c9ff2b56e7c7d19563bb69b09b",
+          "output_sha256": "4c32bd9c8dfb3f60d8a6a2638fb4820df993594f6532723b8baf921990433ecd",
+          "seconds": 0.9366051950000838
+        },
+        {
+          "stage": "evaluation",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "bea4581e62b751a59030338ae6ad3b7db307f6936647c378726890def12de57b",
+          "input_sha256": "d05e9dd6c8bd3a6eb1e86c769ce600a1e007440cbe49dec7fb88f799a5df7a50",
+          "output_sha256": "dd3056ef31f4dfba084edc3131e7e7bba107bc3f7fadc035f6b8aa9f16a23044",
+          "seconds": 0.046616733000064414
+        },
+        {
+          "stage": "critique",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "d751dd2600776f5b38cdb3e0132fa8d0b2b80029d71ffa3c82d2943537a1c18c",
+          "input_sha256": "bea4581e62b751a59030338ae6ad3b7db307f6936647c378726890def12de57b",
+          "output_sha256": "11f7e6d86379a194baa354f287550dc5e6e8925dbd76297c07a342da7b747fc0",
+          "seconds": 0.15753992700001618
+        },
+        {
+          "stage": "reflection",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "653609ed7e4f98bbc7e8fefd76fb7b46195e828c75b9267cd32223a501368311",
+          "input_sha256": "d751dd2600776f5b38cdb3e0132fa8d0b2b80029d71ffa3c82d2943537a1c18c",
+          "output_sha256": "aadeefc843f62c8d7130a07071b2974ae649fe688844424788f4cca9bbc6268b",
+          "seconds": 0.08967222599994784
+        },
+        {
+          "stage": "next-cycle",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "62e067dbfe436a50f3ea5b95e43800d6643c21c1c3d2d5b8b0c19078b0ce178e",
+          "input_sha256": "653609ed7e4f98bbc7e8fefd76fb7b46195e828c75b9267cd32223a501368311",
+          "output_sha256": "0aeae42024e51338c481abde8cb74a587edf02109cbbc037c0086150cbf7dac2",
+          "seconds": 0.04403674900004262
+        },
+        {
+          "stage": "terminal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "6aaa089ab3beb3f9a0d0230d47bb078ed56bc65ffb66618cfa2f30bb86f288ef",
+          "input_sha256": "62e067dbfe436a50f3ea5b95e43800d6643c21c1c3d2d5b8b0c19078b0ce178e",
+          "output_sha256": "44c66992306d94a071e70eb4164b51bc077260a4eda4776e6bea53eb615ea4be",
+          "seconds": 0.008631100000002334
+        }
+      ]
+    },
+    "memory-source": {
+      "trace": "traces/memory-source.json",
+      "session": "cab3b1da22d045368cb7f175f9a41f79",
+      "completed_cycles": 1,
+      "stop": "maximum_cycle_count",
+      "proposal": {
+        "dip_cents": 20,
+        "lookback": 3
+      },
+      "proposal_source": "deterministic",
+      "experiment": {
+        "batch": "7e2c3ba8b7c5b695617c3f9fb65d5802fe46a9bfdeec6ee2bba7fe26fbddac87",
+        "mode": "deterministic",
+        "trials": 87
+      },
+      "reflection": {
+        "development": {
+          "closed_trades": 0,
+          "net_pnl_usd": "0",
+          "parameters": {
+            "dip_cents": 20,
+            "lookback": 3
+          },
+          "trial": "846a46c18b10591783c3820084f46029da9d7f17dd44f7cbb8e9de2f2e75b761"
+        },
+        "episode_id": "f59745a8bad8322f81a77982c4a95237f19eae9e1672402a39c32514604bd5d7",
+        "experiment_id": "c06e55e6915a1cbd89549d1d6ad03af33a89472fa6236bf744d1e6318402891c",
+        "failure": true,
+        "graph_links": 5,
+        "identity": {
+          "configuration_sha256": "56387b8d4567fdd1b0b059c578d8120098de09f8b01d93394422908c8b1a1f26",
+          "cutoff": "2026-01-12T15:03:30+00:00",
+          "dataset_sha256": "8f439babaf03f5d44bfee5936fd928e9e1a32036ec86176b73edccf99c19b9b9",
+          "instrument": "XAU/USD.V6SIM",
+          "market_sha256": "944801ab0fdd71e0d8abf6e2ccc60aa981b15f7b0a1facdd56f6d958995b3709",
+          "partition": "development",
+          "schema": 2,
+          "session": "cab3b1da22d045368cb7f175f9a41f79",
+          "timeframe": "M1"
+        },
+        "schema": 2
+      },
+      "reused_memory": [],
+      "usage": {
+        "attempts": 0,
+        "charged_nano_usd": 0,
+        "charged_tokens": 0
+      },
+      "stages": [
+        {
+          "stage": "initialization",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "d1fc74986deb89dd20316ee4c2338a32977c24b5f3bdf61b60fa2d6d81cc7313",
+          "input_sha256": "555e0fad96a7ceb66d7382ba3db193c100e462ed53207008b2a4ea124898b897",
+          "output_sha256": "6edb313e4bfb339b385a313d03da4639e663cd0385c5ffe53a433e265aa045d9",
+          "seconds": 0.008666618000006565
+        },
+        {
+          "stage": "provenance",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "a49a876abd83d0496bf14510e40679da9b8712dabe8be78eaf26d4460d3de11c",
+          "input_sha256": "d1fc74986deb89dd20316ee4c2338a32977c24b5f3bdf61b60fa2d6d81cc7313",
+          "output_sha256": "750871df03ca71da90b7748fda03b02700ca87a22d9a5e7301241e7abdd926dd",
+          "seconds": 0.04028367499995511
+        },
+        {
+          "stage": "observations",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "5b1f9f40526b9a84079443e26b1c444039cd175aa3f2d292885864db1762b445",
+          "input_sha256": "a49a876abd83d0496bf14510e40679da9b8712dabe8be78eaf26d4460d3de11c",
+          "output_sha256": "ecb7a46146b53ffc6f01f6cb8985552f5e7550c0963e35710f82fcc068b3a803",
+          "seconds": 0.03137561499988806
+        },
+        {
+          "stage": "features",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "5610c50e26ace5b6ae447641cade5a70a6e81f12a02a0ca42b75f3526f594ec5",
+          "input_sha256": "5b1f9f40526b9a84079443e26b1c444039cd175aa3f2d292885864db1762b445",
+          "output_sha256": "483b5eac09bc6594df0da4115b7ee75601c1984b93957b714c4adfa0e2bd69af",
+          "seconds": 0.046090988999822
+        },
+        {
+          "stage": "macro",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "8572f1f4ca952d566dcaa57ac68eaae5f7d9cabb5cc2286c0c6e7d47eaa96b79",
+          "input_sha256": "5610c50e26ace5b6ae447641cade5a70a6e81f12a02a0ca42b75f3526f594ec5",
+          "output_sha256": "e5cde56dd09f2c71294aadbc0f79dfe9df8b8f433ac967c71c651a91b6c92d58",
+          "seconds": 0.03923490499983018
+        },
+        {
+          "stage": "forecast",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "5614c10eaa5d91dfe005b677abe34539292300dea958d1e46fb24857f38c6110",
+          "input_sha256": "8572f1f4ca952d566dcaa57ac68eaae5f7d9cabb5cc2286c0c6e7d47eaa96b79",
+          "output_sha256": "09b61e52ccf11ea6dddffd3a7bce86a004e1fd84dd0476b9b34a0a321fc3db44",
+          "seconds": 0.045123953000256734
+        },
+        {
+          "stage": "council",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "9403d41c07d69349809a0a8797c85f1ebe8b5e6382fb5c3787d6b5beb7025e21",
+          "input_sha256": "5614c10eaa5d91dfe005b677abe34539292300dea958d1e46fb24857f38c6110",
+          "output_sha256": "0b74a9edc9dfdf51aa04743eac8678effdb4b37e0da7075b776980d8ea1edd42",
+          "seconds": 0.03907332499966287
+        },
+        {
+          "stage": "proposal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "3101af46b63e6303297df53bae400f7b34abf76b521227aa5471f07a58d1026d",
+          "input_sha256": "9403d41c07d69349809a0a8797c85f1ebe8b5e6382fb5c3787d6b5beb7025e21",
+          "output_sha256": "4eb44e68be64adfc2d30fa9bef65accfd260509ed8297ad7fc26fdc1a7ea8250",
+          "seconds": 0.053820757000266894
+        },
+        {
+          "stage": "validation",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "1842e65c856daa54daf41246e8ef8e5551d6af5ea9377aaf1a3ee17d21b2498e",
+          "input_sha256": "3101af46b63e6303297df53bae400f7b34abf76b521227aa5471f07a58d1026d",
+          "output_sha256": "bec92cabfc9a27b8d04f694d2ad334e729075f4014af0b861bb4d126b344ac97",
+          "seconds": 0.033279672999924514
+        },
+        {
+          "stage": "experiment",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "2393b19e5ffa09c8d0853dc32fbde79fbd10ef07686e979c160fb3b253ff3aca",
+          "input_sha256": "1842e65c856daa54daf41246e8ef8e5551d6af5ea9377aaf1a3ee17d21b2498e",
+          "output_sha256": "b113d524ba2e2b67b8306b32bf3fccfa41fa4c62083e89c42956e550cc4a4997",
+          "seconds": 0.8554641579999043
+        },
+        {
+          "stage": "evaluation",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "b23143ddc0eb7dd378c575eaf84bf37de2b9418210053840703639db687ee647",
+          "input_sha256": "2393b19e5ffa09c8d0853dc32fbde79fbd10ef07686e979c160fb3b253ff3aca",
+          "output_sha256": "ff9b5c2b4da28ae5634ec7513d2e1a6c5c2e612cc8dd485cc159c666f118b912",
+          "seconds": 0.04782972199973301
+        },
+        {
+          "stage": "critique",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "fe489b5ee5689f4527002688453568a2b971471313f85288df5147763858884f",
+          "input_sha256": "b23143ddc0eb7dd378c575eaf84bf37de2b9418210053840703639db687ee647",
+          "output_sha256": "39b1c169ff8d3aea3c30dd8fd13ebe6e7638efbe26df1d7ca97bbc9e91f8a222",
+          "seconds": 0.16111246699983894
+        },
+        {
+          "stage": "reflection",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "0b9a721566a58abf24ef6800c56a660fb6dfb7c4b9db8e7dc73a00f9e5d43409",
+          "input_sha256": "fe489b5ee5689f4527002688453568a2b971471313f85288df5147763858884f",
+          "output_sha256": "d05b15efd5c2e2b313f412d6f04a7147550f5e4283d1800c1fbdc102be939952",
+          "seconds": 0.07808070999999472
+        },
+        {
+          "stage": "next-cycle",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "d0f14d692c9b6f1ff9593701fa955b03e64bc05a86c7a1aaa7196f474d454895",
+          "input_sha256": "0b9a721566a58abf24ef6800c56a660fb6dfb7c4b9db8e7dc73a00f9e5d43409",
+          "output_sha256": "0aeae42024e51338c481abde8cb74a587edf02109cbbc037c0086150cbf7dac2",
+          "seconds": 0.047830352000346466
+        },
+        {
+          "stage": "terminal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "de8acec20c358e1e4c78f2f71eeb6c8fe2534740254acfabd4fd4969c00fa27e",
+          "input_sha256": "d0f14d692c9b6f1ff9593701fa955b03e64bc05a86c7a1aaa7196f474d454895",
+          "output_sha256": "44c66992306d94a071e70eb4164b51bc077260a4eda4776e6bea53eb615ea4be",
+          "seconds": 0.007288922000043385
+        }
+      ]
+    },
+    "missing-chronos": {
+      "trace": "traces/missing-chronos.json",
+      "session": "tmpokixhinp",
+      "completed_cycles": 0,
+      "stop": "required_evidence_unavailable",
+      "proposal": null,
+      "proposal_source": null,
+      "experiment": null,
+      "reflection": null,
+      "reused_memory": [],
+      "usage": null,
+      "stages": [
+        {
+          "stage": "initialization",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "c45e2bf358c6a0395d64c4ad1910c61b815bdfa0132f1bb12fb04860dd6469cc",
+          "input_sha256": "bb6cfca2d69ebdb47b2551a8c06a8518f48e580336e1cd091e26705265b02d2b",
+          "output_sha256": "1ee5a91520955eec1dfbdc6c1839faec79ef05b0fe7be92d305ae71b1dd38a8d",
+          "seconds": 0.0032574930000919267
+        },
+        {
+          "stage": "provenance",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "912ce2fe09af9c4a87561b15512fafecc4c18e758585aa68a8528c294f623448",
+          "input_sha256": "c45e2bf358c6a0395d64c4ad1910c61b815bdfa0132f1bb12fb04860dd6469cc",
+          "output_sha256": "cb226f484da05c56a5e4c7896f11f32f4192ccdd5cdc6d4242fa02be6eed3ef8",
+          "seconds": 0.02721721299985802
+        },
+        {
+          "stage": "observations",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "248817ba4e62b4ecdb346987ceac76a06626ce231e1aa6fc837e4b10e719a951",
+          "input_sha256": "912ce2fe09af9c4a87561b15512fafecc4c18e758585aa68a8528c294f623448",
+          "output_sha256": "ecb7a46146b53ffc6f01f6cb8985552f5e7550c0963e35710f82fcc068b3a803",
+          "seconds": 0.028555376999975124
+        },
+        {
+          "stage": "features",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "5660d8e6f12971d062123c4ce3deed788932d4b6734ecee50a2d3541630e0d85",
+          "input_sha256": "248817ba4e62b4ecdb346987ceac76a06626ce231e1aa6fc837e4b10e719a951",
+          "output_sha256": "f8aca801fda7bc2f11384cc86c4a6266bb2bd127ac46d352e1577d15d9ea5723",
+          "seconds": 0.07194891099970846
+        },
+        {
+          "stage": "macro",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "406c6d2e5f26e7bdb091f6e6c9872221c0d0251eb6887c0bfeba76e6cafd6161",
+          "input_sha256": "5660d8e6f12971d062123c4ce3deed788932d4b6734ecee50a2d3541630e0d85",
+          "output_sha256": "212d2099e7b1da67735144fc9d679768e39d2d3e0c917d97dba970150a9d2779",
+          "seconds": 0.02362567999989551
+        },
+        {
+          "stage": "forecast",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "345d6c428f8f4046731ed441240aeea3edbacfefe99ea7d937e174d89ba446dd",
+          "input_sha256": "406c6d2e5f26e7bdb091f6e6c9872221c0d0251eb6887c0bfeba76e6cafd6161",
+          "output_sha256": "367b34754a3c63514f3a9c8491d2dbc423c7b74e6845ff68449968bee6b30cf7",
+          "seconds": 0.02667719400005808
+        },
+        {
+          "stage": "council",
+          "mode": "deterministic",
+          "status": "unavailable",
+          "error": "required_evidence_unavailable",
+          "id": "98cbbb486b2c44669e17c37ed0ef8d8d10632fb5367f31877aada119db1e5830",
+          "input_sha256": "345d6c428f8f4046731ed441240aeea3edbacfefe99ea7d937e174d89ba446dd",
+          "output_sha256": "08474c38599f0801ba39d5661c50993ef7c7bf3799e6211e0a461819add239b0",
+          "seconds": 0.02176090800003294
+        },
+        {
+          "stage": "terminal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "e2390fcf550bf89c2a72ffc971205f9db602dabdfad219a07b462265627da879",
+          "input_sha256": "98cbbb486b2c44669e17c37ed0ef8d8d10632fb5367f31877aada119db1e5830",
+          "output_sha256": "6ffff3880dceaac4466e37069481fbe0a542f1d9d96ab7c2625a8fa70c892776",
+          "seconds": 0.0042362140002296655
+        }
+      ]
+    },
+    "mock-candidate-0": {
+      "trace": "traces/mock-candidate-0.json",
+      "session": "0",
+      "completed_cycles": 1,
+      "stop": "maximum_cycle_count",
+      "proposal": {
+        "dip_cents": 20,
+        "lookback": 3
+      },
+      "proposal_source": "mock",
+      "experiment": {
+        "batch": "7e2c3ba8b7c5b695617c3f9fb65d5802fe46a9bfdeec6ee2bba7fe26fbddac87",
+        "mode": "deterministic",
+        "trials": 87
+      },
+      "reflection": {
+        "development": {
+          "closed_trades": 0,
+          "net_pnl_usd": "0",
+          "parameters": {
+            "dip_cents": 20,
+            "lookback": 3
+          },
+          "trial": "846a46c18b10591783c3820084f46029da9d7f17dd44f7cbb8e9de2f2e75b761"
+        },
+        "episode_id": "f59745a8bad8322f81a77982c4a95237f19eae9e1672402a39c32514604bd5d7",
+        "experiment_id": "c06e55e6915a1cbd89549d1d6ad03af33a89472fa6236bf744d1e6318402891c",
+        "failure": true,
+        "graph_links": 5,
+        "identity": {
+          "configuration_sha256": "bcb13364a8e058c85727d1330bf7366fc8cb730666561cdd25d978a753ff2ad5",
+          "cutoff": "2026-01-12T15:03:30+00:00",
+          "dataset_sha256": "8f439babaf03f5d44bfee5936fd928e9e1a32036ec86176b73edccf99c19b9b9",
+          "instrument": "XAU/USD.V6SIM",
+          "market_sha256": "944801ab0fdd71e0d8abf6e2ccc60aa981b15f7b0a1facdd56f6d958995b3709",
+          "partition": "development",
+          "schema": 2,
+          "session": "0",
+          "timeframe": "M1"
+        },
+        "schema": 2
+      },
+      "reused_memory": [],
+      "usage": {
+        "attempts": 7,
+        "charged_nano_usd": 0,
+        "charged_tokens": 5290,
+        "estimated_nano_usd": 0,
+        "failed": 0,
+        "latency_ms": 0.38599999999999995,
+        "overage": false,
+        "remaining_nano_usd": 0,
+        "remaining_requests": 0,
+        "remaining_tokens": 10710,
+        "reported_cost_nano_usd": null,
+        "reported_tokens": 0,
+        "reserved_tokens": 5290,
+        "spending_ceiling_nano_usd": 0,
+        "successful": 7
+      },
+      "stages": [
+        {
+          "stage": "initialization",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "f4b7127f2686319547c9600c54c86d7b5af7028a25b867095d21e9c755185b12",
+          "input_sha256": "3548ad4c4c156a572b008f823e30864dedbfd9933b59baa0077958589d69300e",
+          "output_sha256": "fbfc8a710fa29f2cfa868976740cba9b63a497cdde90dfab3f63a441aa07ced2",
+          "seconds": 0.003670992000024853
+        },
+        {
+          "stage": "provenance",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "06564034889464e9d8e3446cadd1283e3b41e6733b7078eef9a57c27d66adc78",
+          "input_sha256": "f4b7127f2686319547c9600c54c86d7b5af7028a25b867095d21e9c755185b12",
+          "output_sha256": "91df10e9d92482ad9ffc1dd85ceaaa9e3a1309803cdab75d603695b23ef79a25",
+          "seconds": 0.026080120999722567
+        },
+        {
+          "stage": "observations",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "c01a9bad1ec2d9d8d582861ddffb7b3a259502e7cd2feca93a4cf0e4c1b97d51",
+          "input_sha256": "06564034889464e9d8e3446cadd1283e3b41e6733b7078eef9a57c27d66adc78",
+          "output_sha256": "ecb7a46146b53ffc6f01f6cb8985552f5e7550c0963e35710f82fcc068b3a803",
+          "seconds": 0.020923810999647685
+        },
+        {
+          "stage": "features",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "cbce071bb9fe8f4fa45048dfe6eccabcdfc638d0ce12ae289760252c305c59bc",
+          "input_sha256": "c01a9bad1ec2d9d8d582861ddffb7b3a259502e7cd2feca93a4cf0e4c1b97d51",
+          "output_sha256": "12425a74fda19c43d3f572b53cf257d92b9af8e457d6a3b93ce18c999b537337",
+          "seconds": 0.028486077000252408
+        },
+        {
+          "stage": "macro",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "301c0378f839b7a448ca5ba6e9dd96aa42fa8142c86d744eeccc3a7f5d75123a",
+          "input_sha256": "cbce071bb9fe8f4fa45048dfe6eccabcdfc638d0ce12ae289760252c305c59bc",
+          "output_sha256": "27ff8b3dc917e5696bc1bbf779884a33a75adeff16a6a7097780f028d82901cc",
+          "seconds": 0.02230458499980159
+        },
+        {
+          "stage": "forecast",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "2c80cac56e9da661c29761b64c11b874fa43dcb4b45ea3ae266d6c3434c04a07",
+          "input_sha256": "301c0378f839b7a448ca5ba6e9dd96aa42fa8142c86d744eeccc3a7f5d75123a",
+          "output_sha256": "35f444c29c9db99c7070048fc359817db6f94be0f1b0cca68d9a9b7b49c8a54f",
+          "seconds": 0.025018049999744107
+        },
+        {
+          "stage": "council",
+          "mode": "mock",
+          "status": "completed",
+          "error": null,
+          "id": "c03a605bb7b27b8f047731f6c808aee575ba23573892a380db6ceaeb08f7db80",
+          "input_sha256": "2c80cac56e9da661c29761b64c11b874fa43dcb4b45ea3ae266d6c3434c04a07",
+          "output_sha256": "2575235f50de7412d47d9debb5274e05d154fb2743268090e40ca4344a86103c",
+          "seconds": 0.02521877300023334
+        },
+        {
+          "stage": "proposal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "01521728a350d2bcd5a7d26bb6aab3485235efa722adea04b22b473653e58c23",
+          "input_sha256": "c03a605bb7b27b8f047731f6c808aee575ba23573892a380db6ceaeb08f7db80",
+          "output_sha256": "63a6e065ca3b505365ef65c2ec2e6d9565241c6d2046443f7a91a66917930903",
+          "seconds": 0.021232298000086303
+        },
+        {
+          "stage": "validation",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "483b6eebe7f62a4a9bbc77cb7032196fce41870933ca08619a5f7836a43ddac6",
+          "input_sha256": "01521728a350d2bcd5a7d26bb6aab3485235efa722adea04b22b473653e58c23",
+          "output_sha256": "9fc2fdb51415afc7119b4b4a1070c38c01ab74291af3750fad2daf2312f57cbb",
+          "seconds": 0.022628630000326666
+        },
+        {
+          "stage": "experiment",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "3601e4923a3891257b7c6f26ef5bb667838d4919303bfabecb34d860bc5dcbf6",
+          "input_sha256": "483b6eebe7f62a4a9bbc77cb7032196fce41870933ca08619a5f7836a43ddac6",
+          "output_sha256": "b113d524ba2e2b67b8306b32bf3fccfa41fa4c62083e89c42956e550cc4a4997",
+          "seconds": 0.99535968400005
+        },
+        {
+          "stage": "evaluation",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "5c7120f73f98851c56b4f6c501a9a190b07608815fc419b76e5451ebc5b2eb30",
+          "input_sha256": "3601e4923a3891257b7c6f26ef5bb667838d4919303bfabecb34d860bc5dcbf6",
+          "output_sha256": "7e9d5518b9176e554561896051a329fe6bbad68cb47763f70572d888cc38dee1",
+          "seconds": 0.03716017499982627
+        },
+        {
+          "stage": "critique",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "f06bcd985611b702a17b77bfc70e776a956f7f631d462240bbd1352412ad087a",
+          "input_sha256": "5c7120f73f98851c56b4f6c501a9a190b07608815fc419b76e5451ebc5b2eb30",
+          "output_sha256": "97b1bb20ca9075e94bb3f48f33b268b672318954586147aa7d89c69832e93c78",
+          "seconds": 0.039228428000114945
+        },
+        {
+          "stage": "reflection",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "e3777a39c917aa3f663ea098e3ac357151d6c9290477be59808377a8157337c4",
+          "input_sha256": "f06bcd985611b702a17b77bfc70e776a956f7f631d462240bbd1352412ad087a",
+          "output_sha256": "868a88d7c12f462fda0f881166dcd8e9f4c66a8d1a432017ce7c342c13e59207",
+          "seconds": 0.06036105800012592
+        },
+        {
+          "stage": "next-cycle",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "894ce22b559360bf7860484aa41b690842626ce4cc1df063d598f0bbd1280c59",
+          "input_sha256": "e3777a39c917aa3f663ea098e3ac357151d6c9290477be59808377a8157337c4",
+          "output_sha256": "0aeae42024e51338c481abde8cb74a587edf02109cbbc037c0086150cbf7dac2",
+          "seconds": 0.03724981300001673
+        },
+        {
+          "stage": "terminal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "7d7d44af1df30d11e4b2d95469965ebf370c2bff193d5c59bddbda1800ff96ff",
+          "input_sha256": "894ce22b559360bf7860484aa41b690842626ce4cc1df063d598f0bbd1280c59",
+          "output_sha256": "44c66992306d94a071e70eb4164b51bc077260a4eda4776e6bea53eb615ea4be",
+          "seconds": 0.0026533770001151424
+        }
+      ]
+    },
+    "mock-candidate-1": {
+      "trace": "traces/mock-candidate-1.json",
+      "session": "1",
+      "completed_cycles": 1,
+      "stop": "maximum_cycle_count",
+      "proposal": {
+        "dip_cents": 20,
+        "lookback": 5
+      },
+      "proposal_source": "mock",
+      "experiment": {
+        "batch": "0ac723a193ba3e5b9a3a9868091301c78d10007860c812ae63b0ab36e8dc8437",
+        "mode": "deterministic",
+        "trials": 87
+      },
+      "reflection": {
+        "development": {
+          "closed_trades": 4,
+          "net_pnl_usd": "-2.96",
+          "parameters": {
+            "dip_cents": 20,
+            "lookback": 5
+          },
+          "trial": "9a37b7ce2ba55f6b792580c3f44e4b3b1bceb5167820e2ba67bc857c81ece1e9"
+        },
+        "episode_id": "4725a4eb96469bd5ec6cd843ac6892b5ac797ad5cefde9a5178bd02e40934d58",
+        "experiment_id": "707c6cf7ae2a9d11b941e526df15bacfa64f08317b1a5cb175e7ce221fc5a017",
+        "failure": true,
+        "graph_links": 5,
+        "identity": {
+          "configuration_sha256": "bcb13364a8e058c85727d1330bf7366fc8cb730666561cdd25d978a753ff2ad5",
+          "cutoff": "2026-01-12T15:03:30+00:00",
+          "dataset_sha256": "8f439babaf03f5d44bfee5936fd928e9e1a32036ec86176b73edccf99c19b9b9",
+          "instrument": "XAU/USD.V6SIM",
+          "market_sha256": "944801ab0fdd71e0d8abf6e2ccc60aa981b15f7b0a1facdd56f6d958995b3709",
+          "partition": "development",
+          "schema": 2,
+          "session": "1",
+          "timeframe": "M1"
+        },
+        "schema": 2
+      },
+      "reused_memory": [],
+      "usage": {
+        "attempts": 7,
+        "charged_nano_usd": 0,
+        "charged_tokens": 5290,
+        "estimated_nano_usd": 0,
+        "failed": 0,
+        "latency_ms": 1.382,
+        "overage": false,
+        "remaining_nano_usd": 0,
+        "remaining_requests": 0,
+        "remaining_tokens": 10710,
+        "reported_cost_nano_usd": null,
+        "reported_tokens": 0,
+        "reserved_tokens": 5290,
+        "spending_ceiling_nano_usd": 0,
+        "successful": 7
+      },
+      "stages": [
+        {
+          "stage": "initialization",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "efeeb11e11a6e39dcaf5e4db3e2ca10412cc329171b355183c1f5e41e7c2a79d",
+          "input_sha256": "ec01fabf0504d7104fa49164ec98be8f073d30c83fd427c7d29ab87d2da5bf08",
+          "output_sha256": "0e14c32060aa0e01cc55d53559072c986cea3ba2236c288d7d7ea0ed761c1184",
+          "seconds": 0.0023979290003808273
+        },
+        {
+          "stage": "provenance",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "888f154f57b30067a9c00bcae4b9058f53c3885f256be404c8652f0e4a571e7d",
+          "input_sha256": "efeeb11e11a6e39dcaf5e4db3e2ca10412cc329171b355183c1f5e41e7c2a79d",
+          "output_sha256": "1640e006d394226a790dee6886384a0b7bedea626655f7d2ba378521159e6bc9",
+          "seconds": 0.029424735000247892
+        },
+        {
+          "stage": "observations",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "7f5eb7f4988a0c6cddd546758f746442dedba5c7959d20b7fa09969c9b983b95",
+          "input_sha256": "888f154f57b30067a9c00bcae4b9058f53c3885f256be404c8652f0e4a571e7d",
+          "output_sha256": "ecb7a46146b53ffc6f01f6cb8985552f5e7550c0963e35710f82fcc068b3a803",
+          "seconds": 0.024296022999806155
+        },
+        {
+          "stage": "features",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "43680966e5f4a78818856cb57375e27bef8882ed79276821c50bf2767f7a0bde",
+          "input_sha256": "7f5eb7f4988a0c6cddd546758f746442dedba5c7959d20b7fa09969c9b983b95",
+          "output_sha256": "e702e5bcf0bc3215e3023c40ed7b3e4a71e1f0e50b90aa5fa0330bbebe839e2f",
+          "seconds": 0.029387233999841555
+        },
+        {
+          "stage": "macro",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "4bacebabb90cb5b2f4a2098b325f6ed5fddb103cf4e473c4ca71860a49aa6037",
+          "input_sha256": "43680966e5f4a78818856cb57375e27bef8882ed79276821c50bf2767f7a0bde",
+          "output_sha256": "30b1243633f1bceb707c1c8841a34ad154c21615ccc08479c8358ce3e47152cf",
+          "seconds": 0.02937405700004092
+        },
+        {
+          "stage": "forecast",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "9a8e6424197e8b01727f1b66162df8625e506b77bf92d03124935d12d9eb408e",
+          "input_sha256": "4bacebabb90cb5b2f4a2098b325f6ed5fddb103cf4e473c4ca71860a49aa6037",
+          "output_sha256": "928634ff7dbe5d237415a29de812461e40fb9e8e8a2ac4e59a7a56e42f5cd73e",
+          "seconds": 0.034908042999632016
+        },
+        {
+          "stage": "council",
+          "mode": "mock",
+          "status": "completed",
+          "error": null,
+          "id": "aae269c82d39d8a858a1bdc60aa1585637c112433679b6dd181866bd54d9d97a",
+          "input_sha256": "9a8e6424197e8b01727f1b66162df8625e506b77bf92d03124935d12d9eb408e",
+          "output_sha256": "ce4e1b60c073acd35dc1e0038f4545ccc8b4566df92921b3d3a399fb33ac3ca5",
+          "seconds": 0.03688651399988885
+        },
+        {
+          "stage": "proposal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "708600c75768bed78fb88f53efa3a159ae5b5dbb9473c85937a913f3057bc1c2",
+          "input_sha256": "aae269c82d39d8a858a1bdc60aa1585637c112433679b6dd181866bd54d9d97a",
+          "output_sha256": "5db043f4366bd0ad19bed0f1069bf4b4affd19c8a3586cfe8020e9fff4384138",
+          "seconds": 0.03474050000022544
+        },
+        {
+          "stage": "validation",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "2b10b7dd9dd89b312c1a042c04fca4f146b17e8cf8730ecffcdee487842f13b8",
+          "input_sha256": "708600c75768bed78fb88f53efa3a159ae5b5dbb9473c85937a913f3057bc1c2",
+          "output_sha256": "eeecd939dde794df774d16517197097440bedfbc68dd1700f0c90808b28f963c",
+          "seconds": 0.026700976000029186
+        },
+        {
+          "stage": "experiment",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "7a59c18850e0a025a1b6e64d26d56b6fe6d151ff9a6fbc79ca55bd6b14e55069",
+          "input_sha256": "2b10b7dd9dd89b312c1a042c04fca4f146b17e8cf8730ecffcdee487842f13b8",
+          "output_sha256": "4c32bd9c8dfb3f60d8a6a2638fb4820df993594f6532723b8baf921990433ecd",
+          "seconds": 1.1393522829998801
+        },
+        {
+          "stage": "evaluation",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "4c45048875d9f6fb288e8cbe31aaefabc641689c9d1a63060b9c3f099bc7d731",
+          "input_sha256": "7a59c18850e0a025a1b6e64d26d56b6fe6d151ff9a6fbc79ca55bd6b14e55069",
+          "output_sha256": "8e451d807234326483fe1b516b30278ac6255e162749a99e5ee0fa0275c577a8",
+          "seconds": 0.04950993500006007
+        },
+        {
+          "stage": "critique",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "4ab1f839539897744a7e898b481fb6df2bc6ec5992cffcbd8c1faf821782cb47",
+          "input_sha256": "4c45048875d9f6fb288e8cbe31aaefabc641689c9d1a63060b9c3f099bc7d731",
+          "output_sha256": "0324971a561b9bff214c9bf04feaaaf9c7278cd4de504753f7aa2c162f86f02b",
+          "seconds": 0.04945709700041334
+        },
+        {
+          "stage": "reflection",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "b3e5b10012e781ff3e8f436ec382d4e352d0770a11a8876f200da803147f543e",
+          "input_sha256": "4ab1f839539897744a7e898b481fb6df2bc6ec5992cffcbd8c1faf821782cb47",
+          "output_sha256": "1bf89a873c02e77d8f4d66c760f657b239e02e8d2ec52f2c2dfaa596844b87fa",
+          "seconds": 0.09043618400028208
+        },
+        {
+          "stage": "next-cycle",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "7a52b8055df85ed3de16a02d4d538c1566b7e6728c44261fe697c642e1b690a2",
+          "input_sha256": "b3e5b10012e781ff3e8f436ec382d4e352d0770a11a8876f200da803147f543e",
+          "output_sha256": "0aeae42024e51338c481abde8cb74a587edf02109cbbc037c0086150cbf7dac2",
+          "seconds": 0.04160232799995356
+        },
+        {
+          "stage": "terminal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "5caec70901571df428da61e921ae409c328a44256d1b5d4e38bc40c360e40c4f",
+          "input_sha256": "7a52b8055df85ed3de16a02d4d538c1566b7e6728c44261fe697c642e1b690a2",
+          "output_sha256": "44c66992306d94a071e70eb4164b51bc077260a4eda4776e6bea53eb615ea4be",
+          "seconds": 0.003500873999655596
+        }
+      ]
+    },
+    "mock-loopback-http": {
+      "trace": "traces/mock-loopback-http.json",
+      "session": "tmp9uqjry_k",
+      "completed_cycles": 1,
+      "stop": "maximum_cycle_count",
+      "proposal": {
+        "dip_cents": 20,
+        "lookback": 5
+      },
+      "proposal_source": "mock",
+      "experiment": {
+        "batch": "0ac723a193ba3e5b9a3a9868091301c78d10007860c812ae63b0ab36e8dc8437",
+        "mode": "deterministic",
+        "trials": 87
+      },
+      "reflection": {
+        "development": {
+          "closed_trades": 4,
+          "net_pnl_usd": "-2.96",
+          "parameters": {
+            "dip_cents": 20,
+            "lookback": 5
+          },
+          "trial": "9a37b7ce2ba55f6b792580c3f44e4b3b1bceb5167820e2ba67bc857c81ece1e9"
+        },
+        "episode_id": "4725a4eb96469bd5ec6cd843ac6892b5ac797ad5cefde9a5178bd02e40934d58",
+        "experiment_id": "707c6cf7ae2a9d11b941e526df15bacfa64f08317b1a5cb175e7ce221fc5a017",
+        "failure": true,
+        "graph_links": 5,
+        "identity": {
+          "configuration_sha256": "bcb13364a8e058c85727d1330bf7366fc8cb730666561cdd25d978a753ff2ad5",
+          "cutoff": "2026-01-12T15:03:30+00:00",
+          "dataset_sha256": "8f439babaf03f5d44bfee5936fd928e9e1a32036ec86176b73edccf99c19b9b9",
+          "instrument": "XAU/USD.V6SIM",
+          "market_sha256": "944801ab0fdd71e0d8abf6e2ccc60aa981b15f7b0a1facdd56f6d958995b3709",
+          "partition": "development",
+          "schema": 2,
+          "session": "tmp9uqjry_k",
+          "timeframe": "M1"
+        },
+        "schema": 2
+      },
+      "reused_memory": [],
+      "usage": {
+        "attempts": 7,
+        "charged_nano_usd": 0,
+        "charged_tokens": 5290,
+        "estimated_nano_usd": 0,
+        "failed": 0,
+        "latency_ms": 8.147,
+        "overage": false,
+        "remaining_nano_usd": 0,
+        "remaining_requests": 0,
+        "remaining_tokens": 10710,
+        "reported_cost_nano_usd": null,
+        "reported_tokens": 0,
+        "reserved_tokens": 5290,
+        "spending_ceiling_nano_usd": 0,
+        "successful": 7
+      },
+      "stages": [
+        {
+          "stage": "initialization",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "9f7cb046eb2155c84d8474d1e2d56e005bfc92e3c25b9932fe2c450c74ccf2ef",
+          "input_sha256": "7cb93b849058872f1885ff95c715ca247dc17f878a18810107c4b8a448dccd85",
+          "output_sha256": "42fdc04128bfe9a1718757796d623b42be32bc68a3127813668c3494f6cc39fd",
+          "seconds": 0.003608429999985674
+        },
+        {
+          "stage": "provenance",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "dbcca83f2d29f07e36ae81ffd763612d1ff17a3c68061262ae9c1bc32b082f88",
+          "input_sha256": "9f7cb046eb2155c84d8474d1e2d56e005bfc92e3c25b9932fe2c450c74ccf2ef",
+          "output_sha256": "1eafab9dde19480fc0767b41269641b85bd414d0cc39fdea4dd11d1689608d1d",
+          "seconds": 0.026472477999959665
+        },
+        {
+          "stage": "observations",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "f0c18102d868226cd111d2ac016ab1df076ca272b7637880befc8f42fa0ae265",
+          "input_sha256": "dbcca83f2d29f07e36ae81ffd763612d1ff17a3c68061262ae9c1bc32b082f88",
+          "output_sha256": "ecb7a46146b53ffc6f01f6cb8985552f5e7550c0963e35710f82fcc068b3a803",
+          "seconds": 0.026570503000129975
+        },
+        {
+          "stage": "features",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "87a11e13af3fac64e4cee46cb782d105df3dd8d66071480e2f566ac008036b5c",
+          "input_sha256": "f0c18102d868226cd111d2ac016ab1df076ca272b7637880befc8f42fa0ae265",
+          "output_sha256": "7a84a4f0606ecc425990f82a2f523c0fb36a479031cd14aa02ec691d086a5ef8",
+          "seconds": 0.03651683999987654
+        },
+        {
+          "stage": "macro",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "d4995d280ddf24e93d196c0d38f3986758b96a97ed6663c975ea4ee1dad6363f",
+          "input_sha256": "87a11e13af3fac64e4cee46cb782d105df3dd8d66071480e2f566ac008036b5c",
+          "output_sha256": "44830145f1c67151655134669ccf4daf72485ed298f0f9c3990465f497a6454e",
+          "seconds": 0.02936876800004029
+        },
+        {
+          "stage": "forecast",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "854c87eae83eb1d3638952b1b18460a5e74efea6483383d67ee085054cf4e005",
+          "input_sha256": "d4995d280ddf24e93d196c0d38f3986758b96a97ed6663c975ea4ee1dad6363f",
+          "output_sha256": "c569842a8a9e79b8a26d41384b534512991e1b6329dc23e31dff4dc6985c4f30",
+          "seconds": 0.03206199699980061
+        },
+        {
+          "stage": "council",
+          "mode": "mock",
+          "status": "completed",
+          "error": null,
+          "id": "a8e50607b84ef2fecbad1554dcf7e6ed04f898340f4011ce2b741f53a679907f",
+          "input_sha256": "854c87eae83eb1d3638952b1b18460a5e74efea6483383d67ee085054cf4e005",
+          "output_sha256": "5c4fb8c9a27e1041393f53037fa4163b19aac629830b7cb15fa8c974178cdadc",
+          "seconds": 0.032524853000268195
+        },
+        {
+          "stage": "proposal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "e5d10bb42ba7913b096d7857e9ec423afe0815dce3d7c680724278b6d8d6dc11",
+          "input_sha256": "a8e50607b84ef2fecbad1554dcf7e6ed04f898340f4011ce2b741f53a679907f",
+          "output_sha256": "71ae4ce152a40419669406ba16b67b0f58c6f4d1ec09367f82adb313d890530c",
+          "seconds": 0.02736753499993938
+        },
+        {
+          "stage": "validation",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "70577ad70c8d45133586a21ae9725a1c12ce40388505a0f57b6eb499ec2afca7",
+          "input_sha256": "e5d10bb42ba7913b096d7857e9ec423afe0815dce3d7c680724278b6d8d6dc11",
+          "output_sha256": "afb76473ec900d0c0faefc0243345b607d43da32b0f6c20938550a1df33cee3b",
+          "seconds": 0.02905854900018312
+        },
+        {
+          "stage": "experiment",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "1dd1c6e0bc8bba4a79314a0f086d4cd2a4605df10e9b5af1cf591428369d8830",
+          "input_sha256": "70577ad70c8d45133586a21ae9725a1c12ce40388505a0f57b6eb499ec2afca7",
+          "output_sha256": "4c32bd9c8dfb3f60d8a6a2638fb4820df993594f6532723b8baf921990433ecd",
+          "seconds": 0.9146774920000098
+        },
+        {
+          "stage": "evaluation",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "6e3ce97ec74d827a8369d8f282a5ade17660e7f12ddba16f58df666c04a52bbb",
+          "input_sha256": "1dd1c6e0bc8bba4a79314a0f086d4cd2a4605df10e9b5af1cf591428369d8830",
+          "output_sha256": "0c6c803c6e55a19cd76c9fab6ea5553c3cee6ca1e80ffd8655dd43e23e899132",
+          "seconds": 0.03500204700003451
+        },
+        {
+          "stage": "critique",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "f42a05b1735dbeef57d25216edf0611891619700b328140560007173d226e27d",
+          "input_sha256": "6e3ce97ec74d827a8369d8f282a5ade17660e7f12ddba16f58df666c04a52bbb",
+          "output_sha256": "dd79d0f1f5b696c1f73fe8da451ae493250972a8ca9dcadbd9f6033c3548cfab",
+          "seconds": 0.03735902500011434
+        },
+        {
+          "stage": "reflection",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "00d1d01c466b5ef930999863b6c6590d0f4d7435761d57a614626e6bf861ecf5",
+          "input_sha256": "f42a05b1735dbeef57d25216edf0611891619700b328140560007173d226e27d",
+          "output_sha256": "2fe9b05de08ab6309d5c67b83df8301ff08495f1cb25b5d150192d710ec14502",
+          "seconds": 0.0642667080001047
+        },
+        {
+          "stage": "next-cycle",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "ea0a08bb3dc474216a043924fcfd438d8740b2ea67d4f666dd01271a2fd66ce7",
+          "input_sha256": "00d1d01c466b5ef930999863b6c6590d0f4d7435761d57a614626e6bf861ecf5",
+          "output_sha256": "0aeae42024e51338c481abde8cb74a587edf02109cbbc037c0086150cbf7dac2",
+          "seconds": 0.035818052000195166
+        },
+        {
+          "stage": "terminal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "74fdd0a550a52642c528d670f9b38457951b18d02830769dabf59fa6c9b14100",
+          "input_sha256": "ea0a08bb3dc474216a043924fcfd438d8740b2ea67d4f666dd01271a2fd66ce7",
+          "output_sha256": "44c66992306d94a071e70eb4164b51bc077260a4eda4776e6bea53eb615ea4be",
+          "seconds": 0.004960279999977502
+        }
+      ]
+    },
+    "tampered-memory": {
+      "trace": "traces/tampered-memory.json",
+      "session": "9a1c013f1145462a97b4910e309ae53d",
+      "completed_cycles": 0,
+      "stop": "integrity_validation_failed",
+      "proposal": null,
+      "proposal_source": null,
+      "experiment": null,
+      "reflection": null,
+      "reused_memory": [],
+      "usage": null,
+      "stages": [
+        {
+          "stage": "initialization",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "c0b2ce0448e59ccc76edd086b425fea688a47e1ce64475e78a11d2b129c64f18",
+          "input_sha256": "20e8556795427a3487f90b93ebb329e2993a7f8f5eb2530e34c7bf64566404f7",
+          "output_sha256": "e85b80b2daf69377d1335ab6933e1b5b64b6876bf25d7f113aaeffafb1f23a17",
+          "seconds": 0.004758583999773691
+        },
+        {
+          "stage": "provenance",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "3286811b9b1e6be25a5e532deb11f35f6cf2c814f95062e4c70aa6660cb19895",
+          "input_sha256": "c0b2ce0448e59ccc76edd086b425fea688a47e1ce64475e78a11d2b129c64f18",
+          "output_sha256": "40c6228e74c145165a3b8153cf09e9b90eee5711bc7b9ae7962862960a7dbd04",
+          "seconds": 0.034026971999992384
+        },
+        {
+          "stage": "observations",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "db44c1f7d680560f5c2fd7a8fffb03ca27d928b610a2a5d275552739fce90456",
+          "input_sha256": "3286811b9b1e6be25a5e532deb11f35f6cf2c814f95062e4c70aa6660cb19895",
+          "output_sha256": "ecb7a46146b53ffc6f01f6cb8985552f5e7550c0963e35710f82fcc068b3a803",
+          "seconds": 0.027063916999850335
+        },
+        {
+          "stage": "features",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "945c2d34aca8954cad5d9befd34b07a4287917317c60ffc65a57415999413696",
+          "input_sha256": "db44c1f7d680560f5c2fd7a8fffb03ca27d928b610a2a5d275552739fce90456",
+          "output_sha256": "267a8c62e746b4190226608822c29820c4341715efc7c0896586faa53280927b",
+          "seconds": 0.038363352000033046
+        },
+        {
+          "stage": "macro",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "0a670eb1c6199b48b2f0a17855e0a0f65dda39e62d011c268f7ec285ccd7ab85",
+          "input_sha256": "945c2d34aca8954cad5d9befd34b07a4287917317c60ffc65a57415999413696",
+          "output_sha256": "7f308d85008832e18e8e53c2ea5693658d182aae381500cbb34c69cc9b8e4759",
+          "seconds": 0.035041955999986385
+        },
+        {
+          "stage": "forecast",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "331cd958b8250dfc79d272a44c15c7008b50c85b7847018132aab5f123f162b6",
+          "input_sha256": "0a670eb1c6199b48b2f0a17855e0a0f65dda39e62d011c268f7ec285ccd7ab85",
+          "output_sha256": "2e933b024d07e920188b64c8197e33410455d86e57cb349b8a3b27e83d3414bd",
+          "seconds": 0.03107378000004246
+        },
+        {
+          "stage": "council",
+          "mode": "deterministic",
+          "status": "failed",
+          "error": "integrity_validation_failed",
+          "id": "f57e2a5f0dddb08ed41d1ea96b5f5cbd4785fbb4b5b2223164c75947e1146971",
+          "input_sha256": "331cd958b8250dfc79d272a44c15c7008b50c85b7847018132aab5f123f162b6",
+          "output_sha256": "5ab6c0a2b2f187ba5d1d23632120d67e7efe163845bacf7a3e6dd75e5257a859",
+          "seconds": 0.031751925999742525
+        },
+        {
+          "stage": "terminal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "c52fc7bf0733997f6e4ee61255ad26f526f31d448a6726996e801b0424620ca5",
+          "input_sha256": "f57e2a5f0dddb08ed41d1ea96b5f5cbd4785fbb4b5b2223164c75947e1146971",
+          "output_sha256": "ec6bfd22c2327ee4a285cb99e9dd917209f12ffe6c597675ae3ca1bb9f520833",
+          "seconds": 0.005123398999785422
+        }
+      ]
+    },
+    "unsafe-proposal": {
+      "trace": "traces/unsafe-proposal.json",
+      "session": "bad",
+      "completed_cycles": 0,
+      "stop": "provider_proposal_rejected",
+      "proposal": null,
+      "proposal_source": null,
+      "experiment": null,
+      "reflection": null,
+      "reused_memory": [],
+      "usage": {
+        "attempts": 5,
+        "charged_nano_usd": 0,
+        "charged_tokens": 4067,
+        "estimated_nano_usd": 0,
+        "failed": 0,
+        "latency_ms": 0.362,
+        "overage": false,
+        "remaining_nano_usd": 0,
+        "remaining_requests": 2,
+        "remaining_tokens": 11933,
+        "reported_cost_nano_usd": null,
+        "reported_tokens": 0,
+        "reserved_tokens": 4067,
+        "spending_ceiling_nano_usd": 0,
+        "successful": 5
+      },
+      "stages": [
+        {
+          "stage": "initialization",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "b067da0d27ae7a1976d6eb71e6bda813bb5df653051cca083b2fe3deb3183495",
+          "input_sha256": "517e42e8dad68b5798e2918259883548683dcce954f891d5928d687df75bd3ff",
+          "output_sha256": "b530fa7bbbb71d9a8eb5e174dc06c54f358c93ede2c67041e1342769cbbfadea",
+          "seconds": 0.003446510999765451
+        },
+        {
+          "stage": "provenance",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "7e3309ca3f106770b4adcd8ea900af2b33103b0428e6e75f323a3985bb83898c",
+          "input_sha256": "b067da0d27ae7a1976d6eb71e6bda813bb5df653051cca083b2fe3deb3183495",
+          "output_sha256": "4aadce690d2ee1f3be75586fc89ec428201c33a06915acbdb830e9384db1732f",
+          "seconds": 0.03115387700017891
+        },
+        {
+          "stage": "observations",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "e68171b5cfe3b4697d4864c833ef5f36aa7670f16d83be4c5c6a945073ee12b7",
+          "input_sha256": "7e3309ca3f106770b4adcd8ea900af2b33103b0428e6e75f323a3985bb83898c",
+          "output_sha256": "ecb7a46146b53ffc6f01f6cb8985552f5e7550c0963e35710f82fcc068b3a803",
+          "seconds": 0.02311208599985548
+        },
+        {
+          "stage": "features",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "b3809ee2609b637d27435a47f6bc7153f2817fc11e08fbf8c6c3477d66fbe3b1",
+          "input_sha256": "e68171b5cfe3b4697d4864c833ef5f36aa7670f16d83be4c5c6a945073ee12b7",
+          "output_sha256": "b39999a9721ae7a7b368aed2c075f2d18533731b2289a07daff74699f011bb06",
+          "seconds": 0.03118769999991855
+        },
+        {
+          "stage": "macro",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "c35d7274d793adea46fe7f22a8be5ca23478f94c2a790a8fd471be87d2bbe8e8",
+          "input_sha256": "b3809ee2609b637d27435a47f6bc7153f2817fc11e08fbf8c6c3477d66fbe3b1",
+          "output_sha256": "ceba87c32b4056e1c62b77e1e63d1606eabe21947989e74d0012bb15183ded90",
+          "seconds": 0.03062302800026373
+        },
+        {
+          "stage": "forecast",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "b96efd5796c53a81e2f8cf33ed746d126bf8a5cdf3ab54e40f9730801a474b5c",
+          "input_sha256": "c35d7274d793adea46fe7f22a8be5ca23478f94c2a790a8fd471be87d2bbe8e8",
+          "output_sha256": "a2ec44086e4be2acfa8871da6d94cebf1bfc5d54571ea4a62286bf432efdc01e",
+          "seconds": 0.04017478800005847
+        },
+        {
+          "stage": "council",
+          "mode": "mock",
+          "status": "failed",
+          "error": "provider_proposal_rejected",
+          "id": "fdfe7ff2664167d7c7e2d1c7aa9770f9a5d65c701b8c6810c75695c67969de7f",
+          "input_sha256": "b96efd5796c53a81e2f8cf33ed746d126bf8a5cdf3ab54e40f9730801a474b5c",
+          "output_sha256": "c37782a31f561463449afebcd0dc10dd5d263502aa8f72e32d835e7be8230fed",
+          "seconds": 0.0298536340001192
+        },
+        {
+          "stage": "terminal",
+          "mode": "deterministic",
+          "status": "completed",
+          "error": null,
+          "id": "b53d6ae589beda3c3f9c6900ca6146f442613069c47c3e30db6af71ef836e259",
+          "input_sha256": "fdfe7ff2664167d7c7e2d1c7aa9770f9a5d65c701b8c6810c75695c67969de7f",
+          "output_sha256": "9757f49715e8adcfe1f8af10e8e32c4bb5cbfcd2aa6690d722b2cea5e3389312",
+          "seconds": 0.004497702000207937
+        }
+      ]
+    }
+  },
+  "archive": {
+    "filename": "mission22-evidence.zip",
+    "members": {
+      "traces/aligned-deterministic.json": {
+        "sha256": "edafccc856011269838dc139c4d9c2a84e111a1e3c8421960a90fc420e0f11b6",
+        "bytes": 64058
+      },
+      "traces/browser-completed.json": {
+        "sha256": "e0ae4340aa24bac3af7995dbf663b71e33b6e13b8b3ba8afb7e441cea41401b7",
+        "bytes": 65049
+      },
+      "traces/budget-stop.json": {
+        "sha256": "f34ab096b7f8bf7c9eacac4fe56f4f32d8e5e46922d6591d1150aa605e2d81ed",
+        "bytes": 43935
+      },
+      "traces/cancelled.json": {
+        "sha256": "980aafe53baf682defe6bfdc4ef8a4a9c58755626982633575ab4fd8612076e3",
+        "bytes": 22886
+      },
+      "traces/checkpoint-recovery.json": {
+        "sha256": "561579777d933a1f398af80189f3f028f6ed68785add8c18115d260327310b4d",
+        "bytes": 58457
+      },
+      "traces/incompatible-memory.json": {
+        "sha256": "61bba3fb3d439db36314641e5eb3caca0769433ba0018a0eae57301b5bf7849e",
+        "bytes": 41059
+      },
+      "traces/memory-reuse.json": {
+        "sha256": "26465403555aaef96b10f6a2d57d1fd66e42d5b6fd1956aa2a81e6d119b2276b",
+        "bytes": 60939
+      },
+      "traces/memory-source.json": {
+        "sha256": "1d619c1abaf4eb5ca8e4134fce619742adf233b38682ff7391e2027b790e2e5b",
+        "bytes": 59660
+      },
+      "traces/missing-chronos.json": {
+        "sha256": "274fbaf4c8be260f28dc883f4481c4a4273ad13c0aad1fa2dcc39e5db4b08cdf",
+        "bytes": 39893
+      },
+      "traces/mock-candidate-0.json": {
+        "sha256": "fa378301edfd2741699c893d492f7470376784de19254bf177c0ed8d9b8672aa",
+        "bytes": 63255
+      },
+      "traces/mock-candidate-1.json": {
+        "sha256": "9c91374d8b916fefce5a87f4e75075c68d5b18a5c79480e147e0fb4b974cfa4e",
+        "bytes": 63258
+      },
+      "traces/mock-loopback-http.json": {
+        "sha256": "901b198af5f40736ddb5194452b3178b87c110041936630af27ad53fea3abbc2",
+        "bytes": 62997
+      },
+      "traces/tampered-memory.json": {
+        "sha256": "68f90e4942126e2fca7605e276184a95373d48b8cc5b5a7c6b4d3a61f138f642",
+        "bytes": 41073
+      },
+      "traces/unsafe-proposal.json": {
+        "sha256": "ebbaf129cc6f65df6aabff79feab98850c2036ee2636c76951a84b74994aa3d9",
+        "bytes": 45628
+      },
+      "screenshots/aligned-desktop.png": {
+        "sha256": "92d200f9875ef1e65baf8099beca5182099ec26c0f906d03d1d52241672608ea",
+        "bytes": 415842
+      },
+      "screenshots/aligned-mobile.png": {
+        "sha256": "8bdd458a42f59b18e9d3497e8324e96b2eb261f5815f92a9f4232b5945c274bf",
+        "bytes": 298009
+      },
+      "chronos.json": {
+        "sha256": "ea74bb919c8adbf1da0f558fb9c2d4499fdf39cfc8c62c70fd8e192314d7f180",
+        "bytes": 19134
+      },
+      "chronos-run.log": {
+        "sha256": "57d931bd4ededb91d396fdb3202ed89e11ddcdeae83f4fd9c5e781954e41624e",
+        "bytes": 897
+      },
+      "startup.json": {
+        "sha256": "4b6a8e697f97ddc9456217f88e406522b3a2bd5d732f9d3d9c40909a77ff93d6",
+        "bytes": 537
+      },
+      "session-measurements.json": {
+        "sha256": "23e697981ce632c52d9375f8f3a58edf126f97b63f974e9953b9878c7627efc2",
+        "bytes": 6190
+      },
+      "baseline-tests.log": {
+        "sha256": "afd699fdced123cc2dce28a2a6d8129ed60cf9d27acc080bc2f6565eb173a4e7",
+        "bytes": 48517
+      },
+      "regression-tests.log": {
+        "sha256": "c16e68af3b7819e077d1dccdee52e9fe65c197fb9712f2a109c99fb05ff14bd3",
+        "bytes": 50182
+      }
+    }
+  }
+}

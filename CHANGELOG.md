@@ -125,3 +125,9 @@
 - Menambahkan alur riset sintetis multi-siklus dengan konfigurasi bertipe, pemeriksaan provenance, proposal berparameter, evaluasi dan pengalaman riset terverifikasi.
 - Menghubungkan Council deterministik atau mock, Strategy Lab, Experiment Registry dan episodic memory melalui checkpoint SQLite.
 - Menambahkan halaman Terminal terautentikasi, riwayat, pembatalan, recovery atas perintah operator dan demonstrasi offline yang dapat dijalankan ulang.
+
+## V6.1 Mission 22 — Evidence fusion and verified cross-session memory
+
+- Mengikat observasi sintetis, jadwal macro, statistik dan artefak Chronos-Bolt pada identitas bukti dan cutoff yang sama.
+- Menambahkan Council mock berprofil Gateway v2 dan validasi proposal yang dapat memilih kandidat S3 yang diizinkan.
+- Menggunakan kembali trial development yang terverifikasi lintas sesi dan menampilkan asalnya di Terminal.
