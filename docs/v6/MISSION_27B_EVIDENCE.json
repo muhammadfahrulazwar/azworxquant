@@ -1,0 +1,338 @@
+{
+  "mission": "27B",
+  "starting_commit": "00bde1de98fad7125d3805b93fd3d30c73cc6335",
+  "platform": {
+    "os": "Windows 11 x64, build 26300",
+    "python": "3.13.17",
+    "edge": "158.0.4370.61",
+    "powershell_launcher": true
+  },
+  "regression": {
+    "targeted_edge": {
+      "ran": 6,
+      "passed": 6,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 15.249,
+      "log_sha256": "0044e97783f50786c81ad79fd97b37889c77561c5b80a456b297ca3ae87c91d3",
+      "skip_reasons": {},
+      "unsuccessful_tests": []
+    },
+    "full_windows": {
+      "ran": 338,
+      "passed": 314,
+      "skipped": 14,
+      "failures": 7,
+      "errors": 3,
+      "seconds": 318.919,
+      "log_sha256": "ad41da5b58b8d544c833e6b5d7f8aaa8582c7fdd8f94f820179575c8c52ec4e7",
+      "skip_reasons": {
+        "isolated NautilusTrader candidate not installed": 5,
+        "isolated RC10 environment required": 5,
+        "symlink creation unavailable": 1,
+        "locally verified Chronos evidence artifact unavailable": 1,
+        "official workbook capture unavailable": 1,
+        "optional engine unavailable": 1
+      },
+      "unsuccessful_tests": [
+        "test_series_identity_units_restart_and_knowledge_boundary (test_v6_mission23.CaptureTests.test_series_identity_units_restart_and_knowledge_boundary)",
+        "test_authenticated_observed_api_keeps_synthetic_summary_separate (test_v6_mission23.PublicTerminalTests.test_authenticated_observed_api_keeps_synthetic_summary_separate)",
+        "test_bls_observed_desktop_and_mobile (test_v6_mission23.PublicTerminalTests.test_bls_observed_desktop_and_mobile)",
+        "test_terminal_runs_aligned_research_and_reuses_verified_memory (test_v6_mission22.BrowserTests.test_terminal_runs_aligned_research_and_reuses_verified_memory)",
+        "test_terminal_secret_endpoint_and_security_status (test_v6_mission22b.Mission22BTests.test_terminal_secret_endpoint_and_security_status)",
+        "test_revisions_preserve_original_and_missing_values_remain_explicit (test_v6_mission23.CaptureTests.test_revisions_preserve_original_and_missing_values_remain_explicit)",
+        "test_early_and_restart_keep_first_success (test_v6_mission25.ProspectiveTests.test_early_and_restart_keep_first_success)",
+        "test_rate_limit_stops_subsequent_invocations (test_v6_mission25.ProspectiveTests.test_rate_limit_stops_subsequent_invocations)",
+        "test_timeout_rate_limit_and_budget_survive_restart (test_v6_mission25.ProspectiveTests.test_timeout_rate_limit_and_budget_survive_restart)",
+        "test_consistent_cpi_copy_preserves_reservation_and_first_seen (test_v6_mission26.QuantitativeTests.test_consistent_cpi_copy_preserves_reservation_and_first_seen)"
+      ],
+      "america_new_york_zoneinfo_probe": "ZoneInfoNotFoundError (tzdata unavailable)"
+    }
+  },
+  "preflight": {
+    "gateway": "http://127.0.0.1:20128/v1",
+    "version": "0.5.128",
+    "discovery_http_status": 200,
+    "terminal_discovery_verified": true,
+    "combo": "azworxquant",
+    "fallback_strategy": "smart",
+    "routing_pool": [
+      "oc/deepseek-v4.1-flash-free",
+      "oc/tinsel-alpha-free",
+      "oc/subq-savant-1.4-free",
+      "oc/seaglass-alpha-free",
+      "oc/nemotron-3.5-super-vl-free",
+      "oc/nemotron-3.5-lightning-free",
+      "oc/mimo-v2.6-flash-free",
+      "oc/iceman-free",
+      "oc/hy4-flash-free",
+      "oc/flint-40b-free",
+      "oc/big-pickle"
+    ],
+    "routing_model": "oc/jev-1.13-free",
+    "rates_usd": 0,
+    "pricing_source": "https://opencode.ai/docs/console/models/#pricing",
+    "routing_model_source": "installed 9Router smart-router implementation and official pricing"
+  },
+  "limits": {
+    "application_requests": 7,
+    "application_tokens": 16384,
+    "headroom_per_request": 1024,
+    "spend_nano_usd": 0,
+    "cycles": 1,
+    "experiments": 1,
+    "runtime_seconds": 120,
+    "automatic_application_retries": 0
+  },
+  "real_provider": {
+    "status": "FAIL",
+    "synthetic_development_only": true,
+    "session_id": "3e071820d59d4ff0a47e66c04bf26dba",
+    "job_state": "completed",
+    "job_error": null,
+    "elapsed_seconds": 47.796,
+    "completed_cycles": 0,
+    "stop_reason": "timeout",
+    "completed_roles": [
+      "MacroAnalyst",
+      "StructureAnalyst",
+      "PredictionAnalyst",
+      "RiskReviewer"
+    ],
+    "stages": {
+      "initialization": "completed",
+      "provenance": "completed",
+      "observations": "completed",
+      "features": "completed",
+      "macro": "completed",
+      "forecast": "completed",
+      "council": "failed",
+      "terminal": "completed"
+    },
+    "history_persisted_and_reopened": true,
+    "persisted_job_count": 1,
+    "application_requests": 5,
+    "council_usage": {
+      "attempts": 5,
+      "charged_nano_usd": 0,
+      "charged_tokens": 7572,
+      "estimated_nano_usd": 0,
+      "estimated_tokens": 5532,
+      "failed": 1,
+      "latency_ms": 46351.825,
+      "overage": false,
+      "remaining_nano_usd": 0,
+      "remaining_requests": 2,
+      "remaining_tokens": 8812,
+      "reported_cost_nano_usd": null,
+      "reported_tokens": 5148,
+      "reserved_tokens": 10652,
+      "spending_ceiling_nano_usd": 0,
+      "successful": 4,
+      "usage_unavailable": 1
+    },
+    "estimated_tokens": 5532,
+    "reserved_tokens_cumulative": 10652,
+    "provider_reported_tokens": 5148,
+    "reasoning_tokens_included": 740,
+    "charged_tokens": 7572,
+    "provider_response_reported_cost_nano_usd": null,
+    "charged_cost_nano_usd": 0,
+    "broker_latency_ms": 45864.254,
+    "all_received_responses_reconcile": true,
+    "all_gateway_usage_reconciled_by_broker": false,
+    "gateway_usage_rows": [
+      {
+        "id": 231,
+        "utc": "2026-12-08T22:32:05.120Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1104,
+        "completion_tokens": 392,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1496
+      },
+      {
+        "id": 232,
+        "utc": "2026-12-08T22:32:09.899Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1057,
+        "completion_tokens": 178,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1235
+      },
+      {
+        "id": 233,
+        "utc": "2026-12-08T22:32:12.617Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1025,
+        "completion_tokens": 160,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1185
+      },
+      {
+        "id": 234,
+        "utc": "2026-12-08T22:32:17.043Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1025,
+        "completion_tokens": 207,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1232
+      },
+      {
+        "id": 235,
+        "utc": "2026-12-08T22:32:47.926Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1190,
+        "completion_tokens": 512,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1702
+      }
+    ],
+    "broker_accounting": [
+      {
+        "provider": "gateway",
+        "reserved_tokens": 2156,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 1132,
+        "reported_tokens": 1496,
+        "reasoning_tokens": 330,
+        "charged_tokens": 1496,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "azworxquant",
+        "returned_model": "subq-savant-1.4-free",
+        "latency_ms": 9281.341
+      },
+      {
+        "provider": "gateway",
+        "reserved_tokens": 2080,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 1056,
+        "reported_tokens": 1235,
+        "reasoning_tokens": 128,
+        "charged_tokens": 1235,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "azworxquant",
+        "returned_model": "subq-savant-1.4-free",
+        "latency_ms": 4612.26
+      },
+      {
+        "provider": "gateway",
+        "reserved_tokens": 2018,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 994,
+        "reported_tokens": 1185,
+        "reasoning_tokens": 111,
+        "charged_tokens": 1185,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "azworxquant",
+        "returned_model": "subq-savant-1.4-free",
+        "latency_ms": 2621.608
+      },
+      {
+        "provider": "gateway",
+        "reserved_tokens": 1974,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 950,
+        "reported_tokens": 1232,
+        "reasoning_tokens": 171,
+        "charged_tokens": 1232,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "azworxquant",
+        "returned_model": "subq-savant-1.4-free",
+        "latency_ms": 4312.12
+      },
+      {
+        "provider": "gateway",
+        "reserved_tokens": 2424,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 1400,
+        "reported_tokens": null,
+        "reasoning_tokens": null,
+        "charged_tokens": 2424,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "pending",
+        "requested_model": "azworxquant",
+        "returned_model": null,
+        "latency_ms": 25036.925
+      }
+    ],
+    "late_gateway_rows": [
+      {
+        "id": 235,
+        "utc": "2026-12-08T22:32:47.926Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1190,
+        "completion_tokens": 512,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1702
+      }
+    ],
+    "council_attempts": [
+      {
+        "role": "MacroAnalyst",
+        "result": "success",
+        "finish_reason": "stop",
+        "retry": false,
+        "fallback": false
+      },
+      {
+        "role": "StructureAnalyst",
+        "result": "success",
+        "finish_reason": "stop",
+        "retry": false,
+        "fallback": false
+      },
+      {
+        "role": "PredictionAnalyst",
+        "result": "success",
+        "finish_reason": "stop",
+        "retry": false,
+        "fallback": false
+      },
+      {
+        "role": "RiskReviewer",
+        "result": "success",
+        "finish_reason": "stop",
+        "retry": false,
+        "fallback": false
+      },
+      {
+        "role": "ChallengerProposer",
+        "result": "timeout",
+        "finish_reason": null,
+        "retry": false,
+        "fallback": false
+      }
+    ],
+    "gateway_usage_baseline_last_id": 230,
+    "gateway_internal_attempt_count_available": false
+  }
+}

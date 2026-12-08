@@ -152,3 +152,9 @@ Strategy Research Lab kini menampilkan ranking base scenario, trade frequency, e
 ### V6.1 Mission 27
 
 Gateway dan Terminal Broker memakai kontrak reservasi dan rekonsiliasi yang sama. Reproduksi sintetis 1.132 → 1.480 token terblokir tanpa headroom dan lolos dengan reservasi 1.644 token. Chromium menyelesaikan tujuh peran Council, validasi deterministik, eksperimen, refleksi, dan penggunaan ulang memori pengembangan. Forecasting Lab membandingkan horizon 1, 2 dan 4 menit pada 30 origin sintetis yang sama. Penerimaan Windows/9Router menunggu pengujian terotorisasi. Lihat [laporan](docs/reports/AZWORXQUANT_V6_1_MISSION_27_IMPLEMENTATION_REPORT.md), [runbook](docs/v6/MISSION_27_RUNBOOK.md), dan [bukti](docs/v6/MISSION_27_EVIDENCE.json).
+
+### V6.1 Mission 27B
+
+Launcher PowerShell, Microsoft Edge, discovery combo 9Router, dan enam tes terfokus Mission 27 terverifikasi pada Windows. Penerimaan provider nyata **FAIL**. Dari lima permintaan, empat peran selesai dan token respons 5.148 cocok dengan ledger 9Router. ChallengerProposer melewati timeout transport 25 detik. Broker mempertahankan reservasi 2.424 token dan sesi berhenti dengan nol siklus selesai. 9Router mencatat respons terlambat dengan 1.702 token. Kelima baris mencatat USD 0. Histori sesi terverifikasi dan permintaan tidak diulang. [Laporan lokal](docs/reports/AZWORXQUANT_V6_1_MISSION_27B_LOCAL_ACCEPTANCE.md) · [Bukti mesin](docs/v6/MISSION_27B_EVIDENCE.json)
+
+Regresi penuh Windows **FAIL** dengan 314 lulus, 14 skip, 7 kegagalan assertion dan 3 error dari 338 tes. Laporan mencatat temuan timezone Windows, BLS dan dua kegagalan workflow Terminal lama.

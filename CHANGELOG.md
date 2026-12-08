@@ -1,5 +1,9 @@
 # Changelog
 
+## V6.1 Mission 27B (2026-12-09)
+
+- Recorded Windows and Edge verification, one authorized 9Router acceptance attempt, and broker reconciliation against the router ledger. Live acceptance stopped on the ChallengerProposer transport timeout.
+
 ## Unreleased — Phase 02B (2026-12-07)
 - Extend gated raw receipt capture, Decimal normalization, quality/recovery, candidate WebSocket protocol and immutable checkpoint.
 - Add fixture-only partitioned Parquet/DuckDB manifest store, CCXT-shaped comparison, tests and dependency review.
