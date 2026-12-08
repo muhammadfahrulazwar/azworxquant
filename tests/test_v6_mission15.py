@@ -375,7 +375,7 @@ class GatewayBrowserTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, sync_playwright() as playwright:
             root = Path(tmp)
             run_demo(root, bundle=Path(bundle).read_bytes(), license_text=Path(license_path).read_bytes())
-            with playwright.chromium.launch() as browser:
+            with playwright.chromium.launch(**({"channel": os.environ["AQ_PLAYWRIGHT_CHANNEL"]} if os.environ.get("AQ_PLAYWRIGHT_CHANNEL") else {})) as browser:
                 page = browser.new_page()
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))

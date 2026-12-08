@@ -23,16 +23,21 @@ Konfigurasi 9Router dan data historis privat tidak diubah atau diakses.
 ## 2. Masalah Khusus Windows & Perbaikan
 
 1. **Ketidakcocokan hash fixture akibat `core.autocrlf=true`:**
-   - Pada Windows, Git mengonversi `LF` ke `CRLF` saat checkout pada `fixtures/macro_development_v1.json` dan `fixtures/strategy_lab_v1.json`, sehingga `read_bytes()` menghasilkan SHA-256 yang berbeda dari konstanta yang dipin.
-   - **Perbaikan:** Menormalkan `b"\r\n"` ke `b"\n"` sebelum verifikasi checksum di `azworxquant/v6/macro.py` (`fixture_rows`) dan `azworxquant/v6/strategy_lab.py` (`fixture`), tanpa mengubah semantik riset.
+   - Pada Windows, Git mengonversi `LF` ke `CRLF` saat checkout pada `fixtures/macro_development_v1.json` dan `fixtures/strategy_lab_v1.json`.
+   - **Perbaikan:** Menambahkan `.gitattributes` (`fixtures/*.json text eol=lf`, `fixtures/*.jsonl text eol=lf`) dan mempertahankan verifikasi checksum `read_bytes()` yang ketat di `azworxquant/v6/macro.py` dan `azworxquant/v6/strategy_lab.py`.
+2. **Race cleanup `.owner.lock` di Windows:**
+   - Pada `JobStore.close()` (`azworxquant/v6/terminal_jobs.py`), `msvcrt.locking(..., msvcrt.LK_UNLCK, 1)` kini dipanggil eksplisit sebelum menutup `self._owner`. Uji `test_typed_authorized_api_and_historical_gates` lulus 5/5 pengulangan berturut-turut.
+3. **Konfigurasi channel browser opsional (`AQ_PLAYWRIGHT_CHANNEL`):**
+   - Menambahkan dukungan opsional `AQ_PLAYWRIGHT_CHANNEL=msedge` pada suite browser `test_v6_mission15.py`–`test_v6_mission20.py` sambil mempertahankan Chromium bawaan sebagai default CI.
 
 ## 3. Hasil Regresi & Lane CI Windows
 
 | Lane | Python | Hasil | Durasi | Catatan |
 | --- | --- | --- | --- | --- |
 | `python -m tools.self_hosted_ci foundation` | 3.12.16 | **LULUS** (`EXIT=0`) | 348,21 dtk | Suite `intelligence`: 270 total, 248 lulus, 22 skip, 0 gagal |
-| `py -3.13 -m tools.self_hosted_ci foundation` | 3.13.17 | 269/270 lulus (`EXIT=1`) | 280,06 dtk | 1 error transien `WinError 32` pada `jobs\.owner.lock` saat cleanup `TemporaryDirectory` di `test_typed_authorized_api_and_historical_gates` |
-| `py -3.13 -m tools.self_hosted_ci browser` | 3.13.17 | Timeout (`EXIT=1`) | 1.109,50 dtk | `playwright install chromium` timeout 600 dtk karena `ECONNRESET` dari `cdn.playwright.dev` pada jaringan lokal |
+| `py -3.13 -m tools.self_hosted_ci foundation` (awal) | 3.13.17 | 247 lulus, 22 skip, 1 error (`EXIT=1`) | 280,06 dtk | 1 error transien `WinError 32` pada `jobs\.owner.lock` di `test_typed_authorized_api_and_historical_gates` (sudah diperbaiki, 5/5 lulus) |
+| `py -3.13 -m tools.self_hosted_ci browser` (Chromium) | 3.13.17 | Timeout (`EXIT=1`) | 1.109,50 dtk | `playwright install chromium` timeout 600 dtk karena `ECONNRESET` dari `cdn.playwright.dev` |
+| Suite wajib browser (`AQ_PLAYWRIGHT_CHANNEL=msedge`) | 3.13.17 | **LULUS** (`EXIT=0`) | 147,74 dtk | **270 total, 258 lulus, 12 skip, 0 gagal** menggunakan Microsoft Edge terisolasi + Lightweight Charts 5.3.0 |
 
 Seluruh wheel yang dipin (`requirements-phase02-candidate.txt`, `requirements-v6-intelligence.txt`, `requirements-v6-analytics.txt`, `requirements-v6-terminal.txt`, `requirements-v6-browser.txt`) berhasil dipasang dan lulus `pip check` di venv terisolasi `aq20b-venv`. Aset Lightweight Charts 5.3.0 (`bundle.js` dan `LICENSE`) juga terverifikasi SHA-256.
 

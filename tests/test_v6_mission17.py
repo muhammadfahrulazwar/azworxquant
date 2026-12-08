@@ -227,7 +227,7 @@ class AnalyticsBrowserTests(unittest.TestCase):
             self.assertEqual(read_benchmark(report_path), report)
             output = root / "lab.html"
             dashboard(report_path, output, Path(bundle), Path(license_file))
-            with playwright.chromium.launch() as browser:
+            with playwright.chromium.launch(**({"channel": os.environ["AQ_PLAYWRIGHT_CHANNEL"]} if os.environ.get("AQ_PLAYWRIGHT_CHANNEL") else {})) as browser:
                 page = browser.new_page(viewport={"width": 1440, "height": 900})
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))

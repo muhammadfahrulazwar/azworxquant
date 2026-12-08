@@ -236,7 +236,7 @@ class TerminalBrowserTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp, live(Path(tmp), ("--bundle", bundle, "--license", license_file)) as (
             origin, token
-        ), sync_playwright() as p, p.chromium.launch() as browser:
+        ), sync_playwright() as p, p.chromium.launch(**({"channel": os.environ["AQ_PLAYWRIGHT_CHANNEL"]} if os.environ.get("AQ_PLAYWRIGHT_CHANNEL") else {})) as browser:
             context = browser.new_context(viewport={"width": 1440, "height": 1000})
             page = context.new_page()
             errors = []
@@ -301,7 +301,7 @@ class TerminalBrowserTests(unittest.TestCase):
                     poll(lambda: manager.get(row["id"]), lambda status: status["state"] == "failed")
                 finally:
                     manager.close()
-            with live(root, ("--bundle", bundle, "--license", license_file)) as (origin, token),                     sync_playwright() as playwright, playwright.chromium.launch() as browser:
+            with live(root, ("--bundle", bundle, "--license", license_file)) as (origin, token),                     sync_playwright() as playwright, playwright.chromium.launch(**({"channel": os.environ["AQ_PLAYWRIGHT_CHANNEL"]} if os.environ.get("AQ_PLAYWRIGHT_CHANNEL") else {})) as browser:
                 page = browser.new_page()
                 page.goto(origin + "/#" + token)
                 page.get_by_role("link", name="Experiment History").click()

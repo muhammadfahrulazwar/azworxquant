@@ -212,7 +212,7 @@ class StrategyBrowserTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp, live(
             Path(tmp), ("--bundle", bundle, "--license", license_file)
-        ) as (origin, token), sync_playwright() as p, p.chromium.launch() as browser:
+        ) as (origin, token), sync_playwright() as p, p.chromium.launch(**({"channel": os.environ["AQ_PLAYWRIGHT_CHANNEL"]} if os.environ.get("AQ_PLAYWRIGHT_CHANNEL") else {})) as browser:
             page = browser.new_page(viewport={"width": 1440, "height": 1000})
             errors = []
             page.on("pageerror", lambda err: errors.append(str(err)))

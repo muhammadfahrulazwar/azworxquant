@@ -244,4 +244,11 @@ class Jobs:
         self._executor.shutdown(wait=True, cancel_futures=True)
         self.db("""UPDATE jobs SET state='failed',stage='failed',ended=?,error='terminal_stopped'
                    WHERE state='queued'""", (now(),))
+        if os.name == "nt":
+            import msvcrt
+            try:
+                self._owner.seek(0)
+                msvcrt.locking(self._owner.fileno(), msvcrt.LK_UNLCK, 1)
+            except OSError:
+                pass
         self._owner.close()

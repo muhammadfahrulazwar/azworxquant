@@ -305,7 +305,7 @@ class ForecastBrowserTests(unittest.TestCase):
                 lab = run_benchmark(db, (mock_candidate("mean"),), scenarios=("trend",))
             output = root / "lab.html"
             dashboard(journal, lab["id"], output, Path(bundle), Path(license_file))
-            with playwright.chromium.launch() as browser:
+            with playwright.chromium.launch(**({"channel": os.environ["AQ_PLAYWRIGHT_CHANNEL"]} if os.environ.get("AQ_PLAYWRIGHT_CHANNEL") else {})) as browser:
                 page = browser.new_page(viewport={"width": 1440, "height": 1100})
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
