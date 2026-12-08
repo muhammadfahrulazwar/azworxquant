@@ -100,3 +100,9 @@
 - Menambah proyeksi tick fixed-point, Parquet sintetis content-addressed, agregasi Polars dan sidecar DuckDB dengan query terbatas.
 - Memeriksa paritas dengan candle dan replay referensi serta menyediakan jembatan ke jurnal prediksi offline.
 - Menambah benchmark empat ukuran dan dashboard Data Engine Lab dengan bukti browser.
+
+## Unreleased — V6.1 Mission 18
+
+- Menambah Research Terminal FastAPI loopback dan UI sembilan halaman dengan chart lokal.
+- Menambah job sintetis bounded, deduplikasi, log status SQLite dan pemulihan restart.
+- Menambah inspeksi read-only untuk bukti, profil provider dan gate, serta launcher Linux dan Windows.

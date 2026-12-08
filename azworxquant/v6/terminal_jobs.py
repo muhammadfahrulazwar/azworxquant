@@ -1,0 +1,233 @@
+"""Restart-safe, bounded synthetic terminal jobs. No user-provided command strings."""
+
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing, contextmanager
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import sys
+import threading
+from time import monotonic
+from uuid import uuid4
+
+from azworxquant.v6.ledger import encode
+from azworxquant.v6.tick_import import REPO
+
+MAX_JOBS = 128
+MAX_PENDING = 4
+WALL_LIMIT = 90
+SQLITE_LIMIT = 8 * 1024 * 1024
+STAGES = {"queued", "starting", "fixture-verified", "offline-council", "forecasting",
+          "verifying-results", "completed", "cancelled", "failed"}
+
+
+class JobError(ValueError):
+    pass
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def controlled_root(path):
+    root = Path(path).absolute().resolve()
+    if root.is_relative_to(REPO) or "private_histdata" in {part.lower() for part in root.parts}:
+        raise ValueError("terminal roots must be outside the checkout and private historical directories")
+    return root
+
+
+def safe_file(root, name, *, limit=SQLITE_LIMIT):
+    """Restrict server-owned artifact identifiers to regular local files."""
+    path = root / name
+    if (path.resolve() != path or path.is_symlink() or not path.is_file()
+            or path.stat().st_size > limit):
+        raise ValueError("artifact unavailable or outside the configured root")
+    return path
+
+
+@contextmanager
+def open_readonly(root, name):
+    path = safe_file(root, name)
+    for suffix in ("-wal", "-shm", "-journal"):
+        if path.with_name(path.name + suffix).exists() or path.with_name(path.name + suffix).is_symlink():
+            raise ValueError("only closed SQLite artifacts may be inspected")
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
+        db.execute("PRAGMA query_only=ON")
+        db.execute("PRAGMA trusted_schema=OFF")
+        yield db
+
+
+def validate_spec(spec):
+    if not isinstance(spec, dict) or set(spec) != {"kind", "dataset", "strategy", "engine"}:
+        raise JobError("unsupported_job")
+    kind, dataset, strategy, engine = (spec[k] for k in ("kind", "dataset", "strategy", "engine"))
+    if (dataset != "xauusd-fixture" or kind not in ("backtest", "council", "forecast")
+            or strategy not in ("S0", "S1", "S2") or engine not in ("stdlib-reference", "nautilus")):
+        raise JobError("unsupported_job")
+    if strategy == "S2" and engine != "stdlib-reference":
+        raise JobError("unsupported_engine_strategy")
+    if kind == "council" and strategy != "S1":
+        raise JobError("unsupported_council_strategy")
+    if kind == "forecast" and (strategy != "S1" or engine != "stdlib-reference"):
+        raise JobError("unsupported_forecast_configuration")
+    return spec
+
+
+class Jobs:
+    def __init__(self, directory):
+        self.root = controlled_root(directory)
+        self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if (self.root / "jobs.sqlite").exists():
+            safe_file(self.root, "jobs.sqlite")
+        for name in ("jobs.sqlite", "jobs.sqlite-journal", "jobs.sqlite-wal", "jobs.sqlite-shm", ".owner.lock"):
+            if (self.root / name).is_symlink():
+                raise ValueError("unsafe terminal state file")
+        self.database = self.root / "jobs.sqlite"
+        self._owner = (self.root / ".owner.lock").open("a+b")
+        try:
+            if os.name == "nt":
+                import msvcrt
+                self._owner.seek(0)
+                msvcrt.locking(self._owner.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(self._owner, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            self._owner.close()
+            raise ValueError("terminal already owns this workspace") from None
+        self._lock = threading.Lock()
+        self._shutdown = threading.Event()
+        self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="synthetic-research")
+        self.db("""CREATE TABLE IF NOT EXISTS jobs(
+            id TEXT PRIMARY KEY, spec TEXT NOT NULL, state TEXT NOT NULL, stage TEXT NOT NULL,
+            created TEXT NOT NULL, started TEXT, ended TEXT, duration REAL, error TEXT,
+            cancel_requested INTEGER NOT NULL DEFAULT 0)""")
+        self.db("""CREATE TABLE IF NOT EXISTS job_events(
+            sequence INTEGER PRIMARY KEY, job_id TEXT NOT NULL, utc TEXT NOT NULL, stage TEXT NOT NULL,
+            detail TEXT)""")
+        for interrupted in self.db("SELECT id FROM jobs WHERE state IN ('queued','running')"):
+            self.log(interrupted["id"], "failed", "interrupted_by_restart")
+        self.db("""UPDATE jobs SET state='failed', stage='failed', ended=?, error='interrupted_by_restart'
+                   WHERE state IN ('queued','running')""", (now(),))
+
+    def db(self, query, args=()):
+        with closing(sqlite3.connect(self.database, timeout=3)) as db, db:
+            db.row_factory = sqlite3.Row
+            return [dict(row) for row in db.execute(query, args)]
+
+    def log(self, job_id, stage, detail=None):
+        self.db("INSERT INTO job_events(job_id,utc,stage,detail) VALUES (?,?,?,?)",
+                (job_id, now(), stage, detail))
+
+    def history(self, job_id):
+        return self.db("SELECT utc,stage,detail FROM job_events WHERE job_id=? ORDER BY sequence LIMIT 32",
+                       (job_id,))
+
+    def get(self, job_id):
+        rows = self.db("SELECT * FROM jobs WHERE id=?", (job_id,))
+        return self.public(rows[0]) if rows else None
+
+    def list(self):
+        return [self.public(row) for row in self.db("SELECT * FROM jobs ORDER BY created DESC LIMIT ?", (MAX_JOBS,))]
+
+    @staticmethod
+    def public(row):
+        return {**row, "spec": json.loads(row["spec"]), "cancel_requested": bool(row["cancel_requested"])}
+
+    def submit(self, spec):
+        validate_spec(spec)
+        serialized = encode(spec)
+        with self._lock:
+            prior = self.db("""SELECT id FROM jobs WHERE spec=? AND state IN ('queued','running','completed')
+                               ORDER BY created DESC LIMIT 1""", (serialized,))
+            if prior:
+                return self.get(prior[0]["id"]), True
+            counts = self.db("""SELECT count(*) AS total, sum(state IN ('queued','running')) AS pending FROM jobs""")[0]
+            if counts["total"] >= MAX_JOBS or (counts["pending"] or 0) >= MAX_PENDING or self._shutdown.is_set():
+                raise JobError("queue_full")
+            job_id = uuid4().hex
+            work = self.root / job_id
+            work.mkdir(mode=0o700)
+            (work / "config.json").write_text(serialized, encoding="utf-8")
+            self.db("INSERT INTO jobs(id,spec,state,stage,created) VALUES (?,?, 'queued','queued',?)",
+                    (job_id, serialized, now()))
+            self.log(job_id, "queued")
+            self._executor.submit(self._run, job_id)
+            return self.get(job_id), False
+
+    def cancel(self, job_id):
+        with self._lock:
+            job = self.get(job_id)
+            if job is None:
+                return None
+            if job["state"] == "queued":
+                self.db("UPDATE jobs SET state='cancelled',stage='cancelled',ended=? WHERE id=?", (now(), job_id))
+                self.log(job_id, "cancelled")
+            elif job["state"] == "running":
+                self.db("UPDATE jobs SET cancel_requested=1 WHERE id=?", (job_id,))
+            return self.get(job_id)
+
+    def _run(self, job_id):
+        start = monotonic()
+        with self._lock:
+            job = self.get(job_id)
+            if job["state"] != "queued" or self._shutdown.is_set():
+                return
+            self.db("UPDATE jobs SET state='running',stage='starting',started=? WHERE id=?", (now(), job_id))
+            self.log(job_id, "starting")
+        work = self.root / job_id
+        state, reason = "failed", "worker_failed"
+        child_env = {k: v for k, v in os.environ.items() if k in (
+            "PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "PYTHONPATH", "LD_LIBRARY_PATH",
+        )}
+        child_env.update(AQ_MODE="paper", OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1",
+                         POLARS_MAX_THREADS="1", HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
+        try:
+            with subprocess.Popen([sys.executable, "-m", "azworxquant.v6.terminal_worker", str(work)],
+                                  cwd=REPO, env=child_env, stdin=subprocess.DEVNULL,
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as worker:
+                while worker.poll() is None:
+                    current = self.get(job_id)
+                    if self._shutdown.is_set() or current["cancel_requested"] or monotonic() - start > WALL_LIMIT:
+                        worker.terminate()
+                        try:
+                            worker.wait(timeout=2)
+                        except subprocess.TimeoutExpired:
+                            worker.kill()
+                        if current["cancel_requested"]:
+                            state, reason = "cancelled", None
+                        elif self._shutdown.is_set():
+                            reason = "terminal_stopped"
+                        else:
+                            reason = "worker_timeout"
+                        break
+                    try:
+                        stage = safe_file(work, "stage", limit=64).read_text()
+                    except (OSError, ValueError):
+                        stage = ""
+                    if stage in STAGES and stage != current["stage"]:
+                        self.db("UPDATE jobs SET stage=? WHERE id=?", (stage, job_id))
+                        self.log(job_id, stage)
+                    self._shutdown.wait(0.08)
+                else:
+                    if worker.returncode == 0:
+                        safe_file(work, "result.json", limit=65536)
+                        state, reason = "completed", None
+        except (OSError, ValueError):
+            reason = "worker_failed"
+        with self._lock:
+            if state == "completed" and self.get(job_id)["cancel_requested"]:
+                state = "cancelled"
+            self.log(job_id, state, reason)
+            self.db("UPDATE jobs SET state=?,stage=?,ended=?,duration=?,error=? WHERE id=?",
+                    (state, state, now(), round(monotonic() - start, 3), reason, job_id))
+
+    def close(self):
+        self._shutdown.set()
+        self._executor.shutdown(wait=True, cancel_futures=True)
+        self.db("""UPDATE jobs SET state='failed',stage='failed',ended=?,error='terminal_stopped'
+                   WHERE state='queued'""", (now(),))
+        self._owner.close()

@@ -45,3 +45,7 @@ Outbound forecasting terbatas pada window development yang identik dengan genera
 ## Mission 17 — sidecar analitik
 
 Parquet baru hanya dihasilkan dari skenario sintetis. DuckDB memakai source lokal yang hash-verified, daftar path snapshot eksplisit, auto-install dan auto-load extension nonaktif, akses eksternal dimatikan dan konfigurasi dikunci. Interface query mempunyai operasi dan parameter partisi allowlisted. Artefak sintetis tidak mengubah admisi historis. [ADR V6](docs/v6/ADR-0002-synthetic-analytical-sidecar.md)
+
+## Mission 18 — terminal loopback
+
+Host, origin dan socket peer diperiksa pada setiap request. Token bootstrap sekali pakai ditukar dengan cookie HttpOnly dan SameSite Strict. POST memerlukan header lokal dan JSON kecil. Artefak ledger dibaca dari path server yang sudah ditetapkan, melalui filter development sintetis dan verifikasi seal. Worker tidak menerima command dari browser dan child process menjalankan hanya workflow offline. [ADR terminal](docs/v6/ADR-0003-loopback-research-terminal.md)

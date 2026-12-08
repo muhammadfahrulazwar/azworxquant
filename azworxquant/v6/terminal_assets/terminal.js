@@ -1,0 +1,491 @@
+'use strict';
+const pages = [
+  ['overview', 'Overview', '◫'], ['workspace', 'Research Workspace', '◇'],
+  ['backtesting', 'Backtesting Terminal', '↗'], ['council', 'AI Research Council', '◎'],
+  ['forecasting', 'Forecasting Lab', '∿'], ['data-engine', 'Data Engine Lab', '▤'],
+  ['history', 'Experiment History', '◷'], ['providers', 'Provider Settings', '⚙'],
+  ['security', 'Security & Admission', '⬡'],
+];
+const descriptions = {
+  overview: 'Local readiness and recent synthetic research.',
+  workspace: 'Inspect the approved fixture and choose an offline research workflow.',
+  backtesting: 'Compare sealed development simulations and inspect simulated fills.',
+  council: 'Inspect verified opinions from the seven research roles.',
+  forecasting: 'Compare matched development outcomes and forecast errors.',
+  'data-engine': 'Compare the verified reference, Polars, and DuckDB benchmarks.',
+  history: 'Search job state, configurations, and verified experiment records.',
+  providers: 'Inspect server-side profiles, routing, budgets, and credential readiness.',
+  security: 'Inspect independent historical gates and local execution restrictions.',
+};
+const main = document.querySelector('#content');
+const navigation = document.querySelector('#navigation');
+let current = 'overview', generation = 0, chartHandles = [], selectedJob = null;
+let refreshTimer;
+const byId = id => pages.find(p => p[0] === id);
+const fmt = value => value == null || value === '' ? '—' :
+  (typeof value === 'number' ? value.toLocaleString('en', {maximumFractionDigits: 4}) : String(value));
+const short = id => id ? id.slice(0, 12) : '—';
+function el(name, value, className) {
+  const node = document.createElement(name);
+  if (value != null) node.textContent = String(value);
+  if (className) node.className = className;
+  return node;
+}
+function button(label, handler, style = '') {
+  const node = el('button', label, style);
+  node.type = 'button';
+  node.addEventListener('click', handler);
+  return node;
+}
+function notice(parent, value, failed = false) {
+  const node = el('p', value, 'message' + (failed ? ' error' : ''));
+  node.setAttribute('role', failed ? 'alert' : 'status');
+  parent.append(node);
+  return node;
+}
+function panel(parent, title) {
+  const node = el('section', null, 'panel');
+  node.append(el('h2', title));
+  parent.append(node);
+  return node;
+}
+function table(parent, headers, rows) {
+  const wrap = el('div', null, 'table-wrap');
+  const t = el('table');
+  const head = t.createTHead().insertRow();
+  for (const header of headers) {
+    const th = el('th', header);
+    th.scope = 'col';
+    head.append(th);
+  }
+  const body = t.createTBody();
+  for (const row of rows) {
+    const tr = body.insertRow();
+    for (const value of row) {
+      const td = tr.insertCell();
+      if (value instanceof Node) td.append(value);
+      else td.textContent = fmt(value);
+      if (value instanceof Node && value.classList.contains('summary')) td.classList.add('summary');
+    }
+  }
+  wrap.append(t);
+  parent.append(wrap);
+  return t;
+}
+function options(label, values) {
+  const wrapper = el('label', label);
+  const select = el('select');
+  for (const v of values) select.add(new Option(v[1], v[0], false, !!v[2]));
+  wrapper.append(select);
+  return {wrapper, select};
+}
+function stateLabel(state) { return el('span', state, `state ${state.toLowerCase()}`); }
+function chart(parent, series, labels = null) {
+  const active = series.filter(s => s.points.length);
+  if (!window.LightweightCharts || !active.length) {
+    notice(parent, !window.LightweightCharts ? 'Verified chart assets are unavailable.' : 'No chartable results yet.');
+    return;
+  }
+  const area = el('div', null, 'chart');
+  area.setAttribute('aria-label', 'Research chart');
+  parent.append(area);
+  const view = LightweightCharts.createChart(area, {
+    height: 228, autoSize: true,
+    layout: {background: {color: '#111b2b'}, textColor: '#9aacc5'},
+    grid: {vertLines: {color: '#243249'}, horzLines: {color: '#243249'}},
+    timeScale: labels ? {tickMarkFormatter: time => labels[time - 1] || ''} : {timeVisible: true},
+    localization: labels ? {timeFormatter: time => labels[time - 1] || ''} : {},
+    rightPriceScale: {borderColor: '#243249'},
+  });
+  chartHandles.push(view);
+  for (const s of active) {
+    const deduplicated = new Map();
+    for (const p of s.points) {
+      const stamp = typeof p.x === 'number' ? p.x : Math.floor(Date.parse(p.x) / 1000);
+      if (Number.isFinite(stamp) && p.y != null && Number.isFinite(Number(p.y))) {
+        deduplicated.set(stamp, Number(p.y));
+      }
+    }
+    const points = [...deduplicated.entries()].sort((a, b) => a[0] - b[0]).map(([time, value]) => ({time, value}));
+    view.addSeries(LightweightCharts.LineSeries, {title: s.label, color: s.color, lineWidth: 2}).setData(points);
+  }
+  view.timeScale().fitContent();
+}
+const errors = {
+  authentication_required: 'Open the one-time URL from the terminal launcher.',
+  invalid_launch_token: 'This launch token is invalid or already used.',
+  engine_unavailable: 'Blocked · The requested engine is unavailable.',
+  unsupported_engine_strategy: 'Blocked · S2 is available only with the reference engine.',
+  unsupported_council_strategy: 'Blocked · The council workflow uses an S1 development observation.',
+  unsupported_forecast_configuration: 'Blocked · The offline benchmark uses the reference configuration.',
+  artifact_integrity_failed: 'Blocked · The selected artifact failed verification.',
+  job_result_unavailable: 'Blocked · This job has no completed result.',
+  provider_configuration_invalid: 'Blocked · The configured provider file failed local validation.',
+  queue_full: 'Blocked · The local job queue is full.',
+  worker_failed: 'The offline worker failed. Review the selected engine and workspace.',
+  worker_timeout: 'The offline worker reached its elapsed-time limit.',
+};
+async function api(path, body) {
+  const headers = body === undefined ? {} : {'Content-Type': 'application/json', 'X-AQ-Local': '1'};
+  const response = await fetch('/api/v1' + path, {
+    method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin', headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const value = await response.json();
+  if (!response.ok) throw new Error(value.error || 'operation_failed');
+  return value;
+}
+const message = err => errors[err.message] || 'The terminal could not complete this operation.';
+async function evidence(section, parent, job) {
+  try {
+    return (await api('/evidence/' + section + (job ? '?job_id=' + encodeURIComponent(job) : ''))).data;
+  } catch (err) {
+    notice(parent, message(err), true);
+    return null;
+  }
+}
+async function withNotice(parent, action) {
+  try { return await action(); }
+  catch (err) { notice(parent, message(err), true); return null; }
+}
+function header(parent, page) {
+  const node = el('div', null, 'heading');
+  node.append(el('h1', byId(page)[1]), el('p', descriptions[page]));
+  parent.append(node);
+}
+function cards(parent, items) {
+  const grid = el('div', null, 'grid');
+  for (const [key, value] of items) {
+    const card = el('section', null, 'card');
+    card.append(el('h2', key), el('strong', value));
+    grid.append(card);
+  }
+  parent.append(grid);
+}
+function linkJob(job, target = 'backtesting') {
+  return button(short(job.id), () => { selectedJob = job.id; go(target, true); }, 'link');
+}
+function jobTable(parent, jobs) {
+  if (!jobs.length) { notice(parent, 'No jobs yet. Start a synthetic workflow in Research Workspace.'); return; }
+  table(parent, ['Job', 'Created UTC', 'Workflow', 'Strategy', 'Engine', 'State', 'Progress', 'Seconds', 'Result'], jobs.map(j => [
+    linkJob(j, {backtest: 'backtesting', forecast: 'forecasting', council: 'council'}[j.spec.kind]),
+    j.created, j.spec.kind, j.spec.strategy, j.spec.engine, stateLabel(j.state), j.stage, j.duration,
+    j.state === 'failed' ? (errors[j.error] || j.error) : j.state === 'completed' ? 'Verified on load' : '—',
+  ]));
+}
+function jobForm(parent, defaultKind, defaultEngine) {
+  const node = panel(parent, 'Run synthetic research');
+  const form = el('form', null, 'controls');
+  const dataset = options('Dataset', [['xauusd-fixture', 'XAU/USD · synthetic fixture']]);
+  const workflow = options('Workflow', [['backtest', 'Backtest', defaultKind === 'backtest'],
+    ['council', 'Offline council', defaultKind === 'council'], ['forecast', 'Baseline forecast', defaultKind === 'forecast']]);
+  const strategy = options('Strategy', [['S0','S0'], ['S1','S1', true], ['S2','S2 · research-only']]);
+  const engine = options('Engine', [['stdlib-reference', 'Reference', defaultEngine !== 'nautilus'],
+    ['nautilus', 'NautilusTrader 1.231.0', defaultEngine === 'nautilus']]);
+  const launch = el('button', 'Start synthetic job', 'primary');
+  launch.type = 'submit';
+  const status = el('div');
+  status.setAttribute('aria-live', 'polite');
+  form.append(dataset.wrapper, workflow.wrapper, strategy.wrapper, engine.wrapper, launch);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    launch.disabled = true;
+    status.replaceChildren();
+    // Log the selected configuration and use the fixed synthetic dataset.
+    try {
+      const {job, reused} = await api('/jobs', {kind: workflow.select.value, dataset: dataset.select.value,
+        strategy: strategy.select.value, engine: engine.select.value});
+      selectedJob = job.id;
+      notice(status, reused ? 'Existing job reused.' : 'Job queued.');
+      track(job.id, status);
+    } catch (err) { notice(status, message(err), true); }
+    finally { launch.disabled = false; }
+  });
+  node.append(form, status);
+}
+function track(id, parent) {
+  const status = el('p', '', 'muted');
+  status.setAttribute('role', 'status');
+  parent.append(status);
+  const cancel = button('Cancel job', async () => {
+    cancel.disabled = true;
+    await withNotice(parent, () => api('/jobs/' + id + '/cancel', {}));
+  });
+  parent.append(cancel);
+  async function tick() {
+    if (!parent.isConnected) return;
+    try {
+      const j = await api('/jobs/' + id);
+      status.textContent = `${j.state} · ${j.stage}${j.error ? ' · ' + (errors[j.error] || j.error) : ''}`;
+      if (['completed', 'cancelled', 'failed'].includes(j.state)) {
+        cancel.remove();
+        if (j.state === 'completed') {
+          const target = {backtest: 'backtesting', council: 'council', forecast: 'forecasting'}[j.spec.kind];
+          parent.append(button('Load verified result', () => { selectedJob = id; go(target, true); }));
+        }
+      } else refreshTimer = setTimeout(tick, 300);
+    } catch (err) { status.textContent = message(err); cancel.remove(); }
+  }
+  tick();
+}
+const views = {
+  async overview(parent) {
+    const [health, jobs, sec] = await Promise.all([api('/health'), api('/jobs'), api('/security')]);
+    cards(parent, [['Application', health.status], ['Research engines', health.engines.nautilus ? '2 available' : '1 available'],
+      ['Completed jobs', jobs.filter(j => j.state === 'completed').length],
+      ['Historical access', sec.data.historical_execution ? 'Enabled' : 'Closed']]);
+    const readiness = panel(parent, 'System readiness');
+    table(readiness, ['Dependency', 'Installed version'], Object.entries(health.dependencies));
+    jobTable(panel(parent, 'Recent jobs'), jobs.slice(0, 6));
+    const gate = panel(parent, 'Historical admission');
+    table(gate, ['Gate', 'State'], sec.data.gates.map(g => [g.gate, stateLabel(g.status)]));
+  },
+  async workspace(parent) {
+    const datasets = (await api('/datasets')).data;
+    const provenance = panel(parent, 'Verified dataset');
+    table(provenance, ['Dataset', 'Rows', 'Visible partition', 'SHA-256'],
+      datasets.map(d => [d.symbol + ' · ' + d.scope, d.rows, d.visible_partition, el('code', d.sha256, 'mono')]));
+    notice(provenance, 'The terminal displays synthetic development results. Holdout remains separate.');
+    jobForm(parent, 'backtest');
+  },
+  async backtesting(parent) {
+    jobForm(parent, 'backtest');
+    const results = await evidence('simulations', parent, selectedJob);
+    if (!results?.length) { if (results) notice(parent, 'No verified development simulations yet.'); return; }
+    const compare = panel(parent, 'Development strategy comparison');
+    table(compare, ['Strategy', 'Split', 'Engine', 'Mode', 'Net P&L USD', 'Drawdown USD', 'Closed trades', 'Denials'],
+      results.map(r => [r.strategy, r.split, r.engine, r.execution_mode, r.metrics.net_pnl_usd,
+        r.metrics.drawdown_usd, r.metrics.closed_trades, r.metrics.rejections]));
+    const view = panel(parent, 'Equity and drawdown');
+    const picker = options('Simulation', results.map(r => [r.id, r.strategy + ' · ' + r.split + ' · ' + short(r.id)]));
+    view.append(picker.wrapper);
+    const detail = el('div');
+    view.append(detail);
+    let localChart = [];
+    function draw() {
+      for (const handle of localChart) { handle.remove(); chartHandles = chartHandles.filter(h => h !== handle); }
+      detail.replaceChildren();
+      const before = chartHandles.length;
+      const r = results.find(row => row.id === picker.select.value);
+      chart(detail, [{label: 'Equity', color: '#6ce2ca', points: r.equity.map(p => ({x: p.utc,y: p.equity}))},
+        {label: 'Drawdown', color: '#6c9cff', points: r.equity.map(p => ({x: p.utc,y: p.drawdown}))}]);
+      localChart = chartHandles.slice(before);
+      table(detail, ['Fill UTC', 'Side', 'Price'], r.fills.map(f => [f.utc, f.side, f.price]));
+      if (!r.fills.length) detail.append(el('p', 'No fills in this development run.', 'muted'));
+      if (r.denials.length) table(detail, ['Denied UTC', 'Reason'], r.denials.map(d => [d.utc, d.reason]));
+    }
+    picker.select.addEventListener('change', draw);
+    draw();
+  },
+  async council(parent) {
+    jobForm(parent, 'council');
+    const data = await evidence('council', parent, selectedJob);
+    if (!data?.length) { if (data) notice(parent, 'No verified council runs for synthetic development yet.'); return; }
+    for (const run of data) {
+      const view = panel(parent, 'Council run ' + short(run.id));
+      view.append(el('p', run.created_utc + ' · experiment ' + short(run.experiment_id), 'muted'));
+      table(view, ['Role', 'Mode', 'Latency ms', 'Tokens', 'Model', 'Observation / status'],
+        run.opinions.map(o => [o.role, o.mode, o.latency_ms, o.tokens, o.model,
+          el('span', o.summary || o.error || '—', 'summary')]));
+    }
+  },
+  async forecasting(parent) {
+    jobForm(parent, 'forecast');
+    const data = await evidence('forecasts', parent, selectedJob);
+    if (!data?.length) { if (data) notice(parent, 'No verified forecast benchmark yet.'); return; }
+    for (const record of data.slice(0, 5)) {
+      const view = panel(parent, 'Benchmark ' + short(record.id));
+      view.append(el('p', `${record.matched}/${record.eligible} matched origins · ${record.horizon}m · ${record.statistic}`, 'muted'));
+      table(view, ['Model', 'Mode', 'Matched', 'MAE', 'RMSE', 'Direction', 'Interval coverage', 'Latency ms'],
+        record.models.map(m => [m.model, m.unavailable ? 'Unavailable' : m.mode, m.matched,
+          m.metrics.mae,m.metrics.rmse,m.metrics.direction_accuracy,m.coverage,m.latency_ms]));
+      const grouped = new Map();
+      for (const point of record.points) {
+        const key = point.model + ' · ' + point.scenario;
+        if (!grouped.has(key)) grouped.set(key, []);
+        grouped.get(key).push(point);
+      }
+      const selector = options('Forecast series', [...grouped.keys()].map(k => [k, k]));
+      view.append(selector.wrapper);
+      const target = el('div');
+      view.append(target);
+      let localChart = [];
+      function draw() {
+        for (const handle of localChart) { handle.remove(); chartHandles = chartHandles.filter(h => h !== handle); }
+        target.replaceChildren();
+        const before = chartHandles.length;
+        const points = grouped.get(selector.select.value) || [];
+        chart(target, [{label: 'Forecast', color: '#6c9cff', points: points.map(p => ({x:p.target,y:p.point}))},
+          {label: 'Outcome', color: '#6ce2ca', points: points.map(p => ({x:p.target,y:p.actual}))}]);
+        localChart = chartHandles.slice(before);
+      }
+      selector.select.addEventListener('change', draw);
+      draw();
+    }
+  },
+  async 'data-engine'(parent) {
+    const data = await evidence('analytics', parent);
+    if (!data?.length) { if (data) notice(parent, 'Data Engine Lab is unavailable. Supply an approved benchmark directory and checksum at launch.'); return; }
+    const view = panel(parent, 'Verified benchmark comparisons');
+    table(view, ['Rows', 'Backend', 'Aggregation s', 'Count query s', 'Rows/sec', 'Peak RSS MiB', 'Compression', 'Parity'],
+      data.flatMap(d => d.backends.map(b => [d.rows, b.backend, b.aggregation_s,b.query_s,b.throughput,
+        b.rss_bytes == null ? null : b.rss_bytes / 1048576, d.compression,d.parity ? 'Verified' : 'Failed'])));
+    const throughput = panel(parent, 'Warm aggregation throughput');
+    chart(throughput, ['reference','polars','duckdb'].map((name, index) => ({
+      label: name, color: ['#9aacc5','#6c9cff','#6ce2ca'][index],
+      points: [...data].sort((a,b) => a.rows - b.rows).map((d, i) => ({
+        x: i + 1, y: d.backends.find(b => b.backend === name)?.throughput
+      })),
+    })), [...data].sort((a,b) => a.rows - b.rows).map(d => fmt(d.rows)));
+    const integrity = panel(parent, 'Dataset manifests');
+    table(integrity, ['Rows', 'Manifest', 'Duplicates', 'Missing minutes', 'Parquet bytes'],
+      data.map(d => [d.rows, el('code', d.manifest,'mono'), d.quality.exact_duplicates,d.quality.missing_minutes,d.bytes]));
+  },
+  async history(parent) {
+    const results = await api('/jobs');
+    const jobs = panel(parent, 'Job history');
+    const label = el('label', 'Search jobs');
+    const field = el('input');
+    field.type = 'search';
+    label.append(field);
+    jobs.append(label);
+    const listing = el('div');
+    jobs.append(listing);
+    function filter() {
+      listing.replaceChildren();
+      jobTable(listing, results.filter(j => [j.id,j.spec.kind,j.spec.strategy,j.spec.engine,j.state,j.created]
+        .join(' ').toLowerCase().includes(field.value.trim().toLowerCase())));
+    }
+    field.addEventListener('input', filter);
+    filter();
+    const runs = await evidence('experiments', parent);
+    const records = panel(parent, 'Verified research experiments');
+    if (!runs?.length) { if (runs) notice(records, 'No verified experiment records yet.'); return; }
+    const experimentLabel = el('label', 'Search experiments');
+    const experimentQuery = el('input');
+    experimentQuery.type = 'search';
+    experimentLabel.append(experimentQuery);
+    const matches = el('div');
+    records.append(experimentLabel, matches);
+    function filterExperiments() {
+      matches.replaceChildren();
+      const visible = runs.filter(r => [r.id,r.observation_id,r.strategy,r.status,r.created_utc]
+        .join(' ').toLowerCase().includes(experimentQuery.value.trim().toLowerCase()));
+      if (!visible.length) { notice(matches, 'No matching experiments.'); return; }
+      table(matches, ['Run', 'Created UTC', 'Development observation', 'Strategy', 'Status', 'Structures', 'Resolved forecasts'],
+        visible.map(r => [short(r.id), r.created_utc, short(r.observation_id), r.strategy,
+          r.status,r.structures,r.resolved_forecasts]));
+    }
+    experimentQuery.addEventListener('input', filterExperiments);
+    filterExperiments();
+  },
+  async providers(parent) {
+    const target = panel(parent, 'Server-side profiles');
+    const controls = el('div', null, 'controls');
+    const output = el('div');
+    target.append(controls, output);
+    function show(data) {
+      output.replaceChildren();
+      output.append(el('p', `Configured mode: ${data.mode} · terminal execution: ${data.terminal_inference}`, 'muted'));
+      table(output, ['Profile', 'Protocol', 'Endpoint', 'Credential', 'Limits R/T/nano-USD', 'Models', 'Aliases', 'Fallback'],
+        data.profiles.map(p => [p.id,p.protocol,p.endpoint,p.credential_configured ? 'Configured' : 'Unavailable',
+          [p.limits.requests,p.limits.tokens,p.limits.spend_nano_usd].join(' / '),
+          p.models.join(', '), Object.entries(p.aliases).map(v => v.join(' → ')).join(', '),p.fallback]));
+      const routes = panel(output, 'Role routing');
+      table(routes, ['Role', 'Ordered candidates'], Object.entries(data.routes).map(([role, chain]) => [
+        role, chain.map(r => r.provider + '/' + r.model).join(' → '),
+      ]));
+    }
+    controls.append(button('Validate saved configuration', async () => {
+      const result = await withNotice(output, () => api('/providers/validate', {}));
+      if (result) { show(result.data); notice(output, 'Configuration verified locally.'); }
+    }));
+    const result = await withNotice(output, () => api('/providers'));
+    if (result) show(result.data);
+  },
+  async security(parent) {
+    const {data} = await api('/security');
+    const gate = panel(parent, 'Independent admission gates');
+    table(gate, ['Gate', 'Status', 'Evidence'], data.gates.map(g => [g.gate,stateLabel(g.status),g.detail]));
+    notice(gate, 'Historical execution is blocked. The publication deadline does not grant admission.');
+    const controls = panel(parent, 'Local controls');
+    table(controls, ['Control', 'Status'], [['Network binding',data.network_mode], ['Inference',data.provider_inference],
+      ['Evidence scope',data.partitions], ['Dependency review',data.dependency_review], ['Publication deadline',data.admission_deadline]]);
+  },
+};
+async function go(page, keepJob = false) {
+  if (!byId(page)) page = 'overview';
+  if (!keepJob) selectedJob = null;
+  current = page;
+  const version = ++generation;
+  clearTimeout(refreshTimer);
+  for (const handle of chartHandles) handle.remove();
+  chartHandles = [];
+  for (const a of navigation.children) {
+    if (a.dataset.page === page) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  document.querySelector('#breadcrumb').textContent = 'Workspace / ' + byId(page)[1];
+  const body = el('div');
+  header(body, page);
+  main.replaceChildren(body);
+  main.setAttribute('aria-busy', 'true');
+  const loading = notice(body, 'Loading verified evidence…');
+  try { await views[page](body); }
+  catch (err) { notice(body, message(err), true); }
+  finally {
+    loading.remove();
+    if (version === generation) main.setAttribute('aria-busy', 'false');
+  }
+}
+function loginView(errorMessage) {
+  navigation.replaceChildren();
+  main.replaceChildren();
+  main.setAttribute('aria-busy', 'false');
+  const view = panel(main, 'Unlock local session');
+  if (errorMessage) notice(view, errorMessage, true);
+  const form = el('form', null, 'controls');
+  const label = el('label','One-time launch token');
+  const field = el('input');
+  field.type = 'password';
+  field.autocomplete = 'off';
+  field.required = true;
+  label.append(field);
+  const unlock = el('button','Unlock terminal','primary');
+  unlock.type = 'submit';
+  form.append(label,unlock);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    try { await api('/session', {token:field.value}); field.value=''; initPages(); }
+    catch (err) { loginView(message(err)); }
+  });
+  view.append(form);
+}
+function initPages() {
+  navigation.replaceChildren();
+  for (const [id, label, icon] of pages) {
+    const link = el('a');
+    link.href = '#' + id;
+    link.dataset.page = id;
+    const glyph = el('span', icon, 'nav-icon');
+    glyph.setAttribute('aria-hidden', 'true');
+    link.append(glyph, el('span', label));
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      history.replaceState(null, '', '#' + id);
+      go(id);
+    });
+    navigation.append(link);
+  }
+  go(byId(location.hash.slice(1)) ? location.hash.slice(1) : current);
+}
+(async () => {
+  const fragment = location.hash.slice(1);
+  try {
+    if (fragment && !byId(fragment)) {
+      history.replaceState(null, '', '/');
+      await api('/session', {token:fragment});
+    } else await api('/health');
+    initPages();
+  } catch (err) { loginView(message(err)); }
+})();

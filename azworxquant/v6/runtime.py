@@ -215,6 +215,7 @@ def build_fixture_ledger(
     engine_mode: str = "auto",
     require_approved_fixture: bool = True,
     analytical_backend: str = "reference",
+    terminal_development: bool = False,
 ) -> dict:
     """Build a verified research ledger from authorized synthetic XAU/USD fixtures."""
     raw = fixture_path.read_bytes()
@@ -222,6 +223,8 @@ def build_fixture_ledger(
     is_approved_synthetic = dataset_sha in APPROVED_SYNTHETIC_FIXTURE_HASHES
     if require_approved_fixture and not is_approved_synthetic:
         raise ValueError(f"unapproved synthetic fixture hash: {dataset_sha}")
+    if terminal_development and not is_approved_synthetic:
+        raise ValueError("terminal development requires the pinned synthetic fixture")
     ticks = parse_fixture(raw)
     agg = CandleAggregator()
     bars = [b for q in ticks for b in agg.add(q) if b.minutes == 1]
@@ -313,6 +316,10 @@ def build_fixture_ledger(
             runs[f"S0:{win_name}:holdout"] = _insert(db, "S0", "holdout", win_name, hold_ticks)
             runs[f"S1:{win_name}:holdout"] = _insert(db, "S1", "holdout", win_name, hold_ticks)
             runs[f"S1:{win_name}:dev"] = _insert(db, "S1", "development", win_name, dev_ticks)
+            if terminal_development:
+                runs[f"S0:{win_name}:dev"] = _insert(db, "S0", "development", win_name, dev_ticks)
+                if engine_mode == "stdlib-reference":
+                    runs[f"S2:{win_name}:dev"] = _insert(db, "S2", "development", win_name, dev_ticks)
 
     return {
         "dataset_sha256": dataset_sha,

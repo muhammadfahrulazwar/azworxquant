@@ -30,3 +30,7 @@ Kontrak deployment `numerical-forecast-v1` memakai profil Gateway v2, origin HTT
 Tick sintetis diproyeksikan ke empat kolom int64. Publish Parquet per batch memakai helper immutable, dengan manifest sebagai penanda commit akhir. Hash logis mempertahankan urutan event dan ordinal sumber secara tepat. Polars memproses batch dan DuckDB hanya membaca Parquet dari snapshot lokal yang lolos hash. Kedua backend beroperasi sebagai sidecar. SQLite tetap menjadi sumber simulasi, Forecasting Lab dan jurnal riset.
 
 Pemilihan backend analitik pada fixture simulasi memerlukan bukti candle setara dengan jalur Python referensi. Query partisi besar tidak memberi status admisi dan tidak memanggil AI Gateway. [ADR sidecar](ADR-0002-synthetic-analytical-sidecar.md) · [Runbook](MISSION_17_RUNBOOK.md)
+
+## Mission 18 — Terminal riset lokal
+
+FastAPI opsional membungkus ledger verified, panel startup, dan supervisor satu job sintetis. SQLite job terpisah menyimpan state dan log. Worker child terisolasi memakai fixture yang disetujui, reference/NautilusTrader, council deterministik, dan baseline Forecasting Lab. Panel bukti membuka model serta benchmark yang telah selesai melalui konfigurasi server lokal. Frontend tidak menerima path, skrip, atau SQL dari operator browser. [ADR](ADR-0003-loopback-research-terminal.md)

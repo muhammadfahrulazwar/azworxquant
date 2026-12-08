@@ -81,6 +81,7 @@ jobs:
     env:
       AQ_REQUIRE_INTELLIGENCE: '1'
       AQ_REQUIRE_ANALYTICS: '1'
+      AQ_REQUIRE_TERMINAL: '1'
       POLARS_MAX_THREADS: '2'
       AQ_MODE: paper
     steps:
@@ -93,10 +94,10 @@ jobs:
       - name: Install hash-pinned intelligence dependencies
         run: >-
           python -m pip install --only-binary=:all: --no-deps --require-hashes
-          -r requirements-v6-intelligence.txt -r requirements-v6-analytics.txt
+          -r requirements-v6-intelligence.txt -r requirements-v6-analytics.txt -r requirements-v6-terminal.txt
       - run: python -m pip check
       - run: python -m pip show networkx psutil
-      - run: python -m unittest tests/test_v6_mission08.py tests/test_v6_mission09.py tests/test_v6_mission10.py tests/test_v6_mission11.py tests/test_v6_mission12.py tests/test_v6_mission13.py tests/test_v6_mission14.py tests.test_v6_mission15.GatewayTests tests.test_v6_mission15b tests.test_v6_mission16.ForecastTests tests.test_v6_mission17.TickSchemaTests tests.test_v6_mission17.OptionalAnalytics -v
+      - run: python -m unittest tests/test_v6_mission08.py tests/test_v6_mission09.py tests/test_v6_mission10.py tests/test_v6_mission11.py tests/test_v6_mission12.py tests/test_v6_mission13.py tests/test_v6_mission14.py tests.test_v6_mission15.GatewayTests tests.test_v6_mission15b tests.test_v6_mission16.ForecastTests tests.test_v6_mission17.TickSchemaTests tests.test_v6_mission17.OptionalAnalytics tests.test_v6_mission18.TerminalAPITests tests.test_v6_mission18.TerminalCoreTests -v
   browser-verification:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -104,6 +105,7 @@ jobs:
       AQ_REQUIRE_BROWSER: '1'
       AQ_REQUIRE_INTELLIGENCE: '1'
       AQ_REQUIRE_ANALYTICS: '1'
+      AQ_REQUIRE_TERMINAL: '1'
       POLARS_MAX_THREADS: '2'
       AQ_MODE: paper
     steps:
@@ -116,7 +118,7 @@ jobs:
       - name: Install hash-pinned intelligence and browser dependencies
         run: >-
           python -m pip install --only-binary=:all: --no-deps --require-hashes
-          -r requirements-v6-intelligence.txt -r requirements-v6-browser.txt -r requirements-v6-analytics.txt
+          -r requirements-v6-intelligence.txt -r requirements-v6-browser.txt -r requirements-v6-analytics.txt -r requirements-v6-terminal.txt
       - run: python -m pip check
       - name: Install Chromium for Playwright
         run: python -m playwright install chromium --with-deps
@@ -127,4 +129,4 @@ jobs:
           curl --fail --location --max-time 30 'https://unpkg.com/lightweight-charts@5.3.0/LICENSE' -o "$RUNNER_TEMP/lwc/LICENSE"
           echo "AQ_LIGHTWEIGHT_BUNDLE=$RUNNER_TEMP/lwc/bundle.js" >> "$GITHUB_ENV"
           echo "AQ_LIGHTWEIGHT_LICENSE=$RUNNER_TEMP/lwc/LICENSE" >> "$GITHUB_ENV"
-      - run: python -m unittest tests/test_v6_mission09.py tests/test_v6_mission14_pilot.py tests.test_v6_mission15.GatewayBrowserTests tests.test_v6_mission16.ForecastBrowserTests tests.test_v6_mission17.AnalyticsBrowserTests -v
+      - run: python -m unittest tests/test_v6_mission09.py tests/test_v6_mission14_pilot.py tests.test_v6_mission15.GatewayBrowserTests tests.test_v6_mission16.ForecastBrowserTests tests.test_v6_mission17.AnalyticsBrowserTests tests.test_v6_mission18.TerminalBrowserTests -v

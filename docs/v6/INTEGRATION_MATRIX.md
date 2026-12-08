@@ -165,3 +165,13 @@
 | Parquet dan benchmark | VERIFIED — sintetis | Empat ukuran sampai 5.142.425 tick, reproduksi generator, hash logis dan artefak fisik terpisah. |
 | Data Engine Lab | VERIFIED — browser | Tabel backend, throughput, memori, penyimpanan, kualitas dan gate historis. |
 | HistData dan admisi RC10 | BLOCKED | Tidak ada data historis, build RC10, atau pin baru. |
+
+## Mission 18
+
+| Komponen | Status | Bukti |
+| --- | --- | --- |
+| Terminal FastAPI dan UI | VERIFIED — Linux | Server nyata, sembilan navigasi, API v1 dan Playwright desktop/mobile. |
+| Backtest, Council, Forecasting | VERIFIED — offline | Reference dan NautilusTrader pada fixture; council deterministik; forecast baseline dan import Chronos tersegel. |
+| Data Engine dan Gateway Settings | VERIFIED — read-only | Manifest benchmark diverifikasi, profile disanitasi. |
+| Launcher Windows | IMPLEMENTED | Hash wheel target diperiksa. Runtime Windows belum diverifikasi. |
+| Inference live dan admisi historis | BLOCKED | Tidak tersedia pada jalur Terminal Mission 18. |

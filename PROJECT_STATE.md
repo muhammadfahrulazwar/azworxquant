@@ -96,3 +96,7 @@ Forecasting Lab menjalankan baseline dan kandidat numerik di atas origin sinteti
 ### V6.1 Mission 17
 
 Data Engine Lab menyediakan Parquet sintetis immutable, analitik Polars dan sidecar DuckDB, serta integrasi fixture riset yang diperiksa terhadap referensi. Empat ukuran sampai 5.142.425 tick menunjukkan paritas logis. SQLite dan gate historis tetap otoritatif. [Laporan Mission 17](docs/reports/AZWORXQUANT_V6_1_MISSION_17_IMPLEMENTATION_REPORT.md)
+
+### V6.1 Mission 18
+
+Research Terminal menggabungkan backtest sintetis, council offline, Forecasting Lab, Data Engine Lab, profil Gateway dan status admisi dalam satu aplikasi loopback opsional. Job bounded, log SQLite dan hasil tersaring melalui loader verified. [Runbook](docs/v6/MISSION_18_RUNBOOK.md)
