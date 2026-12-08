@@ -134,5 +134,9 @@
 
 ### V6.1 Mission 22B
 
+- Terminal remembers the gateway URL and route in the local workspace. The API key stays in process memory.
+- Provider Settings validates explicit routes against model discovery and reports connection failures. Council output reservations fit the seven-request, 16,384-token synthetic acceptance profile.
+- Local gateway combos can declare approved upstream response IDs. The Council records the returned model and rejects IDs outside the profile.
+- The Windows regression verifies all seven loopback responses, proposal validation, one experiment, and history after restart.
 - Fixed authenticated Terminal Council calls through the supervisor broker. Added durable input-plus-output budget reservations, subscription checks and duplicate-request protection.
 - Verified accepted and rejected proposals and authentication errors against a controlled loopback provider. Trace and proposal provenance identify simulated responses as mock.

@@ -284,11 +284,18 @@ class ProviderProfile:
         aliases = dict(self.model_aliases)
         if aliases and self.protocol not in ("openai-compatible", "numerical-forecast-v1"):
             raise ValueError("model aliases require the OpenAI-compatible contract")
+        response_ids = set()
         for requested, returned in aliases.items():
-            if requested not in models or identifier(returned) in models:
-                raise ValueError("model alias must map an allowlisted request to a distinct response ID")
-        if len(set(aliases.values())) != len(aliases):
-            raise ValueError("response model aliases must be unique within a profile")
+            if isinstance(returned, (list, tuple)):
+                if self.protocol != "openai-compatible" or self.execution != "local" or not 1 <= len(returned) <= 100:
+                    raise ValueError("multiple response aliases require a local OpenAI-compatible profile")
+                aliases[requested] = returned = tuple(returned)
+            else:
+                returned = (returned,)
+            for response_id in returned:
+                if requested not in models or identifier(response_id) in models or response_id in response_ids:
+                    raise ValueError("model alias must map an allowlisted request to a unique response ID")
+                response_ids.add(response_id)
         object.__setattr__(self, "model_aliases", MappingProxyType(aliases))
         integer(self.timeout_seconds, 1, 60)
         integer(self.max_retries, 0, 3)
@@ -589,7 +596,10 @@ class OpenAICompatibleAdapter:
         return None
 
     def decode(self, capability, model, response, evidence):
-        if response["model"] not in (model, self.profile.model_aliases.get(model, model)):
+        aliases = self.profile.model_aliases.get(model, ())
+        if isinstance(aliases, str):
+            aliases = (aliases,)
+        if response["model"] != model and response["model"] not in aliases:
             raise ValueError("model identity mismatch")
         if capability == "embedding":
             item, = response["data"]
@@ -878,8 +888,11 @@ class AIGateway:
                 if not isinstance(data, list):
                     raise ValueError("invalid model list")
                 listed = frozenset(identifier(m["id"]) for m in data)
-                available = frozenset(model for model in p.models
-                                      if model in listed or p.model_aliases.get(model) in listed)
+                available = set(p.models) & listed
+                for model, aliases in p.model_aliases.items():
+                    if listed.intersection((aliases,) if isinstance(aliases, str) else aliases):
+                        available.add(model)
+                available = frozenset(available)
                 status = "verified-allowlist"
             except Exception:
                 available, status = frozenset(), "discovery_failed"

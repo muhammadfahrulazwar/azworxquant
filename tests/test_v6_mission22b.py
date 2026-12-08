@@ -52,7 +52,7 @@ def _write_gateway_config(path: Path, *, mode="free-only", tier="free", paid_pri
     return path
 
 
-def _fake_external_transport(*, malformed=False, unsafe_candidate=False):
+def _fake_external_transport(*, malformed=False, unsafe_candidate=False, returned_model=None):
     def exchange(_profile, _path, _secret, body):
         req = json.loads(body)
         role = req["messages"][0]["content"].split("Role: ")[1].split(".")[0]
@@ -76,7 +76,7 @@ def _fake_external_transport(*, malformed=False, unsafe_candidate=False):
             content = json.dumps(payload)
         return json.dumps({
             "id": "chatcmpl-test",
-            "model": "test-model",
+            "model": returned_model or req["model"],
             "choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": content}}],
             "usage": {"prompt_tokens": 50, "completion_tokens": 50, "total_tokens": 100},
         }).encode("utf-8")
@@ -93,7 +93,9 @@ def _loopback_provider():
         def do_POST(self):
             raw = self.rfile.read(int(self.headers["Content-Length"]))
             requests.append((self.path, self.headers["Authorization"] == "Bearer sk-secret-123", raw))
-            response = _fake_external_transport(unsafe_candidate=state["unsafe"])(None, None, None, raw)
+            exchange = _fake_external_transport(unsafe_candidate=state["unsafe"],
+                                                returned_model=state.get("returned_model"))
+            response = exchange(None, None, None, raw)
             self.send_response(state["status"])
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(response)))
@@ -388,7 +390,7 @@ class Mission22BTests(unittest.TestCase):
                             if trace_resp["job"]["state"] in ("completed", "failed", "cancelled"):
                                 break
                             threading.Event().wait(0.1)
-                        self.assertEqual(trace_resp["job"]["state"], "completed")
+                        self.assertEqual(trace_resp["job"]["state"], "completed", trace_resp["job"]["error"])
                         trace = {row["stage"]: row["output"] for row in trace_resp["trace"]}
                         self.assertIn("council", trace, trace.get("terminal"))
                         council = trace["council"]
@@ -484,15 +486,17 @@ class Mission22BTests(unittest.TestCase):
             port = server.server_address[1]
             secret = "sk-stage-b-offline-test-secret"
             ps_cmd = (
-                f"$k = ConvertTo-SecureString '{secret}' -AsPlainText -Force; "
+                "$k = [System.Security.SecureString]::new(); "
+                f"foreach ($char in '{secret}'.ToCharArray()) {{ $k.AppendChar($char) }}; "
                 f"& '.\\tools\\stage_b_smoke.ps1' -Endpoint 'http://127.0.0.1:{port}/v1' "
                 f"-PricingConfirm 'free 0' -ApiKey $k; "
                 f"Write-Output ('ENV_KEY=' + $env:AQ_STAGE_B_KEY)"
             )
             proc = subprocess.run(
-                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+                ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
                 cwd=Path(__file__).resolve().parents[1],
                 capture_output=True,
+                stdin=subprocess.DEVNULL,
                 text=True,
                 timeout=30,
             )
@@ -752,6 +756,10 @@ class Mission22BTests(unittest.TestCase):
             no_auto = test_gateway_connection(base, "sk-test")
             self.assertTrue(no_auto["ok"])
             self.assertIsNone(no_auto["resolved_model"])
+            selected = test_gateway_connection(base, "sk-test", requested_model="custom-only")
+            self.assertEqual(selected["resolved_model"], "custom-only")
+            missing = test_gateway_connection(base, "sk-test", requested_model="missing")
+            self.assertFalse(missing["ok"])
 
             state["payload"] = {"default_model": "auto-route-1", "data": [{"id": "other"}, {"id": "auto-route-1"}]}
             ok = test_gateway_connection(base, "sk-test")
@@ -772,6 +780,24 @@ class Mission22BTests(unittest.TestCase):
             free_cfg = build_gateway_config(base, "auto-route-1", tier="free")
             self.assertEqual(free_cfg["mode"], "free-only")
             self.assertEqual(set(free_cfg["routes"]), set(orchestrator.ROLES))
+            from azworxquant.v6.ai_gateway import OpenAICompatibleAdapter, parse_registry
+
+            combo_cfg = build_gateway_config(base, "azworxquant", response_models=(
+                "tinsel-alpha-free", "deepseek-v4.1-flash-free",
+            ))
+            profile = parse_registry(combo_cfg).providers["gateway"]
+            adapter = OpenAICompatibleAdapter(profile)
+            response = {
+                "model": "tinsel-alpha-free",
+                "choices": [{"finish_reason": "stop", "message": {
+                    "content": '{"summary":"Synthetic review","limits_mutable":false}',
+                }}],
+            }
+            self.assertEqual(adapter.decode("structured_output", "azworxquant", response, None),
+                             "Synthetic review")
+            response["model"] = "unapproved-model"
+            with self.assertRaisesRegex(ValueError, "model identity mismatch"):
+                adapter.decode("structured_output", "azworxquant", response, None)
             paid_cfg = build_gateway_config(base, "auto-route-1", tier="paid", cost_nano_usd=1000000)
             self.assertEqual(paid_cfg["mode"], "budget-controlled")
         finally:
@@ -892,11 +918,12 @@ class Mission22BTests(unittest.TestCase):
             with opener.open(req, timeout=5) as resp:
                 return resp.status, json.loads(resp.read().decode("utf-8"))
 
-        with tempfile.TemporaryDirectory() as tmp, _loopback_provider() as (gw_port, received, _state):
+        with tempfile.TemporaryDirectory() as tmp, _loopback_provider() as (gw_port, received, provider_state):
+            provider_state["returned_model"] = "tinsel-alpha-free"
             class _ModelsAndChatHandler(http.server.BaseHTTPRequestHandler):
                 def do_GET(self):
                     if self.path == "/v1/models":
-                        body = json.dumps({"data": [{"id": "auto"}]}).encode("utf-8")
+                        body = json.dumps({"data": [{"id": "azworxquant"}]}).encode("utf-8")
                         self.send_response(200)
                         self.send_header("Content-Type", "application/json")
                         self.send_header("Content-Length", str(len(body)))
@@ -953,7 +980,8 @@ class Mission22BTests(unittest.TestCase):
                     f"{origin}/api/v1/providers/connect",
                     origin,
                     method="POST",
-                    payload={"base_url": gw_url, "secret": "sk-fresh-connect-secret", "tier": "free"},
+                    payload={"base_url": gw_url, "secret": "sk-fresh-connect-secret", "tier": "free",
+                             "model": "azworxquant", "response_models": ["tinsel-alpha-free", "fallback-model"]},
                 )
                 self.assertEqual(conn_status, 200)
                 self.assertEqual(app.state.jobs.research_sources.get("provider"), str((root / "gateway_provider.json").resolve()))
@@ -981,13 +1009,43 @@ class Mission22BTests(unittest.TestCase):
                         break
                     threading.Event().wait(0.1)
                 self.assertEqual(trace_resp["job"]["state"], "completed")
-                self.assertGreaterEqual(len(received), 1)
+                self.assertEqual(len(received), 7)
+                council = next(row["output"] for row in trace_resp["trace"] if row["stage"] == "council")
+                self.assertEqual(council["usage"]["successful"], 7)
+                self.assertEqual({attempt["returned_model"] for attempt in council["attempts"]}, {"tinsel-alpha-free"})
+                self.assertIsNotNone(council["suggestion"])
+                self.assertTrue(any(row["stage"] == "experiment" and row["status"] == "completed"
+                                    for row in trace_resp["trace"]))
+                self.assertNotIn("sk-fresh-connect-secret", (root / "gateway_provider.json").read_text())
             finally:
                 server.should_exit = True
                 thread.join(timeout=5)
                 proxy.shutdown()
                 proxy.server_close()
                 proxy_thread.join(timeout=5)
+
+            restarted = create_app(root, port=port, bootstrap_token=token)
+            server = uvicorn.Server(uvicorn.Config(restarted, host="127.0.0.1", port=port, log_level="error"))
+            thread = threading.Thread(target=server.run, daemon=True)
+            thread.start()
+            try:
+                for _ in range(50):
+                    if server.started:
+                        break
+                    threading.Event().wait(0.05)
+                opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+                status, _ = _req(opener, f"{origin}/api/v1/session", origin, method="POST", payload={"token": token})
+                self.assertEqual(status, 200)
+                _, result = _req(opener, f"{origin}/api/v1/providers", origin)
+                saved = result["data"]
+                self.assertEqual(saved["saved_gateway"], {"base_url": gw_url, "model": "azworxquant"})
+                self.assertEqual(saved["terminal_inference"], "offline-only")
+                self.assertFalse(saved["profiles"][0]["credential_configured"])
+                _, persisted = _req(opener, f"{origin}/api/v1/jobs/{job['id']}", origin)
+                self.assertEqual(persisted["state"], "completed")
+            finally:
+                server.should_exit = True
+                thread.join(timeout=5)
 
 
 if __name__ == "__main__":

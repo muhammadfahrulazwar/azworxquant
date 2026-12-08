@@ -137,7 +137,11 @@ async function api(path, body) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const value = await response.json();
-  if (!response.ok) throw new Error(value.error || 'operation_failed');
+  if (!response.ok) {
+    const error = new Error(value.error || 'operation_failed');
+    error.detail = value.message;
+    throw error;
+  }
   return value;
 }
 const message = err => errors[err.message] || 'The terminal could not complete this operation.';
@@ -386,7 +390,7 @@ const views = {
   },
   async providers(parent) {
     const gatewayPanel = panel(parent, 'Gateway Connection (Automatic Routing)');
-    const form = el('form', null, 'controls');
+    const form = el('div', null, 'controls');
     const urlWrap = el('label', 'API Base URL');
     const urlInput = el('input');
     urlInput.type = 'url';
@@ -417,7 +421,12 @@ const views = {
     modelInput.type = 'text';
     modelInput.placeholder = 'Leave blank for gateway-managed routing';
     modelWrap.append(modelInput);
-    adv.append(tierSelect.wrap, budgetWrap, modelWrap);
+    const aliasesWrap = el('label', 'Allowed response model IDs for local combos (optional)');
+    const aliasesInput = el('input');
+    aliasesInput.type = 'text';
+    aliasesInput.placeholder = 'Comma-separated upstream model IDs';
+    aliasesWrap.append(aliasesInput);
+    adv.append(tierSelect.wrapper, budgetWrap, modelWrap, aliasesWrap);
 
     const statusBox = el('div');
     const btnRow = el('div', null, 'controls');
@@ -428,13 +437,14 @@ const views = {
         const result = await api(path, payload);
         onOk(result);
       } catch (err) {
-        notice(statusBox, err && err.message ? err.message : 'Gateway request failed.', true);
+        notice(statusBox, err.detail || err.message || 'Gateway request failed.', true);
       }
     };
 
     const testBtn = button('Test Connection', () => runAction('/providers/test', {
       base_url: urlInput.value.trim(),
       secret: keyInput.value,
+      model: modelInput.value.trim(),
     }, (result) => {
       const d = result.data;
       const routeInfo = d.resolved_model ? `route: ${d.resolved_model}` : `${d.model_count} model(s) available`;
@@ -447,6 +457,7 @@ const views = {
       tier: tierSelect.select.value,
       cost_nano_usd: Number(budgetInput.value || 0),
       model: modelInput.value.trim(),
+      response_models: aliasesInput.value.split(',').map(value => value.trim()).filter(Boolean),
     }, (result) => {
       keyInput.value = '';
       show(result.data);
@@ -478,7 +489,16 @@ const views = {
       if (result) { show(result.data); notice(output, 'Configuration verified locally.'); }
     }));
     const result = await withNotice(output, () => api('/providers'));
-    if (result) show(result.data);
+    if (result) {
+      show(result.data);
+      const saved = result.data.saved_gateway;
+      if (saved) {
+        urlInput.value = saved.base_url;
+        modelInput.value = saved.model;
+        const aliases = result.data.profiles.find(profile => profile.id === 'gateway').aliases;
+        aliasesInput.value = [aliases[saved.model] || []].flat().join(', ');
+      }
+    }
   },
   async orchestrator(parent) {
     const setup = panel(parent, 'Start a research session');

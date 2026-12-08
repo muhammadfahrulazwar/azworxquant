@@ -5,9 +5,11 @@ from hashlib import sha256
 import json
 import os
 import sqlite3
+from types import SimpleNamespace
+from urllib.parse import urlsplit
 
 from azworxquant.v6.ai_gateway import (
-    AttemptError, OpenAICompatibleAdapter, http_transport, integer, strict_json,
+    AttemptError, LOOPBACK_HOSTS, OpenAICompatibleAdapter, http_transport, integer, strict_json,
 )
 from azworxquant.v6.research_intelligence import external_profile_binding
 
@@ -171,31 +173,31 @@ class TerminalBroker:
                        (tokens, cost, job_id, fingerprint))
 
 
-def test_gateway_connection(base_url, api_key, *, timeout=5):
+def test_gateway_connection(base_url, api_key, *, requested_model=None, timeout=5):
     """Test an OpenAI-compatible gateway and resolve its supported routing model."""
-    import urllib.error
-    import urllib.request
-
-    url = base_url.rstrip("/") + "/models"
-    headers = {"Accept": "application/json"}
-    if api_key:
-        headers["Authorization"] = f"Bearer {api_key}"
-    req = urllib.request.Request(url, headers=headers, method="GET")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            payload = strict_json(resp.read())
-    except urllib.error.HTTPError as exc:
-        if exc.code in (401, 403):
-            return {"ok": False, "error": "authentication_failed", "status": exc.code,
+        local = urlsplit(base_url).hostname in LOOPBACK_HOSTS
+        profile = SimpleNamespace(
+            api_base_url=base_url, execution="local" if local else "remote",
+            non_loopback_approved=not local, models_path="/models", chat_path=None,
+            embedding_path=None, timeout_seconds=timeout, max_response_bytes=2 * 1024 * 1024,
+        )
+        raw = http_transport(profile, "/models", api_key, None)
+        if len(raw) > profile.max_response_bytes:
+            raise ValueError("model list exceeds response limit")
+        payload = strict_json(raw)
+    except AttemptError as exc:
+        if str(exc) == "authentication_failed":
+            return {"ok": False, "error": "authentication_failed", "status": 401,
                     "message": "Authentication failed: check the gateway API key."}
-        if exc.code == 429:
-            return {"ok": False, "error": "rate_limited", "status": exc.code,
+        if str(exc) == "http_429":
+            return {"ok": False, "error": "rate_limited", "status": 429,
                     "message": "Rate limited by gateway: retry later or lower request rate."}
-        return {"ok": False, "error": "unavailable_route", "status": exc.code,
-                "message": f"Gateway route unavailable (HTTP {exc.code})."}
-    except (urllib.error.URLError, OSError, ValueError, TypeError) as exc:
         return {"ok": False, "error": "unavailable_route", "status": None,
-                "message": f"Gateway unreachable or invalid response: {exc}"}
+                "message": f"Gateway route unavailable ({exc})."}
+    except (ValueError, TypeError):
+        return {"ok": False, "error": "unavailable_route", "status": None,
+                "message": "Gateway URL or model discovery response is invalid."}
 
     models = [
         item.get("id") for item in (payload.get("data") or [])
@@ -204,6 +206,9 @@ def test_gateway_connection(base_url, api_key, *, timeout=5):
     if not models:
         return {"ok": False, "error": "unavailable_route", "status": 200,
                 "message": "Gateway returned no supported routing models."}
+    if requested_model and requested_model not in models:
+        return {"ok": False, "error": "unavailable_route", "status": 200,
+                "message": "The requested route is missing from the gateway's model list."}
     resolved = None
     if isinstance(payload, dict):
         for key in ("default_model", "auto_model"):
@@ -218,7 +223,7 @@ def test_gateway_connection(base_url, api_key, *, timeout=5):
     return {
         "ok": True,
         "base_url": base_url.rstrip("/"),
-        "resolved_model": resolved,
+        "resolved_model": requested_model or resolved,
         "model_count": len(models),
     }
 
@@ -228,7 +233,7 @@ def build_gateway_config(
     model,
     *,
     tier="free",
-    max_output_tokens=2048,
+    max_output_tokens=512,
     total_token_budget=4096,
     cost_nano_usd=0,
     fixed_nano_usd=0,
@@ -236,6 +241,7 @@ def build_gateway_config(
     api_key_env_var="AQ_GATEWAY_API_KEY",
     provider_id="gateway",
     display_name="Configured Gateway",
+    response_models=(),
 ):
     """Build a Gateway schema v2 config for all Council roles using one gateway."""
     from azworxquant.v6 import orchestrator
@@ -243,6 +249,7 @@ def build_gateway_config(
     pricing = {"tier": tier}
     if tier == "paid":
         pricing.update({"fixed_nano_usd": fixed_nano_usd, "max_nano_usd_per_token": max_nano_usd_per_token})
+    local = urlsplit(base_url).hostname in LOOPBACK_HOSTS
     return {
         "schema_version": 2,
         "mode": "free-only" if tier == "free" else "budget-controlled",
@@ -260,12 +267,9 @@ def build_gateway_config(
                 "api_base_url": base_url.rstrip("/"),
                 "api_key_env_var": api_key_env_var,
                 "default_model": model,
-                "non_loopback_approved": not (
-                    base_url.startswith("http://127.0.0.1") or base_url.startswith("http://localhost")
-                ),
-                "execution": "local" if (
-                    base_url.startswith("http://127.0.0.1") or base_url.startswith("http://localhost")
-                ) else "remote",
+                "non_loopback_approved": not local,
+                "execution": "local" if local else "remote",
+                "model_aliases": {model: list(response_models)} if response_models else {},
                 "limits": {"requests": 7, "tokens": total_token_budget, "spend_nano_usd": cost_nano_usd},
                 "models": {model: pricing},
             }

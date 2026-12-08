@@ -40,7 +40,7 @@ $secureKey = if ($null -ne $ApiKey) { $ApiKey } else { Read-Host "Enter gateway 
 $bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureKey)
 $pyFile = $null
 try {
-    $plainKey = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto($bstr)
+    $plainKey = [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
     if ([string]::IsNullOrWhiteSpace($plainKey)) {
         throw "Empty API key. Aborting."
     }
@@ -155,7 +155,12 @@ print(json.dumps({
     $env:PYTHONPATH = (Get-Location).Path
     $pyFile = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), "aq_stage_b_" + [guid]::NewGuid().ToString("N") + ".py")
     Set-Content -Path $pyFile -Value $pyCode -Encoding UTF8
-    uv run --offline --locked python $pyFile
+    $TerminalPython = $env:AQ_TERMINAL_PYTHON
+    if (-not $TerminalPython) {
+        $TerminalPython = Join-Path $PSScriptRoot "..\.venv\Scripts\python.exe"
+        if (-not (Test-Path -LiteralPath $TerminalPython)) { $TerminalPython = "python" }
+    }
+    & $TerminalPython $pyFile
     if ($LASTEXITCODE -ne 0) {
         throw "Stage B Python runner failed with exit code $LASTEXITCODE"
     }

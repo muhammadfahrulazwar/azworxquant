@@ -72,6 +72,19 @@ def live(root, extra=()):
                 process.wait(timeout=7)
             except subprocess.TimeoutExpired:
                 process.kill()
+                process.wait(timeout=7)
+            if os.name == "nt":
+                # Windows may briefly retain the workspace lock handle after subprocess exit.
+                lock = root / "jobs" / ".owner.lock"
+                deadline = monotonic() + 3
+                while True:
+                    try:
+                        lock.unlink(missing_ok=True)
+                        break
+                    except PermissionError as exc:
+                        if exc.winerror not in (32, 33) or monotonic() >= deadline:
+                            raise
+                        sleep(.05)
 
 
 class Client:

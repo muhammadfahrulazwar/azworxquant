@@ -188,15 +188,17 @@ def analytics(root, key):
     return result
 
 
-def providers(config_path):
+def providers(config_path, *, session_secrets=None):
     registry = load_registry(config_path)
-    keys = [os.environ.get(p.api_key_env_var, "") for p in registry.providers.values()]
+    session_secrets = session_secrets or {}
+    keys = {p.id: session_secrets.get(p.id) or os.environ.get(p.api_key_env_var, "")
+            for p in registry.providers.values()}
     summary = {
         "mode": registry.mode, "terminal_inference": "offline-only", "session_limits": vars(registry.limits),
         "profiles": [{
             "id": p.id, "name": p.display_name, "protocol": p.protocol, "enabled": p.enabled,
             "endpoint": p.api_base_url, "capabilities": p.capabilities, "models": list(p.models),
-            "aliases": dict(p.model_aliases), "credential_configured": bool(os.environ.get(p.api_key_env_var, "").strip()),
+            "aliases": dict(p.model_aliases), "credential_configured": bool(keys[p.id].strip()),
             "limits": vars(p.limits), "fallback": "configured eligible routes or deterministic",
         } for p in registry.providers.values()],
         "routes": {role: [vars(route) for route in chain] for role, chain in registry.routes.items()},
@@ -204,7 +206,7 @@ def providers(config_path):
 
     def scrub(value):
         if isinstance(value, str):
-            for key in keys:
+            for key in keys.values():
                 if key and key in value:
                     value = value.replace(key, "[redacted]")
             return value

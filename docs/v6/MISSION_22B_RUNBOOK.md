@@ -28,6 +28,11 @@ Tambahkan `-AllowPaid` hanya jika profil menggunakan mode `budget-controlled` de
 
 Operator cukup menyediakan **API base URL** (misalnya `http://127.0.0.1:20128/v1` untuk 9Router atau gateway OpenAI-compatible lainnya) dan **API key** sesi:
 
+- Untuk 9Router Mission 22B, isi **Advanced Settings → Route / Model override** dengan `azworxquant`. **Test Connection** memverifikasi bahwa combo muncul di `/models` tanpa mengirim permintaan inferensi.
+- Jika combo mengembalikan ID model upstream, isi **Allowed response model IDs for local combos** dengan daftar ID respons yang disetujui untuk combo tersebut. Terminal menolak ID yang berada di luar daftar.
+- **Save & Connect** menyimpan profil tanpa kredensial di `gateway_provider.json` dalam workspace Terminal. Setelah restart, URL dan combo kembali terisi. Masukkan ulang API key sesi dan klik **Save & Connect** untuk mengaktifkan kembali broker pada peluncuran offline default.
+- Untuk acceptance sintetis, pilih **Aligned market, macro and forecasts** dan **Authorized external AI** di Research Orchestrator. Set maksimum satu siklus, satu eksperimen, tujuh permintaan, 16.384 token, dan batas biaya yang telah disetujui. Periksa status tiap peran, validasi proposal, hasil eksperimen dan Research session history.
+
 - `test_gateway_connection(base_url, api_key)` memverifikasi koneksi (`GET /models`), mengembalikan pesan error yang jelas untuk `authentication_failed` (401/403), `rate_limited` (429), atau `unavailable_route`, serta otomatis me-resolve identifier routing yang didukung gateway.
 - `build_gateway_config(...)` menghasilkan konfigurasi Gateway schema v2 untuk seluruh 7 peran Council dalam mode `free-only` atau `budget-controlled`.
 - Smoke test Stage B interaktif (1 permintaan terstruktur, tanpa retry/fallback, prompt key tersembunyi):

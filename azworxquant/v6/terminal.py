@@ -3,9 +3,11 @@
 import argparse
 from contextlib import asynccontextmanager
 from hmac import compare_digest
+import json
 from pathlib import Path
 from secrets import token_urlsafe
 import sqlite3
+from tempfile import NamedTemporaryFile
 from typing import Annotated, Literal
 import webbrowser
 
@@ -139,6 +141,9 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
         controlled_root(provider_config.parent)
     workspace = controlled_root(directory)
     workspace.mkdir(mode=0o700, parents=True, exist_ok=True)
+    saved_gateway = workspace / "gateway_provider.json"
+    if provider_config is None and (saved_gateway.exists() or saved_gateway.is_symlink()):
+        provider_config = safe_file(workspace, saved_gateway.name, limit=256 * 1024)
     macro_path = workspace / "macro-fixture.sqlite"
     if macro_path.exists() or macro_path.is_symlink():
         safe_file(workspace, macro_path.name)
@@ -152,6 +157,7 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
             research_sources[key] = safe_file(controlled_root(path.parent), path.name, limit=256 * 1024)
 
     session_secrets = {}
+    connected_gateway_url = None
     external_broker = None
     if external_authorized and "provider" in research_sources:
         from azworxquant.v6.terminal_broker import TerminalBroker
@@ -276,8 +282,17 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
         try:
             if provider_config:
                 path = safe_file(path.parent.resolve(), path.name, limit=256 * 1024)
-            return Evidence(status="verified", data=providers(path))
-        except (OSError, ValueError, TypeError, KeyError):
+            data = providers(path, session_secrets=session_secrets)
+            data["terminal_inference"] = (
+                "configured-external" if app.state.jobs.external_broker else "offline-only"
+            )
+            if path == saved_gateway:
+                gateway = next(profile for profile in data["profiles"] if profile["id"] == "gateway")
+                data["saved_gateway"] = {
+                    "base_url": gateway["endpoint"], "model": data["routes"]["MacroAnalyst"][0]["model"],
+                }
+            return Evidence(status="verified", data=data)
+        except (OSError, ValueError, TypeError, KeyError, StopIteration, IndexError):
             return error(409, "provider_configuration_invalid")
 
     @app.get("/api/v1/providers", response_model=Evidence)
@@ -308,17 +323,21 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
             return error(400, "invalid_base_url")
         secret = body.get("secret")
         if not isinstance(secret, str) or not secret.strip():
-            provider_id = body.get("provider_id", "gateway")
-            secret = session_secrets.get(provider_id, "")
-        res = test_gateway_connection(base_url.strip(), secret)
+            secret = (
+                session_secrets.get("gateway", "")
+                if base_url.strip().rstrip("/") == connected_gateway_url else ""
+            )
+        model = body.get("model", "")
+        if not isinstance(model, str):
+            return error(400, "invalid_model")
+        res = test_gateway_connection(base_url.strip(), secret, requested_model=model.strip())
         if not res.get("ok"):
             return JSONResponse(status_code=400, content={"status": "error", "error": res.get("error", "unavailable_route"), "message": res.get("message", "Gateway connection failed.")})
         return Evidence(status="verified", data=res)
 
     @app.post("/api/v1/providers/connect", response_model=Evidence)
     def connect_gateway(body: dict):
-        nonlocal provider_config, external_authorized, paid_authorized
-        import json
+        nonlocal provider_config, external_authorized, paid_authorized, connected_gateway_url
         from azworxquant.v6.terminal_broker import TerminalBroker, build_gateway_config, test_gateway_connection
 
         base_url = body.get("base_url")
@@ -326,17 +345,26 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
             return JSONResponse(status_code=400, content={"status": "error", "error": "invalid_base_url", "message": "API Base URL is required."})
         secret = body.get("secret")
         if not isinstance(secret, str) or not secret.strip():
-            secret = session_secrets.get("gateway", "")
+            secret = (
+                session_secrets.get("gateway", "")
+                if base_url.strip().rstrip("/") == connected_gateway_url else ""
+            )
         if not secret:
             return JSONResponse(status_code=400, content={"status": "error", "error": "invalid_secret_payload", "message": "API key is required."})
         tier = body.get("tier", "free")
         if tier not in ("free", "subscription", "paid"):
             return JSONResponse(status_code=400, content={"status": "error", "error": "invalid_tier", "message": "Billing tier must be free, subscription, or paid."})
         cost_nano_usd = int(body.get("cost_nano_usd") or 0)
-        res = test_gateway_connection(base_url.strip(), secret)
+        model_override = body.get("model", "")
+        if not isinstance(model_override, str):
+            return error(400, "invalid_model")
+        response_models = body.get("response_models", [])
+        if not isinstance(response_models, list) or not all(isinstance(item, str) for item in response_models):
+            return error(400, "invalid_response_models")
+        res = test_gateway_connection(base_url.strip(), secret, requested_model=model_override.strip())
         if not res.get("ok"):
             return JSONResponse(status_code=400, content={"status": "error", "error": res.get("error", "unavailable_route"), "message": res.get("message", "Gateway connection failed.")})
-        model = (body.get("model") or "").strip() or res.get("resolved_model")
+        model = res.get("resolved_model")
         if not model:
             return JSONResponse(status_code=400, content={"status": "error", "error": "unavailable_route", "message": "Gateway did not advertise an automatic routing model; specify a Route / Model override in Advanced Settings."})
         cfg = build_gateway_config(
@@ -346,21 +374,30 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
             total_token_budget=int(body.get("token_budget") or 16384),
             cost_nano_usd=cost_nano_usd,
             provider_id="gateway",
+            response_models=response_models,
         )
-        cfg_path = workspace / "gateway_provider.json"
-        cfg_path.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+        cfg_path = saved_gateway
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=workspace, delete=False) as temp:
+            temp_path = Path(temp.name)
+            try:
+                json.dump(cfg, temp, indent=2)
+                temp.close()
+                broker = TerminalBroker(temp_path, session_secrets, paid_authorized=tier == "paid")
+                temp_path.replace(cfg_path)
+            except (OSError, TypeError, ValueError):
+                return error(400, "provider_configuration_invalid")
+            finally:
+                temp.close()
+                temp_path.unlink(missing_ok=True)
         provider_config = cfg_path
         external_authorized = True
         paid_authorized = tier == "paid"
         session_secrets["gateway"] = secret
+        connected_gateway_url = res["base_url"]
         app.state.provider_config = cfg_path
         app.state.external_authorized = True
         app.state.jobs.research_sources["provider"] = str(cfg_path)
-        app.state.jobs.external_broker = TerminalBroker(
-            cfg_path,
-            session_secrets,
-            paid_authorized=paid_authorized,
-        )
+        app.state.jobs.external_broker = broker
         return read_providers()
 
     @app.get("/api/v1/jobs", response_model=list[JobStatus])
