@@ -134,6 +134,7 @@
 
 ### V6.1 Mission 22B
 
+- The Orchestrator keeps Start disabled until the admission state, saved history, and submit handler have loaded.
 - Terminal remembers the gateway URL and route in the local workspace. The API key stays in process memory.
 - Provider Settings validates explicit routes against model discovery and reports connection failures. Council output reservations fit the seven-request, 16,384-token synthetic acceptance profile.
 - Local gateway combos can declare approved upstream response IDs. The Council records the returned model and rejects IDs outside the profile.

@@ -112,5 +112,55 @@
       "%LOCALAPPDATA% workspace persistence, Windows SQLite and owner lock restart",
       "WSL2/Windows hand-off for the verified Chronos artifact if used"
     ]
+  },
+  "windows_local_acceptance_followup": {
+    "baseline": "401615f0fcc5fc85e98c75d3261251cf690216ec",
+    "checked_utc": "2026-12-08T16:59:59.154715+00:00",
+    "status": "blocked_before_submission",
+    "route": "azworxquant",
+    "authorized_limits": {
+      "cycles": 1,
+      "experiments": 1,
+      "requests": 7,
+      "tokens": 16384,
+      "spend_nano_usd": 0,
+      "retry_allowed": false
+    },
+    "additional_sessions": 0,
+    "additional_provider_requests": 0,
+    "existing_session": "19e2b8e6027c446c9e863673852a0449",
+    "provider": {
+      "router_version": "0.5.128",
+      "combo_members": 18,
+      "combo_members_ordered_json_sha256": "3e403c3c6621078cfbb9c77cdc6ad1232e3870efe823312a2ee4e756e139e4d4",
+      "local_catalog_sha256": "f388a86588e80d659e463d679e64fffa502207fb1c248635b24489c31d5687b4",
+      "combo_members_with_cached_zero_prices": 17,
+      "advertised_member_without_cached_price": "oc/union-alpha",
+      "upstream_price_reference": "https://opencode.ai/docs/console/models/",
+      "combo_strategy": "smart",
+      "upstream_can_fall_back_after_failure": true,
+      "chat_entrypoint_exposes_no_retry_binding": false,
+      "reviewed_installed_chunks_sha256": {
+        "5308.js": "ed5746c0ff01def80b0b1b51ec1c59770c7b052edd44d06103bb4c21aea356d9",
+        "9489.js": "fa8e5abd3e9cd71d5ee3fddb9ddc3d546438667b3ea11fde5783b1622e589c0a"
+      },
+      "combo_changed": false
+    },
+    "windows_regression": {
+      "command": "python -m unittest discover -s tests -v",
+      "python": "3.13.17",
+      "playwright_channel": "msedge",
+      "chart_assets": "hash-verified",
+      "total": 307,
+      "passed": 284,
+      "skipped": 23,
+      "failed": 0,
+      "errors": 0,
+      "seconds": 212.470,
+      "log_sha256": "c3fdc898429bd5a063d933fa04f98642e649f8da0fc0e3edf942621604084c19",
+      "authenticated_delayed_startup_browser_regression": "passed",
+      "historical_gates": "all three closed"
+    },
+    "report": "docs/reports/AZWORXQUANT_V6_1_MISSION_22B_LOCAL_ACCEPTANCE.md"
   }
 }

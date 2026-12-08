@@ -286,10 +286,16 @@ class BrowserTests(unittest.TestCase):
                 errors = []
                 page.on("pageerror", lambda err: errors.append(str(err)))
                 page.goto(origin + "/#" + token)
-                page.get_by_role("link", name="Research Orchestrator", exact=True).click()
+                security_route = []
+                page.route("**/api/v1/security", lambda route: security_route.append(route))
+                with page.expect_request("**/api/v1/security"):
+                    page.get_by_role("link", name="Research Orchestrator", exact=True).click()
+                launch = page.get_by_role("button", name="Start synthetic session")
+                expect(launch).to_be_disabled()
+                security_route.pop().continue_()
+                page.unroute("**/api/v1/security")
                 page.get_by_label("Evidence dataset").select_option(evidence.DATASET)
                 page.get_by_label("Maximum cycles").fill("1")
-                launch = page.get_by_role("button", name="Start synthetic session")
                 launch.click()
                 expect(page.get_by_role("heading", name="Research memory")).to_be_visible(timeout=18000)
                 pick = page.get_by_label("Reuse verified source session")

@@ -543,6 +543,7 @@ const views = {
     const runtime = input('Runtime limit (seconds)', 25, 'number', 1, 30);
     const memory = input('Memory limit (MiB)', 256, 'number', 128, 512);
     const launch = el('button', 'Start synthetic session', 'primary');
+    launch.disabled = true;
     launch.type = 'submit'; form.append(launch);
     setup.append(form);
     notice(setup, 'Fixed risk policy · One worker · Zero spending · Synthetic observations');
@@ -616,6 +617,7 @@ const views = {
     });
     const jobs = await list();
     selectedJob = jobs.some(j => j.id === id) ? id : jobs[0]?.id;
+    launch.disabled = false;
     if (selectedJob) await follow(selectedJob);
   },
   async 'strategy-lab'(parent) {
