@@ -108,3 +108,7 @@ Macro Intelligence tersedia untuk riset sintetis development dengan penyimpanan 
 ### V6.1 Mission 20
 
 Strategy Research Lab menjalankan eksperimen XAU/USD sintetis untuk S0/S1/S2 dan S3. Fixture, fold, hasil dan review Council tersimpan di SQLite. Empat framework berstatus referensi metodologi dan FinRL ditunda. Tiga persyaratan admisi XAU/USD tetap berlaku. [Laporan](docs/reports/AZWORXQUANT_V6_1_MISSION_20_IMPLEMENTATION_REPORT.md)
+
+### V6.1 Mission 20B
+
+Verifikasi Windows lokal pada `feature/v6-integration-mvp` (`f7bc85f`): memperbaiki normalisasi CRLF pada checksum fixture di `macro.py` dan `strategy_lab.py`. Lane `foundation` CPython 3.12.16 lulus penuh (248 lulus, 22 skip, 0 gagal); CPython 3.13.17 lulus 269/270 dengan 1 error transien `WinError 32` pada `.owner.lock`. Batch sintetis Mission 20 mereproduksi `validation_net_usd` identik dengan Cloud Linux (93 run). Runner self-hosted belum diregistrasi (menunggu VM disposable dan ketersediaan workflow manual di `main`). [Laporan Mission 20B](docs/reports/AZWORXQUANT_V6_1_MISSION_20B_WINDOWS_VERIFICATION_REPORT.md)

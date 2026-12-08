@@ -97,7 +97,7 @@ class Session:
 
 
 def fixture():
-    raw = FIXTURE.read_bytes()
+    raw = FIXTURE.read_bytes().replace(b"\r\n", b"\n")
     if checksum(raw) != FIXTURE_SHA:
         raise ValueError("strategy fixture integrity failed")
     recipe = json.loads(raw)

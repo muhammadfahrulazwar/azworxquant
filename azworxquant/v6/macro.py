@@ -234,7 +234,7 @@ class MacroLedger:
 
 
 def fixture_rows():
-    data = FIXTURE.read_bytes()
+    data = FIXTURE.read_bytes().replace(b"\r\n", b"\n")
     if checksum(data) != FIXTURE_SHA256:
         raise ValueError("synthetic macro fixture integrity mismatch")
     rows = json.loads(data)

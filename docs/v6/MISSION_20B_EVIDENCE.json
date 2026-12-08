@@ -1,0 +1,86 @@
+{
+  "mission": "V6.1 Mission 20B",
+  "title": "Local Windows Verification & Self-hosted CI Preparation",
+  "timestamp_wib": "2026-12-08T17:50:00+07:00",
+  "base_commit": "f7bc85fced2dc3422a7503dec20ae19304bf3e90",
+  "branch": "feature/v6-integration-mvp",
+  "environment": {
+    "os": "Microsoft Windows 11 Home Single Language (10.0.26300, Build 26300, 64-bit)",
+    "cpu": "AMD Ryzen 5 5500U with Radeon Graphics (6 cores, 12 logical processors)",
+    "ram_total_gb": 7.33,
+    "disk_c_free_gb": 206.16,
+    "powershell": "5.1.26100.10068 (Desktop)",
+    "git": "git version 2.56.1.windows.1 (core.autocrlf=true)",
+    "virtualization_firmware_enabled": true,
+    "wsl2_distros": [
+      {"name": "docker-desktop", "state": "Stopped", "version": 2},
+      {"name": "Ubuntu-24.04", "state": "Stopped", "version": 2}
+    ],
+    "python_interpreters": {
+      "python_3_12": "3.12.16 (uv python-build-standalone)",
+      "python_3_13": "3.13.17 (C:\\Users\\HP\\AppData\\Local\\Programs\\Python\\Python313\\python.exe)"
+    }
+  },
+  "windows_fixes": [
+    {
+      "file": "azworxquant/v6/macro.py",
+      "issue": "Git core.autocrlf=true converts LF to CRLF in fixtures/macro_development_v1.json, causing SHA-256 mismatch on Windows",
+      "fix": "Normalize b'\\r\\n' to b'\\n' before checksum verification in fixture_rows()"
+    },
+    {
+      "file": "azworxquant/v6/strategy_lab.py",
+      "issue": "Git core.autocrlf=true converts LF to CRLF in fixtures/strategy_lab_v1.json, causing SHA-256 mismatch on Windows",
+      "fix": "Normalize b'\\r\\n' to b'\\n' before checksum verification in fixture()"
+    }
+  ],
+  "ci_lanes": {
+    "foundation_py312": {
+      "command": "python -m tools.self_hosted_ci foundation",
+      "python": "3.12.16",
+      "exit_code": 0,
+      "elapsed_seconds": 348.21,
+      "intelligence_suite": {"total": 270, "passed": 248, "skipped": 22, "errors": 0}
+    },
+    "foundation_py313": {
+      "command": "py -3.13 -m tools.self_hosted_ci foundation",
+      "python": "3.13.17",
+      "exit_code": 1,
+      "elapsed_seconds": 280.06,
+      "intelligence_suite": {"total": 270, "passed": 247, "skipped": 22, "errors": 1},
+      "note": "1 transient WinError 32 on jobs\\.owner.lock during TemporaryDirectory cleanup in test_typed_authorized_api_and_historical_gates"
+    },
+    "browser_py313": {
+      "command": "py -3.13 -m tools.self_hosted_ci browser",
+      "python": "3.13.17",
+      "exit_code": 1,
+      "elapsed_seconds": 1109.5,
+      "note": "playwright install chromium timed out at 600s due to ECONNRESET from cdn.playwright.dev on local network; pinned wheels installed cleanly in aq20b-venv (pip check passed)"
+    }
+  },
+  "synthetic_batch_reproducibility": {
+    "command": "python -m tools.run_mission20_lab --workspace C:\\Users\\HP\\AppData\\Local\\Temp\\aq20b-batch",
+    "runs": 93,
+    "development_runs": 9,
+    "validation_runs": 84,
+    "holdout_runs": 0,
+    "validation_net_usd_matches_cloud": true,
+    "elapsed_seconds": 1.5394085999978415,
+    "job_seconds": 2.162,
+    "runs_per_second": 60.412810478082555,
+    "peak_rss_bytes": null,
+    "memory_limit_enforced": false
+  },
+  "self_hosted_runner": {
+    "registered": false,
+    "executed_on_github": false,
+    "labels_required": ["aq-windows-x64", "aq-ubuntu-x64"],
+    "isolation_assessment": "WSL2 or a separate directory on the operator's personal Windows laptop is NOT an adequate security boundary because it can access the host filesystem. Disposable VMs with dedicated unprivileged accounts are required.",
+    "workflow_discovery_blocker": "self-hosted-ci.yml and self-hosted-smoke.yml exist only on feature/v6-integration-mvp; GitHub requires workflow_dispatch definitions on the default branch (main) for manual dispatch discovery."
+  },
+  "restrictions_preserved": {
+    "rc10_publication_age_deadline_wib": "2026-12-10T10:08:15.108030+07:00",
+    "historical_admission_opened": false,
+    "draft_pr_2_merged": false,
+    "live_inference_or_orders": false
+  }
+}
