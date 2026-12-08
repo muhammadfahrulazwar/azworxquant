@@ -15,6 +15,9 @@ from azworxquant.v6.council import register_experiment
 from azworxquant.v6.ledger import encode
 from azworxquant.v6.learning import ingest_experiment, museum_of_failures, verified_episodes
 from azworxquant.v6.knowledge_graph import build_knowledge_graph
+from azworxquant.v6.proposal_contract import (
+    CONTRACT_VERSION, ProposalViolation, candidate_grid, evidence_ids, validate_selection,
+)
 from azworxquant.v6.strategy_features import DIPS, LOOKBACKS, FeatureStream
 from azworxquant.v6.structure import MarketStructure
 from azworxquant.v6.terminal_jobs import now, open_readonly, safe_file
@@ -644,6 +647,17 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
         causal_memory = [{"episode": item["episode"], "session": item["source_session"],
                           **item["development"]} for item in memory]
         citations = refs + [item["id"] for item in memory]
+        citation_sources = [{"source": "features", "bars": market["bars"],
+                             "structure_events": len(market["structure"])}]
+        if "id" in macro_record:
+            citation_sources.append({"source": "macro", "observations": len(macro.get("observations", {}))})
+        if "id" in forecast_record:
+            citation_sources.append({"source": "forecast", "resolved": forecast.get("resolved", 0)})
+        citation_sources.extend({"source": "development memory", "episode": item["episode"]} for item in memory)
+        proposal_evidence = {
+            key: {**source, "reference": ref}
+            for (key, ref), source in zip(evidence_ids(citations).items(), citation_sources, strict=True)
+        }
         scoped = {
             "MacroAnalyst": {"observations": {key: value["actual"] for key, value in macro.get("observations", {}).items()},
                              "missing": macro.get("missing", []), "stale": macro.get("stale", [])},
@@ -652,7 +666,7 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
             "PredictionAnalyst": {"resolved": forecast.get("resolved", 0), "statistical": forecast.get("scores"),
                                   "chronos": forecast.get("chronos", {}).get("scores")},
             "RiskReviewer": {"immutable_policy": record("provenance")["output"]["risk_policy_sha256"]},
-            "ChallengerProposer": {"candidate_grid": candidates, "evidence": citations,
+            "ChallengerProposer": {"candidate_grid": candidate_grid(candidates), "evidence": proposal_evidence,
                                    "memory": causal_memory},
             "Evaluator": {"development_experiments": len(causal_memory), "independent_evaluation": False,
                           "verified_development_losses": sum(Decimal(item["net_pnl_usd"]) < 0 for item in causal_memory),
@@ -692,18 +706,45 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
             output = {"opinions": [{"role": role, "mode": "deterministic", "summary": encode(scoped[role])}
                                    for role in ROLES], "mode": "deterministic", "stop": None,
                       "attempts": [], "usage": {"attempts": 0, "charged_tokens": 0, "charged_nano_usd": 0}}
+        if cfg.mode in ("configured-external", "configured-mock"):
+            output["proposal_contract"] = CONTRACT_VERSION
         return {**output, "identity": asdict(identity), "reused_memory": memory, "candidates": candidates,
                 "evidence": citations, "role_context_sha256": {role: lab.digest(body) for role, body in scoped.items()},
                 "available": available}
     opinion = record("council", cycle)["output"]
     suggestion = opinion.get("suggestion")
     candidates, refs = opinion["candidates"], opinion["evidence"]
-    parameters = intel.validate_suggestion(suggestion, candidates, refs)["parameters"] if suggestion else candidates[0]
+    provenance = None
+    if opinion.get("proposal_contract") == CONTRACT_VERSION:
+        grid, citations = candidate_grid(candidates), evidence_ids(refs)
+        try:
+            validate_selection(suggestion, grid, citations)
+        except ProposalViolation:
+            raise Stop("proposal_integrity_failed") from None
+        proposer = [row for row in opinion["opinions"] if row["role"] == "ChallengerProposer"]
+        if len(proposer) != 1 or proposer[0].get("summary") != suggestion["reasoning"]:
+            raise Stop("proposal_integrity_failed")
+        parameters = grid[suggestion["candidate_id"]]
+        provenance = {
+            "contract": opinion["proposal_contract"], "provider": proposer[0]["provider"],
+            "model": proposer[0]["model"], "cited_evidence": [citations[key] for key in suggestion["evidence_ids"]],
+        }
+    elif opinion.get("proposal_contract") is not None:
+        raise Stop("proposal_integrity_failed")
+    elif suggestion is not None:
+        # The original advisory is accepted only when reconstructing a legacy checkpoint.
+        parameters = intel.validate_suggestion(suggestion, candidates, refs)["parameters"]
+    elif cfg.mode in ("configured-external", "configured-mock"):
+        raise Stop("proposal_integrity_failed")
+    else:
+        parameters = candidates[0]
     template = proposal_template(cfg, refs, 1)
     proposal_source = (opinion.get("mode") if opinion.get("mode") in ("external-ai", "external-mock") and suggestion
                        else ("mock" if suggestion else "deterministic"))
     selected = {**template, "parameters": parameters, "proposal_source": proposal_source,
                 "advisory": suggestion, "identity": asdict(identity)}
+    if provenance is not None:
+        selected["selection_provenance"] = provenance
     if stage == "proposal":
         return selected
     if record("proposal", cycle)["output"] != selected:

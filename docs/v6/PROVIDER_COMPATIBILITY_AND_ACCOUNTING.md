@@ -32,3 +32,13 @@ Profil Terminal baru memakai 1.024 output token untuk opini Council dan 2.048 un
 | `response_unsupported_finish_reason` | Finish reason selain `stop` atau `length`, termasuk yang absen |
 
 Kategori memuat label tetap. Isi respons, reasoning mentah, dan ID model yang ditolak tidak dimasukkan ke diagnostik. Usage yang valid tetap dibukukan saat validasi isi gagal. Finish reason `length` cukup untuk menolak respons meskipun potongan JSON kebetulan valid. Jika `stop` disertakan bersama JSON yang rusak, kategori mengikuti bukti yang tersedia dari gateway.
+
+### Kontrak ChallengerProposer
+
+Provider mengembalikan satu objek JSON dengan tepat tiga field. ID kandidat dan bukti dicocokkan dengan daftar untuk siklus berjalan. `reasoning` wajib berupa alasan riset 1–30 kata dan maksimal 160 karakter. Contoh berikut valid bila `c1` dan `e1` tersedia.
+
+```json
+{"candidate_id":"c1","evidence_ids":["e1"],"reasoning":"Jumlah observasi mendukung pengujian perubahan waktu masuk pada fixture pengembangan."}
+```
+
+Server memakai kandidat yang dipilih provider, menghubungkan sitasi pendek ke referensi terverifikasi, dan membentuk field teknis dari template Orchestrator. Alasan AI disimpan apa adanya dan terpisah dari hipotesis teknis. Respons schema invalid mencatat satu pasangan field dan jenis kesalahan dari kontrak. Field asing dicatat dengan path tetap `proposal` agar nama field dari provider tidak terpublikasi. Tidak ada koersi tipe, ekstraksi JSON dari markdown, pemilihan kandidat cadangan, atau pengisian alasan kosong. Field dan kategori ditampilkan di Terminal dan juga tersimpan di trace Council.

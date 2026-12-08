@@ -12,7 +12,7 @@ import unittest
 from azworxquant.v6 import orchestrator
 from azworxquant.v6 import research_evidence as aligned
 from azworxquant.v6.ai_gateway import AttemptError
-from azworxquant.v6.research_intelligence import external_profile_binding, validate_suggestion
+from azworxquant.v6.research_intelligence import external_profile_binding
 from azworxquant.v6.terminal_broker import TerminalBroker
 from azworxquant.v6.terminal_jobs import Jobs, JobError
 
@@ -62,16 +62,11 @@ def _fake_external_transport(*, malformed=False, unsafe_candidate=False, returne
         else:
             payload = {"limits_mutable": False, "summary": f"{role} external review."}
             if role == "ChallengerProposer":
-                grid = scoped["candidate_grid"]
-                params = {"lookback": 999, "dip_cents": 999} if unsafe_candidate else grid[0]
-                payload["proposal"] = {
-                    "strategy": "S3",
-                    "parameters": params,
-                    "evidence": scoped["evidence"][:1],
-                    "hypothesis": "External AI candidate selection.",
-                    "expected": "Improves dip timing.",
-                    "limitations": "Synthetic development evidence only.",
-                    "falsification": "Fails if validation net USD drops.",
+                candidates = list(scoped["candidate_grid"])
+                payload = {
+                    "candidate_id": "c999" if unsafe_candidate else candidates[min(1, len(candidates) - 1)],
+                    "evidence_ids": list(scoped["evidence"])[:1],
+                    "reasoning": "Test whether an alternative lookback changes synthetic dip timing.",
                 }
             content = json.dumps(payload)
         return json.dumps({
@@ -421,13 +416,15 @@ class Mission22BTests(unittest.TestCase):
                             proposal = trace["proposal"]
                             self.assertEqual(proposal["proposal_source"], "external-mock")
                             self.assertEqual(proposal["advisory"], council["suggestion"])
-                            self.assertEqual(proposal["advisory"], validate_suggestion(
-                                proposal["advisory"], council["candidates"], council["evidence"],
-                            ))
+                            self.assertEqual(proposal["parameters"], council["candidates"][1])
+                            self.assertEqual(proposal["selection_provenance"]["cited_evidence"], council["evidence"][:1])
                             self.assertEqual([row["role"] for row in council["opinions"]], list(orchestrator.ROLES))
                         else:
                             self.assertEqual(trace["terminal"]["stop"], expected_stop)
                             self.assertNotIn("proposal", trace)
+                            if unsafe:
+                                self.assertEqual(council["attempts"][-1]["proposal_validation"],
+                                                 {"field": "candidate_id", "issue": "invalid_candidate"})
                         if evidence_path := os.getenv("AQ_22B_TRACE"):
                             with Path(evidence_path).open("a", encoding="utf-8") as evidence:
                                 json.dump({"terminal": trace["terminal"], "broker_errors": errors,

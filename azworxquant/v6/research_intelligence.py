@@ -169,8 +169,8 @@ def _run_gateway_council(cfg, registry, scoped, gateway, mode_label, guard):
                 value, latency, meta = gateway._execute(
                     route, "structured_output", role, item, fallback=bool(index), single_attempt=True)
                 if role == "ChallengerProposer":
-                    suggestion = value["proposal"]
-                    value = value["summary"]
+                    suggestion = value
+                    value = value["reasoning"]
                 opinions.append({"role": role, "mode": mode_label, "provider": meta["provider"],
                                  "model": meta["returned_model"], "summary": value, "latency_ms": latency})
                 stop = None
@@ -256,16 +256,12 @@ def scripted_transport(path):
         scoped = json.loads(request["messages"][1]["content"])
         result = {"limits_mutable": False, "summary": f"{role} reviewed its scoped development evidence."}
         if role == "ChallengerProposer":
-            grid = scoped["candidate_grid"]
-            result["proposal"] = {
-                "strategy": "S3", "parameters": grid[min(index, len(grid) - 1)], "evidence": scoped["evidence"][:1],
-                "hypothesis": "A different lookback may change dip timing.",
-                "expected": "The candidate can close a long position within fixed limits.",
-                "limitations": "Synthetic observations and a repeatedly explored development timeline.",
-                "falsification": "No closed trades or failure to exceed the matched baselines.",
+            grid = list(scoped["candidate_grid"])
+            result = {
+                "candidate_id": "invalid" if data.get("unsafe") else grid[min(index, len(grid) - 1)],
+                "evidence_ids": list(scoped["evidence"])[:1],
+                "reasoning": "A different lookback may change dip timing in the development fixture.",
             }
-            if data.get("unsafe"):
-                result["proposal"]["parameters"] = {"lookback": 999, "dip_cents": 20}
         model = profile.model_aliases.get(request["model"], request["model"])
         return json.dumps({"model": model, "choices": [{"finish_reason": "stop",
                            "message": {"content": json.dumps(result)}}]}).encode()

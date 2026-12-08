@@ -174,3 +174,7 @@ Terminal mendukung batas output per tahap dan pilihan parameter OpenAI-compatibl
 Regresi Windows dari `e22139c` dengan Edge wajib **PASS**. Dari 345 tes, 331 lulus, 14 dilewati, dan nol gagal atau error. Verifikasi menggunakan venv baru dengan wheel yang dipin dan bundle chart yang cocok dengan digest runbook. [Bukti Windows](docs/v6/MISSION_27B_EVIDENCE.json)
 
 Penerimaan 9Router dari `e22139c` **FAIL**. Empat peran Council selesai. Permintaan kelima berhenti pada ChallengerProposer dengan `response_invalid_schema`. Kelima respons direkonsiliasi sebesar 7.249 token pada ledger 9Router dengan biaya tercatat USD 0. Histori setelah reload mencatat nol siklus selesai. AzworxQuant tidak mengulang permintaan. [Laporan hasil](docs/reports/AZWORXQUANT_V6_1_MISSION_27B_GATEWAY_REPAIR.md) · [Bukti mesin](docs/v6/MISSION_27B_EVIDENCE.json)
+
+#### Reliabilitas proposal terstruktur 27B
+
+ChallengerProposer memilih kandidat yang diizinkan dengan alasan riset serta sitasi yang divalidasi. Orchestrator membentuk dan memverifikasi proposal teknis sebelum eksperimen. Respons gagal menampilkan pasangan field dan kategori tersanitasi. Regresi Cloud dengan browser wajib mencatat 331 lulus, 15 skip, dan nol gagal. Penerimaan Windows dan 9Router pada revisi ini masih terbuka. [Laporan](docs/reports/AZWORXQUANT_V6_1_MISSION_27B_GATEWAY_REPAIR.md) · [Runbook](docs/v6/MISSION_27_RUNBOOK.md)

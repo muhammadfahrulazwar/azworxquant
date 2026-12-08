@@ -1522,5 +1522,217 @@
     "experiment": {},
     "evaluation": {},
     "reflection": {}
+  },
+  "structured_proposal_reliability": {
+    "starting_commit": "c9485d35f2244efbe872a2b522f564860b5bfc6b",
+    "platform": {
+      "os": "Cloud Linux",
+      "python": "3.13.18",
+      "chromium": "156.0.8078.79",
+      "playwright": "1.65.3"
+    },
+    "regression": {
+      "command": "python -m unittest discover -s tests -v",
+      "mandatory_flags": [
+        "AQ_REQUIRE_TERMINAL",
+        "AQ_REQUIRE_ANALYTICS",
+        "AQ_REQUIRE_INTELLIGENCE",
+        "AQ_REQUIRE_CANDIDATES",
+        "AQ_REQUIRE_BROWSER"
+      ],
+      "ran": 346,
+      "passed": 331,
+      "skipped": 15,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 171.953,
+      "log_sha256": "7942953e682c557ade631954efaad86c1ef1934cc1f602dc716aa543d03e7401",
+      "skip_reasons": {
+        "isolated NautilusTrader candidate not installed": 5,
+        "isolated RC10 environment required": 5,
+        "locally verified Chronos evidence artifact unavailable": 1,
+        "Microsoft Edge browser test requires Windows and playwright": 1,
+        "Windows PowerShell launcher test requires Windows": 1,
+        "official workbook capture unavailable": 1,
+        "optional engine unavailable": 1
+      }
+    },
+    "proposal_field_diagnostics": {
+      "missing_candidate": {
+        "field": "candidate_id",
+        "issue": "missing_field"
+      },
+      "missing_citations": {
+        "field": "evidence_ids",
+        "issue": "missing_field"
+      },
+      "missing_reasoning": {
+        "field": "reasoning",
+        "issue": "missing_field"
+      },
+      "wrapped": {
+        "field": "candidate_id",
+        "issue": "missing_field"
+      },
+      "override": {
+        "field": "proposal",
+        "issue": "unexpected_field"
+      },
+      "candidate_object": {
+        "field": "candidate_id",
+        "issue": "invalid_type"
+      },
+      "candidate_unknown": {
+        "field": "candidate_id",
+        "issue": "invalid_candidate"
+      },
+      "citations_type": {
+        "field": "evidence_ids",
+        "issue": "invalid_type"
+      },
+      "citations_item": {
+        "field": "evidence_ids",
+        "issue": "invalid_type"
+      },
+      "citations_empty": {
+        "field": "evidence_ids",
+        "issue": "empty_list"
+      },
+      "citations_unknown": {
+        "field": "evidence_ids",
+        "issue": "unknown_reference"
+      },
+      "citations_duplicate": {
+        "field": "evidence_ids",
+        "issue": "duplicate_reference"
+      },
+      "reasoning_type": {
+        "field": "reasoning",
+        "issue": "invalid_type"
+      },
+      "reasoning_empty": {
+        "field": "reasoning",
+        "issue": "invalid_length"
+      },
+      "reasoning_long": {
+        "field": "reasoning",
+        "issue": "invalid_length"
+      },
+      "reasoning_words": {
+        "field": "reasoning",
+        "issue": "invalid_length"
+      },
+      "reasoning_nonprintable": {
+        "field": "reasoning",
+        "issue": "non_printable"
+      },
+      "reasoning_link": {
+        "field": "reasoning",
+        "issue": "disallowed_content"
+      },
+      "array": {
+        "field": "proposal",
+        "issue": "invalid_type"
+      }
+    },
+    "other_rejected_wire_formats": [
+      "duplicate_json_fields",
+      "markdown_fenced_json"
+    ],
+    "browser_rejected_hallucinated_citation": {
+      "requests_before_stop": 5,
+      "experiment_started": false,
+      "attempt": {
+        "billing_tier": "free",
+        "capability": "structured_output",
+        "charged_nano_usd": 0,
+        "charged_tokens": 1862,
+        "estimated_nano_usd": 0,
+        "estimated_tokens": 3449,
+        "execution_mode": "failed",
+        "fallback": false,
+        "finish_reason": null,
+        "latency_ms": 83.962,
+        "model_revision": null,
+        "proposal_validation": {
+          "field": "evidence_ids",
+          "issue": "unknown_reference"
+        },
+        "provider": "mock-a",
+        "reasoning_tokens": 650,
+        "reported_cost_nano_usd": 0,
+        "reported_tokens": 1862,
+        "requested_model": "test-model",
+        "reserved_cost_nano_usd": 0,
+        "reserved_tokens": 4473,
+        "result": "response_invalid_schema",
+        "retry": false,
+        "returned_model": null,
+        "role": "ChallengerProposer",
+        "transport": "mock",
+        "usage_state": "reconciled"
+      }
+    },
+    "browser_reasoning_heavy_success": {
+      "roles": [
+        "MacroAnalyst",
+        "StructureAnalyst",
+        "PredictionAnalyst",
+        "RiskReviewer",
+        "ChallengerProposer",
+        "Evaluator",
+        "ReflectionArchivist"
+      ],
+      "completed_stages": [
+        "council",
+        "proposal",
+        "validation",
+        "experiment",
+        "evaluation",
+        "critique",
+        "reflection"
+      ],
+      "proposal_source": "external-mock",
+      "advisory": {
+        "candidate_id": "c2",
+        "evidence_ids": [
+          "e1"
+        ],
+        "reasoning": "Test whether an alternative lookback changes synthetic dip timing."
+      },
+      "parameters": {
+        "dip_cents": 20,
+        "lookback": 5
+      },
+      "selection_provenance": {
+        "cited_evidence": [
+          "3e19025ce9e81b08c80bc6ee8625617492e15039d7c7201f1e2c6ec9e243e096"
+        ],
+        "contract": "candidate-selection-v1",
+        "model": "authorized-upstream",
+        "provider": "mock-a"
+      },
+      "request_count": 7,
+      "session_tokens": 16384,
+      "charged_tokens": 12026,
+      "peak_with_current_reservation": 12699,
+      "proposal_reservation": {
+        "provider": "mock-a",
+        "reserved_tokens": 4473,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 3449,
+        "reported_tokens": 1862,
+        "reasoning_tokens": 650,
+        "charged_tokens": 1862,
+        "reported_cost_nano_usd": 0,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "test-model",
+        "returned_model": "authorized-upstream",
+        "latency_ms": 0.192
+      }
+    },
+    "windows_acceptance": "pending for this revision",
+    "real_provider_inference": "not run"
   }
 }

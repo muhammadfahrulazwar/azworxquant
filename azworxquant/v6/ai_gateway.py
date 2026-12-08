@@ -23,6 +23,7 @@ from urllib.parse import urlsplit
 from azworxquant.v6.ai_provider import APPROVED_SYNTHETIC_FIXTURE_HASHES, LOOPBACK_HOSTS
 from azworxquant.v6.forecast_data import ForecastRequest, validate_values
 from azworxquant.v6.learning import OfflineRuleCouncilProvider
+from azworxquant.v6.proposal_contract import ProposalViolation, proposal_prompt, validate_selection
 
 ROLES = (
     "MacroAnalyst", "StructureAnalyst", "PredictionAnalyst", "RiskReviewer",
@@ -664,10 +665,7 @@ class OpenAICompatibleAdapter:
             instruction = 'Return only JSON with decision: needs_review or abstain.'
         if with_proposal:
             output = self.profile.proposal_max_output_tokens or output
-            instruction += (
-                ' Add proposal with strategy "S3", parameters {lookback,dip_cents} from candidate_grid,'
-                ' evidence (list of supplied IDs), and short hypothesis, expected, limitations, falsification.'
-            )
+            instruction = proposal_prompt(scoped)
         body = {
             "model": target.model, self.profile.output_token_parameter: output,
             "messages": [{"role": "system", "content": f"Research only. Role: {role}. {instruction}"},
@@ -726,26 +724,23 @@ class OpenAICompatibleAdapter:
             result = strict_json(content)
         except (ValueError, RecursionError):
             raise AttemptError("response_malformed_json") from None
+        scoped = getattr(evidence, "scoped", None) or {}
+        if capability == "structured_output" and "candidate_grid" in scoped:
+            return validate_selection(result, scoped["candidate_grid"], scoped["evidence"])
         try:
             if capability == "decision":
                 fields(result, ("decision",))
                 if result["decision"] not in DECISIONS:
                     raise ValueError()
                 return DecisionResult(model, result["decision"])
-            with_proposal = "candidate_grid" in (getattr(evidence, "scoped", None) or {})
-            fields(result, ("summary", "limits_mutable", "proposal") if with_proposal else ("summary", "limits_mutable"))
+            fields(result, ("summary", "limits_mutable"))
             summary = result["summary"]
             if (result["limits_mutable"] is not False or not isinstance(summary, str)
                     or not summary.isprintable() or len(summary) > 512 or not 1 <= len(summary.split()) <= 30):
                 raise ValueError()
-            if with_proposal:
-                from azworxquant.v6.research_intelligence import validate_suggestion
-
-                validate_suggestion(result["proposal"], evidence.scoped["candidate_grid"],
-                                    evidence.scoped["evidence"])
-        except (KeyError, TypeError, ValueError):
+        except (TypeError, ValueError):
             raise AttemptError("response_invalid_schema") from None
-        return result if with_proposal else summary
+        return summary
 
 
 class SystemOneAdapter:
@@ -1104,6 +1099,7 @@ class AIGateway:
             accounting = reconcile_usage(estimated, tokens, price, state="pending")
             invalid_usage = False
             failure = None
+            diagnostic = None
             committed = not self._broker_managed
             try:
                 response = self._exchange(profile, path, body)
@@ -1128,6 +1124,9 @@ class AIGateway:
                     displayed += (value.revision,)
                 if any(key and key in text for key in self._keys.values() for text in displayed):
                     raise AttemptError("credential_in_response")
+            except ProposalViolation as exc:
+                failure = "response_invalid_schema"
+                diagnostic = exc.diagnostic
             except AttemptError as exc:
                 label = str(exc)
                 failure = label if ATTEMPT_FAILURE.fullmatch(label) else "transport_failed"
@@ -1179,6 +1178,8 @@ class AIGateway:
                     "billing_tier": price.tier,
                     "execution_mode": ("mock-ai" if self._mock else "external-ai") if failure is None else "failed",
                 }
+                if diagnostic is not None:
+                    meta["proposal_validation"] = diagnostic
                 self._events.append(meta)
             if failure is None:
                 return value, latency, dict(meta)

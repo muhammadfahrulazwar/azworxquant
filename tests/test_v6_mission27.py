@@ -17,7 +17,7 @@ import unittest
 from unittest.mock import patch
 
 from azworxquant.v6 import forecast_lab, orchestrator, research_evidence, terminal_worker
-from azworxquant.v6.ai_gateway import AIGateway, AttemptError, ResearchInput, load_registry
+from azworxquant.v6.ai_gateway import AIGateway, AttemptError, OpenAICompatibleAdapter, ResearchInput, load_registry
 from azworxquant.v6.prediction import verified_predictions
 from azworxquant.v6.terminal_broker import TerminalBroker, accounting_history, build_gateway_config
 from test_v6_mission18 import Client, poll, require_terminal
@@ -149,6 +149,85 @@ class BrokerTests(unittest.TestCase):
                         self.assertEqual(row["charged_tokens"], row["reserved_tokens"])
                     diagnostics[case] = {"category": expected, "accounting": row}
             save_evidence("compatibility-diagnostics", diagnostics)
+
+    def test_proposal_contract_and_field_diagnostics(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            registry = load_registry(profile(root, 1024))
+            route, = registry.routes["ChallengerProposer"]
+            provider = registry.providers[route.provider]
+            scoped = {"candidate_grid": {"c1": {"lookback": 3, "dip_cents": 20},
+                                         "c2": {"lookback": 5, "dip_cents": 20}},
+                      "evidence": {"e1": {"source": "features", "reference": "fixture-id"}}}
+            evidence = ResearchInput("fixture", "synthetic", 0, 0, 0, 0, scoped=scoped)
+            adapter = OpenAICompatibleAdapter(provider)
+            _, request = adapter.request("structured_output", route, "ChallengerProposer", evidence)
+            example = json.loads(request["messages"][0]["content"].split("Format example: ", 1)[1])
+            valid = {**example, "candidate_id": "c2"}
+            variants = (
+                ("missing_candidate", {"evidence_ids": ["e1"], "reasoning": valid["reasoning"]},
+                 "candidate_id", "missing_field"),
+                ("missing_citations", {"candidate_id": "c2", "reasoning": valid["reasoning"]},
+                 "evidence_ids", "missing_field"),
+                ("missing_reasoning", {"candidate_id": "c2", "evidence_ids": ["e1"]},
+                 "reasoning", "missing_field"),
+                ("wrapped", {"proposal": valid}, "candidate_id", "missing_field"),
+                ("override", {**valid, "UNTRUSTED_FIELD_FIXTURE": {"lookback": 999}},
+                 "proposal", "unexpected_field"),
+                ("candidate_object", {**valid, "candidate_id": {"lookback": 5, "dip_cents": 20}},
+                 "candidate_id", "invalid_type"),
+                ("candidate_unknown", {**valid, "candidate_id": "UNTRUSTED_CANDIDATE_FIXTURE"},
+                 "candidate_id", "invalid_candidate"),
+                ("citations_type", {**valid, "evidence_ids": "e1"}, "evidence_ids", "invalid_type"),
+                ("citations_item", {**valid, "evidence_ids": [True]}, "evidence_ids", "invalid_type"),
+                ("citations_empty", {**valid, "evidence_ids": []}, "evidence_ids", "empty_list"),
+                ("citations_unknown", {**valid, "evidence_ids": ["UNTRUSTED_CITATION_FIXTURE"]},
+                 "evidence_ids", "unknown_reference"),
+                ("citations_duplicate", {**valid, "evidence_ids": ["e1", "e1"]},
+                 "evidence_ids", "duplicate_reference"),
+                ("reasoning_type", {**valid, "reasoning": None}, "reasoning", "invalid_type"),
+                ("reasoning_empty", {**valid, "reasoning": " "}, "reasoning", "invalid_length"),
+                ("reasoning_long", {**valid, "reasoning": "a" * 161}, "reasoning", "invalid_length"),
+                ("reasoning_words", {**valid, "reasoning": "a " * 31}, "reasoning", "invalid_length"),
+                ("reasoning_nonprintable", {**valid, "reasoning": "Testing\x00 evidence"},
+                 "reasoning", "non_printable"),
+                ("reasoning_link", {**valid, "reasoning": "https://example.invalid/UNTRUSTED_FIXTURE"},
+                 "reasoning", "disallowed_content"),
+                ("array", [valid], "proposal", "invalid_type"),
+            )
+            observed = {}
+            for label, payload, field, issue in variants + (("example", example, None, None), ("valid", valid, None, None)):
+                def respond(*args):
+                    data = json.loads(response(*args))
+                    data["choices"][0]["message"]["content"] = json.dumps(payload)
+                    return json.dumps(data).encode()
+
+                with self.subTest(label=label):
+                    gateway = AIGateway(registry, transport=respond)
+                    with patch.dict(gateway._keys, {route.provider: "fixture-secret"}):
+                        if field is None:
+                            selected, _, _ = gateway._execute(route, "structured_output", "ChallengerProposer", evidence)
+                            self.assertEqual(selected, payload)
+                            continue
+                        with self.assertRaisesRegex(AttemptError, "^response_invalid_schema$"):
+                            gateway._execute(route, "structured_output", "ChallengerProposer", evidence)
+                    event, = gateway.usage_report()["events"]
+                    self.assertEqual(event["proposal_validation"], {"field": field, "issue": issue})
+                    self.assertNotIn("UNTRUSTED", json.dumps(event))
+                    self.assertEqual(event["charged_tokens"], 1480)
+                    observed[label] = event["proposal_validation"]
+            for malformed in ('{"candidate_id":"c1","candidate_id":"c2"}',
+                              "```json\n" + json.dumps(valid) + "\n```"):
+                def malformed_reply(*args):
+                    data = json.loads(response(*args))
+                    data["choices"][0]["message"]["content"] = malformed
+                    return json.dumps(data).encode()
+
+                gateway = AIGateway(registry, transport=malformed_reply)
+                with patch.dict(gateway._keys, {route.provider: "fixture-secret"}):
+                    with self.assertRaisesRegex(AttemptError, "^response_malformed_json$"):
+                        gateway._execute(route, "structured_output", "ChallengerProposer", evidence)
+            save_evidence("proposal-field-diagnostics", observed)
 
     def test_output_parameter_and_profile_bounds(self):
         base = "http://127.0.0.1:20128/v1"
@@ -518,8 +597,22 @@ class BrowserTests(unittest.TestCase):
         from playwright.sync_api import expect, sync_playwright
 
         options = {"channel": os.environ["AQ_PLAYWRIGHT_CHANNEL"]} if os.getenv("AQ_PLAYWRIGHT_CHANNEL") else {}
+        reject_proposal = threading.Event()
+
+        def transport(provider, path, secret, body):
+            raw = reasoning_response(provider, path, secret, body)
+            scoped = json.loads(json.loads(body)["messages"][1]["content"])
+            if not reject_proposal.is_set() or "candidate_grid" not in scoped:
+                return raw
+            reply = json.loads(raw)
+            message = reply["choices"][0]["message"]
+            proposal = json.loads(message["content"])
+            proposal["evidence_ids"] = ["UNTRUSTED_CITATION_FIXTURE"]
+            message["content"] = json.dumps(proposal)
+            return json.dumps(reply).encode()
+
         with TemporaryDirectory() as temp, terminal(
-                Path(temp), bundle, license_path, transport=reasoning_response, output_limits=(1024, 2048)
+                Path(temp), bundle, license_path, transport=transport, output_limits=(1024, 2048)
         ) as (origin, token), \
                 sync_playwright() as playwright, playwright.chromium.launch(**options) as browser:
             page = browser.new_page(viewport={"width": 1440, "height": 1000})
@@ -569,6 +662,15 @@ class BrowserTests(unittest.TestCase):
             self.assertLessEqual(max(peaks), SPEC["token_budget"])
             save_evidence("compatibility-budget", {"budget": SPEC["token_budget"], "peaks": peaks,
                                                    "charged": charged, "rows": data["broker_accounting"]})
+            proposal = phases["proposal"]["output"]
+            council = phases["council"]["output"]
+            self.assertEqual(proposal["parameters"], council["candidates"][1])
+            self.assertNotEqual(proposal["parameters"], council["candidates"][0])
+            self.assertEqual(proposal["advisory"]["reasoning"], council["opinions"][4]["summary"])
+            self.assertEqual(proposal["selection_provenance"], {
+                "contract": "candidate-selection-v1", "provider": "mock-a", "model": "authorized-upstream",
+                "cited_evidence": council["evidence"][:1],
+            })
             self.assertEqual(phases["validation"]["status"], "completed")
             self.assertEqual(phases["experiment"]["status"], "completed")
             self.assertEqual(phases["reflection"]["status"], "completed")
@@ -592,3 +694,22 @@ class BrowserTests(unittest.TestCase):
             council = next(row["output"] for row in reuse["trace"] if row["stage"] == "council")
             self.assertEqual(council["reused_memory"][0]["source_session"], job["id"])
             save_evidence("memory-reuse", reuse)
+
+            reject_proposal.set()
+            page.get_by_label("Reuse verified source session").select_option("")
+            page.get_by_label("Research objective").fill("Reject an unsupported citation")
+            page.get_by_label("Council mode").select_option("configured-external")
+            page.get_by_role("button", name="Start synthetic session").click()
+            diagnostic = page.get_by_role("table").filter(has_text="unknown_reference")
+            expect(diagnostic.get_by_text("evidence_ids", exact=True)).to_be_visible(timeout=30000)
+            expect(diagnostic.get_by_text("ChallengerProposer", exact=True)).to_be_visible()
+            self.assertNotIn("UNTRUSTED_CITATION_FIXTURE", page.locator("body").inner_text())
+            stopped = next(row for row in client.call("/jobs")[1] if row["id"] not in (job["id"], reuse_job["id"]))
+            stopped_data = client.call("/orchestrator/" + stopped["id"])[1]
+            self.assertFalse(any(row["stage"] in ("proposal", "validation", "experiment")
+                                 for row in stopped_data["trace"]))
+            self.assertEqual(len(stopped_data["broker_accounting"]), 5)
+            failed = next(row["output"] for row in stopped_data["trace"] if row["stage"] == "council")
+            self.assertEqual(failed["attempts"][-1]["proposal_validation"],
+                             {"field": "evidence_ids", "issue": "unknown_reference"})
+            save_evidence("browser-proposal-rejection", failed["attempts"][-1])

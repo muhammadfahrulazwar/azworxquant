@@ -2,6 +2,8 @@
 
 ## V6.1 Mission 27B (2026-12-09)
 
+- Replaced provider-authored technical proposal fields with an approved candidate ID, scoped evidence IDs, and bounded research reasoning. The Terminal now reports sanitized field-level rejections, and the Orchestrator constructs and validates the technical proposal before running an experiment.
+
 - Added bounded, separately configurable Council and proposal output limits, OpenAI-compatible token parameter selection, and sanitized response diagnostics. Verified the seven-role workflow with a reasoning-heavy mock under the existing session budget.
 - Verified the Gateway repair on Windows with mandatory Edge. The full suite passed with 331 passing tests and 14 skips.
 - Recorded the bounded 9Router run from `e22139c`. Four Council roles completed before the ChallengerProposer schema rejection. The five responses reconciled to 7,249 tokens and USD 0 on the router ledger.

@@ -1058,6 +1058,11 @@ function drawOrchestration(output, trace, finished) {
     table(view, ['Cycle', 'Requests used', 'Tokens charged', 'Cost (nano USD)', 'Latency (ms)'], opinions.map(r =>
       [r.cycle, r.output.usage.attempts, r.output.usage.charged_tokens, r.output.usage.charged_nano_usd,
         r.output.usage.latency_ms]));
+    const rejected = opinions.flatMap(r => (r.output.attempts || [])
+      .filter(attempt => attempt.proposal_validation)
+      .map(attempt => [r.cycle, attempt.role, attempt.proposal_validation.field, attempt.proposal_validation.issue]));
+    if (rejected.length) table(panel(output, 'Proposal validation diagnostics'),
+      ['Cycle', 'Role', 'Field', 'Issue'], rejected);
     const reused = opinions.flatMap(r => (r.output.reused_memory || []).map(memory => [r.cycle,
       short(memory.source_session), short(memory.episode), short(memory.experiment), short(memory.development.trial)]));
     if (reused.length) table(panel(output, 'Reused development memory'),
@@ -1066,8 +1071,8 @@ function drawOrchestration(output, trace, finished) {
   const proposals = trace.filter(r => r.stage === 'proposal' && r.status === 'completed');
   if (proposals.length) {
     const view = panel(output, 'Hypotheses and validation');
-    table(view, ['Cycle', 'Source', 'Hypothesis', 'Lookback', 'Dip (cents)', 'Validation'], proposals.map(r =>
-      [r.cycle, r.output.proposal_source || 'deterministic', r.output.advisory?.hypothesis || r.output.hypothesis,
+    table(view, ['Cycle', 'Source', 'Research rationale', 'Lookback', 'Dip (cents)', 'Validation'], proposals.map(r =>
+      [r.cycle, r.output.proposal_source || 'deterministic', r.output.advisory?.reasoning || r.output.advisory?.hypothesis || r.output.hypothesis,
         r.output.parameters.lookback, r.output.parameters.dip_cents,
         trace.find(v => v.cycle === r.cycle && v.stage === 'validation')?.status]));
   }
