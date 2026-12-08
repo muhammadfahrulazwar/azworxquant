@@ -35,6 +35,26 @@ Suite penuh berjalan dalam 159,691 detik dengan semua flag wajib aktif. Dari 345
 
 Regresi awal menemukan assertion lama yang mengharapkan `ValueError` untuk model tidak dikenal. Tes kini memeriksa kode `response_unexpected_model` dan regresi penuh dijalankan ulang.
 
-## Penerimaan yang tersisa
+## Regresi Windows pada e22139c
 
-Ikuti langkah PowerShell dan Edge pada runbook. Setelah regresi mock lulus dan tersedia otorisasi terpisah, jalankan satu sesi 9Router dengan pengaturan yang dicantumkan di sana. Cocokkan status semua tahap serta ledger token dan biaya sebelum menyatakan lulus. [Runbook Windows](../v6/MISSION_27_RUNBOOK.md) · [Bukti historis dan perbaikan](../v6/MISSION_27B_EVIDENCE.json)
+Pada 9 Desember 2026 WIB, suite penuh pada `e22139c183bf5908cfa31274e17e336b357d2c9d` menjalankan 345 tes dalam 303,501 detik. Sebanyak 331 lulus, 14 dilewati, dan nol gagal atau error. Microsoft Edge 158.0.4370.61 diwajibkan melalui Playwright. Tes pengaturan provider di Edge, siklus mock tujuh peran, kategori respons terpotong, timeout, pembatalan dan rekonsiliasi lulus. Suite memakai venv Python 3.13.17 baru, instalasi wheel dengan hash yang dipin, `pip check` lulus, dan bundle serta lisensi Lightweight Charts yang cocok dengan digest runbook.
+
+## Penerimaan 9Router pada e22139c — FAIL
+
+Setelah regresi lulus, satu sesi pengembangan sintetis terotorisasi dijalankan di Edge. Discovery mengonfirmasi combo `azworxquant` pada 9Router 0.5.128. Katalog lokal mencatat tarif nol untuk 11 anggota pool. Harga OpenCode mencantumkan seluruh anggota dan selector `oc/jev-1.13-free` sebagai model gratis. 9Router tetap mengelola seleksi dan fallback Smart Router. [Harga OpenCode](https://opencode.ai/docs/console/models/#pricing)
+
+Profil menggunakan `max_tokens` dengan 1.024 token untuk opini Council dan 2.048 untuk proposal, headroom 1.024 per panggilan, timeout Gateway 60 detik, deadline sesi 120 detik, batas tujuh permintaan, 16.384 token dan USD 0. Batas satu siklus dan satu eksperimen tetap berlaku.
+
+| Peran | Estimasi | Reservasi | Dilaporkan dan dibebankan | Reasoning termasuk dalam total | Diagnostik |
+| --- | ---: | ---: | ---: | ---: | --- |
+| MacroAnalyst | 1.628 | 2.652 | 1.383 | 244 | `success` |
+| StructureAnalyst | 1.552 | 2.576 | 1.283 | 180 | `success` |
+| PredictionAnalyst | 1.490 | 2.514 | 1.348 | 283 | `success` |
+| RiskReviewer | 1.446 | 2.470 | 1.266 | 215 | `success` |
+| ChallengerProposer | 2.926 | 3.950 | 1.969 | 462 | `response_invalid_schema` |
+
+Kelima respons berasal dari model `subq-savant-1.4-free` dan cocok satu per satu dengan ledger 9Router. Broker membukukan 7.249 token, termasuk 1.384 token reasoning. 9Router mencatat USD 0 pada kelima baris. Respons chat tidak memuat biaya. Latensi broker kumulatif 33,305 detik dan durasi sesi 35,051 detik.
+
+Sesi `31714745b0944578a256456c5f979d2a` berhenti pada ChallengerProposer dengan kategori tersanitasi `response_invalid_schema`. Respons tersebut mencatat 784 token completion terhadap batas 2.048. Bukti tidak mengidentifikasi field atau aturan proposal spesifik yang gagal. Evaluator dan ReflectionArchivist tidak dipanggil. Tahap proposal, validasi, eksperimen, evaluasi, kritik, dan refleksi belum tercapai. Terminal mencatat job selesai secara administratif dengan nol siklus selesai. Satu entri histori diverifikasi setelah reload di Edge dan pembukaan ulang SQLite secara read-only. AzworxQuant tidak mengulang permintaan.
+
+[Runbook Windows](../v6/MISSION_27_RUNBOOK.md) · [Bukti historis, regresi, dan penerimaan](../v6/MISSION_27B_EVIDENCE.json)

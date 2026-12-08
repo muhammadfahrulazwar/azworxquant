@@ -170,3 +170,7 @@ Penerimaan ulang 9Router dari `1ca017b` **FAIL** pada `invalid_response` di Macr
 #### Perbaikan kompatibilitas Gateway 27B
 
 Terminal mendukung batas output per tahap dan pilihan parameter OpenAI-compatible dengan route combo otomatis. Mock mereproduksi kondisi batas 512 token dengan 468 token reasoning dan menyelesaikan tujuh peran melalui validasi, eksperimen, serta refleksi setelah batas baru diterapkan. Anggaran sesi tetap 16.384 token dan tujuh permintaan. Regresi Cloud dengan Chromium wajib mencatat 330 lulus, 15 skip, dan nol gagal dari 345 tes. Penerimaan Windows dan 9Router untuk revisi ini masih terbuka. Gate admisi tetap tertutup. [Laporan perbaikan](docs/reports/AZWORXQUANT_V6_1_MISSION_27B_GATEWAY_REPAIR.md) · [Runbook](docs/v6/MISSION_27_RUNBOOK.md)
+
+Regresi Windows dari `e22139c` dengan Edge wajib **PASS**. Dari 345 tes, 331 lulus, 14 dilewati, dan nol gagal atau error. Verifikasi menggunakan venv baru dengan wheel yang dipin dan bundle chart yang cocok dengan digest runbook. [Bukti Windows](docs/v6/MISSION_27B_EVIDENCE.json)
+
+Penerimaan 9Router dari `e22139c` **FAIL**. Empat peran Council selesai. Permintaan kelima berhenti pada ChallengerProposer dengan `response_invalid_schema`. Kelima respons direkonsiliasi sebesar 7.249 token pada ledger 9Router dengan biaya tercatat USD 0. Histori setelah reload mencatat nol siklus selesai. AzworxQuant tidak mengulang permintaan. [Laporan hasil](docs/reports/AZWORXQUANT_V6_1_MISSION_27B_GATEWAY_REPAIR.md) · [Bukti mesin](docs/v6/MISSION_27B_EVIDENCE.json)

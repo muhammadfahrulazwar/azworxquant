@@ -2,6 +2,8 @@
 
 **Status akhir** — Regresi Windows dan Edge lulus. Penerimaan ulang 9Router dari `1ca017b` gagal pada validasi respons MacroAnalyst. Bukti percobaan awal dan perbaikan dipertahankan.
 
+Pengujian lanjutan pada `e22139c` dicatat dalam [laporan perbaikan Gateway](AZWORXQUANT_V6_1_MISSION_27B_GATEWAY_REPAIR.md). Empat peran selesai sebelum ChallengerProposer berhenti pada `response_invalid_schema`.
+
 Pengujian 9 Desember 2026 WIB memakai commit `00bde1de98fad7125d3805b93fd3d30c73cc6335` pada Windows 11 x64, Python 3.13.17, dan Microsoft Edge 158.0.4370.61. Checkout di-fast-forward ke commit tersebut. File lokal `uv.lock` dipertahankan. Launcher PowerShell berhasil membuka Terminal. Pengujian memakai workspace sintetis baru di luar repo untuk menjaga workspace operator.
 
 ## Regresi Mission 27

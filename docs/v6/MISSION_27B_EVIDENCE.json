@@ -1099,5 +1099,428 @@
     "non_reasoning_gateway_contract": "loopback alias routing, max_completion_tokens only, settings persisted after restart",
     "real_provider_acceptance": "not run for repair",
     "windows_edge_acceptance": "not run for repair"
+  },
+  "windows_e22139c_regression": {
+    "tested_commit": "e22139c183bf5908cfa31274e17e336b357d2c9d",
+    "status": "PASS",
+    "ran": 345,
+    "passed": 331,
+    "skipped": 14,
+    "failures": 0,
+    "errors": 0,
+    "seconds": 303.501,
+    "windows_build": 26300,
+    "python": "3.13.17",
+    "edge_required": true,
+    "edge_version": "158.0.4370.61",
+    "hash_pinned_install": true,
+    "pip_check_passed": true,
+    "chart_bundle_sha256": "338a625ece52c5b85fb026e222dad5d0f365f745060afbfae96bda91636142e9",
+    "chart_license_sha256": "70c9d5382506dd184465425c08a99ad9bd6d9ac1313c252968ba0b585e5ef823",
+    "log_sha256": "0a2263cfd75f63596b4ca4a1580cf6a6aa48f29faace5f60ae6f8770ef200aef",
+    "skip_reasons": [
+      "isolated NautilusTrader candidate not installed",
+      "isolated NautilusTrader candidate not installed",
+      "isolated NautilusTrader candidate not installed",
+      "isolated NautilusTrader candidate not installed",
+      "isolated NautilusTrader candidate not installed",
+      "isolated RC10 environment required",
+      "isolated RC10 environment required",
+      "isolated RC10 environment required",
+      "isolated RC10 environment required",
+      "isolated RC10 environment required",
+      "symlink creation unavailable",
+      "locally verified Chronos evidence artifact unavailable",
+      "official workbook capture unavailable",
+      "optional engine unavailable"
+    ],
+    "checks": {
+      "test_provider_settings_edge_ui": true,
+      "test_reasoning_truncation_and_sanitized_diagnostics": true,
+      "test_complete_supervisor_backed_mock_cycle": true,
+      "test_session_deadline_and_cancellation_do_not_wait_for_late_provider": true
+    }
+  },
+  "windows_e22139c_acceptance": {
+    "windows_regression": {
+      "ran": 345,
+      "passed": 331,
+      "skipped": 14,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 303.501,
+      "hash_pinned_install": true,
+      "pip_check_passed": true,
+      "windows_build": 26300,
+      "python": "3.13.17",
+      "chart_bundle_sha256": "338a625ece52c5b85fb026e222dad5d0f365f745060afbfae96bda91636142e9",
+      "chart_license_sha256": "70c9d5382506dd184465425c08a99ad9bd6d9ac1313c252968ba0b585e5ef823",
+      "edge_required": true,
+      "edge_version": "158.0.4370.61",
+      "log_sha256": "0a2263cfd75f63596b4ca4a1580cf6a6aa48f29faace5f60ae6f8770ef200aef",
+      "skip_reasons": [
+        "isolated NautilusTrader candidate not installed",
+        "isolated NautilusTrader candidate not installed",
+        "isolated NautilusTrader candidate not installed",
+        "isolated NautilusTrader candidate not installed",
+        "isolated NautilusTrader candidate not installed",
+        "isolated RC10 environment required",
+        "isolated RC10 environment required",
+        "isolated RC10 environment required",
+        "isolated RC10 environment required",
+        "isolated RC10 environment required",
+        "symlink creation unavailable",
+        "locally verified Chronos evidence artifact unavailable",
+        "official workbook capture unavailable",
+        "optional engine unavailable"
+      ]
+    },
+    "tested_commit": "e22139c183bf5908cfa31274e17e336b357d2c9d",
+    "status": "FAIL",
+    "synthetic_development_only": true,
+    "preflight": {
+      "pool_zero_rates": {
+        "oc/deepseek-v4.1-flash-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/tinsel-alpha-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/subq-savant-1.4-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/seaglass-alpha-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/nemotron-3.5-super-vl-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/nemotron-3.5-lightning-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/mimo-v2.6-flash-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/iceman-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/hy4-flash-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/flint-40b-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/big-pickle": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0,
+          "cache_creation": 0
+        }
+      },
+      "routing_model": "oc/jev-1.13-free",
+      "strategy": "smart",
+      "pricing_source": "https://opencode.ai/docs/console/models/#pricing",
+      "usage_baseline_id": 236,
+      "gateway_version": "0.5.128",
+      "gateway": "http://127.0.0.1:20128/v1",
+      "combo": "azworxquant",
+      "authenticated_connection_active": true,
+      "pricing_policy_eligible": true
+    },
+    "limits": {
+      "council_output_tokens": 1024,
+      "proposal_output_tokens": 2048,
+      "output_parameter": "max_tokens",
+      "gateway_seconds": 60,
+      "session_seconds": 120,
+      "requests": 7,
+      "tokens": 16384,
+      "headroom_per_request": 1024,
+      "cost_usd": 0,
+      "cycles": 1,
+      "experiments": 1,
+      "automatic_application_retries": 0
+    },
+    "session_id": "31714745b0944578a256456c5f979d2a",
+    "job_state": "completed",
+    "worker_error": null,
+    "elapsed_seconds": 35.051,
+    "stages": {
+      "initialization": "completed",
+      "provenance": "completed",
+      "observations": "completed",
+      "features": "completed",
+      "macro": "completed",
+      "forecast": "completed",
+      "council": "failed",
+      "terminal": "completed"
+    },
+    "stage_errors": {
+      "council": "response_invalid_schema"
+    },
+    "stop_reason": "response_invalid_schema",
+    "completed_cycles": 0,
+    "completed_roles": [
+      "MacroAnalyst",
+      "StructureAnalyst",
+      "PredictionAnalyst",
+      "RiskReviewer"
+    ],
+    "history": {
+      "rows": 1,
+      "reopened": true,
+      "state": "completed"
+    },
+    "sqlite_reopen_verified": true,
+    "application_requests": 5,
+    "estimated_tokens": 9042,
+    "reserved_tokens_cumulative": 14162,
+    "reported_tokens": 7249,
+    "charged_tokens": 7249,
+    "reasoning_tokens_included": 1384,
+    "reported_cost_nano_usd": null,
+    "charged_nano_usd": 0,
+    "broker_latency_ms": 33304.837,
+    "broker_accounting": [
+      {
+        "provider": "gateway",
+        "reserved_tokens": 2652,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 1628,
+        "reported_tokens": 1383,
+        "reasoning_tokens": 244,
+        "charged_tokens": 1383,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "azworxquant",
+        "returned_model": "subq-savant-1.4-free",
+        "latency_ms": 3650.84
+      },
+      {
+        "provider": "gateway",
+        "reserved_tokens": 2576,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 1552,
+        "reported_tokens": 1283,
+        "reasoning_tokens": 180,
+        "charged_tokens": 1283,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "azworxquant",
+        "returned_model": "subq-savant-1.4-free",
+        "latency_ms": 3942.532
+      },
+      {
+        "provider": "gateway",
+        "reserved_tokens": 2514,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 1490,
+        "reported_tokens": 1348,
+        "reasoning_tokens": 283,
+        "charged_tokens": 1348,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "azworxquant",
+        "returned_model": "subq-savant-1.4-free",
+        "latency_ms": 5022.226
+      },
+      {
+        "provider": "gateway",
+        "reserved_tokens": 2470,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 1446,
+        "reported_tokens": 1266,
+        "reasoning_tokens": 215,
+        "charged_tokens": 1266,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "azworxquant",
+        "returned_model": "subq-savant-1.4-free",
+        "latency_ms": 4349.724
+      },
+      {
+        "provider": "gateway",
+        "reserved_tokens": 3950,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 2926,
+        "reported_tokens": 1969,
+        "reasoning_tokens": 462,
+        "charged_tokens": 1969,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "azworxquant",
+        "returned_model": "subq-savant-1.4-free",
+        "latency_ms": 16339.515
+      }
+    ],
+    "council_attempts": [
+      {
+        "role": "MacroAnalyst",
+        "result": "success",
+        "finish_reason": "stop",
+        "retry": false,
+        "fallback": false
+      },
+      {
+        "role": "StructureAnalyst",
+        "result": "success",
+        "finish_reason": "stop",
+        "retry": false,
+        "fallback": false
+      },
+      {
+        "role": "PredictionAnalyst",
+        "result": "success",
+        "finish_reason": "stop",
+        "retry": false,
+        "fallback": false
+      },
+      {
+        "role": "RiskReviewer",
+        "result": "success",
+        "finish_reason": "stop",
+        "retry": false,
+        "fallback": false
+      },
+      {
+        "role": "ChallengerProposer",
+        "result": "response_invalid_schema",
+        "finish_reason": null,
+        "retry": false,
+        "fallback": false
+      }
+    ],
+    "gateway_usage_rows": [
+      {
+        "id": 237,
+        "utc": "2026-12-08T23:37:41.350Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1089,
+        "completion_tokens": 294,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1383
+      },
+      {
+        "id": 238,
+        "utc": "2026-12-08T23:37:45.376Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1042,
+        "completion_tokens": 241,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1283
+      },
+      {
+        "id": 239,
+        "utc": "2026-12-08T23:37:50.436Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1019,
+        "completion_tokens": 329,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1348
+      },
+      {
+        "id": 240,
+        "utc": "2026-12-08T23:37:54.810Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1020,
+        "completion_tokens": 246,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1266
+      },
+      {
+        "id": 241,
+        "utc": "2026-12-08T23:38:11.233Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1185,
+        "completion_tokens": 784,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1969
+      }
+    ],
+    "gateway_costs_all_zero": true,
+    "gateway_internal_attempt_count_available": false,
+    "received_usage_reconciled": true,
+    "matched_usage_rows": [
+      {
+        "broker_attempt": 1,
+        "router_usage_row": 237,
+        "tokens": 1383
+      },
+      {
+        "broker_attempt": 2,
+        "router_usage_row": 238,
+        "tokens": 1283
+      },
+      {
+        "broker_attempt": 3,
+        "router_usage_row": 239,
+        "tokens": 1348
+      },
+      {
+        "broker_attempt": 4,
+        "router_usage_row": 240,
+        "tokens": 1266
+      },
+      {
+        "broker_attempt": 5,
+        "router_usage_row": 241,
+        "tokens": 1969
+      }
+    ],
+    "unmatched_gateway_chat_rows": [],
+    "experiment": {},
+    "evaluation": {},
+    "reflection": {}
   }
 }
