@@ -431,6 +431,79 @@ class Mission22BTests(unittest.TestCase):
                     server.should_exit = True
                     thread.join(timeout=5)
 
+    def test_stage_b_smoke_launcher_offline(self):
+        import http.server
+        import shutil
+        import subprocess
+
+        if os.name != "nt" or not shutil.which("powershell"):
+            self.skipTest("Windows PowerShell launcher test requires Windows")
+
+        received = []
+
+        class _SmokeHandler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length", "0"))
+                raw_body = self.rfile.read(length)
+                received.append((self.path, self.headers.get("Authorization"), json.loads(raw_body)))
+                resp = json.dumps({
+                    "id": "chatcmpl-smoke",
+                    "model": "oc/deepseek-v4.1-flash-free",
+                    "choices": [{
+                        "index": 0,
+                        "finish_reason": "stop",
+                        "message": {"role": "assistant", "content": json.dumps({"status": "ok", "synthetic": True})},
+                    }],
+                    "usage": {"prompt_tokens": 120, "completion_tokens": 12, "total_tokens": 132},
+                }).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(resp)))
+                self.end_headers()
+                self.wfile.write(resp)
+
+            def log_message(self, *_args):
+                return
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _SmokeHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            port = server.server_address[1]
+            secret = "sk-stage-b-offline-test-secret"
+            ps_cmd = (
+                f"$k = ConvertTo-SecureString '{secret}' -AsPlainText -Force; "
+                f"& '.\\tools\\stage_b_smoke.ps1' -Endpoint 'http://127.0.0.1:{port}/v1' "
+                f"-PricingConfirm 'free 0' -ApiKey $k; "
+                f"Write-Output ('ENV_KEY=' + $env:AQ_STAGE_B_KEY)"
+            )
+            proc = subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+                cwd=Path(__file__).resolve().parents[1],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            self.assertEqual(len(received), 1)
+            self.assertEqual(received[0][0], "/v1/chat/completions")
+            self.assertEqual(received[0][1], f"Bearer {secret}")
+            self.assertNotIn(secret, proc.stdout)
+            self.assertIn("ENV_KEY=\n", proc.stdout.replace("\r\n", "\n"))
+            json_start = proc.stdout.index("{")
+            json_end = proc.stdout.rindex("}") + 1
+            result = json.loads(proc.stdout[json_start:json_end])
+            self.assertEqual(result["execution_mode"], "external-ai")
+            self.assertEqual(result["returned_model"], "oc/deepseek-v4.1-flash-free")
+            self.assertEqual(result["finish_reason"], "stop")
+            self.assertEqual(result["reserved_cost_nano_usd"], 0)
+            self.assertIsNone(result["actual_billed_nano_usd"])
+            self.assertTrue(result["structured_output_valid"])
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+
 
 if __name__ == "__main__":
     unittest.main()
