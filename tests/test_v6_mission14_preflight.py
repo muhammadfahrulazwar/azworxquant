@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 from azworxquant.v6 import admission
 import tools.mission14_pilot as pilot
@@ -28,33 +29,44 @@ class EvidenceGenerationTests(unittest.TestCase):
         host = admission.host_target()
         plat = {"win": "win_amd64", "linux": "manylinux_2_17_" + host["machine"],
                 "macosx": "macosx_11_0_" + host["machine"]}[host["family"]]
-        tag = f"{host['python_tag']}-{host['abi_tag']}-{plat}"
+        self.tag = f"{host['python_tag']}-{host['abi_tag']}-{plat}"
         (info / "METADATA").write_text("Metadata-Version: 2.1\nName: nautilus_trader\nVersion: 2.0.0rc10\n")
-        (info / "WHEEL").write_text(f"Wheel-Version: 1.0\nTag: {tag}\n")
+        (info / "WHEEL").write_text(f"Wheel-Version: 1.0\nTag: {self.tag}\n")
         (info / "RECORD").write_text(f"m.py,{_rh(b'module')},6\ncore.so,{_rh(b'binary')},6\n"
                                      "nautilus_trader-2.0.0rc10.dist-info/RECORD,,\n")
         self.dist = metadata.PathDistribution(info)
-        self.wheel = self.root / "x.whl"
-        self.wheel.write_bytes(b"synthetic wheel")
-        self.sbom = self.root / "sbom.json"
-        self.sbom.write_text("{}")
-        self.sec = self.root / "sec.json"
-        self.sec.write_text(json.dumps({"osv_findings": 0, "unresolved_licenses": 0}))
+        # Synthetic "audited rebuild" build-evidence artifact.
+        self.build_dir = self.root / "evidence"
+        (self.build_dir / "wheels").mkdir(parents=True)
+        self.wheel = self.build_dir / "wheels" / "nautilus_trader-2.0.0rc10-test.whl"
+        with zipfile.ZipFile(self.wheel, "w") as archive:
+            archive.writestr("nautilus_trader-2.0.0rc10.dist-info/WHEEL", f"Wheel-Version: 1.0\nTag: {self.tag}\n")
+            archive.writestr("core.so", b"binary")
+        self.wheel_hash = sha256(self.wheel.read_bytes()).hexdigest()
+        (self.build_dir / "wheel-sha256.txt").write_text(f"{self.wheel_hash}  wheels/{self.wheel.name}\n")
+        (self.build_dir / "source.txt").write_text("a" * 40 + "\n")
+        (self.build_dir / "source.patch").write_text("patch")
+        (self.build_dir / "Cargo.lock").write_text("lock")
+        (self.build_dir / "source-sbom.cdx.json").write_text(json.dumps({"components": [
+            {"properties": [{"name": "aq:license-expression", "value": "MIT"}]}]}))
+        (self.build_dir / "source-osv.json").write_text(json.dumps([{"name": "x", "version": "1", "advisories": []}]))
+        (self.build_dir / "candidate-parity.txt").write_text("V1/RC10 parity verified across 7 deterministic fixture scenarios\n")
         row = {"engine": "x", "net_pnl_usd": "1.00", "cash_usd": "2.00"}
         self.v1, self.rc = self.root / "v1.json", self.root / "rc.json"
         self.v1.write_text(json.dumps({"control": {**row, "engine": "v1"}}))
         self.rc.write_text(json.dumps({"control": {**row, "engine": "rc10"}}))
 
     def build(self, **over):
-        args = dict(wheel=self.wheel, upstream_rev="a" * 40, sbom=self.sbom, security_report=self.sec,
-                    reviewed_by="synthetic reviewer", reviewed_at="2026-12-10T05:00:00Z",
-                    parity_v1=self.v1, parity_rc10=self.rc, distribution=self.dist)
+        args = dict(build_dir=self.build_dir, wheel=self.wheel, reviewed_by="synthetic reviewer",
+                    reviewed_at="2026-12-10T05:00:00Z", parity_v1=self.v1, parity_rc10=self.rc,
+                    distribution=self.dist, reference_hash="9" * 64)
         args.update(over)
-        with patch.object(native, "pinned_wheel_hash", return_value=sha256(b"synthetic wheel").hexdigest()):
-            return native.build(**args)
+        return native.build(**args)
 
     def test_generated_evidence_is_admitted_only_when_pinned_and_after_deadline(self):
         evidence = self.build()
+        self.assertEqual(evidence["native_build"]["build_kind"], "audited-rebuild")
+        self.assertNotEqual(evidence["native_build"]["wheel_sha256"], evidence["native_build"]["reference_wheel_sha256"])
         path = self.root / "evidence.json"
         path.write_text(json.dumps(evidence, sort_keys=True))
         pin = self.root / "pin.json"
@@ -67,23 +79,36 @@ class EvidenceGenerationTests(unittest.TestCase):
         self.assertIn("publication-age gate closed", admission.verify_native_admission(
             path, now=admission.PUBLICATION_AGE_UTC - timedelta(seconds=1), pin_file=pin, distribution=self.dist))
 
+    def test_reference_wheel_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "reference wheel cannot be admitted"):
+            self.build(reference_hash=self.wheel_hash)
+
+    def test_wheel_must_be_the_reviewed_build_artifact(self):
+        other = self.build_dir / "wheels" / "other.whl"
+        other.write_bytes(b"not the reviewed wheel")
+        with self.assertRaisesRegex(ValueError, "not the one recorded"):
+            self.build(wheel=other)
+
+    def test_installed_binary_must_match_reviewed_wheel(self):
+        (self.root / "site" / "core.so").write_bytes(b"swapped!")
+        with self.assertRaises(ValueError):  # RECORD hash or wheel-member comparison fails
+            self.build()
+
     def test_generator_refuses_bad_inputs_and_never_writes_a_pin(self):
-        with self.assertRaisesRegex(ValueError, "pin"):
-            native.build(wheel=self.wheel, upstream_rev="a" * 40, sbom=self.sbom, security_report=self.sec,
-                         reviewed_by="r", reviewed_at="2026-12-10T05:00:00Z", parity_v1=self.v1,
-                         parity_rc10=self.rc, distribution=self.dist)
         with self.assertRaisesRegex(ValueError, "reviewer"):
             self.build(reviewed_by=" ")
+        (self.build_dir / "source.txt").write_text("abc")
         with self.assertRaisesRegex(ValueError, "revision"):
-            self.build(upstream_rev="abc")
+            self.build()
+        (self.build_dir / "source.txt").write_text("a" * 40)
         self.rc.write_text(json.dumps({"control": {"net_pnl_usd": "9.00", "cash_usd": "2.00"}}))
         with self.assertRaisesRegex(ValueError, "parity"):
             self.build()
-        self.assertNotIn("PIN_FILE.write", Path(native.__file__).read_text(encoding="utf-8"))
+        self.assertNotIn("PIN_FILE", Path(native.__file__).read_text(encoding="utf-8").split("def main")[0].replace(
+            "NATIVE_ADMISSION_PIN.json", ""))
 
-    def test_real_requirements_pin_is_parsed(self):
-        self.assertEqual(len(native.pinned_wheel_hash()), 64)
-
+    def test_real_requirements_reference_pin_is_parsed(self):
+        self.assertEqual(len(native.reference_wheel_hash()), 64)
 
 class PilotOrchestrationTests(unittest.TestCase):
     def test_full_run_sequence_with_mocked_subprocesses(self):

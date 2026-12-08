@@ -39,12 +39,15 @@ class AdmissionEvidenceTests(unittest.TestCase):
         self.module = site / "module.py"
         self.binary = site / "native.bin.so"
         self.evidence = {
-            "native_build": {"verified": True, "version": "2.0.0rc10", "wheel_sha256": H, "upstream_rev": "b" * 40},
+            "native_build": {"verified": True, "build_kind": "audited-rebuild", "version": "2.0.0rc10", "wheel_sha256": H,
+                             "reference_wheel_sha256": "9" * 64, "upstream_rev": "b" * 40,
+                             "source_patch_sha256": "7" * 64, "cargo_lock_sha256": "8" * 64},
             "dependency_security": {"osv_findings": 0, "unresolved_licenses": 0, "sbom_sha256": "c" * 64,
                                     "reviewed_by": "synthetic-reviewer", "reviewed_at": "2026-12-10T00:00:00Z"},
             "installed_wheel": {"wheel_sha256": H, "record_sha256": admission.installed_integrity(self.dist),
                                 "wheel_tag": self.tag,
-                                "binaries": [{"path": "native.bin.so", "sha256": sha256(b"synthetic native binary").hexdigest()}]},
+                                "binaries": [{"path": "native.bin.so", "sha256": sha256(b"synthetic native binary").hexdigest(),
+                                             "wheel_member_sha256": sha256(b"synthetic native binary").hexdigest()}]},
             "parity": {"result": "PASS", "strategies": ["S0", "S1", "S2"],
                        "baseline_sha256": "d" * 64, "rc10_sha256": "d" * 64},
         }
@@ -121,12 +124,23 @@ class AdmissionEvidenceTests(unittest.TestCase):
         changed["installed_wheel"]["wheel_tag"] = "cp313-cp313-win32"
         self.assertIn("installed WHEEL tag differs from evidence", self.check(changed))
         changed = json.loads(json.dumps(self.evidence))
-        changed["installed_wheel"]["binaries"][0]["sha256"] = "9" * 64
+        changed["installed_wheel"]["binaries"][0].update(sha256="9" * 64, wheel_member_sha256="9" * 64)
         self.assertTrue(any("binary hash differs" in item for item in self.check(changed)))
         changed["installed_wheel"]["binaries"] = []
         self.assertIn("native binary evidence missing", self.check(changed))
         changed["installed_wheel"]["binaries"] = [{"path": "module.py", "sha256": "1" * 64}]
         self.assertIn("native binary not listed in installed RECORD", self.check(changed))
+
+    def test_reference_wheel_and_unbound_binaries_are_never_admitted(self):
+        for mutate in (lambda e: e["native_build"].update(reference_wheel_sha256=H, wheel_sha256=H),
+                       lambda e: e["native_build"].update(build_kind="reference-pypi"),
+                       lambda e: e["native_build"].pop("source_patch_sha256"),
+                       lambda e: e["installed_wheel"]["binaries"][0].update(wheel_member_sha256="1" * 64)):
+            changed = json.loads(json.dumps(self.evidence))
+            mutate(changed)
+            self.assertTrue(set(self.check(changed)) & {"native build not verified",
+                                                          "installed-wheel evidence incomplete",
+                                                          "native binary not listed in installed RECORD"})
 
     def test_tampered_native_binary_detected(self):
         self.binary.write_bytes(b"tampered native binary")

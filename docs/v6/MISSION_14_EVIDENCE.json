@@ -100,8 +100,8 @@
     }
   },
   "tests": {
-    "full_suite_total": 172,
-    "passed": 158,
+    "full_suite_total": 176,
+    "passed": 162,
     "failed": 0,
     "skipped": 14,
     "mission08_to_14_suite": {
@@ -111,7 +111,7 @@
       "aq_require_intelligence": "1",
       "aq_require_browser": "1"
     },
-    "note": "local run without AQ_REQUIRE_BROWSER for the full suite; pilot/preflight files run with AQ_REQUIRE_BROWSER=1 (10 tests OK)"
+    "note": "Windows full suite; Linux (WSL) 176 total, 158 passed, 18 skipped"
   },
   "native_engine_gate": {
     "blocked_until_wib": "2026-12-10T10:08:15.108030+07:00",
@@ -150,28 +150,55 @@
   },
   "preflight": {
     "date_utc": "2026-12-07",
-    "base_commit": "9c661e0358c33958888a96bdf289b7a3d54694df",
+    "base_commit": "2528d7867916dcef1b99348d5bc9e822a9ca0a34",
     "execution_environment": {
-      "windows": "Windows 11 Home",
-      "wsl_version": 2,
-      "virtualization_enabled": true,
-      "wsl_distributions": [
-        "docker-desktop (stopped, internal)"
-      ],
-      "suitable_linux_python": false,
-      "docker_daemon_running": false,
-      "recommendation": "Ubuntu 24.04 on WSL2 with CPython 3.13 venv; requires owner approval before installation",
-      "installed": false
+      "windows": "Windows 11 Home (primary OS unchanged)",
+      "wsl": "WSL 3.0.5.0, kernel 6.18.58.1-1",
+      "distribution": "Ubuntu-24.04 (24.04.5 LTS), user aq, glibc 2.39, x86_64",
+      "default_distro_unchanged": "docker-desktop",
+      "installed": true,
+      "admin_required": false,
+      "python": {
+        "version": "3.13.18",
+        "source": "astral-sh/python-build-standalone 20261201",
+        "tarball_sha256": "74476ed07c13f985dec8d55715c71154c1b2e88c9bcd0ef3c3ed39e8e14fef0c",
+        "matches_release_SHA256SUMS": true,
+        "gil_disabled": false
+      },
+      "venvs": {
+        "venv-rc10": "empty until audited wheel",
+        "venv-v1": "empty",
+        "venv-chronos": "installed, pip check clean"
+      },
+      "linux_tests": {
+        "total": 176,
+        "passed": 158,
+        "failed": 0,
+        "skipped": 18,
+        "note": "stdlib CPython 3.13 on Linux, no nautilus/browser deps"
+      }
     },
     "chronos": {
-      "code_checkout_present": false,
-      "model_weights_present": false,
-      "torch_present": false,
-      "safetensors_present": false,
-      "pinned_code_revision": "e92ce1f306e69c4a2f734057178dc33b7d11e218",
-      "pinned_model_revision": "a0e552de83495b5c28c14c71c374f3e33280b340"
+      "code_checkout_present": true,
+      "code_commit_verified": "e92ce1f306e69c4a2f734057178dc33b7d11e218",
+      "code_tree_clean": true,
+      "model_revision": "a0e552de83495b5c28c14c71c374f3e33280b340",
+      "model_artifacts": {
+        "config.json": "278f0086733031635fb1c861cb01c1bad6477420c7fcb19381a2993e335785e0",
+        "model.safetensors": "75068728d376d2bec670379eeef4bfb4d24c0cfe24d957451f8d19b447030a32"
+      },
+      "model_hashes_match_prediction_py": true,
+      "dependencies": {
+        "count": 46,
+        "torch": "2.15.0+cpu (download.pytorch.org, sha256 0f6f69701b2d38ddc412364dfb92e2e13e74960d33fa3573b4930ced626e81c7)",
+        "verified_against_index_digests": true,
+        "lock_file": "requirements-v6-prediction.lock.txt",
+        "lock_file_sha256": "c2c2d7b2c56d0bf6a655637acbf8947bb37d80e3f913358bda8fc2736ca3b97e",
+        "correction": "a cp313t (free-threaded) psutil wheel was selected by mistake and replaced by the abi3 wheel before install"
+      },
+      "synthetic_smoke": "deterministic forecast on a synthetic series; no external AI inference"
     },
-    "native_evidence_tool": "tools/native_evidence.py",
+    "native_evidence_tool": "tools/native_evidence.py (v2: --build-evidence-dir)",
     "procedure": "docs/v6/MISSION_14_NATIVE_EVIDENCE_PROCEDURE.md",
     "owner_review_packet": "docs/v6/MISSION_14_OWNER_REVIEW_PACKET.md",
     "ci_browser_verification_includes": "tests/test_v6_mission14_pilot.py (3 gate rows with names and statuses)",
@@ -179,6 +206,22 @@
     "history_replayed": false,
     "ai_inference_repeated": false,
     "approval_fabricated": false,
-    "pin_created": false
+    "pin_created": false,
+    "rc10_wheels": {
+      "reference_pypi_wheel_sha256": "95a69f10da998add261980d0d9e4555c1c2529561f8b06b9a97eab4ad4273df6",
+      "reference_admitted": false,
+      "audited_rebuild_required": true,
+      "audited_rebuild_source_rev": "09d9233f940a52eeba235063367dc3338cd15313",
+      "evidence_binds": [
+        "wheel_sha256 (in build artifact wheel-sha256.txt, != reference)",
+        "source_patch_sha256",
+        "cargo_lock_sha256",
+        "sbom_sha256",
+        "record_sha256",
+        "wheel_tag vs host",
+        "native binaries == reviewed wheel members"
+      ]
+    },
+    "risk_limits_changed": false
   }
 }

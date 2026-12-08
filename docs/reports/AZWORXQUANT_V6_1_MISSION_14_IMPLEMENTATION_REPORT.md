@@ -18,29 +18,26 @@
 python tools\run_mission14_council.py --output-dir "$env:LOCALAPPDATA\AzworxQuant\m14_session"
 ```
 
-## 3. Verifikasi Pengujian & Gate Keamanan
+## 3. Status Terkini (menggantikan angka dan klaim bagian lama)
+- **Tes terbaru (Windows, `python -m unittest discover -s tests`):** **176 tes**, **162 passed**, **0 failed**, **14 skipped**. Angka lama (151/137, 155/141, 165/151, 167/153, 172/158) hanya riwayat. Tes pilot, preflight, dan admisi mencakup browser nyata (`AQ_REQUIRE_BROWSER=1`) pada tabel tiga gate.
+- **Linux (WSL2 Ubuntu 24.04, CPython 3.13.18 stdlib):** 176 tes, OK, 158 passed, 18 skipped (tanpa dependensi intelligence/browser dan tanpa nautilus), pada kode terbaru.
+- **Gate native RC10:** tertutup hingga **10 Desember 2026, 10:08:15.108030 WIB**. RC10 belum dibangun.
 
-- **Suite Penuh (`python -m unittest discover -s tests -q`):** **151 tes** — **137 passed**, **0 failed**, **14 skipped**.
-- **Suite Mission 08–14 (`AQ_REQUIRE_INTELLIGENCE=1`, `AQ_REQUIRE_BROWSER=1`):** **35/35 passed**.
-- **End-to-end Mock Runner (`python tools/run_mission14_council.py --output-dir <temp> --mock --no-open`):** **exit code 0**, menghasilkan `dashboard.html` dengan Lightweight Charts 5.3.0 terverifikasi.
-- **Gate Native RC10:** Tetap tertutup hingga **10 Desember 2026, 10:08:15.108030 WIB**.
+## 4. Diskrepansi `quality.json` (terselesaikan)
+Run normalisasi pertama tidak memakai `--status-member`, sehingga 9 gap tidak terklasifikasi (`4f689242...`). Draft 07B memakai `--status-member DAT_ASCII_XAUUSD_T_202611.txt`. Menjalankan ulang dengan opsi itu menghasilkan `e3dc4f0e...` identik byte-per-byte (8 gap vendor, 1 tidak terklasifikasi). `normalized.csv` dan `source-ordinals.txt` identik di kedua run. Berkas lama tidak diubah.
 
-## 4. Tindak Lanjut: Diskrepansi quality.json dan Persiapan Pilot
-- **Diskrepansi terselesaikan:** run normalisasi pertama tidak memakai `--status-member`, sehingga 9 gap tidak terklasifikasi. Draft 07B memakai `--status-member DAT_ASCII_XAUUSD_T_202611.txt`. Menjalankan ulang dengan opsi itu menghasilkan `quality.json` `e3dc4f0e...` identik byte-per-byte (8 gap vendor, 1 tidak terklasifikasi), dan `normalized.csv`/`source-ordinals.txt` identik. Berkas lama tidak diubah.
-- **Receipt tanpa tanda tangan:** `APPROVAL_UNSIGNED.json`, `MANIFEST_TEMPLATE.json`, `OWNER_REVIEW_RECEIPT_V2.json` ada di `...\202611_normalized_with_status\pilot` (di luar repo). `approved_by`, `reviewed_at`, `permission_evidence` masih null; tidak ada persetujuan yang dipalsukan.
-- **Perintah pilot tunggal:** `python -m tools.mission14_pilot run --approval <signed.json> --native-evidence <evidence.json> --workdir <di-luar-repo> --instrument-spec-ref <ref> --rc10-python <py> --ai-python <py> --chronos-src <dir> --chronos-model <dir>`. Menolak jika salah satu dari tiga gate belum PASS: persetujuan owner, batas waktu RC10 (10 Des 2026 10:08:15.108030 WIB), dan evidence native yang di-pin hash. Belum dijalankan.
-- **Batasan:** `admission.py` masih menolak `authorized-historical` untuk RC10 dan tidak dilonggarkan; perlu perubahan terkaji terpisah setelah review native.
-- **Tes:** 155 tes, 141 passed, 14 skipped, 0 failed (4 tes baru). Render browser dashboard untuk tabel gate baru belum diverifikasi di browser.
+## 5. Admisi Historis: Tiga Gate
+`tools/mission14_pilot.py run` mensyaratkan ketiganya PASS dan argumen `--native-evidence`:
+1. `human-owner-approval`: receipt yang diisi owner dan terikat ke hash dataset (belum ada; receipt tanpa tanda tangan tersedia).
+2. `native-rc10-publication-age`: 10 Des 2026 10:08:15.108030 WIB.
+3. `native-rc10-admission-evidence`: evidence yang di-pin hash di `docs/v6/NATIVE_ADMISSION_PIN.json` (belum ada).
 
-## 5. Pengetatan Admisi Data Historis
-- Melewati batas 10 Des 2026 10:08:15.108030 WIB saja tidak cukup. `admission.py` kini mensyaratkan evidence terkaji yang di-pin hash di `docs/v6/NATIVE_ADMISSION_PIN.json` (belum ada, sehingga gate tertutup): build native terverifikasi, review keamanan dependensi (0 temuan OSV, 0 lisensi tak terselesaikan), integritas wheel terpasang (hash RECORD dihitung ulang), dan paritas fixture S0/S1/S2.
-- Diuji hanya dengan evidence sintetis; gate asli tidak dibuka. Tabel gate dashboard diverifikasi di browser sungguhan. Suite: 165 tes, 151 passed, 14 skipped, 0 failed.
+Evidence mengikat artefak build teraudit, bukan wheel referensi PyPI: wheel hasil build ulang `v6-native-review` (`build_kind = audited-rebuild`, hash berbeda dari referensi `95a69f10...`), hash patch dan `Cargo.lock`, review keamanan (0 temuan OSV, 0 lisensi tak terselesaikan), integritas RECORD terpasang, kecocokan tag WHEEL/ABI/OS/CPU host, serta hash binary native terpasang yang sama dengan anggota wheel teraudit. Lihat `docs/v6/MISSION_14_NATIVE_EVIDENCE_PROCEDURE.md`. Semua diuji dengan evidence sintetis; gate asli tidak dibuka.
 
-## 6. Preflight Akhir
-- **Lingkungan:** WSL2 aktif dan virtualisasi hidup, tetapi satu-satunya distro adalah `docker-desktop` (berhenti, internal) dan daemon Docker tidak berjalan. Belum ada Linux Python yang layak untuk wheel RC10 (CPython 3.13 Linux x86-64). Rekomendasi: Ubuntu 24.04 di WSL2 dengan venv CPython 3.13, membutuhkan persetujuan owner. Tidak ada yang dipasang.
-- **Chronos-Bolt:** kode, bobot model, `torch` dan `safetensors` belum ada secara lokal. Revisi pin ada di `MISSION_04_PREDICTION_DEPENDENCIES.json`.
-- **CI:** `tests/test_v6_mission14_pilot.py` masuk job `browser-verification` (wajib) dan menegaskan tiga baris gate beserta statusnya di browser nyata.
-- **Evidence native:** `tools/native_evidence.py` dan `docs/v6/MISSION_14_NATIVE_EVIDENCE_PROCEDURE.md`; diuji round-trip dengan input sintetis. Alat tidak membuat pin.
-- **Orkestrasi pilot:** diuji penuh dengan subprocess tersimulasi (import, dev, holdout, tiga forecast; setiap gate tertutup memblokir semuanya).
-- **Review owner:** `docs/v6/MISSION_14_OWNER_REVIEW_PACKET.md`.
-- RC10 tidak dibangun, replay historis dan inferensi AI tidak dijalankan, tidak ada persetujuan atau pin yang dibuat.
+## 6. Lingkungan Eksekusi dan Chronos-Bolt (terpasang)
+- Windows tetap OS utama. Ubuntu 24.04 di WSL2 terpasang (pengguna `aq`, glibc 2.39); distro default tidak diubah. CPython 3.13.18 (python-build-standalone `20261201`, hash tarball cocok dengan `SHA256SUMS`). Venv `venv-rc10` dan `venv-v1` masih kosong menunggu wheel teraudit.
+- Chronos-Bolt Tiny: kode di commit `e92ce1f3...`, model revisi `a0e552de...` dengan `config.json` dan `model.safetensors` cocok dengan hash di `prediction.py`; 45 wheel PyPI dan `torch 2.15.0+cpu` diverifikasi terhadap digest indeks dan dikunci di `requirements-v6-prediction.lock.txt`. Uji sintetis di Linux: forecast deterministik pada deret sintetis, `pip check` bersih. Tidak ada inferensi AI eksternal, tidak ada replay historis.
+- Batas risiko trading tidak diubah. Temuan `max_notional` dan `max_spread` ada di paket review owner.
+
+## 7. Review Owner
+Paket review: `docs/v6/MISSION_14_OWNER_REVIEW_PACKET.md`. Receipt tanpa tanda tangan: `%LOCALAPPDATA%\AzworxQuant\private_histdata\202611_normalized_with_status\pilot\`. Tidak ada persetujuan yang dibuat.

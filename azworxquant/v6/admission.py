@@ -95,7 +95,7 @@ def verify_target(distribution, wheel: dict, host: dict) -> list:
     for item in binaries:
         path = item.get("path") if isinstance(item, dict) else None
         if not (isinstance(path, str) and path.lower().endswith((".so", ".pyd", ".dylib")) and path in recorded
-                and _hex(item.get("sha256"))):
+                and _hex(item.get("sha256")) and item.get("wheel_member_sha256") == item.get("sha256")):
             unmet.append("native binary not listed in installed RECORD")
             continue
         try:
@@ -125,8 +125,14 @@ def verify_native_admission(evidence_path, *, now=None, pin_file=None, distribut
         return unmet + ["evidence malformed"]
     build, security, wheel, parity = (evidence.get(k) for k in
                                       ("native_build", "dependency_security", "installed_wheel", "parity"))
+    # The admitted artifact is the audited rebuild (v6-native-review), never the PyPI reference wheel
+    # used by earlier fixture work. Evidence names both and they must differ.
     if not (isinstance(build, dict) and build.get("verified") is True and build.get("version") == RC10_VERSION
-            and _hex(build.get("wheel_sha256")) and len(str(build.get("upstream_rev", ""))) == 40):
+            and build.get("build_kind") == "audited-rebuild"
+            and _hex(build.get("wheel_sha256")) and _hex(build.get("reference_wheel_sha256"))
+            and build["wheel_sha256"] != build["reference_wheel_sha256"]
+            and _hex(build.get("source_patch_sha256")) and _hex(build.get("cargo_lock_sha256"))
+            and len(str(build.get("upstream_rev", ""))) == 40):
         unmet.append("native build not verified")
     if not (isinstance(security, dict) and security.get("osv_findings") == 0
             and security.get("unresolved_licenses") == 0 and _text(security.get("reviewed_by"))
