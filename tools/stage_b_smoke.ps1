@@ -71,7 +71,9 @@ if not model:
     conn = test_gateway_connection(endpoint, secret)
     if not conn.get("ok"):
         raise RuntimeError(f"{conn.get('error')}: {conn.get('message')}")
-    model = conn["resolved_model"]
+    model = conn.get("resolved_model")
+    if not model:
+        raise RuntimeError("Gateway did not advertise an automatic routing model; pass -Model explicitly.")
 
 config = build_gateway_config(
     endpoint,

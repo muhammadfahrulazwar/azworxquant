@@ -444,7 +444,7 @@ class Mission22BTests(unittest.TestCase):
         class _SmokeHandler(http.server.BaseHTTPRequestHandler):
             def do_GET(self):
                 if self.path == "/v1/models":
-                    resp = json.dumps({"data": [{"id": "gateway-auto-model"}]}).encode("utf-8")
+                    resp = json.dumps({"data": [{"id": "auto"}]}).encode("utf-8")
                     self.send_response(200)
                     self.send_header("Content-Type", "application/json")
                     self.send_header("Content-Length", str(len(resp)))
@@ -460,7 +460,7 @@ class Mission22BTests(unittest.TestCase):
                 received.append((self.path, self.headers.get("Authorization"), json.loads(raw_body)))
                 resp = json.dumps({
                     "id": "chatcmpl-smoke",
-                    "model": "gateway-auto-model",
+                    "model": "auto",
                     "choices": [{
                         "index": 0,
                         "finish_reason": "stop",
@@ -506,7 +506,7 @@ class Mission22BTests(unittest.TestCase):
             json_end = proc.stdout.rindex("}") + 1
             result = json.loads(proc.stdout[json_start:json_end])
             self.assertEqual(result["execution_mode"], "external-ai")
-            self.assertEqual(result["returned_model"], "gateway-auto-model")
+            self.assertEqual(result["returned_model"], "auto")
             self.assertEqual(result["finish_reason"], "stop")
             self.assertEqual(result["reserved_cost_nano_usd"], 0)
             self.assertIsNone(result["actual_billed_nano_usd"])
@@ -520,12 +520,12 @@ class Mission22BTests(unittest.TestCase):
         import http.server
         from azworxquant.v6.terminal_broker import build_gateway_config, test_gateway_connection
 
-        state = {"status": 200, "models": [{"id": "auto-route-1"}]}
+        state = {"status": 200, "payload": {"data": [{"id": "custom-only"}]}}
 
         class _ConnHandler(http.server.BaseHTTPRequestHandler):
             def do_GET(self):
                 self.send_response(state["status"])
-                body = json.dumps({"data": state["models"]}).encode("utf-8")
+                body = json.dumps(state["payload"]).encode("utf-8")
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
@@ -539,6 +539,11 @@ class Mission22BTests(unittest.TestCase):
         thread.start()
         try:
             base = f"http://127.0.0.1:{server.server_address[1]}/v1"
+            no_auto = test_gateway_connection(base, "sk-test")
+            self.assertTrue(no_auto["ok"])
+            self.assertIsNone(no_auto["resolved_model"])
+
+            state["payload"] = {"default_model": "auto-route-1", "data": [{"id": "other"}, {"id": "auto-route-1"}]}
             ok = test_gateway_connection(base, "sk-test")
             self.assertTrue(ok["ok"])
             self.assertEqual(ok["resolved_model"], "auto-route-1")
@@ -549,7 +554,7 @@ class Mission22BTests(unittest.TestCase):
                 self.assertFalse(res["ok"])
                 self.assertEqual(res["error"], expected_err)
 
-            state.update(status=200, models=[])
+            state.update(status=200, payload={"data": []})
             empty = test_gateway_connection(base, "sk-test")
             self.assertFalse(empty["ok"])
             self.assertEqual(empty["error"], "unavailable_route")

@@ -299,6 +299,22 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
         session_secrets[provider_id] = secret
         return Evidence(status="verified", data={"provider_id": provider_id, "stored": "session-memory-only"})
 
+    @app.post("/api/v1/providers/test", response_model=Evidence)
+    def test_provider_connection(body: dict):
+        from azworxquant.v6.terminal_broker import test_gateway_connection
+
+        base_url = body.get("base_url")
+        if not isinstance(base_url, str) or not base_url.strip():
+            return error(400, "invalid_base_url")
+        secret = body.get("secret")
+        if not isinstance(secret, str) or not secret.strip():
+            provider_id = body.get("provider_id", "gateway")
+            secret = session_secrets.get(provider_id, "")
+        res = test_gateway_connection(base_url.strip(), secret)
+        if not res.get("ok"):
+            return error(400, res.get("error", "unavailable_route"))
+        return Evidence(status="verified", data=res)
+
     @app.get("/api/v1/jobs", response_model=list[JobStatus])
     def jobs():
         return app.state.jobs.list()

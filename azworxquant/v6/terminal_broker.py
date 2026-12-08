@@ -204,7 +204,23 @@ def test_gateway_connection(base_url, api_key, *, timeout=5):
     if not models:
         return {"ok": False, "error": "unavailable_route", "status": 200,
                 "message": "Gateway returned no supported routing models."}
-    return {"ok": True, "base_url": base_url.rstrip("/"), "resolved_model": models[0], "model_count": len(models)}
+    resolved = None
+    if isinstance(payload, dict):
+        for key in ("default_model", "auto_model"):
+            if isinstance(payload.get(key), str) and payload.get(key) in models:
+                resolved = payload[key]
+                break
+    if resolved is None:
+        for candidate in ("auto", "default"):
+            if candidate in models:
+                resolved = candidate
+                break
+    return {
+        "ok": True,
+        "base_url": base_url.rstrip("/"),
+        "resolved_model": resolved,
+        "model_count": len(models),
+    }
 
 
 def build_gateway_config(
@@ -215,6 +231,8 @@ def build_gateway_config(
     max_output_tokens=2048,
     total_token_budget=4096,
     cost_nano_usd=0,
+    fixed_nano_usd=0,
+    max_nano_usd_per_token=0,
     api_key_env_var="AQ_GATEWAY_API_KEY",
     provider_id="gateway",
     display_name="Configured Gateway",
@@ -224,7 +242,7 @@ def build_gateway_config(
 
     pricing = {"tier": tier}
     if tier == "paid":
-        pricing.update({"fixed_nano_usd": 0, "max_nano_usd_per_token": max(1, cost_nano_usd // max(1, total_token_budget))})
+        pricing.update({"fixed_nano_usd": fixed_nano_usd, "max_nano_usd_per_token": max_nano_usd_per_token})
     return {
         "schema_version": 2,
         "mode": "free-only" if tier == "free" else "budget-controlled",
