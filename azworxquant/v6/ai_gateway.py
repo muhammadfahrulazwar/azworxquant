@@ -224,9 +224,12 @@ class ProviderProfile:
             if (self.api_base_url.rstrip("/") != SYSTEM_ONE_ORIGIN or capabilities != ("decision",)
                     or self.chat_path != "/systemone" or self.models_path or self.json_response_format):
                 raise ValueError("unsupported System One profile")
-        elif origin.hostname == "opencode.ai" and origin.path.startswith("/inference/go"):
-            if (origin.port not in (None, 443) or capabilities != ("embedding",) or origin.path.rstrip("/") != "/inference/go/openai/v1"
-                    or self.embedding_path != "/embeddings"):
+        elif origin.hostname == "opencode.ai" and any(
+            (origin.path.rstrip("/") + path).startswith("/inference/go/") for path in paths
+        ):
+            if (origin.port not in (None, 443) or capabilities != ("embedding",)
+                    or origin.path.rstrip("/") != "/inference/go/openai/v1"
+                    or self.embedding_path != "/embeddings" or self.models_path is not None):
                 raise ValueError("OpenCode Go application traffic requires a supported decision or embedding contract")
         if "structured_output" in capabilities and "chat" not in capabilities:
             raise ValueError("structured output requires chat")
