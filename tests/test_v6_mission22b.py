@@ -122,6 +122,12 @@ class Mission22BTests(unittest.TestCase):
         self.assertFalse(cfg.paid_authorized)
         with self.assertRaises(ValueError):
             orchestrator.configuration({"mode": "configured-external"})
+        external = {"mode": "configured-external", "external_authorized": True, "dataset": aligned.DATASET}
+        self.assertEqual(orchestrator.configuration({**external, "wall_seconds": 120}).wall_seconds, 120)
+        with self.assertRaises(ValueError):
+            orchestrator.configuration({**external, "wall_seconds": 121})
+        with self.assertRaises(ValueError):
+            orchestrator.configuration({"wall_seconds": 31})
 
     def test_jobs_reject_external_without_broker_or_auth(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -786,6 +792,7 @@ class Mission22BTests(unittest.TestCase):
                 "tinsel-alpha-free", "deepseek-v4.1-flash-free",
             ))
             profile = parse_registry(combo_cfg).providers["gateway"]
+            self.assertEqual(profile.timeout_seconds, 25)
             adapter = OpenAICompatibleAdapter(profile)
             response = {
                 "model": "tinsel-alpha-free",

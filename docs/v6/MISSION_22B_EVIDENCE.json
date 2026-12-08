@@ -162,5 +162,70 @@
       "historical_gates": "all three closed"
     },
     "report": "docs/reports/AZWORXQUANT_V6_1_MISSION_22B_LOCAL_ACCEPTANCE.md"
+  },
+  "windows_real_provider_acceptance": {
+    "baseline": "a9d4fe13f4d27907d68fe4ec3075a945f684f7af",
+    "status": "failed_closed",
+    "session": "87c33e4d9de1476eb568df78c3e8dcbc",
+    "created_utc": "2026-12-08T17:14:48.147359+00:00",
+    "elapsed_seconds": 6.016,
+    "trace_database_sha256": "705ce7656aa6ada35329bcb24e5a986a02595d7a0d4014006a27706020983521",
+    "route": "azworxquant",
+    "router_version": "0.5.128",
+    "routing_strategy": "smart",
+    "routing_model": "oc/jev-1.13-free",
+    "free_fallback_members": 11,
+    "ordered_member_list_sha256": "df945a9b0ce4056a62086226910f0279bd71c552b07a5371fde8f4af4ffb83a5",
+    "upstream_price_reference": "https://opencode.ai/docs/console/models/",
+    "application_limits": {
+      "cycles": 1,
+      "experiments": 1,
+      "requests": 7,
+      "tokens": 16384,
+      "spend_nano_usd": 0,
+      "wall_seconds": 120,
+      "gateway_timeout_seconds": 25,
+      "application_retries": 0
+    },
+    "application_result": {
+      "requests": 1,
+      "accepted_council_responses": 0,
+      "completed_cycles": 0,
+      "first_role": "MacroAnalyst",
+      "stop": "provider_usage_overage",
+      "application_request_latency_ms": 4537.688,
+      "reserved_request_tokens": 1132,
+      "broker_reconciled_request_tokens": 1480,
+      "per_request_overage_tokens": 348,
+      "broker_cost_nano_usd": 0,
+      "history_visible_after_reload": true
+    },
+    "upstream_usage_rows": [
+      {
+        "id": 230,
+        "timestamp_utc": "2026-12-08T17:14:53.958Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "status": "ok",
+        "prompt_tokens": 1094,
+        "completion_tokens": 386,
+        "reported_cost_usd": 0,
+        "upstream_latency_ms": null
+      }
+    ],
+    "total_upstream_attempts": null,
+    "proposal_experiment_evaluation_reflection_executed": false,
+    "historical_gates": "all three closed",
+    "runtime_regression": {
+      "windows_python": "3.13.17",
+      "playwright_channel": "msedge",
+      "modules": ["test_v6_mission21", "test_v6_mission22", "test_v6_mission22b"],
+      "initial_total": 37,
+      "initial_passed": 35,
+      "initial_skipped": 1,
+      "initial_errors": 1,
+      "corrected_test_fixture": "Use the aligned dataset when asserting the external runtime limit.",
+      "corrected_case_rerun": "passed"
+    }
   }
 }

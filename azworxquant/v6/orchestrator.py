@@ -65,9 +65,10 @@ def configuration(raw):
     if cfg.paid_authorized and cfg.mode != "configured-external":
         raise ValueError("paid authorization requires configured-external mode")
     cost_high = 10**11 if (cfg.mode == "configured-external" and cfg.paid_authorized) else 0
+    wall_high = 120 if cfg.mode == "configured-external" else 30
     for name, low, high in (
         ("max_cycles", 1, 9), ("experiment_budget", 0, 9), ("request_budget", 0, 63),
-        ("provider_request_budget", 0, 63), ("token_budget", 0, 100000), ("cost_budget", 0, cost_high), ("wall_seconds", 1, 30),
+        ("provider_request_budget", 0, 63), ("token_budget", 0, 100000), ("cost_budget", 0, cost_high), ("wall_seconds", 1, wall_high),
         ("memory_mib", 128, 512), ("concurrency", 1, 1),
     ):
         integer(getattr(cfg, name), low, high)

@@ -262,6 +262,7 @@ def build_gateway_config(
                 "protocol": "openai-compatible",
                 "capabilities": ["chat", "structured_output"],
                 "json_response_format": True,
+                "timeout_seconds": 25 if local else 10,
                 "max_output_tokens": max_output_tokens,
                 "max_context_tokens": total_token_budget,
                 "api_base_url": base_url.rstrip("/"),

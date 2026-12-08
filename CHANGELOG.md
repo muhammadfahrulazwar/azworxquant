@@ -134,6 +134,7 @@
 
 ### V6.1 Mission 22B
 
+- Authorized external research supports a bounded 120-second session and a 25-second timeout for automatically configured loopback gateways. Offline session limits remain at 30 seconds.
 - The Orchestrator keeps Start disabled until the admission state, saved history, and submit handler have loaded.
 - Terminal remembers the gateway URL and route in the local workspace. The API key stays in process memory.
 - Provider Settings validates explicit routes against model discovery and reports connection failures. Council output reservations fit the seven-request, 16,384-token synthetic acceptance profile.

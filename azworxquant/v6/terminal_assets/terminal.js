@@ -541,6 +541,13 @@ const views = {
     const tokens = input('Token budget', 16384, 'number', 0, 100000);
     const costBudget = input('Cost budget (nano-USD)', 0, 'number', 0, 1000000000);
     const runtime = input('Runtime limit (seconds)', 25, 'number', 1, 30);
+    function updateRuntimeLimit() {
+      const maximum = mode.select.value === 'configured-external' ? 120 : 30;
+      runtime.max = maximum;
+      if (Number(runtime.value) > maximum) runtime.value = maximum;
+    }
+    dataset.select.addEventListener('change', updateRuntimeLimit);
+    mode.select.addEventListener('change', updateRuntimeLimit);
     const memory = input('Memory limit (MiB)', 256, 'number', 128, 512);
     const launch = el('button', 'Start synthetic session', 'primary');
     launch.disabled = true;
