@@ -279,7 +279,7 @@ class Jobs:
                         self.log(job_id, stage)
                     if (is_session and job["spec"]["session"]["mode"] == "configured-external"
                             and self.external_broker is not None and (work / "broker_req.json").exists()):
-                        self._handle_broker_request(work)
+                        self._handle_broker_request(work, job["spec"])
                     self._shutdown.wait(0.08)
                 else:
                     if worker.returncode == 0:
@@ -294,17 +294,24 @@ class Jobs:
             self.db("UPDATE jobs SET state=?,stage=?,ended=?,duration=?,error=? WHERE id=?",
                     (state, state, now(), round(monotonic() - start, 3), reason, job_id))
 
-    def _handle_broker_request(self, work):
+    def _handle_broker_request(self, work, job_spec):
         import base64
         from azworxquant.v6.ai_gateway import AttemptError
         from azworxquant.v6.runtime import _atomic_write_derived
 
         req_path = work / "broker_req.json"
         try:
+            if (job_spec.get("kind") != "orchestrator"
+                    or job_spec.get("session", {}).get("mode") != "configured-external"
+                    or not job_spec.get("session", {}).get("external_authorized")):
+                raise AttemptError("external_not_authorized")
             req = json.loads(safe_file(work, "broker_req.json", limit=2 * 1024 * 1024).read_bytes())
+            if not isinstance(req, dict) or set(req.keys()) != {"provider", "path", "body_b64"}:
+                raise AttemptError("invalid_broker_request")
             req_path.unlink(missing_ok=True)
             body = base64.b64decode(req["body_b64"]) if req.get("body_b64") is not None else None
-            raw_resp = self.external_broker(req["provider"], req["path"], body)
+            raw_resp = self.external_broker(req["provider"], req["path"], body,
+                                            session_cfg=job_spec["session"], work=work)
             _atomic_write_derived(
                 work / "broker_resp.json",
                 json.dumps({"body_b64": base64.b64encode(raw_resp).decode("ascii")}, allow_nan=False).encode(),

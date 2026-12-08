@@ -217,7 +217,8 @@ def configured_council(cfg, history, registry, scoped, transport, guard):
     return _run_gateway_council(cfg, registry, scoped, gateway, "mock", guard)
 
 
-def external_council(cfg, history, registry, scoped, transport, guard, *, paid_authorized=False, broker_managed=False):
+def external_council(cfg, history, registry, scoped, transport, guard, *, paid_authorized=False, broker_managed=False,
+                     mode_label="external-ai"):
     class BrokerGateway(AIGateway):
         def _key(self, profile):
             if broker_managed:
@@ -228,7 +229,7 @@ def external_council(cfg, history, registry, scoped, transport, guard, *, paid_a
     cap = Limits(
         min(cfg.request_budget, registry.limits.requests),
         min(cfg.token_budget, registry.limits.tokens),
-        min(getattr(cfg, "cost_budget", 0), registry.limits.spend_nano_usd) if getattr(cfg, "cost_budget", 0) else registry.limits.spend_nano_usd,
+        min(getattr(cfg, "cost_budget", 0), registry.limits.spend_nano_usd),
     )
     profiles = {
         name: replace(profile, limits=_remaining_limits(
@@ -241,7 +242,7 @@ def external_council(cfg, history, registry, scoped, transport, guard, *, paid_a
         paid_authorized=paid_authorized,
         transport=transport,
     )
-    return _run_gateway_council(cfg, registry, scoped, gateway, "external-ai", guard)
+    return _run_gateway_council(cfg, registry, scoped, gateway, mode_label, guard)
 
 
 def scripted_transport(path):

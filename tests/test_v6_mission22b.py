@@ -254,6 +254,37 @@ class Mission22BTests(unittest.TestCase):
                     )
                     self.assertEqual(status, expected_secret_status)
                     self.assertNotIn("sk-secret-123", json.dumps(resp))
+                    if ext_auth:
+                        # Submit an end-to-end configured-external job through the authenticated Terminal broker
+                        submit_status, job = _req(
+                            opener,
+                            f"{origin}/api/v1/orchestrator",
+                            origin,
+                            method="POST",
+                            payload={
+                                "dataset": aligned.DATASET,
+                                "mode": "configured-external",
+                                "external_authorized": True,
+                                "enabled_evidence": ["market", "structure"],
+                                "max_cycles": 1,
+                                "experiment_budget": 1,
+                                "request_budget": 7,
+                                "token_budget": 16384,
+                                "cost_budget": 0,
+                            },
+                        )
+                        self.assertEqual(submit_status, 202)
+                        job_id = job["id"]
+                        for _ in range(120):
+                            _, trace_resp = _req(opener, f"{origin}/api/v1/orchestrator/{job_id}", origin)
+                            if trace_resp["job"]["state"] in ("completed", "failed", "cancelled"):
+                                break
+                            threading.Event().wait(0.1)
+                        self.assertEqual(trace_resp["job"]["state"], "completed")
+                        council = next(r for r in trace_resp["trace"] if r["stage"] == "council")
+                        self.assertEqual(council["output"]["mode"], "external-ai")
+                        proposal = next(r for r in trace_resp["trace"] if r["stage"] == "proposal")
+                        self.assertEqual(proposal["output"]["proposal_source"], "external-ai")
                 finally:
                     server.should_exit = True
                     thread.join(timeout=5)

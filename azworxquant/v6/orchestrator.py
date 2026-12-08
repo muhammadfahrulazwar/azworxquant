@@ -656,6 +656,7 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
                 scoped, sources["transport"], guard,
                 paid_authorized=cfg.paid_authorized,
                 broker_managed=bool(sources.get("broker_managed", False)),
+                mode_label="external-mock" if sources.get("external_mock") else "external-ai",
             )
         elif cfg.mode == "configured-mock":
             if source_binding(sources) != record("initialization")["output"]["provider_binding"]:
@@ -676,7 +677,7 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
     candidates, refs = opinion["candidates"], opinion["evidence"]
     parameters = intel.validate_suggestion(suggestion, candidates, refs)["parameters"] if suggestion else candidates[0]
     template = proposal_template(cfg, refs, 1)
-    proposal_source = ("external-ai" if opinion.get("mode") == "external-ai" and suggestion
+    proposal_source = (opinion.get("mode") if opinion.get("mode") in ("external-ai", "external-mock") and suggestion
                        else ("mock" if suggestion else "deterministic"))
     selected = {**template, "parameters": parameters, "proposal_source": proposal_source,
                 "advisory": suggestion, "identity": asdict(identity)}
