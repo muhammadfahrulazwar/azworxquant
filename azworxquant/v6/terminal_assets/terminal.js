@@ -403,37 +403,59 @@ const views = {
     keyWrap.append(keyInput);
 
     const routingNote = el('p', 'Routing: Automatic gateway-managed routing (9Router or OpenAI-compatible gateway).', 'muted');
+    const adv = el('details');
+    adv.append(el('summary', 'Advanced Settings'));
+    const tierSelect = options('Billing tier', [['free', 'Free'], ['subscription', 'Subscription'], ['paid', 'Paid (budget-controlled)']]);
+    const budgetWrap = el('label', 'Spending budget (nano-USD)');
+    const budgetInput = el('input');
+    budgetInput.type = 'number';
+    budgetInput.min = '0';
+    budgetInput.value = '0';
+    budgetWrap.append(budgetInput);
+    const modelWrap = el('label', 'Route / Model override (optional)');
+    const modelInput = el('input');
+    modelInput.type = 'text';
+    modelInput.placeholder = 'Leave blank for gateway-managed routing';
+    modelWrap.append(modelInput);
+    adv.append(tierSelect.wrap, budgetWrap, modelWrap);
+
     const statusBox = el('div');
     const btnRow = el('div', null, 'controls');
 
-    const testBtn = button('Test Connection', async () => {
-      const result = await withNotice(statusBox, () => api('/providers/test', {
-        base_url: urlInput.value.trim(),
-        secret: keyInput.value,
-      }));
-      if (result) {
-        const d = result.data;
-        const routeInfo = d.resolved_model ? `route: ${d.resolved_model}` : `${d.model_count} model(s) available`;
-        notice(statusBox, `Connection OK (${routeInfo})`);
+    const runAction = async (path, payload, onOk) => {
+      statusBox.replaceChildren();
+      try {
+        const result = await api(path, payload);
+        onOk(result);
+      } catch (err) {
+        notice(statusBox, err && err.message ? err.message : 'Gateway request failed.', true);
       }
-    });
+    };
 
-    const saveBtn = button('Save & Connect', async () => {
-      const result = await withNotice(statusBox, () => api('/providers/connect', {
-        base_url: urlInput.value.trim(),
-        secret: keyInput.value,
-        tier: 'free',
-      }));
-      if (result) {
-        keyInput.value = '';
-        show(result.data);
-        notice(statusBox, 'Gateway connected and active for AI research features (session-only).');
-      }
-    });
+    const testBtn = button('Test Connection', () => runAction('/providers/test', {
+      base_url: urlInput.value.trim(),
+      secret: keyInput.value,
+    }, (result) => {
+      const d = result.data;
+      const routeInfo = d.resolved_model ? `route: ${d.resolved_model}` : `${d.model_count} model(s) available`;
+      notice(statusBox, `Connection OK (${routeInfo})`);
+    }));
+
+    const saveBtn = button('Save & Connect', () => runAction('/providers/connect', {
+      base_url: urlInput.value.trim(),
+      secret: keyInput.value,
+      tier: tierSelect.select.value,
+      cost_nano_usd: Number(budgetInput.value || 0),
+      model: modelInput.value.trim(),
+    }, (result) => {
+      keyInput.value = '';
+      show(result.data);
+      notice(statusBox, 'Gateway connected and active for AI research features (session-only).');
+    }));
 
     btnRow.append(testBtn, saveBtn);
     form.append(urlWrap, keyWrap);
-    gatewayPanel.append(routingNote, form, btnRow, statusBox);
+    gatewayPanel.append(routingNote, form, adv, btnRow, statusBox);
 
     const target = panel(parent, 'Server-side profiles');
     const controls = el('div', null, 'controls');

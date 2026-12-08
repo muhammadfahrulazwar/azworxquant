@@ -312,40 +312,51 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
             secret = session_secrets.get(provider_id, "")
         res = test_gateway_connection(base_url.strip(), secret)
         if not res.get("ok"):
-            return error(400, res.get("error", "unavailable_route"))
+            return JSONResponse(status_code=400, content={"status": "error", "error": res.get("error", "unavailable_route"), "message": res.get("message", "Gateway connection failed.")})
         return Evidence(status="verified", data=res)
 
     @app.post("/api/v1/providers/connect", response_model=Evidence)
     def connect_gateway(body: dict):
-        nonlocal provider_config, external_authorized
+        nonlocal provider_config, external_authorized, paid_authorized
         import json
-        from azworxquant.v6.terminal_broker import build_gateway_config, test_gateway_connection
+        from azworxquant.v6.terminal_broker import TerminalBroker, build_gateway_config, test_gateway_connection
 
         base_url = body.get("base_url")
         if not isinstance(base_url, str) or not base_url.strip():
-            return error(400, "invalid_base_url")
+            return JSONResponse(status_code=400, content={"status": "error", "error": "invalid_base_url", "message": "API Base URL is required."})
         secret = body.get("secret")
         if not isinstance(secret, str) or not secret.strip():
             secret = session_secrets.get("gateway", "")
         if not secret:
-            return error(400, "invalid_secret_payload")
+            return JSONResponse(status_code=400, content={"status": "error", "error": "invalid_secret_payload", "message": "API key is required."})
         tier = body.get("tier", "free")
-        if tier not in ("free", "paid"):
-            return error(400, "invalid_tier")
+        if tier not in ("free", "subscription", "paid"):
+            return JSONResponse(status_code=400, content={"status": "error", "error": "invalid_tier", "message": "Billing tier must be free, subscription, or paid."})
+        cost_nano_usd = int(body.get("cost_nano_usd") or 0)
         res = test_gateway_connection(base_url.strip(), secret)
         if not res.get("ok"):
-            return error(400, res.get("error", "unavailable_route"))
-        model = res.get("resolved_model") or (body.get("model") or "").strip()
-        if not model:
-            return error(400, "unavailable_route")
-        cfg = build_gateway_config(base_url.strip(), model, tier=tier, provider_id="gateway")
+            return JSONResponse(status_code=400, content={"status": "error", "error": res.get("error", "unavailable_route"), "message": res.get("message", "Gateway connection failed.")})
+        model = (body.get("model") or "").strip() or res.get("resolved_model") or "auto"
+        cfg = build_gateway_config(
+            base_url.strip(),
+            model,
+            tier=tier,
+            cost_nano_usd=cost_nano_usd,
+            provider_id="gateway",
+        )
         cfg_path = workspace / "gateway_provider.json"
         cfg_path.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
         provider_config = cfg_path
         external_authorized = True
+        paid_authorized = tier == "paid"
+        session_secrets["gateway"] = secret
         app.state.provider_config = cfg_path
         app.state.external_authorized = True
-        session_secrets["gateway"] = secret
+        app.state.jobs.external_broker = TerminalBroker(
+            cfg_path,
+            session_secrets,
+            paid_authorized=paid_authorized,
+        )
         return read_providers()
 
     @app.get("/api/v1/jobs", response_model=list[JobStatus])
