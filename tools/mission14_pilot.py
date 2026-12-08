@@ -34,6 +34,9 @@ RIGHTS_REF = "https://www.histdata.com/f-a-q/"
 PROVIDER = "HistData"
 FEED = "Generic ASCII Tick Data Quotes XAUUSD November 2026"
 SESSION = ("2026-11-02T14:00:00Z", "2026-11-02T15:00:00Z")
+# Settlement and instrument sizing from the 07B draft. The 6-decimal research tick cannot settle in exact USD
+# cents, so native-exact (RC10 only) is required. Risk limits are deliberately absent: they keep their defaults.
+SIMULATION_CONFIG = {"settlement": "native-exact", "quantity": "1", "quantity_step": "1", "fee": "0.25"}
 
 
 def native_gate(now=None) -> dict:
@@ -171,8 +174,11 @@ def run(args) -> int:
     dataset = _run([py, "-m", "azworxquant.v6.tick_import", str(args.normalized_dir / "normalized.csv"),
                     str(manifest_path), str(store), "--approval", str(args.approval)], cwd=REPO).strip()
     database = work / "runs.db"
+    config_path = work / "assumptions.json"
+    config_path.write_text(json.dumps(SIMULATION_CONFIG, sort_keys=True) + "\n", encoding="utf-8")
     base = [str(args.rc10_python), "-m", "azworxquant.v6.historical", dataset, str(database),
-            "--split", args.split, "--native-evidence", str(args.native_evidence)]
+            "--split", args.split, "--config", str(config_path),
+            "--native-evidence", str(args.native_evidence)]
     dev = json.loads(_run(base, cwd=REPO, env=env))
     hold = json.loads(_run([*base, "--holdout"], cwd=REPO, env=env))
     journal = work / "predictions.db"

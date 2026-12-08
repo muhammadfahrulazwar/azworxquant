@@ -41,14 +41,19 @@ class AdmissionEvidenceTests(unittest.TestCase):
         self.evidence = {
             "native_build": {"verified": True, "build_kind": "audited-rebuild", "version": "2.0.0rc10", "wheel_sha256": H,
                              "reference_wheel_sha256": "9" * 64, "upstream_rev": "b" * 40,
-                             "source_patch_sha256": "7" * 64, "cargo_lock_sha256": "8" * 64},
+                             "source_patch_sha256": "7" * 64, "cargo_lock_sha256": "8" * 64,
+                             "provenance": {"workflow": "v6-native-review", "workflow_run_id": "123456789",
+                                            "workflow_commit": "c" * 40,
+                                            "files": {name: "6" * 64 for name in admission.REQUIRED_PROVENANCE}}},
             "dependency_security": {"osv_findings": 0, "unresolved_licenses": 0, "sbom_sha256": "c" * 64,
                                     "reviewed_by": "synthetic-reviewer", "reviewed_at": "2026-12-10T00:00:00Z"},
             "installed_wheel": {"wheel_sha256": H, "record_sha256": admission.installed_integrity(self.dist),
-                                "wheel_tag": self.tag,
+                                "wheel_tag": self.tag, "content_manifest_sha256": admission.installed_content_manifest(self.dist),
                                 "binaries": [{"path": "native.bin.so", "sha256": sha256(b"synthetic native binary").hexdigest(),
                                              "wheel_member_sha256": sha256(b"synthetic native binary").hexdigest()}]},
-            "parity": {"result": "PASS", "strategies": ["S0", "S1", "S2"],
+            "parity": {"result": "PASS", "scenarios": dict(admission.EXPECTED_PARITY),
+                       "strategies_covered": ["S0", "S1"], "s2_parity": "not-covered-research-only",
+                       "per_scenario": {n: {"v1": "d" * 64, "rc10": "d" * 64} for n in admission.EXPECTED_PARITY},
                        "baseline_sha256": "d" * 64, "rc10_sha256": "d" * 64},
         }
         self.pin = self.root / "pin.json"
@@ -84,6 +89,7 @@ class AdmissionEvidenceTests(unittest.TestCase):
             "native build not verified": ("native_build", "verified", False),
             "dependency security review incomplete": ("dependency_security", "osv_findings", 1),
             "RC10 fixture parity not shown": ("parity", "rc10_sha256", "e" * 64),
+            "build provenance incomplete": ("native_build", "provenance", {"workflow": "v6-native-review"}),
             "installed-wheel evidence incomplete": ("installed_wheel", "wheel_sha256", "f" * 64),
         }
         for message, (section, key, value) in cases.items():
@@ -142,6 +148,30 @@ class AdmissionEvidenceTests(unittest.TestCase):
                                                           "installed-wheel evidence incomplete",
                                                           "native binary not listed in installed RECORD"})
 
+    def test_s2_parity_is_never_claimed_without_evidence(self):
+        for mutate in (lambda p: p.update(strategies_covered=["S0", "S1", "S2"]),
+                       lambda p: p.update(s2_parity="verified"),
+                       lambda p: p["scenarios"].update(s2_research="S2"),
+                       lambda p: p["scenarios"].pop("gap_stop"),
+                       lambda p: p["per_scenario"]["control"].update(rc10="e" * 64),
+                       lambda p: p.update(strategies=["S0", "S1", "S2"], scenarios={"control": "S0"})):
+            changed = json.loads(json.dumps(self.evidence))
+            mutate(changed["parity"])
+            self.assertIn("RC10 fixture parity not shown", self.check(changed))
+
+    def test_expected_parity_matches_the_comparison_tool_exactly(self):
+        import tools.v6_compare_rc10 as compare
+        from azworxquant.v6.backtest import FIXTURE
+        cases = compare.cases(FIXTURE.read_bytes())
+        self.assertEqual({name: spec[0] for name, spec in cases.items()}, admission.EXPECTED_PARITY)
+        self.assertNotIn("S2", set(admission.EXPECTED_PARITY.values()))
+
+    def test_installed_contents_must_equal_the_reviewed_wheel(self):
+        changed = json.loads(json.dumps(self.evidence))
+        changed["installed_wheel"]["content_manifest_sha256"] = "5" * 64
+        self.assertIn("installed package contents differ from the reviewed wheel", self.check(changed))
+        self.module.write_bytes(b"tampered module!")  # also breaks RECORD integrity
+        self.assertTrue(self.check())
     def test_tampered_native_binary_detected(self):
         self.binary.write_bytes(b"tampered native binary")
         self.assertTrue(any("differs from RECORD" in item for item in self.check()))

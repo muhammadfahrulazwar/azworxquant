@@ -23,6 +23,15 @@ PIN_FILE = REPO / "docs" / "v6" / "NATIVE_ADMISSION_PIN.json"
 PUBLICATION_AGE_UTC = datetime.fromisoformat("2026-12-10T10:08:15.108030+07:00").astimezone(timezone.utc)
 RC10_VERSION = "2.0.0rc10"
 STRATEGIES = ["S0", "S1", "S2"]
+# V1 can only run S0 and S1, so V1/RC10 parity is possible for those two only. S2 stays research-only
+# and must never be claimed as parity-verified. These are the exact scenarios of tools/v6_compare_rc10.py.
+EXPECTED_PARITY = {"control": "S0", "round_trip": "S1", "kill_switch": "S1", "wide_spread": "S1",
+                   "expired": "S1", "gap_stop": "S1", "duplicate_time": "S0"}
+PARITY_STRATEGIES = ["S0", "S1"]
+REQUIRED_PROVENANCE = ("source.txt", "source.patch", "Cargo.baseline.lock", "Cargo.lock", "rustc.txt", "maturin.txt",
+                       "cargo-metadata.json", "wheel-sha256.txt", "installed-wheel.txt", "native-elf.txt",
+                       "source-sbom.cdx.json", "source-osv.json", "candidate-parity.txt", "candidate-tests.txt")
+MUTABLE_DIST_INFO = ("INSTALLER", "REQUESTED", "direct_url.json", "RECORD")
 _admitted: ContextVar[bool] = ContextVar("aq_historical_admitted", default=False)
 
 
@@ -52,6 +61,44 @@ def installed_integrity(distribution) -> str:
         if actual != expected:
             raise ValueError(f"installed file differs from RECORD: {path}")
     return sha256(record.encode()).hexdigest()
+
+
+def content_manifest(pairs) -> str:
+    """Digest of sorted (path, sha256-hex) pairs for every non-mutable wheel file."""
+    lines = sorted(f"{path} {digest}" for path, digest in pairs
+                   if not (".dist-info/" in path and path.rsplit("/", 1)[-1] in MUTABLE_DIST_INFO))
+    return sha256("\n".join(lines).encode()).hexdigest()
+
+
+def installed_content_manifest(distribution) -> str:
+    """Content digest of the installed package from its RECORD (file bytes verified by installed_integrity)."""
+    pairs = []
+    for line in (distribution.read_text("RECORD") or "").splitlines():
+        parts = line.rsplit(",", 2)
+        if len(parts) == 3 and parts[1].startswith("sha256="):
+            raw = base64.urlsafe_b64decode(parts[1][7:] + "=" * (-len(parts[1][7:]) % 4))
+            pairs.append((parts[0], raw.hex()))
+    return content_manifest(pairs)
+
+
+def _parity_ok(parity) -> bool:
+    if not isinstance(parity, dict) or parity.get("result") != "PASS":
+        return False
+    per = parity.get("per_scenario")
+    return (parity.get("scenarios") == EXPECTED_PARITY and parity.get("strategies_covered") == PARITY_STRATEGIES
+            and parity.get("s2_parity") == "not-covered-research-only"
+            and isinstance(per, dict) and set(per) == set(EXPECTED_PARITY)
+            and all(isinstance(v, dict) and _hex(v.get("v1")) and v.get("v1") == v.get("rc10") for v in per.values())
+            and _hex(parity.get("baseline_sha256")) and parity.get("baseline_sha256") == parity.get("rc10_sha256"))
+
+
+def _provenance_ok(build) -> bool:
+    prov = build.get("provenance") if isinstance(build, dict) else None
+    return (isinstance(prov, dict) and set(prov.get("files", {})) >= set(REQUIRED_PROVENANCE)
+            and all(_hex(v) for v in prov["files"].values())
+            and str(prov.get("workflow_run_id", "")).isdigit()
+            and len(str(prov.get("workflow_commit", ""))) == 40
+            and prov.get("workflow") == "v6-native-review")
 
 
 def host_target() -> dict:
@@ -134,11 +181,14 @@ def verify_native_admission(evidence_path, *, now=None, pin_file=None, distribut
             and _hex(build.get("source_patch_sha256")) and _hex(build.get("cargo_lock_sha256"))
             and len(str(build.get("upstream_rev", ""))) == 40):
         unmet.append("native build not verified")
+    if not _provenance_ok(build):
+        unmet.append("build provenance incomplete")
     if not (isinstance(security, dict) and security.get("osv_findings") == 0
             and security.get("unresolved_licenses") == 0 and _text(security.get("reviewed_by"))
             and _text(security.get("reviewed_at")) and _hex(security.get("sbom_sha256"))):
         unmet.append("dependency security review incomplete")
     if not (isinstance(wheel, dict) and isinstance(build, dict) and _hex(wheel.get("record_sha256"))
+            and _hex(wheel.get("content_manifest_sha256"))
             and wheel.get("wheel_sha256") == build.get("wheel_sha256")):
         unmet.append("installed-wheel evidence incomplete")
     else:
@@ -148,12 +198,13 @@ def verify_native_admission(evidence_path, *, now=None, pin_file=None, distribut
                 unmet.append("installed engine version is not RC10")
             elif installed_integrity(dist) != wheel["record_sha256"]:
                 unmet.append("installed-wheel RECORD differs from evidence")
+            elif installed_content_manifest(dist) != wheel["content_manifest_sha256"]:
+                unmet.append("installed package contents differ from the reviewed wheel")
             else:
                 unmet.extend(verify_target(dist, wheel, host or host_target()))
         except (metadata.PackageNotFoundError, ValueError, OSError) as error:
             unmet.append(f"installed-wheel integrity failed: {error}")
-    if not (isinstance(parity, dict) and parity.get("result") == "PASS" and parity.get("strategies") == STRATEGIES
-            and _hex(parity.get("baseline_sha256")) and parity.get("baseline_sha256") == parity.get("rc10_sha256")):
+    if not _parity_ok(parity):
         unmet.append("RC10 fixture parity not shown")
     return unmet
 

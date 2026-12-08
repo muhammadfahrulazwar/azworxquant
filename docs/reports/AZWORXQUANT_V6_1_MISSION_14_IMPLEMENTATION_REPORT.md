@@ -19,8 +19,8 @@ python tools\run_mission14_council.py --output-dir "$env:LOCALAPPDATA\AzworxQuan
 ```
 
 ## 3. Status Terkini (menggantikan angka dan klaim bagian lama)
-- **Tes terbaru (Windows, `python -m unittest discover -s tests`):** **176 tes**, **162 passed**, **0 failed**, **14 skipped**. Angka lama (151/137, 155/141, 165/151, 167/153, 172/158) hanya riwayat. Tes pilot, preflight, dan admisi mencakup browser nyata (`AQ_REQUIRE_BROWSER=1`) pada tabel tiga gate.
-- **Linux (WSL2 Ubuntu 24.04, CPython 3.13.18 stdlib):** 176 tes, OK, 158 passed, 18 skipped (tanpa dependensi intelligence/browser dan tanpa nautilus), pada kode terbaru.
+- **Tes terbaru (Windows, `python -m unittest discover -s tests`):** **183 tes**, **169 passed**, **0 failed**, **14 skipped**. Angka lama (151/137, 155/141, 165/151, 167/153, 172/158) hanya riwayat. Tes pilot, preflight, dan admisi mencakup browser nyata (`AQ_REQUIRE_BROWSER=1`) pada tabel tiga gate.
+- **Linux (WSL2 Ubuntu 24.04, CPython 3.13.18 stdlib):** 183 tes, OK, 165 passed, 18 skipped (tanpa dependensi intelligence/browser dan tanpa nautilus), pada kode terbaru.
 - **Gate native RC10:** tertutup hingga **10 Desember 2026, 10:08:15.108030 WIB**. RC10 belum dibangun.
 
 ## 4. Diskrepansi `quality.json` (terselesaikan)
@@ -41,3 +41,8 @@ Evidence mengikat artefak build teraudit, bukan wheel referensi PyPI: wheel hasi
 
 ## 7. Review Owner
 Paket review: `docs/v6/MISSION_14_OWNER_REVIEW_PACKET.md`. Receipt tanpa tanda tangan: `%LOCALAPPDATA%\AzworxQuant\private_histdata\202611_normalized_with_status\pilot\`. Tidak ada persetujuan yang dibuat.
+
+## 8. Koreksi Integrasi Sebelum Push
+- **Paritas:** evidence sebelumnya mengklaim S0/S1/S2. V1 hanya menjalankan S0 dan S1, jadi paritas kini dibatasi pada tujuh skenario persis `tools/v6_compare_rc10.py` (S0/S1) dan mencatat `s2_parity = not-covered-research-only`. Hasil S2 pilot adalah riset-saja.
+- **Konfigurasi pilot:** sebelumnya pilot tidak meneruskan konfigurasi, padahal default `exact-cent` menolak harga 6 desimal. Pilot kini meneruskan `assumptions.json` (`native-exact`, kuantitas 1, step 1, komisi 0,25) tanpa mengubah batas risiko; diuji.
+- **Ikatan paket terpasang:** evidence kini memuat `content_manifest_sha256` (seluruh isi wheel), hash binary yang sama dengan anggota wheel, integritas RECORD, dan provenansi build (14 berkas artefak, run id dan commit workflow). Provenansi tidak dapat diverifikasi offline; pemeriksa manusia mencocokkannya dengan halaman run GitHub.

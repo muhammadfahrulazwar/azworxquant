@@ -100,8 +100,8 @@
     }
   },
   "tests": {
-    "full_suite_total": 176,
-    "passed": 162,
+    "full_suite_total": 183,
+    "passed": 169,
     "failed": 0,
     "skipped": 14,
     "mission08_to_14_suite": {
@@ -111,7 +111,7 @@
       "aq_require_intelligence": "1",
       "aq_require_browser": "1"
     },
-    "note": "Windows full suite; Linux (WSL) 176 total, 158 passed, 18 skipped"
+    "note": "Windows full suite; Linux (WSL) 183 total, 165 passed, 18 skipped"
   },
   "native_engine_gate": {
     "blocked_until_wib": "2026-12-10T10:08:15.108030+07:00",
@@ -171,8 +171,8 @@
         "venv-chronos": "installed, pip check clean"
       },
       "linux_tests": {
-        "total": 176,
-        "passed": 158,
+        "total": 183,
+        "passed": 165,
         "failed": 0,
         "skipped": 18,
         "note": "stdlib CPython 3.13 on Linux, no nautilus/browser deps"
@@ -222,6 +222,42 @@
         "native binaries == reviewed wheel members"
       ]
     },
-    "risk_limits_changed": false
+    "risk_limits_changed": false,
+    "integration_review": {
+      "parity": {
+        "expected_scenarios": {
+          "control": "S0",
+          "round_trip": "S1",
+          "kill_switch": "S1",
+          "wide_spread": "S1",
+          "expired": "S1",
+          "gap_stop": "S1",
+          "duplicate_time": "S0"
+        },
+        "strategies_covered": [
+          "S0",
+          "S1"
+        ],
+        "s2_parity": "not-covered-research-only",
+        "reason": "V1 engine runs only S0 and S1",
+        "previous_defect": "evidence claimed S0/S1/S2 coverage; fixed"
+      },
+      "pilot_config": {
+        "forwarded": "assumptions.json via --config",
+        "settlement": "native-exact",
+        "quantity": "1",
+        "quantity_step": "1",
+        "fee": "0.25",
+        "risk_limits_unchanged": true,
+        "previous_defect": "no config forwarded; default exact-cent rejects 6-decimal prices; fixed"
+      },
+      "installed_binding": [
+        "wheel contents (content_manifest_sha256 vs installed RECORD and on-disk hashes)",
+        "native binary hashes == wheel members",
+        "RECORD integrity",
+        "build provenance (14 artifact files, workflow run id and commit)"
+      ],
+      "provenance_verifiable_offline": false
+    }
   }
 }
