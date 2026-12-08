@@ -15,7 +15,7 @@ from azworxquant.v6.candles import CandleAggregator, ClosedBar, TIMEFRAMES
 from azworxquant.v6.quotes import SPEC, fixture_ns, parse_fixture
 from azworxquant.v6.scalping import (
     COOLDOWN, MAX_HOLD, SIGNAL_TTL, START_CASH, STOP,
-    EmaCross, RiskPolicy,
+    EmaCross, RiskPolicy, structure_signal,
 )
 from azworxquant.v6.smoke import PIN, require
 from azworxquant.v6.structure import MarketStructure
@@ -175,9 +175,7 @@ def _run(strategy_name, kill_switch, raw, on_closed_bar, *, rc10: bool, on_fill=
                 signal = None
                 for bar in bars:
                     if bar.minutes == 1:
-                        for event in self.structure.add(bar):
-                            if event.kind in {"bos", "choch"} and bar.available_at - bar.end < SIGNAL_TTL:
-                                signal = "entry" if event.direction == "up" else "exit"
+                        signal = structure_signal(self.structure, bar)
             if self.entry is not None:
                 entry_time, entry_price = self.entry
                 reason = None

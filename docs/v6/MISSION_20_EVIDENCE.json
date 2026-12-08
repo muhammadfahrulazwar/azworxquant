@@ -1,0 +1,1077 @@
+{
+  "mission": 20,
+  "status": "verified-offline-synthetic",
+  "branch": "feature/v6-integration-mvp",
+  "baseline_commit": "3877c6355b28ed101daf87e93faa3740884189ae",
+  "implementation_commit_lookup": "git log --diff-filter=A -1 --format=%H -- docs/v6/MISSION_20_EVIDENCE.json",
+  "draft_pull_request": "https://github.com/muhammadfahrulazwar/azworxquant/pull/2",
+  "frameworks": {
+    "qlib": {
+      "commit": "8a165037314818e6d6b93dc165841e5582063a74",
+      "license": "MIT",
+      "license_git_blob": "9e841e7a26e4eb057b24511e7b92d42b257a80e5",
+      "public_repo_advisories": 0,
+      "decision": "methodological-reference"
+    },
+    "FinRL": {
+      "commit": "d08e638dc7cafd374a631d48573ad354b37687ad",
+      "license": "MIT",
+      "license_git_blob": "cbeb60a100b33079b5c90102fb89b4f9f229437c",
+      "public_repo_advisories": 0,
+      "decision": "deferred"
+    },
+    "ai-hedge-fund": {
+      "commit": "5c553b5222044f6a5527bd377b4104c50ee0ad28",
+      "license": "MIT",
+      "license_git_blob": "6ed5ed19cfc0ec1448fca7e6b6be72abaa2b8b85",
+      "public_repo_advisories": 0,
+      "decision": "methodological-reference"
+    },
+    "hftbacktest": {
+      "commit": "5f3ec40b2afb764e0fea112f941ed85523ef4e88",
+      "license": "MIT",
+      "license_git_blob": "28c446419cb8488ff0825fabb0954bc4d6e8fda1",
+      "public_repo_advisories": 0,
+      "decision": "methodological-reference"
+    },
+    "Lean": {
+      "commit": "0ab297a8e6fe1f5468a13e4d4a4d4c7a47cd01f9",
+      "license": "Apache-2.0",
+      "license_git_blob": "6faed93d21a1a9551b11434e87c9000a393d73f2",
+      "public_repo_advisories": 0,
+      "decision": "methodological-reference"
+    }
+  },
+  "new_dependencies": 0,
+  "new_upstream_code_adopted": false,
+  "default_batch": {
+    "batch_id": "08ccc13109abe156c0113bcf02aa0cfa1e246b068b60d57af0d7997f03901bc8",
+    "job_id": "7d1b910b275647aea4c1c83e2bde1001",
+    "reused": false,
+    "runs": 93,
+    "development_runs": 9,
+    "validation_runs": 84,
+    "holdout_runs": 0,
+    "folds": [
+      {
+        "fold": 1,
+        "frozen_parameters": {
+          "dip_cents": 20,
+          "lookback": 3
+        },
+        "selection_scores": [
+          {
+            "parameters": {
+              "dip_cents": 20,
+              "lookback": 3
+            },
+            "run_id": "b62238cf09a3fa9eb87dd87b77f9e1e6b262aedb442e060c3dac4aa776373a94",
+            "score_usd": "0"
+          },
+          {
+            "parameters": {
+              "dip_cents": 20,
+              "lookback": 5
+            },
+            "run_id": "c4ea34eef02261fe982c9607515d9b31e23992d831bbf44ec5033c1db3a38d41",
+            "score_usd": "-2.96"
+          },
+          {
+            "parameters": {
+              "dip_cents": 20,
+              "lookback": 8
+            },
+            "run_id": "9ebf853697a5c86a71ab02519fcb74a826a57a19742335bae9464fed955fb5a5",
+            "score_usd": "-1.76"
+          }
+        ],
+        "selection_sha256": "be2da9391f338c1cc470f182cfc93f61d52fd4a8002311b6d5986e71b9cb73fe",
+        "training_end": "2026-01-12T15:03:30+00:00",
+        "training_sessions": [
+          "2026-01-12"
+        ],
+        "validation_session": "2026-01-13",
+        "validation_start": "2026-01-13T14:00:00+00:00"
+      },
+      {
+        "fold": 2,
+        "frozen_parameters": {
+          "dip_cents": 20,
+          "lookback": 3
+        },
+        "selection_scores": [
+          {
+            "parameters": {
+              "dip_cents": 20,
+              "lookback": 3
+            },
+            "run_id": "22f593b45f91ac1a69ca174fa3588c2c04b75a42b9acd567bf518551eea2e853",
+            "score_usd": "0"
+          },
+          {
+            "parameters": {
+              "dip_cents": 20,
+              "lookback": 5
+            },
+            "run_id": "002001efe75f88a2ecc8debfea3e1dfe4fcf5be827772641e75215d5e9381382",
+            "score_usd": "-2.96"
+          },
+          {
+            "parameters": {
+              "dip_cents": 20,
+              "lookback": 8
+            },
+            "run_id": "6ca6999f54cecc92ebf595308bda699364f8ebfa06f7c033ed20cb4f22926e6c",
+            "score_usd": "-1.76"
+          }
+        ],
+        "selection_sha256": "ad87ddf774d0e9927aa7b4e511cefcba99c6685df776575b121100088d3bdcf0",
+        "training_end": "2026-01-13T15:03:30+00:00",
+        "training_sessions": [
+          "2026-01-12",
+          "2026-01-13"
+        ],
+        "validation_session": "2026-01-14",
+        "validation_start": "2026-01-14T14:00:00+00:00"
+      },
+      {
+        "fold": 3,
+        "frozen_parameters": {
+          "dip_cents": 20,
+          "lookback": 8
+        },
+        "selection_scores": [
+          {
+            "parameters": {
+              "dip_cents": 20,
+              "lookback": 3
+            },
+            "run_id": "020ff4c9735b75f279b23548b34d2d33c14ce50bee3ec72e2715a7cec096a810",
+            "score_usd": "-4.16"
+          },
+          {
+            "parameters": {
+              "dip_cents": 20,
+              "lookback": 5
+            },
+            "run_id": "dac539026268ae9b2f48075dc0d1a5ca25ab920414a10f8c38d1f8e4f1832d47",
+            "score_usd": "-6.44"
+          },
+          {
+            "parameters": {
+              "dip_cents": 20,
+              "lookback": 8
+            },
+            "run_id": "ed79e022b444dc095b399f0d8c16971532af4f3bb0c8f965ee61c989929328c6",
+            "score_usd": "-3.32"
+          }
+        ],
+        "selection_sha256": "e54c589f1a1e854dc27958841b0eb8a22a22ad4b608cfab4d8bcb117d09010b0",
+        "training_end": "2026-01-14T15:03:30+00:00",
+        "training_sessions": [
+          "2026-01-12",
+          "2026-01-13",
+          "2026-01-14"
+        ],
+        "validation_session": "2026-01-15",
+        "validation_start": "2026-01-15T14:00:00+00:00"
+      }
+    ],
+    "session_manifest": {
+      "recipe_sha256": "121d3e3df0ca8ce8c0bdc68248e2e5b106b5c499ed8e88a7bcac2aec11d2bad2",
+      "sealed_holdout": {
+        "policy": "reserved; no quote payload admitted in Mission 20",
+        "start_utc": "2026-01-16T14:00:00+00:00"
+      },
+      "seed": 20,
+      "sessions": [
+        {
+          "end": "2026-01-12T15:03:30+00:00",
+          "id": "2026-01-12",
+          "quotes": 256,
+          "regime": "ranging",
+          "sha256": "944801ab0fdd71e0d8abf6e2ccc60aa981b15f7b0a1facdd56f6d958995b3709",
+          "start": "2026-01-12T14:00:00+00:00"
+        },
+        {
+          "end": "2026-01-13T15:03:30+00:00",
+          "id": "2026-01-13",
+          "quotes": 256,
+          "regime": "trend",
+          "sha256": "f3f7cc54e3f680311e43c6c92dd5a099a55e1220506a108303cafd82eb3bb86a",
+          "start": "2026-01-13T14:00:00+00:00"
+        },
+        {
+          "end": "2026-01-14T15:03:30+00:00",
+          "id": "2026-01-14",
+          "quotes": 256,
+          "regime": "volatility",
+          "sha256": "20397524353e667c3818b1485715758e47fa5a6fb9d47032c15c2fa0e3b8f513",
+          "start": "2026-01-14T14:00:00+00:00"
+        },
+        {
+          "end": "2026-01-15T15:03:30+00:00",
+          "id": "2026-01-15",
+          "quotes": 256,
+          "regime": "mixed",
+          "sha256": "e613ddfbba6d97778a7c48b2ee2306e481584215deffccd92925509fb28ad691",
+          "start": "2026-01-15T14:00:00+00:00"
+        }
+      ]
+    },
+    "validation_net_usd": {
+      "base": {
+        "S0": "0",
+        "S1": "-1.41",
+        "S2": "-6.04",
+        "S3": "-6.85"
+      },
+      "wide-spread": {
+        "S0": "0",
+        "S1": "0",
+        "S2": "0",
+        "S3": "0"
+      },
+      "high-fees": {
+        "S0": "0",
+        "S1": "0",
+        "S2": "0",
+        "S3": "0"
+      },
+      "latency": {
+        "S0": "0",
+        "S1": "-1.23",
+        "S2": "-5.76",
+        "S3": "-6.64"
+      },
+      "missing-quotes": {
+        "S0": "0",
+        "S1": "-0.41",
+        "S2": "-5.09",
+        "S3": "-6.85"
+      },
+      "adverse": {
+        "S0": "0",
+        "S1": "-1.09",
+        "S2": "0",
+        "S3": "-7.63"
+      },
+      "risk-stop": {
+        "S0": "0",
+        "S1": "0",
+        "S2": "0",
+        "S3": "0"
+      }
+    },
+    "elapsed_seconds": 0.49807755300025747,
+    "job_seconds": 0.739,
+    "feature_seconds": 0.3853160980224857,
+    "runs_per_second": 186.71791057396223,
+    "peak_rss_bytes": 27611136,
+    "registry_bytes": 581632,
+    "memory_bytes": 36864,
+    "memory_limit_enforced": true,
+    "council_roles": 7,
+    "review": {
+      "run_ids": [
+        "b62238cf09a3fa9eb87dd87b77f9e1e6b262aedb442e060c3dac4aa776373a94",
+        "c4ea34eef02261fe982c9607515d9b31e23992d831bbf44ec5033c1db3a38d41",
+        "9ebf853697a5c86a71ab02519fcb74a826a57a19742335bae9464fed955fb5a5",
+        "22f593b45f91ac1a69ca174fa3588c2c04b75a42b9acd567bf518551eea2e853",
+        "002001efe75f88a2ecc8debfea3e1dfe4fcf5be827772641e75215d5e9381382",
+        "6ca6999f54cecc92ebf595308bda699364f8ebfa06f7c033ed20cb4f22926e6c",
+        "020ff4c9735b75f279b23548b34d2d33c14ce50bee3ec72e2715a7cec096a810",
+        "dac539026268ae9b2f48075dc0d1a5ca25ab920414a10f8c38d1f8e4f1832d47",
+        "ed79e022b444dc095b399f0d8c16971532af4f3bb0c8f965ee61c989929328c6"
+      ],
+      "losses": 5,
+      "inactive": 4,
+      "denials": 15,
+      "failure_class": "synthetic-or-insufficient-evidence"
+    },
+    "episode_id": "7bad99f4673765b033a3f6d24a680a1bcdca323f14d22c8308b66184714fe006",
+    "graph_links": 5
+  },
+  "repeat": {
+    "batch_id": "08ccc13109abe156c0113bcf02aa0cfa1e246b068b60d57af0d7997f03901bc8",
+    "identical_payload": true
+  },
+  "alternative_batch": {
+    "batch_id": "d973358b130d0fd89f5ccaf3dc15e17a1b14c782b2f5c31491a0f7fb7713e932",
+    "runs": 90,
+    "validation_net_usd": {
+      "base": {
+        "S0": "0",
+        "S1": "-1.41",
+        "S2": "-6.04",
+        "S3": "-8.79"
+      },
+      "wide-spread": {
+        "S0": "0",
+        "S1": "0",
+        "S2": "0",
+        "S3": "0"
+      },
+      "high-fees": {
+        "S0": "0",
+        "S1": "0",
+        "S2": "0",
+        "S3": "0"
+      },
+      "latency": {
+        "S0": "0",
+        "S1": "-1.23",
+        "S2": "-5.76",
+        "S3": "-8.58"
+      },
+      "missing-quotes": {
+        "S0": "0",
+        "S1": "-0.41",
+        "S2": "-5.09",
+        "S3": "-8.39"
+      },
+      "adverse": {
+        "S0": "0",
+        "S1": "-1.09",
+        "S2": "0",
+        "S3": "-9.23"
+      },
+      "risk-stop": {
+        "S0": "0",
+        "S1": "0",
+        "S2": "0",
+        "S3": "0"
+      }
+    },
+    "frozen_parameters": [
+      {
+        "dip_cents": 12,
+        "lookback": 8
+      },
+      {
+        "dip_cents": 12,
+        "lookback": 3
+      },
+      {
+        "dip_cents": 12,
+        "lookback": 8
+      }
+    ]
+  },
+  "software_sha256": "fac25ecce52215ccb00d7ad01fcea530ae9c392170f140d9bbc6c83671383662",
+  "risk_policy_sha256": "8022b57ef5f48e0034fcc7aec2386a04ac853139196cccc3ebba209cfba17bae",
+  "configuration_sha256": "b9e755da5c0ef1f8e2429529c07448fc7f04e1a60a4a94988718f42355e738ec",
+  "sealed_payload_sha256": "4ae7780c3a0cb414f5a9bc3a135a3d576f96d479ae45fabf6546e55bf7229e07",
+  "base_validation_metrics": [
+    {
+      "fold": 1,
+      "strategy": "S0",
+      "metrics": {
+        "average_gain_usd": null,
+        "average_loss_usd": null,
+        "closed_trades": 0,
+        "delayed_fills": 0,
+        "drawdown_usd": "0",
+        "entries": 0,
+        "fees_usd": "0",
+        "gross_closed_pnl_usd": "0",
+        "net_pnl_usd": "0",
+        "open_position": false,
+        "pending_at_close": false,
+        "profit_factor": null,
+        "quote_count": 256,
+        "quote_exposure_fraction": "0",
+        "realized_net_pnl_usd": "0",
+        "return_fraction": "0",
+        "risk_denials": {},
+        "slippage_usd": "0",
+        "spread_half_cost_usd": "0",
+        "turnover_usd": "0",
+        "win_rate": null
+      }
+    },
+    {
+      "fold": 1,
+      "strategy": "S1",
+      "metrics": {
+        "average_gain_usd": null,
+        "average_loss_usd": "-0.50",
+        "closed_trades": 2,
+        "delayed_fills": 5,
+        "drawdown_usd": "1.74",
+        "entries": 3,
+        "fees_usd": "1.25",
+        "gross_closed_pnl_usd": "0.00",
+        "net_pnl_usd": "-1.41",
+        "open_position": true,
+        "pending_at_close": false,
+        "profit_factor": "0E+2",
+        "quote_count": 256,
+        "quote_exposure_fraction": "0.1875",
+        "realized_net_pnl_usd": "-1.00",
+        "return_fraction": "-0.000141",
+        "risk_denials": {},
+        "slippage_usd": "0.05",
+        "spread_half_cost_usd": "0.45",
+        "turnover_usd": "10020.08",
+        "win_rate": "0"
+      }
+    },
+    {
+      "fold": 1,
+      "strategy": "S2",
+      "metrics": {
+        "average_gain_usd": null,
+        "average_loss_usd": "-0.82",
+        "closed_trades": 4,
+        "delayed_fills": 8,
+        "drawdown_usd": "3.28",
+        "entries": 4,
+        "fees_usd": "2.00",
+        "gross_closed_pnl_usd": "-1.28",
+        "net_pnl_usd": "-3.28",
+        "open_position": false,
+        "pending_at_close": false,
+        "profit_factor": "0E+2",
+        "quote_count": 256,
+        "quote_exposure_fraction": "0.265625",
+        "realized_net_pnl_usd": "-3.28",
+        "return_fraction": "-0.000328",
+        "risk_denials": {
+          "entry_rate_limit": 1
+        },
+        "slippage_usd": "0.08",
+        "spread_half_cost_usd": "0.72",
+        "turnover_usd": "16030.72",
+        "win_rate": "0"
+      }
+    },
+    {
+      "fold": 1,
+      "strategy": "S3",
+      "metrics": {
+        "average_gain_usd": null,
+        "average_loss_usd": null,
+        "closed_trades": 0,
+        "delayed_fills": 0,
+        "drawdown_usd": "0",
+        "entries": 0,
+        "fees_usd": "0",
+        "gross_closed_pnl_usd": "0",
+        "net_pnl_usd": "0",
+        "open_position": false,
+        "pending_at_close": false,
+        "profit_factor": null,
+        "quote_count": 256,
+        "quote_exposure_fraction": "0",
+        "realized_net_pnl_usd": "0",
+        "return_fraction": "0",
+        "risk_denials": {},
+        "slippage_usd": "0",
+        "spread_half_cost_usd": "0",
+        "turnover_usd": "0",
+        "win_rate": null
+      }
+    },
+    {
+      "fold": 2,
+      "strategy": "S0",
+      "metrics": {
+        "average_gain_usd": null,
+        "average_loss_usd": null,
+        "closed_trades": 0,
+        "delayed_fills": 0,
+        "drawdown_usd": "0",
+        "entries": 0,
+        "fees_usd": "0",
+        "gross_closed_pnl_usd": "0",
+        "net_pnl_usd": "0",
+        "open_position": false,
+        "pending_at_close": false,
+        "profit_factor": null,
+        "quote_count": 256,
+        "quote_exposure_fraction": "0",
+        "realized_net_pnl_usd": "0",
+        "return_fraction": "0",
+        "risk_denials": {},
+        "slippage_usd": "0",
+        "spread_half_cost_usd": "0",
+        "turnover_usd": "0",
+        "win_rate": null
+      }
+    },
+    {
+      "fold": 2,
+      "strategy": "S1",
+      "metrics": {
+        "average_gain_usd": null,
+        "average_loss_usd": null,
+        "closed_trades": 0,
+        "delayed_fills": 0,
+        "drawdown_usd": "0",
+        "entries": 0,
+        "fees_usd": "0",
+        "gross_closed_pnl_usd": "0",
+        "net_pnl_usd": "0",
+        "open_position": false,
+        "pending_at_close": false,
+        "profit_factor": null,
+        "quote_count": 256,
+        "quote_exposure_fraction": "0",
+        "realized_net_pnl_usd": "0",
+        "return_fraction": "0",
+        "risk_denials": {},
+        "slippage_usd": "0",
+        "spread_half_cost_usd": "0",
+        "turnover_usd": "0",
+        "win_rate": null
+      }
+    },
+    {
+      "fold": 2,
+      "strategy": "S2",
+      "metrics": {
+        "average_gain_usd": null,
+        "average_loss_usd": "-1.38",
+        "closed_trades": 2,
+        "delayed_fills": 4,
+        "drawdown_usd": "2.77",
+        "entries": 2,
+        "fees_usd": "1.00",
+        "gross_closed_pnl_usd": "-1.76",
+        "net_pnl_usd": "-2.76",
+        "open_position": false,
+        "pending_at_close": false,
+        "profit_factor": "0E+2",
+        "quote_count": 256,
+        "quote_exposure_fraction": "0.0625",
+        "realized_net_pnl_usd": "-2.76",
+        "return_fraction": "-0.000276",
+        "risk_denials": {},
+        "slippage_usd": "0.04",
+        "spread_half_cost_usd": "0.36",
+        "turnover_usd": "8025.08",
+        "win_rate": "0"
+      }
+    },
+    {
+      "fold": 2,
+      "strategy": "S3",
+      "metrics": {
+        "average_gain_usd": null,
+        "average_loss_usd": "-1.04",
+        "closed_trades": 4,
+        "delayed_fills": 8,
+        "drawdown_usd": "4.17",
+        "entries": 4,
+        "fees_usd": "2.00",
+        "gross_closed_pnl_usd": "-2.16",
+        "net_pnl_usd": "-4.16",
+        "open_position": false,
+        "pending_at_close": false,
+        "profit_factor": "0E+2",
+        "quote_count": 256,
+        "quote_exposure_fraction": "0.15625",
+        "realized_net_pnl_usd": "-4.16",
+        "return_fraction": "-0.000416",
+        "risk_denials": {
+          "entry_rate_limit": 1
+        },
+        "slippage_usd": "0.08",
+        "spread_half_cost_usd": "0.72",
+        "turnover_usd": "16044.72",
+        "win_rate": "0"
+      }
+    },
+    {
+      "fold": 3,
+      "strategy": "S0",
+      "metrics": {
+        "average_gain_usd": null,
+        "average_loss_usd": null,
+        "closed_trades": 0,
+        "delayed_fills": 0,
+        "drawdown_usd": "0",
+        "entries": 0,
+        "fees_usd": "0",
+        "gross_closed_pnl_usd": "0",
+        "net_pnl_usd": "0",
+        "open_position": false,
+        "pending_at_close": false,
+        "profit_factor": null,
+        "quote_count": 256,
+        "quote_exposure_fraction": "0",
+        "realized_net_pnl_usd": "0",
+        "return_fraction": "0",
+        "risk_denials": {},
+        "slippage_usd": "0",
+        "spread_half_cost_usd": "0",
+        "turnover_usd": "0",
+        "win_rate": null
+      }
+    },
+    {
+      "fold": 3,
+      "strategy": "S1",
+      "metrics": {
+        "average_gain_usd": null,
+        "average_loss_usd": null,
+        "closed_trades": 0,
+        "delayed_fills": 0,
+        "drawdown_usd": "0",
+        "entries": 0,
+        "fees_usd": "0",
+        "gross_closed_pnl_usd": "0",
+        "net_pnl_usd": "0",
+        "open_position": false,
+        "pending_at_close": false,
+        "profit_factor": null,
+        "quote_count": 256,
+        "quote_exposure_fraction": "0",
+        "realized_net_pnl_usd": "0",
+        "return_fraction": "0",
+        "risk_denials": {},
+        "slippage_usd": "0",
+        "spread_half_cost_usd": "0",
+        "turnover_usd": "0",
+        "win_rate": null
+      }
+    },
+    {
+      "fold": 3,
+      "strategy": "S2",
+      "metrics": {
+        "average_gain_usd": null,
+        "average_loss_usd": null,
+        "closed_trades": 0,
+        "delayed_fills": 0,
+        "drawdown_usd": "0",
+        "entries": 0,
+        "fees_usd": "0",
+        "gross_closed_pnl_usd": "0",
+        "net_pnl_usd": "0",
+        "open_position": false,
+        "pending_at_close": false,
+        "profit_factor": null,
+        "quote_count": 256,
+        "quote_exposure_fraction": "0",
+        "realized_net_pnl_usd": "0",
+        "return_fraction": "0",
+        "risk_denials": {},
+        "slippage_usd": "0",
+        "spread_half_cost_usd": "0",
+        "turnover_usd": "0",
+        "win_rate": null
+      }
+    },
+    {
+      "fold": 3,
+      "strategy": "S3",
+      "metrics": {
+        "average_gain_usd": null,
+        "average_loss_usd": "-0.6725",
+        "closed_trades": 4,
+        "delayed_fills": 8,
+        "drawdown_usd": "3.07",
+        "entries": 4,
+        "fees_usd": "2.00",
+        "gross_closed_pnl_usd": "-0.69",
+        "net_pnl_usd": "-2.69",
+        "open_position": false,
+        "pending_at_close": false,
+        "profit_factor": "0E+2",
+        "quote_count": 256,
+        "quote_exposure_fraction": "0.24609375",
+        "realized_net_pnl_usd": "-2.69",
+        "return_fraction": "-0.000269",
+        "risk_denials": {
+          "entry_rate_limit": 6
+        },
+        "slippage_usd": "0.08",
+        "spread_half_cost_usd": "0.72",
+        "turnover_usd": "16070.09",
+        "win_rate": "0"
+      }
+    }
+  ],
+  "terminal_startup": {
+    "method": "7 alternated fresh processes each, launch to bootstrap URL, 5ms RSS samples",
+    "baseline": {
+      "median_ms": 337.4448399999892,
+      "max_sampled_rss_bytes": 50401280,
+      "samples": [
+        {
+          "ms": 372.2832319999725,
+          "startup_sampled_peak_rss_bytes": 50044928
+        },
+        {
+          "ms": 309.738470999946,
+          "startup_sampled_peak_rss_bytes": 50298880
+        },
+        {
+          "ms": 325.21563800037256,
+          "startup_sampled_peak_rss_bytes": 50401280
+        },
+        {
+          "ms": 350.99633499976335,
+          "startup_sampled_peak_rss_bytes": 50208768
+        },
+        {
+          "ms": 321.40640299985535,
+          "startup_sampled_peak_rss_bytes": 49922048
+        },
+        {
+          "ms": 337.4448399999892,
+          "startup_sampled_peak_rss_bytes": 50393088
+        },
+        {
+          "ms": 339.3560150002486,
+          "startup_sampled_peak_rss_bytes": 50380800
+        }
+      ]
+    },
+    "mission20": {
+      "median_ms": 337.5155730000188,
+      "max_sampled_rss_bytes": 50855936,
+      "samples": [
+        {
+          "ms": 365.3358080000544,
+          "startup_sampled_peak_rss_bytes": 50343936
+        },
+        {
+          "ms": 331.0502899998937,
+          "startup_sampled_peak_rss_bytes": 50724864
+        },
+        {
+          "ms": 358.5168730000987,
+          "startup_sampled_peak_rss_bytes": 50728960
+        },
+        {
+          "ms": 314.6151210003154,
+          "startup_sampled_peak_rss_bytes": 50556928
+        },
+        {
+          "ms": 349.89687799998137,
+          "startup_sampled_peak_rss_bytes": 50855936
+        },
+        {
+          "ms": 325.5203270000493,
+          "startup_sampled_peak_rss_bytes": 50556928
+        },
+        {
+          "ms": 337.5155730000188,
+          "startup_sampled_peak_rss_bytes": 50761728
+        }
+      ]
+    }
+  },
+  "platform": {
+    "os": "Linux x86_64",
+    "cpu": "AMD EPYC 9V74",
+    "mandatory_python": "3.13.5",
+    "core_python": "3.12.14"
+  },
+  "tests": {
+    "baseline_mandatory": {
+      "total": 260,
+      "passed": 249,
+      "skipped": 11,
+      "failed": 0,
+      "elapsed_seconds": 32.368,
+      "skip_reasons": [
+        {
+          "test": "test_control_and_round_trip (test_v6_mission01.EngineTests.test_control_and_round_trip)",
+          "reason": "isolated NautilusTrader candidate not installed"
+        },
+        {
+          "test": "test_late_signal_is_not_filled (test_v6_mission01.EngineTests.test_late_signal_is_not_filled)",
+          "reason": "isolated NautilusTrader candidate not installed"
+        },
+        {
+          "test": "test_risk_denies_entry_without_fill (test_v6_mission01.EngineTests.test_risk_denies_entry_without_fill)",
+          "reason": "isolated NautilusTrader candidate not installed"
+        },
+        {
+          "test": "test_stop_gaps_fill_on_later_bid_and_remain_halted (test_v6_mission01.EngineTests.test_stop_gaps_fill_on_later_bid_and_remain_halted)",
+          "reason": "isolated NautilusTrader candidate not installed"
+        },
+        {
+          "test": "test_widened_spread_denies_entry (test_v6_mission01.EngineTests.test_widened_spread_denies_entry)",
+          "reason": "isolated NautilusTrader candidate not installed"
+        },
+        {
+          "test": "test_quote_observer_error_fails_closed (test_v6_mission03.Rc10Tests.test_quote_observer_error_fails_closed)",
+          "reason": "isolated RC10 environment required"
+        },
+        {
+          "test": "test_recover_after_durable_fill_and_detect_mismatch (test_v6_mission03.Rc10Tests.test_recover_after_durable_fill_and_detect_mismatch)",
+          "reason": "isolated RC10 environment required"
+        },
+        {
+          "test": "test_s2_risk_denial (test_v6_mission03.Rc10Tests.test_s2_risk_denial)",
+          "reason": "isolated RC10 environment required"
+        },
+        {
+          "test": "test_split_sensitivity_and_replay (test_v6_mission04.HistoricalTests.test_split_sensitivity_and_replay)",
+          "reason": "isolated RC10 environment required"
+        },
+        {
+          "test": "test_six_decimal_fill_and_native_accounting (test_v6_mission07.PrecisionTests.test_six_decimal_fill_and_native_accounting)",
+          "reason": "isolated RC10 environment required"
+        },
+        {
+          "test": "test_reopen_deduplicate_and_keep_risk_denial (test_v6_research.ResearchReplayTests.test_reopen_deduplicate_and_keep_risk_denial)",
+          "reason": "optional engine unavailable"
+        }
+      ]
+    },
+    "mission20_mandatory": {
+      "total": 270,
+      "passed": 259,
+      "skipped": 11,
+      "failed": 0,
+      "elapsed_seconds": 37.469,
+      "skip_reasons": [
+        {
+          "test": "test_control_and_round_trip (test_v6_mission01.EngineTests.test_control_and_round_trip)",
+          "reason": "isolated NautilusTrader candidate not installed"
+        },
+        {
+          "test": "test_late_signal_is_not_filled (test_v6_mission01.EngineTests.test_late_signal_is_not_filled)",
+          "reason": "isolated NautilusTrader candidate not installed"
+        },
+        {
+          "test": "test_risk_denies_entry_without_fill (test_v6_mission01.EngineTests.test_risk_denies_entry_without_fill)",
+          "reason": "isolated NautilusTrader candidate not installed"
+        },
+        {
+          "test": "test_stop_gaps_fill_on_later_bid_and_remain_halted (test_v6_mission01.EngineTests.test_stop_gaps_fill_on_later_bid_and_remain_halted)",
+          "reason": "isolated NautilusTrader candidate not installed"
+        },
+        {
+          "test": "test_widened_spread_denies_entry (test_v6_mission01.EngineTests.test_widened_spread_denies_entry)",
+          "reason": "isolated NautilusTrader candidate not installed"
+        },
+        {
+          "test": "test_quote_observer_error_fails_closed (test_v6_mission03.Rc10Tests.test_quote_observer_error_fails_closed)",
+          "reason": "isolated RC10 environment required"
+        },
+        {
+          "test": "test_recover_after_durable_fill_and_detect_mismatch (test_v6_mission03.Rc10Tests.test_recover_after_durable_fill_and_detect_mismatch)",
+          "reason": "isolated RC10 environment required"
+        },
+        {
+          "test": "test_s2_risk_denial (test_v6_mission03.Rc10Tests.test_s2_risk_denial)",
+          "reason": "isolated RC10 environment required"
+        },
+        {
+          "test": "test_split_sensitivity_and_replay (test_v6_mission04.HistoricalTests.test_split_sensitivity_and_replay)",
+          "reason": "isolated RC10 environment required"
+        },
+        {
+          "test": "test_six_decimal_fill_and_native_accounting (test_v6_mission07.PrecisionTests.test_six_decimal_fill_and_native_accounting)",
+          "reason": "isolated RC10 environment required"
+        },
+        {
+          "test": "test_reopen_deduplicate_and_keep_risk_denial (test_v6_research.ResearchReplayTests.test_reopen_deduplicate_and_keep_risk_denial)",
+          "reason": "optional engine unavailable"
+        }
+      ]
+    },
+    "mission20_core": {
+      "total": 270,
+      "passed": 241,
+      "skipped": 29,
+      "failed": 0,
+      "elapsed_seconds": 14.903,
+      "skip_reasons": [
+        {
+          "test": "test_archive_parquet_restart_and_interrupted_manifest (test_archive_resume.ResumeTests.test_archive_parquet_restart_and_interrupted_manifest)",
+          "reason": "DuckDB candidate not installed"
+        },
+        {
+          "test": "test_dataset_candidate (test_market_data.MarketTests.test_dataset_candidate)",
+          "reason": "DuckDB candidate not installed"
+        },
+        {
+          "test": "test_control_and_round_trip (test_v6_mission01.EngineTests.test_control_and_round_trip)",
+          "reason": "isolated NautilusTrader candidate not installed"
+        },
+        {
+          "test": "test_late_signal_is_not_filled (test_v6_mission01.EngineTests.test_late_signal_is_not_filled)",
+          "reason": "isolated NautilusTrader candidate not installed"
+        },
+        {
+          "test": "test_risk_denies_entry_without_fill (test_v6_mission01.EngineTests.test_risk_denies_entry_without_fill)",
+          "reason": "isolated NautilusTrader candidate not installed"
+        },
+        {
+          "test": "test_stop_gaps_fill_on_later_bid_and_remain_halted (test_v6_mission01.EngineTests.test_stop_gaps_fill_on_later_bid_and_remain_halted)",
+          "reason": "isolated NautilusTrader candidate not installed"
+        },
+        {
+          "test": "test_widened_spread_denies_entry (test_v6_mission01.EngineTests.test_widened_spread_denies_entry)",
+          "reason": "isolated NautilusTrader candidate not installed"
+        },
+        {
+          "test": "test_quote_observer_error_fails_closed (test_v6_mission03.Rc10Tests.test_quote_observer_error_fails_closed)",
+          "reason": "isolated RC10 environment required"
+        },
+        {
+          "test": "test_recover_after_durable_fill_and_detect_mismatch (test_v6_mission03.Rc10Tests.test_recover_after_durable_fill_and_detect_mismatch)",
+          "reason": "isolated RC10 environment required"
+        },
+        {
+          "test": "test_s2_risk_denial (test_v6_mission03.Rc10Tests.test_s2_risk_denial)",
+          "reason": "isolated RC10 environment required"
+        },
+        {
+          "test": "test_split_sensitivity_and_replay (test_v6_mission04.HistoricalTests.test_split_sensitivity_and_replay)",
+          "reason": "isolated RC10 environment required"
+        },
+        {
+          "test": "test_six_decimal_fill_and_native_accounting (test_v6_mission07.PrecisionTests.test_six_decimal_fill_and_native_accounting)",
+          "reason": "isolated RC10 environment required"
+        },
+        {
+          "test": "test_optional_intelligence_dependencies (test_v6_mission08.TestMission08Learning.test_optional_intelligence_dependencies)",
+          "reason": "optional intelligence dependencies not installed (set AQ_REQUIRE_INTELLIGENCE=1 to enforce)"
+        },
+        {
+          "test": "test_unified_fixture_pipeline_and_mandatory_browser_rendering (test_v6_mission09.TestMission09Runtime.test_unified_fixture_pipeline_and_mandatory_browser_rendering)",
+          "reason": "No Playwright browser executable available"
+        },
+        {
+          "test": "test_dashboard_renders_per_role_ai_opinions_and_launcher_script_exists (test_v6_mission14.TestMission14.test_dashboard_renders_per_role_ai_opinions_and_launcher_script_exists)",
+          "reason": "No Playwright browser executable available"
+        },
+        {
+          "test": "test_admission_gate_table_renders_in_real_browser (test_v6_mission14_pilot.DashboardGateBrowserTests.test_admission_gate_table_renders_in_real_browser)",
+          "reason": "No Playwright browser executable available"
+        },
+        {
+          "test": "test_gateway_dashboard (test_v6_mission15.GatewayBrowserTests.test_gateway_dashboard)",
+          "reason": "verified chart bundle and license required"
+        },
+        {
+          "test": "test_forecasting_lab_in_chromium (test_v6_mission16.ForecastBrowserTests.test_forecasting_lab_in_chromium)",
+          "reason": "verified chart assets required"
+        },
+        {
+          "test": "test_actual_benchmark_dashboard (test_v6_mission17.AnalyticsBrowserTests.test_actual_benchmark_dashboard)",
+          "reason": "verified chart bundle and license required"
+        },
+        {
+          "test": "test_causal_gap_and_fixture_bars_match_existing_aggregator (test_v6_mission17.OptionalAnalytics.test_causal_gap_and_fixture_bars_match_existing_aggregator)",
+          "reason": "hash-pinned analytical dependencies unavailable"
+        },
+        {
+          "test": "test_duckdb_native_lock_blocks_remote_and_unapproved_local_paths (test_v6_mission17.OptionalAnalytics.test_duckdb_native_lock_blocks_remote_and_unapproved_local_paths)",
+          "reason": "hash-pinned analytical dependencies unavailable"
+        },
+        {
+          "test": "test_parquet_immutable_round_trip_and_partition_parity (test_v6_mission17.OptionalAnalytics.test_parquet_immutable_round_trip_and_partition_parity)",
+          "reason": "hash-pinned analytical dependencies unavailable"
+        },
+        {
+          "test": "test_runtime_and_all_three_reference_strategies_preserve_semantics (test_v6_mission17.OptionalAnalytics.test_runtime_and_all_three_reference_strategies_preserve_semantics)",
+          "reason": "hash-pinned analytical dependencies unavailable"
+        },
+        {
+          "test": "test_sealed_development_evidence_and_forecast_bridge (test_v6_mission17.OptionalAnalytics.test_sealed_development_evidence_and_forecast_bridge)",
+          "reason": "hash-pinned analytical dependencies unavailable"
+        },
+        {
+          "test": "test_validation_polars_matches_rejected_and_out_of_order_rows (test_v6_mission17.OptionalAnalytics.test_validation_polars_matches_rejected_and_out_of_order_rows)",
+          "reason": "hash-pinned analytical dependencies unavailable"
+        },
+        {
+          "test": "test_real_terminal_navigation_jobs_and_charts (test_v6_mission18.TerminalBrowserTests.test_real_terminal_navigation_jobs_and_charts)",
+          "reason": "Playwright and verified chart assets required"
+        },
+        {
+          "test": "test_macro_navigation_charts_and_responsive_screenshots (test_v6_mission19.MacroBrowserTests.test_macro_navigation_charts_and_responsive_screenshots)",
+          "reason": "Playwright and verified chart assets required"
+        },
+        {
+          "test": "test_strategy_lab_real_batch_and_mobile_charts (test_v6_mission20.StrategyBrowserTests.test_strategy_lab_real_batch_and_mobile_charts)",
+          "reason": "Playwright and verified chart assets required"
+        },
+        {
+          "test": "test_reopen_deduplicate_and_keep_risk_denial (test_v6_research.ResearchReplayTests.test_reopen_deduplicate_and_keep_risk_denial)",
+          "reason": "optional engine unavailable"
+        }
+      ]
+    },
+    "mission20_targeted": {
+      "total": 10,
+      "passed": 10,
+      "skipped": 0,
+      "failed": 0
+    }
+  },
+  "browser": {
+    "engine": "Playwright Chromium 159.0.8154.6",
+    "real_loopback_server": true,
+    "viewports": {
+      "desktop": [
+        1440,
+        1000
+      ],
+      "mobile": [
+        390,
+        844
+      ]
+    },
+    "screenshots": {
+      "strategy-desktop.png": {
+        "sha256": "f533c231f51f92a96641b94fa36248972d9028c77af8196aae758409b883bc4a",
+        "pixels": [
+          1440,
+          5475
+        ]
+      },
+      "strategy-mobile.png": {
+        "sha256": "8e6112fe706d158a351d2ab8b2e5106710c60702201446cad083a234c7258cc2",
+        "pixels": [
+          390,
+          6067
+        ]
+      }
+    }
+  },
+  "council": {
+    "deterministic_roles": 7,
+    "mock_proposal_validated": true,
+    "economic_evidence_scope": "development",
+    "live_ai_requests": 0
+  },
+  "admission": {
+    "gates": [
+      {
+        "gate": "human-owner-approval",
+        "status": "CLOSED",
+        "detail": "no signed approval receipt supplied"
+      },
+      {
+        "gate": "native-rc10-publication-age",
+        "status": "CLOSED",
+        "detail": "opens 2026-12-10T03:08:15.108030+00:00 (2026-12-10T10:08:15.108030+07:00)"
+      },
+      {
+        "gate": "native-rc10-admission-evidence",
+        "status": "CLOSED",
+        "detail": "needs --native-evidence and --rc10-python"
+      }
+    ],
+    "native_build": false,
+    "pin_changed": false,
+    "private_access": false,
+    "historical_replay": false,
+    "live_trading": false
+  },
+  "github": {
+    "mission19_runner_blocker": "account payments or spending limit",
+    "mission20_status_source": "workflow checks for the implementation commit after push"
+  }
+}

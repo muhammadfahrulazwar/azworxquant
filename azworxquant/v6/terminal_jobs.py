@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager
+from dataclasses import asdict
 from datetime import datetime, timezone
 import json
 import os
@@ -21,7 +22,7 @@ MAX_PENDING = 4
 WALL_LIMIT = 90
 SQLITE_LIMIT = 8 * 1024 * 1024
 STAGES = {"queued", "starting", "fixture-verified", "offline-council", "forecasting",
-          "verifying-results", "completed", "cancelled", "failed"}
+          "strategy-research", "verifying-results", "completed", "cancelled", "failed"}
 
 
 class JobError(ValueError):
@@ -61,6 +62,18 @@ def open_readonly(root, name):
 
 
 def validate_spec(spec):
+    if isinstance(spec, dict) and spec.get("kind") == "strategy-lab":
+        from azworxquant.v6.strategy_lab import configuration
+
+        if set(spec) != {"kind", "dataset", "strategy", "engine", "research"} or (
+            spec["dataset"], spec["strategy"], spec["engine"]
+        ) != ("strategy-lab-v1", "S3", "stdlib-reference"):
+            raise JobError("unsupported_job")
+        try:
+            normalized = configuration(spec["research"])
+        except ValueError:
+            raise JobError("invalid_research_configuration") from None
+        return {**spec, "research": asdict(normalized)}
     if not isinstance(spec, dict) or set(spec) != {"kind", "dataset", "strategy", "engine"}:
         raise JobError("unsupported_job")
     kind, dataset, strategy, engine = (spec[k] for k in ("kind", "dataset", "strategy", "engine"))
@@ -138,7 +151,7 @@ class Jobs:
         return {**row, "spec": json.loads(row["spec"]), "cancel_requested": bool(row["cancel_requested"])}
 
     def submit(self, spec):
-        validate_spec(spec)
+        spec = validate_spec(spec)
         serialized = encode(spec)
         with self._lock:
             prior = self.db("""SELECT id FROM jobs WHERE spec=? AND state IN ('queued','running','completed')
@@ -180,6 +193,7 @@ class Jobs:
             self.log(job_id, "starting")
         work = self.root / job_id
         state, reason = "failed", "worker_failed"
+        wall_limit = job["spec"].get("research", {}).get("wall_seconds", WALL_LIMIT)
         child_env = {k: v for k, v in os.environ.items() if k in (
             "PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "PYTHONPATH", "LD_LIBRARY_PATH",
         )}
@@ -191,7 +205,7 @@ class Jobs:
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as worker:
                 while worker.poll() is None:
                     current = self.get(job_id)
-                    if self._shutdown.is_set() or current["cancel_requested"] or monotonic() - start > WALL_LIMIT:
+                    if self._shutdown.is_set() or current["cancel_requested"] or monotonic() - start > wall_limit:
                         worker.terminate()
                         try:
                             worker.wait(timeout=2)

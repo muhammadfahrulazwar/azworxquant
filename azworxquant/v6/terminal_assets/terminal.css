@@ -74,3 +74,23 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); font-
   #content { padding: 17px 12px; }
   .panel, .card { padding: 13px; }
 }
+
+.research-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 12px 6px;
+  border: 1px solid #3d506b;
+  border-radius: 6px;
+}
+.research-options legend { color: var(--muted); font-size: 12px; }
+.research-options label { display: inline-flex; align-items: center; min-height: 28px; }
+.research-options input[type="checkbox"] {
+  min-height: 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}

@@ -29,6 +29,17 @@ def execute(root):
         stage("forecasting")
         with closing(sqlite3.connect(root / "forecast.sqlite")) as db:
             result["forecast_id"] = run_benchmark(db)["id"]
+    elif spec["kind"] == "strategy-lab":
+        from azworxquant.v6.strategy_critique import critique
+        from azworxquant.v6.strategy_lab import configuration, execute as execute_lab, limits
+
+        config = configuration(spec["research"])
+        result["memory_limit_enforced"] = limits(config)
+        stage("strategy-research")
+        database = root / "experiments.sqlite"
+        result["batch_id"] = execute_lab(database, config)
+        stage("offline-council")
+        critique(database, root / "memory.sqlite", result["batch_id"])
     else:
         ledger = root / "simulation.sqlite"
         runs = build_fixture_ledger(ledger, engine_mode=spec["engine"], terminal_development=True)["runs"]

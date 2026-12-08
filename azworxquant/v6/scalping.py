@@ -52,6 +52,15 @@ class EmaCross:
         return None
 
 
+def structure_signal(structure, bar: ClosedBar) -> str | None:
+    """Existing S2 BOS/CHoCH rule on a causally available M1 bar."""
+    signal = None
+    for event in structure.add(bar):
+        if event.kind in {"bos", "choch"} and bar.available_at - bar.end < SIGNAL_TTL:
+            signal = "entry" if event.direction == "up" else "exit"
+    return signal
+
+
 @dataclass
 class RiskPolicy:
     """Explicit fixed-size and loss limits for a single synthetic session."""

@@ -382,6 +382,24 @@ class OfflineRuleCouncilProvider:
         prior_rejected = [p for p in prior if p["status"] == "rejected"]
         prior_unval = [p for p in prior if p["status"] == "unvalidated"]
 
+        lab = context.get("dev_evidence", {}).get("strategy_lab")
+        if lab is not None and rec.get("workflow") == "strategy-lab-development":
+            first = lab["run_ids"][0][:12]
+            notes = {
+                "MacroAnalyst": "Independent macro evidence is unavailable for this fixture.",
+                "StructureAnalyst": "The comparator uses existing causal BOS and CHoCH events.",
+                "PredictionAnalyst": "No resolved forecast is admitted for this experiment.",
+                "RiskReviewer": f"Development runs recorded {lab['denials']} risk denials under fixed limits.",
+                "ChallengerProposer": "Compare a bounded mean-reversion grid with cash and EMA under matched costs.",
+                "Evaluator": f"Earlier development runs include {lab['losses']} losses and {lab['inactive']} inactive trials.",
+                "ReflectionArchivist": "Record inactivity and losses as synthetic research lessons.",
+            }
+            return {
+                "role": role, "provider": self.provider_id, "execution_mode": "deterministic-fallback",
+                "summary": f"{notes[role]} Development evidence {first}.",
+                "prior_episode_count": len(prior), "limits_mutable": False,
+            }
+
         if role == "MacroAnalyst":
             evidence = context.get("dev_evidence", {}).get("macro")
             summary = ("Macroeconomic evidence unavailable." if not evidence or not evidence["observations"] else

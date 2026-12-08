@@ -107,10 +107,18 @@ def _run_reference_slice(
     strategy: str,
     *,
     engine_mode: str = "auto",
+    lab_profile: dict | None = None,
 ) -> tuple[str, dict]:
     """Execute via explicit engine mode ('auto', 'nautilus', or 'stdlib-reference')."""
     if engine_mode not in {"auto", "nautilus", "stdlib-reference"}:
         raise ValueError(f"unsupported engine_mode: {engine_mode}")
+    if lab_profile is not None:
+        if engine_mode != "stdlib-reference":
+            raise ValueError("research execution profile requires the standard-library reference")
+        from azworxquant.v6.strategy_execution import replay_lab
+
+        result, feature_seconds = replay_lab(slice_ticks, strategy, **lab_profile)
+        return "stdlib-reference-lab-v1", {**result, "feature_seconds": feature_seconds}
     has_nautilus = importlib.util.find_spec("nautilus_trader") is not None
     if engine_mode == "nautilus" and not has_nautilus:
         raise RuntimeError("nautilus_trader is not installed; cannot satisfy explicit --engine nautilus")

@@ -1,7 +1,7 @@
 'use strict';
 const pages = [
   ['overview', 'Overview', '◫'], ['workspace', 'Research Workspace', '◇'],
-  ['backtesting', 'Backtesting Terminal', '↗'], ['council', 'AI Research Council', '◎'],
+  ['strategy-lab', 'Strategy Research Lab', '◩'], ['backtesting', 'Backtesting Terminal', '↗'], ['council', 'AI Research Council', '◎'],
   ['macro', 'Macro Intelligence', '◈'], ['forecasting', 'Forecasting Lab', '∿'], ['data-engine', 'Data Engine Lab', '▤'],
   ['history', 'Experiment History', '◷'], ['providers', 'Provider Settings', '⚙'],
   ['security', 'Security & Admission', '⬡'],
@@ -9,6 +9,7 @@ const pages = [
 const descriptions = {
   overview: 'Local readiness and recent synthetic research.',
   workspace: 'Inspect the approved fixture and choose an offline research workflow.',
+  'strategy-lab': 'Run bounded synthetic strategy comparisons with chronological validation.',
   backtesting: 'Compare sealed development simulations and inspect simulated fills.',
   council: 'Inspect verified opinions from the seven research roles.',
   macro: 'Inspect release timing, revisions, and macro evidence available at a research timestamp.',
@@ -23,6 +24,7 @@ const navigation = document.querySelector('#navigation');
 let current = 'overview', generation = 0, chartHandles = [], selectedJob = null;
 let refreshTimer;
 const byId = id => pages.find(p => p[0] === id);
+const jobViews = {backtest: 'backtesting', council: 'council', forecast: 'forecasting', 'strategy-lab': 'strategy-lab'};
 const fmt = value => value == null || value === '' ? '—' :
   (typeof value === 'number' ? value.toLocaleString('en', {maximumFractionDigits: 4}) : String(value));
 const short = id => id ? id.slice(0, 12) : '—';
@@ -122,6 +124,7 @@ const errors = {
   artifact_integrity_failed: 'Blocked · The selected artifact failed verification.',
   job_result_unavailable: 'Blocked · This job has no completed result.',
   provider_configuration_invalid: 'Blocked · The configured provider file failed local validation.',
+  invalid_research_configuration: 'Choose at most three parameter combinations within the run budget.',
   queue_full: 'Blocked · The local job queue is full.',
   worker_failed: 'The offline worker failed. Review the selected engine and workspace.',
   worker_timeout: 'The offline worker reached its elapsed-time limit.',
@@ -169,7 +172,7 @@ function linkJob(job, target = 'backtesting') {
 function jobTable(parent, jobs) {
   if (!jobs.length) { notice(parent, 'No jobs yet. Start a synthetic workflow in Research Workspace.'); return; }
   table(parent, ['Job', 'Created UTC', 'Workflow', 'Strategy', 'Engine', 'State', 'Progress', 'Seconds', 'Result'], jobs.map(j => [
-    linkJob(j, {backtest: 'backtesting', forecast: 'forecasting', council: 'council'}[j.spec.kind]),
+    linkJob(j, jobViews[j.spec.kind]),
     j.created, j.spec.kind, j.spec.strategy, j.spec.engine, stateLabel(j.state), j.stage, j.duration,
     j.state === 'failed' ? (errors[j.error] || j.error) : j.state === 'completed' ? 'Verified on load' : '—',
   ]));
@@ -221,7 +224,7 @@ function track(id, parent) {
       if (['completed', 'cancelled', 'failed'].includes(j.state)) {
         cancel.remove();
         if (j.state === 'completed') {
-          const target = {backtest: 'backtesting', council: 'council', forecast: 'forecasting'}[j.spec.kind];
+          const target = jobViews[j.spec.kind];
           parent.append(button('Load verified result', () => { selectedJob = id; go(target, true); }));
         }
       } else refreshTimer = setTimeout(tick, 300);
@@ -404,6 +407,73 @@ const views = {
     const result = await withNotice(output, () => api('/providers'));
     if (result) show(result.data);
   },
+  async 'strategy-lab'(parent) {
+    const registry = await api('/strategy-lab');
+    const setup = panel(parent, 'Synthetic XAU/USD experiment');
+    notice(setup, 'Research-only · Reference simulation · Reserved holdout excluded');
+    const form = el('form', null, 'controls');
+    function group(title, values, defaults) {
+      const fields = el('fieldset');
+      fields.className = 'research-options';
+      fields.append(el('legend', title));
+      const boxes = values.map(value => {
+        const label = el('label');
+        const box = el('input');
+        box.type = 'checkbox';
+        box.checked = defaults.includes(value);
+        label.append(box, document.createTextNode(' ' + value));
+        fields.append(label);
+        return {box, value};
+      });
+      form.append(fields);
+      return () => boxes.filter(item => item.box.checked).map(item => item.value);
+    }
+    const candidate = registry.strategies.find(item => item.id === 'S3');
+    const lookbacks = group('Lookback bars', candidate.parameters.lookback, registry.defaults.lookbacks);
+    const dips = group('Entry dip (cents)', candidate.parameters.dip_cents, registry.defaults.dip_cents);
+    const features = group('Optional features', registry.optional_features, registry.defaults.features);
+    const gridSize = el('p', '', 'muted');
+    gridSize.setAttribute('aria-live', 'polite');
+    function gridSummary() {
+      const combinations = lookbacks().length * dips().length;
+      gridSize.textContent = combinations + ' of 3 parameter combinations selected.';
+      launch.disabled = combinations < 1 || combinations > 3;
+    }
+    const launch = el('button', 'Run synthetic batch', 'primary');
+    launch.type = 'submit';
+    form.append(launch);
+    setup.append(form, gridSize);
+    form.addEventListener('change', gridSummary);
+    gridSummary();
+    const progress = el('div');
+    setup.append(progress);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      launch.disabled = true;
+      progress.replaceChildren();
+      try {
+        const {job, reused} = await api('/strategy-lab/jobs', {...registry.defaults,
+          lookbacks: lookbacks(), dip_cents: dips(), features: features()});
+        notice(progress, reused ? 'Existing batch reused.' : 'Batch queued.');
+        track(job.id, progress);
+      } catch (err) { notice(progress, message(err), true); }
+      finally { gridSummary(); }
+    });
+
+    const jobs = (await api('/jobs')).filter(j => j.spec.kind === 'strategy-lab');
+    const picked = selectedJob || jobs.find(j => j.state === 'completed')?.id;
+    if (picked) {
+      const data = await withNotice(parent, () => api('/strategy-lab/jobs/' + picked));
+      if (data) drawStrategyBatch(parent, data);
+    }
+    const history = panel(parent, 'Strategy lab history');
+    jobTable(history, jobs);
+    const catalog = panel(parent, 'Strategy and feature registry');
+    table(catalog, ['ID', 'Name', 'Required features', 'Status'], registry.strategies.map(s =>
+      [s.id, s.name, s.features.join(', '), stateLabel(s.status)]));
+    table(catalog, ['Feature', 'Inputs', 'Window', 'Warm-up', 'Missing', 'Units'],
+      registry.features.map(f => [f.id, f.inputs, f.window, f.warmup, f.missing, f.unit]));
+  },
   async macro(parent) {
     const [cap, registry] = await Promise.all([api('/macro/capabilities'), api('/macro/indicators')]);
     const metadata = new Map(registry.map(item => [item.id, item]));
@@ -493,6 +563,72 @@ const views = {
       ['Evidence scope',data.partitions], ['Dependency review',data.dependency_review], ['Publication deadline',data.admission_deadline]]);
   },
 };
+function drawStrategyBatch(parent, data) {
+  const {id, evidence, telemetry, review} = data;
+  const comparison = panel(parent, 'Verified baseline comparison');
+  cards(comparison, [['Batch', short(id)], ['Trials', evidence.rows.length],
+    ['Validation folds', evidence.folds.length], ['Holdout trials', evidence.holdout_runs]]);
+  const validation = evidence.rows.filter(r => r.spec.partition === 'validation');
+  const base = validation.filter(r => r.spec.scenario === 'base');
+  table(comparison, ['Fold', 'Strategy', 'Net PnL (USD)', 'Gross closed PnL (USD)', 'Drawdown (USD)',
+    'Closed trades', 'Fees (USD)'], base.map(r => [r.spec.fold, r.spec.strategy,
+    r.outcome.metrics.net_pnl_usd, r.outcome.metrics.gross_closed_pnl_usd,
+    r.outcome.metrics.drawdown_usd, r.outcome.metrics.closed_trades, r.outcome.metrics.fees_usd]));
+  const charts = panel(parent, 'Simulated equity and drawdown');
+  const foldControl = options('Chart fold', evidence.folds.map(f => [String(f.fold), 'Fold ' + f.fold, f.fold === 2]));
+  charts.append(foldControl.wrapper);
+  const plot = el('div');
+  charts.append(plot);
+  function draw() {
+    for (const handle of chartHandles) handle.remove();
+    chartHandles = [];
+    plot.replaceChildren();
+    const subset = base.filter(r => String(r.spec.fold) === foldControl.select.value);
+    const colors = ['#a5a9ff', '#55d4c4', '#f5b971', '#ff7991'];
+    for (const [key, title] of [['equity', 'Equity (USD)'], ['drawdown', 'Drawdown (USD)']]) {
+      plot.append(el('h3', title));
+      chart(plot, subset.map((r, index) => ({label: r.spec.strategy, color: colors[index],
+        points: r.outcome.equity.map(p => ({x: p.utc, y: p[key]}))})));
+    }
+  }
+  foldControl.select.addEventListener('change', draw);
+  draw();
+  const inputs = panel(parent, 'Causal feature observations');
+  table(inputs, ['Validation fold', 'Feature', 'Latest value', 'Available UTC', 'Missing count'],
+    base.filter(r => r.spec.strategy === 'S3' && r.outcome.latest_features).flatMap(({spec, outcome}) =>
+      Object.entries(outcome.latest_features.values).map(([key, value]) =>
+        [spec.fold, key, value, outcome.latest_features.available_at, outcome.missing_features[key] || 0])));
+  const folds = panel(parent, 'Chronological folds and parameter sensitivity');
+  table(folds, ['Fold', 'Training through (UTC)', 'Validation from (UTC)', 'Lookback', 'Dip (cents)', 'Selection score (USD)'],
+    evidence.folds.flatMap(f => f.selection_scores.map(s => [f.fold, f.training_end, f.validation_start,
+      s.parameters.lookback, s.parameters.dip_cents, s.score_usd +
+      (s.parameters.lookback === f.frozen_parameters.lookback && s.parameters.dip_cents === f.frozen_parameters.dip_cents
+        ? ' · frozen' : '')])));
+  const costs = panel(parent, 'Execution-cost and latency sensitivity');
+  const scenarioFold = options('Sensitivity fold', evidence.folds.map(f => [String(f.fold), 'Fold ' + f.fold, f.fold === 2]));
+  costs.append(scenarioFold.wrapper);
+  const stress = el('div');
+  costs.append(stress);
+  function drawStress() {
+    stress.replaceChildren();
+    table(stress, ['Scenario', 'Strategy', 'PnL (USD)', 'Fees (USD)', 'Half-spread cost (USD)',
+      'Requested latency (ms)', 'Later fills', 'Risk denials'], validation
+      .filter(r => String(r.spec.fold) === scenarioFold.select.value).map(({spec, outcome}) =>
+        [spec.scenario, spec.strategy, outcome.metrics.net_pnl_usd, outcome.metrics.fees_usd,
+          outcome.metrics.spread_half_cost_usd, outcome.assumptions.latency_ms, outcome.metrics.delayed_fills,
+          Object.entries(outcome.metrics.risk_denials).map(([k, v]) => k + ' ' + v).join(', ')]));
+  }
+  scenarioFold.select.addEventListener('change', drawStress);
+  drawStress();
+  const critique = panel(parent, 'Research Council critique and failure analysis');
+  notice(critique, 'Deterministic review · Development evidence only · Unvalidated');
+  notice(critique, review.proposal.hypothesis);
+  table(critique, ['Role', 'Evidence-linked critique'], review.opinions.map(op => [op.role, op.summary]));
+  table(critique, ['Failure classification', 'Development losses', 'Inactive', 'Graph links', 'Batch seconds'],
+    [[review.development.failure_class, review.development.losses, review.development.inactive,
+      review.graph_links, telemetry.elapsed_seconds]]);
+  notice(critique, review.proposal.uncertainty);
+}
 async function go(page, keepJob = false) {
   if (!byId(page)) page = 'overview';
   if (!keepJob) selectedJob = null;

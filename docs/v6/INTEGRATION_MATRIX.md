@@ -185,3 +185,13 @@
 | FRED/ALFRED | VERIFIED — kontrak ekspor offline | Normalisasi JSON lokal diuji dengan data sintetis. Tanggal realtime tidak memberi kelayakan backtest. |
 | OpenBB, akuisisi live dan provider lain | DEFERRED | Audit arsitektur dan footprint kandidat. Kuota jaringan macro nol. |
 | Terminal | VERIFIED — Linux | Halaman ke-10, API sesi dan screenshot Playwright desktop/mobile. |
+
+## Mission 20
+
+| Komponen | Status | Bukti |
+| --- | --- | --- |
+| Strategy Research Lab | VERIFIED — sintetis | S0/S1/S2 dan S3, tiga fold berjalan maju, grid terbatas, tujuh skenario, SQLite dan Terminal. |
+| Qlib, AI Hedge Fund, HftBacktest, LEAN | REFERENSI METODOLOGI | Desk review revisi resmi. Tidak ada paket atau kode upstream diadopsi. |
+| FinRL | DEFERRED | Kontrak aksi dan evaluasi tidak setara dengan rekonsiliasi quote XAU/USD dan biaya yang ada. |
+| Council dan research memory | VERIFIED — deterministik dan mock lokal | Kritik tujuh peran, validasi proposal, episode, Museum of Failures dan graph. |
+| Akuisisi live, Windows dan admisi historis | TERPISAH | Mission 20 terbatas pada fixture sintetis di Cloud Linux. |

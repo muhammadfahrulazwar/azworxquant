@@ -26,7 +26,9 @@ from azworxquant.v6.terminal_evidence import (
 )
 from azworxquant.v6.terminal_jobs import Jobs, JobError, controlled_root, safe_file, validate_spec
 
-VERSION = "6.1-m19"
+from azworxquant.v6.terminal_strategy import LabJobSpec, load_result, mount_strategy_lab
+
+VERSION = "6.1-m20"
 COOKIENAME = "aq_terminal_session"
 ASSETS = Path(__file__).with_name("terminal_assets")
 IDENTIFIER = Annotated[str, ApiPath(pattern=r"^[a-f0-9]{32}$")]
@@ -57,7 +59,7 @@ class JobSpec(Contract):
 
 class JobStatus(Contract):
     id: str
-    spec: JobSpec
+    spec: JobSpec | LabJobSpec
     state: Literal["queued", "running", "completed", "failed", "cancelled"]
     stage: str
     created: str
@@ -301,7 +303,7 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
                 raise JobError("job_result_unavailable")
             return [workspace / job_id]
         # Recent completed work, with separately configured imported evidence taking precedence.
-        recent = [workspace / j["id"] for j in app.state.jobs.list() if j["state"] == "completed"][:16]
+        recent = [workspace / j["id"] for j in app.state.jobs.list() if j["state"] == "completed" and j["spec"]["kind"] != "strategy-lab"][:16]
         return ([evidence_root] if evidence_root else []) + recent
 
     def project(section, job_id=None):
@@ -335,10 +337,14 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
         job = app.state.jobs.get(job_id)
         if job is None:
             return error(404, "job_not_found")
-        section = {"backtest": "simulations", "council": "council", "forecast": "forecasts"}[job["spec"]["kind"]]
         try:
+            if job["spec"]["kind"] == "strategy-lab":
+                return Evidence(status="verified", data=load_result(workspace, job))
+            section = {"backtest": "simulations", "council": "council", "forecast": "forecasts"}[job["spec"]["kind"]]
             return project(section, job_id)
-        except sqlite3.Error:
+        except JobError as exc:
+            return error(409, str(exc))
+        except (OSError, ValueError, TypeError, KeyError, sqlite3.Error):
             return error(409, "artifact_integrity_failed")
 
     @app.get("/api/v1/evidence/{section}", response_model=Evidence)
@@ -366,6 +372,7 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
 
     app.openapi = local_openapi
     mount_macro(app, macro_ledger, macro_profiles)
+    mount_strategy_lab(app, workspace, JobSubmission, JobStatus)
     return app
 
 

@@ -112,3 +112,9 @@
 - Tambahkan registry 16 seri, ledger release/vintage yang atomik, dan kueri UTC as-of.
 - Tambahkan halaman Macro Intelligence, grafik inflasi/yield lokal, dan bukti sintetis development untuk MacroAnalyst.
 - Tambahkan adapter ekspor FRED lokal, profil provider dengan kuota request nol, serta review OpenBB dan hak data.
+
+## V6.1 Mission 20 — Strategy Research Lab
+
+- Tambahkan strategi S3 mean reversion, registry fitur dan perbandingan walk-forward dengan S0/S1/S2.
+- Tambahkan profil eksekusi referensi dengan spread, fee, latency, gap, adverse movement dan kill switch yang terukur.
+- Tambahkan batch SQLite, review Council development, validasi proposal mock dan halaman Terminal ke-11.

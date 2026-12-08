@@ -38,3 +38,7 @@ FastAPI opsional membungkus ledger verified, panel startup, dan supervisor satu 
 ## Mission 19 — Macro Intelligence
 
 Provider menghasilkan rilis ternormalisasi dengan Decimal, UTC, partisi, vintage, serta bukti publikasi terpisah. SQLite macro memakai batch atomik dan query waktu pengetahuan development. Fitur perubahan, MoM dan YoY exact lag, spread Treasury tenor sepadan, kesegaran, dan kelengkapan dihitung deterministik. MacroAnalyst menerima proyeksi sintetis dari data development dengan cutoff bar yang sudah tersedia. Terminal menampilkan fakta fixture, rumus dan ketidakpastian secara terpisah dari respons mock. [ADR macro](ADR-0004-offline-macro-intelligence.md) · [Runbook](MISSION_19_RUNBOOK.md)
+
+## Mission 20 — Strategy Research Lab
+
+Profil referensi eksperimen memakai candle, sinyal dan kebijakan risiko yang sudah ada dengan waktu fill eksplisit. Registry fitur dan konfigurasi yang dibatasi menjaga keputusan kausal dan eksperimen reproduksibel. Terminal menggunakan supervisor satu worker, registry batch SQLite atomik, dan journal episodic memory serta Council. Perbandingan antara baseline dan S3 memakai sesi dan stres yang sama, dengan pemilihan dari development yang lebih awal. [ADR](ADR-0005-bounded-strategy-research.md) · [Runbook](MISSION_20_RUNBOOK.md)

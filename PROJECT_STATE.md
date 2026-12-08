@@ -104,3 +104,7 @@ Research Terminal menggabungkan backtest sintetis, council offline, Forecasting 
 ### V6.1 Mission 19
 
 Macro Intelligence tersedia untuk riset sintetis development dengan penyimpanan SQLite, kueri point-in-time, provenance, revisi, fitur numerik dan halaman FastAPI ke-10. Adapter ekspor FRED bekerja lokal dengan contoh sintetis. OpenBB dan akuisisi live ditunda. Tiga persyaratan admisi XAU/USD tetap berlaku. [Laporan](docs/reports/AZWORXQUANT_V6_1_MISSION_19_IMPLEMENTATION_REPORT.md)
+
+### V6.1 Mission 20
+
+Strategy Research Lab menjalankan eksperimen XAU/USD sintetis untuk S0/S1/S2 dan S3. Fixture, fold, hasil dan review Council tersimpan di SQLite. Empat framework berstatus referensi metodologi dan FinRL ditunda. Tiga persyaratan admisi XAU/USD tetap berlaku. [Laporan](docs/reports/AZWORXQUANT_V6_1_MISSION_20_IMPLEMENTATION_REPORT.md)
