@@ -1,0 +1,263 @@
+import json
+import os
+from pathlib import Path
+import tempfile
+import threading
+import unittest
+
+import pytest
+
+from azworxquant.v6 import orchestrator
+from azworxquant.v6 import research_evidence as aligned
+from azworxquant.v6.ai_gateway import AttemptError
+from azworxquant.v6.research_intelligence import external_profile_binding
+from azworxquant.v6.terminal_jobs import Jobs, JobError
+
+
+def _write_gateway_config(path: Path, *, mode="free-only", tier="free", paid_price=0):
+    pricing = {"tier": tier}
+    if tier == "paid":
+        pricing.update({"fixed_nano_usd": paid_price, "max_nano_usd_per_token": 10})
+    elif tier == "subscription":
+        pricing["subscription_requests"] = 10
+    cfg = {
+        "schema_version": 2,
+        "mode": mode,
+        "limits": {"requests": 20, "tokens": 50000, "spend_nano_usd": 1000000},
+        "providers": [
+            {
+                "id": "mock-a",
+                "display_name": "Mock A",
+                "enabled": True,
+                "protocol": "openai-compatible",
+                "capabilities": ["chat", "structured_output"],
+                "api_base_url": "https://api.example.invalid/v1",
+                "api_key_env_var": "AQ_TEST_API_KEY",
+                "default_model": "test-model",
+                "non_loopback_approved": True,
+                "execution": "remote",
+                "limits": {"requests": 20, "tokens": 50000, "spend_nano_usd": 1000000},
+                "models": {"test-model": pricing},
+            }
+        ],
+        "routes": {
+            role: [{"provider": "mock-a", "model": "test-model"}]
+            for role in orchestrator.ROLES
+        },
+    }
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+    return path
+
+
+def _fake_external_transport(*, malformed=False, unsafe_candidate=False):
+    def exchange(_profile, _path, _secret, body):
+        req = json.loads(body)
+        role = req["messages"][0]["content"].split("Role: ")[1].split(".")[0]
+        scoped = json.loads(req["messages"][1]["content"])
+        if malformed and role == "ChallengerProposer":
+            content = "not-valid-json"
+        else:
+            payload = {"limits_mutable": False, "summary": f"{role} external review."}
+            if role == "ChallengerProposer":
+                grid = scoped["candidate_grid"]
+                params = {"lookback": 999, "dip_cents": 999} if unsafe_candidate else grid[0]
+                payload["proposal"] = {
+                    "strategy": "S3",
+                    "parameters": params,
+                    "evidence": scoped["evidence"][:1],
+                    "hypothesis": "External AI candidate selection.",
+                    "expected": "Improves dip timing.",
+                    "limitations": "Synthetic development evidence only.",
+                    "falsification": "Fails if validation net USD drops.",
+                }
+            content = json.dumps(payload)
+        return json.dumps({
+            "id": "chatcmpl-test",
+            "model": "test-model",
+            "choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": content}}],
+            "usage": {"prompt_tokens": 50, "completion_tokens": 50, "total_tokens": 100},
+        }).encode("utf-8")
+
+    return exchange
+
+
+class Mission22BTests(unittest.TestCase):
+    def test_external_disabled_by_default(self):
+        cfg = orchestrator.SessionConfig()
+        self.assertFalse(cfg.external_authorized)
+        self.assertFalse(cfg.paid_authorized)
+        with self.assertRaises(ValueError):
+            orchestrator.configuration({"mode": "configured-external"})
+
+    def test_jobs_reject_external_without_broker_or_auth(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            jobs = Jobs(Path(tmp))
+            try:
+                spec = {
+                    "kind": "orchestrator",
+                    "dataset": aligned.DATASET,
+                    "strategy": "S3",
+                    "engine": "stdlib-reference",
+                    "session": {"mode": "configured-external", "dataset": aligned.DATASET, "external_authorized": True},
+                }
+                with self.assertRaises(JobError):
+                    jobs.submit(spec)
+            finally:
+                jobs.close()
+
+    def test_gateway_pricing_and_paid_authorization_guards(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            unknown_cfg = _write_gateway_config(root / "unknown.json", mode="free-only", tier="unknown")
+            with self.assertRaises(ValueError):
+                external_profile_binding(unknown_cfg)
+
+            paid_cfg = _write_gateway_config(root / "paid.json", mode="budget-controlled", tier="paid", paid_price=100)
+            with self.assertRaises(ValueError):
+                external_profile_binding(paid_cfg, paid_authorized=False)
+
+            bound = external_profile_binding(paid_cfg, paid_authorized=True)
+            self.assertEqual(bound.mode, "budget-controlled")
+
+    def test_configured_external_council_end_to_end_and_failures(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            provider_cfg = _write_gateway_config(root / "provider.json")
+            cfg = orchestrator.configuration({
+                "dataset": aligned.DATASET,
+                "mode": "configured-external",
+                "external_authorized": True,
+                "enabled_evidence": ("market", "structure"),
+                "max_cycles": 1,
+                "experiment_budget": 1,
+                "request_budget": 7,
+                "token_budget": 16384,
+            })
+            run_dir = root / "run_ok"
+            run_dir.mkdir()
+            trace = orchestrator.run(
+                run_dir,
+                cfg,
+                sources={
+                    "provider": provider_cfg,
+                    "transport": _fake_external_transport(),
+                    "broker_managed": True,
+                },
+            )
+            council = next(r for r in trace if r["stage"] == "council")
+            self.assertEqual(council["output"]["mode"], "external-ai")
+            proposal = next(r for r in trace if r["stage"] == "proposal")
+            self.assertEqual(proposal["output"]["proposal_source"], "external-ai")
+
+            # Budget exhaustion
+            cfg_short = orchestrator.configuration({
+                "dataset": aligned.DATASET,
+                "mode": "configured-external",
+                "external_authorized": True,
+                "enabled_evidence": ("market", "structure"),
+                "max_cycles": 1,
+                "request_budget": 2,
+            })
+            run_short = root / "run_short"
+            run_short.mkdir()
+            trace_short = orchestrator.run(
+                run_short,
+                cfg_short,
+                sources={
+                    "provider": provider_cfg,
+                    "transport": _fake_external_transport(),
+                    "broker_managed": True,
+                },
+            )
+            terminal_short = next(r for r in trace_short if r["stage"] == "terminal")
+            self.assertEqual(terminal_short["output"]["stop"], "request_budget_exhausted")
+
+            # Unsafe candidate rejected
+            run_unsafe = root / "run_unsafe"
+            run_unsafe.mkdir()
+            trace_unsafe = orchestrator.run(
+                run_unsafe,
+                cfg,
+                sources={
+                    "provider": provider_cfg,
+                    "transport": _fake_external_transport(unsafe_candidate=True),
+                    "broker_managed": True,
+                },
+            )
+            terminal_unsafe = next(r for r in trace_unsafe if r["stage"] == "terminal")
+            self.assertEqual(terminal_unsafe["output"]["stop"], "provider_proposal_rejected")
+
+    def test_terminal_secret_endpoint_and_security_status(self):
+        import http.cookiejar
+        import socket
+        import urllib.error
+        import urllib.request
+        import uvicorn
+        from azworxquant.v6.terminal import create_app
+
+        def _free_port():
+            with socket.socket() as s:
+                s.bind(("127.0.0.1", 0))
+                return s.getsockname()[1]
+
+        def _req(opener, url, origin, method="GET", payload=None):
+            data = json.dumps(payload).encode("utf-8") if payload is not None else None
+            headers = {"Origin": origin, "X-AQ-Local": "1"}
+            if data is not None:
+                headers["Content-Type"] = "application/json"
+            req = urllib.request.Request(url, data=data, headers=headers, method=method)
+            try:
+                with opener.open(req, timeout=5) as resp:
+                    return resp.status, json.loads(resp.read().decode("utf-8"))
+            except urllib.error.HTTPError as exc:
+                return exc.code, json.loads(exc.read().decode("utf-8"))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            provider_cfg = _write_gateway_config(root / "provider.json")
+
+            for ext_auth, expected_mode, expected_secret_status in (
+                (False, "offline-only", 403),
+                (True, "authorized-external-broker", 200),
+            ):
+                port = _free_port()
+                origin = f"http://127.0.0.1:{port}"
+                token = f"tok-{ext_auth}-01234567890123456789"
+                app = create_app(
+                    root / f"ws_{ext_auth}",
+                    port=port,
+                    bootstrap_token=token,
+                    provider_config=provider_cfg,
+                    external_authorized=ext_auth,
+                    external_transport=_fake_external_transport(),
+                )
+                server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
+                thread = threading.Thread(target=server.run, daemon=True)
+                thread.start()
+                try:
+                    for _ in range(50):
+                        if server.started:
+                            break
+                        threading.Event().wait(0.05)
+                    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+                    login_status, _ = _req(opener, f"{origin}/api/v1/session", origin, method="POST", payload={"token": token})
+                    self.assertEqual(login_status, 200)
+                    status, sec = _req(opener, f"{origin}/api/v1/security", origin)
+                    self.assertEqual(status, 200)
+                    self.assertEqual(sec["data"]["provider_inference"], expected_mode)
+                    status, resp = _req(
+                        opener,
+                        f"{origin}/api/v1/providers/secret",
+                        origin,
+                        method="POST",
+                        payload={"provider_id": "mock-a", "secret": "sk-secret-123"},
+                    )
+                    self.assertEqual(status, expected_secret_status)
+                    self.assertNotIn("sk-secret-123", json.dumps(resp))
+                finally:
+                    server.should_exit = True
+                    thread.join(timeout=5)
+
+
+if __name__ == "__main__":
+    unittest.main()

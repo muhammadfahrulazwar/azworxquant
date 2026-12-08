@@ -1,0 +1,27 @@
+{
+  "mission": "22B",
+  "title": "Windows Operator Integration, Live AI Gateway, Security Hardening & Application Readiness",
+  "timestamp_utc": "2026-12-08T12:55:00Z",
+  "branch": "feature/v6-integration-mvp",
+  "baseline_commit": "2971650ff45623daea9c6a5fe4437479baaf8b01",
+  "environment": {
+    "os": "Windows",
+    "python_version": "3.13.17",
+    "browser_channel": "msedge",
+    "wsl_distro": "Ubuntu-24.04"
+  },
+  "security_boundaries": {
+    "worker_network_isolation": "sys.addaudithook(deny_network) preserved for all workers",
+    "external_mode_default": false,
+    "external_broker": "file-based IPC in terminal_jobs.py supervisor",
+    "historical_admission": "closed (gates b and c remain BLOCKED)"
+  },
+  "test_results": {
+    "mission22_with_edge": {"passed": 9, "skipped": 2, "failed": 0},
+    "mission22b_focused": {"passed": 5, "failed": 0, "skipped": 0}
+  },
+  "live_external_inference": {
+    "status": "NOT EXECUTED",
+    "reason": "Awaiting explicit operator authorization and local hidden credential entry for Stage B/C"
+  }
+}

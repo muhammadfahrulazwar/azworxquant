@@ -424,7 +424,7 @@ const views = {
     const dataset = options('Evidence dataset', [['strategy-lab-v1', 'Mission 21 fixture'],
       ['strategy-lab-aligned-v2', 'Aligned market, macro and forecasts']]);
     const mode = options('Council mode', [['deterministic', 'Deterministic'], ['mock', 'Two mock providers'],
-      ['configured-mock', 'Configured Gateway mock']]);
+      ['configured-mock', 'Configured Gateway mock'], ['configured-external', 'Authorized external AI']]);
     const prior = options('Reuse verified source session', [['', 'None']]);
     const required = options('Required evidence', [['core', 'Market and structure'], ['macro', 'Include macro'],
       ['forecast', 'Include same-session forecasts'], ['chronos', 'Require Chronos-Bolt']]);
@@ -432,9 +432,10 @@ const views = {
       const aligned = dataset.select.value === 'strategy-lab-aligned-v2';
       prior.select.disabled = !aligned;
       mode.select.options[2].disabled = !aligned;
+      mode.select.options[3].disabled = !aligned;
       required.select.options[3].disabled = !aligned;
       if (!aligned) {
-        if (mode.select.value === 'configured-mock') mode.select.value = 'deterministic';
+        if (mode.select.value === 'configured-mock' || mode.select.value === 'configured-external') mode.select.value = 'deterministic';
         if (required.select.value === 'chronos') required.select.value = 'core';
         prior.select.value = '';
       }

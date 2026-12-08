@@ -105,8 +105,9 @@ def validate_spec(spec):
 
 
 class Jobs:
-    def __init__(self, directory, *, research_sources=None):
+    def __init__(self, directory, *, research_sources=None, external_broker=None):
         self.research_sources = research_sources or {}
+        self.external_broker = external_broker
         self.root = controlled_root(directory)
         self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
         if (self.root / "jobs.sqlite").exists():
@@ -168,6 +169,9 @@ class Jobs:
 
     def submit(self, spec):
         spec = validate_spec(spec)
+        if spec["kind"] == "orchestrator" and spec["session"]["mode"] == "configured-external":
+            if self.external_broker is None or not spec["session"].get("external_authorized"):
+                raise JobError("external_not_authorized")
         serialized = encode(spec)
         with self._lock:
             prior = self.db("""SELECT id FROM jobs WHERE spec=? AND state IN ('queued','running','completed')
@@ -273,6 +277,9 @@ class Jobs:
                     if stage in allowed and stage != current["stage"]:
                         self.db("UPDATE jobs SET stage=? WHERE id=?", (stage, job_id))
                         self.log(job_id, stage)
+                    if (is_session and job["spec"]["session"]["mode"] == "configured-external"
+                            and self.external_broker is not None and (work / "broker_req.json").exists()):
+                        self._handle_broker_request(work)
                     self._shutdown.wait(0.08)
                 else:
                     if worker.returncode == 0:
@@ -286,6 +293,28 @@ class Jobs:
             self.log(job_id, state, reason)
             self.db("UPDATE jobs SET state=?,stage=?,ended=?,duration=?,error=? WHERE id=?",
                     (state, state, now(), round(monotonic() - start, 3), reason, job_id))
+
+    def _handle_broker_request(self, work):
+        import base64
+        from azworxquant.v6.ai_gateway import AttemptError
+        from azworxquant.v6.runtime import _atomic_write_derived
+
+        req_path = work / "broker_req.json"
+        try:
+            req = json.loads(safe_file(work, "broker_req.json", limit=2 * 1024 * 1024).read_bytes())
+            req_path.unlink(missing_ok=True)
+            body = base64.b64decode(req["body_b64"]) if req.get("body_b64") is not None else None
+            raw_resp = self.external_broker(req["provider"], req["path"], body)
+            _atomic_write_derived(
+                work / "broker_resp.json",
+                json.dumps({"body_b64": base64.b64encode(raw_resp).decode("ascii")}, allow_nan=False).encode(),
+            )
+        except AttemptError as exc:
+            req_path.unlink(missing_ok=True)
+            _atomic_write_derived(work / "broker_err.json", json.dumps({"error": str(exc)}).encode())
+        except Exception:
+            req_path.unlink(missing_ok=True)
+            _atomic_write_derived(work / "broker_err.json", json.dumps({"error": "provider_unavailable"}).encode())
 
     def close(self):
         self._shutdown.set()

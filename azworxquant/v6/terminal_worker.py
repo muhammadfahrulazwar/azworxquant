@@ -1,11 +1,13 @@
 """A fixed offline task invoked only by the terminal supervisor."""
 
+import base64
 from contextlib import closing
 import json
 import os
 from pathlib import Path
 import sqlite3
 import sys
+import time
 
 from azworxquant.v6.forecast_lab import run_benchmark
 from azworxquant.v6.macro import MacroLedger
@@ -17,6 +19,40 @@ from azworxquant.v6.ledger import encode
 def deny_network(event, _args):
     if event in {"socket.connect", "socket.getaddrinfo", "socket.sendto"}:
         raise RuntimeError("offline terminal worker")
+
+
+def broker_transport(root):
+    from azworxquant.v6.ai_gateway import AttemptError
+
+    req_path = root / "broker_req.json"
+    resp_path = root / "broker_resp.json"
+    err_path = root / "broker_err.json"
+
+    def exchange(profile, path, _secret, body):
+        for p in (resp_path, err_path):
+            p.unlink(missing_ok=True)
+        payload = {
+            "provider": profile.id,
+            "path": path,
+            "body_b64": base64.b64encode(body).decode("ascii") if body is not None else None,
+        }
+        _atomic_write_derived(req_path, json.dumps(payload, allow_nan=False).encode())
+        deadline = time.monotonic() + 30.0
+        while time.monotonic() < deadline:
+            if (root / "cancel.request").exists():
+                raise AttemptError("cancelled")
+            if resp_path.exists():
+                data = json.loads(safe_file(root, "broker_resp.json", limit=2 * 1024 * 1024).read_bytes())
+                resp_path.unlink(missing_ok=True)
+                return base64.b64decode(data["body_b64"])
+            if err_path.exists():
+                data = json.loads(safe_file(root, "broker_err.json", limit=16 * 1024).read_bytes())
+                err_path.unlink(missing_ok=True)
+                raise AttemptError(data.get("error", "provider_unavailable"))
+            time.sleep(0.02)
+        raise AttemptError("provider_timeout")
+
+    return exchange
 
 
 def execute(root):
@@ -44,6 +80,9 @@ def execute(root):
         result["memory_limit_enforced"] = limits(cfg)
         sources = {key: Path(value) for key in ("provider", "mock", "chronos")
                    if (value := os.environ.get("AQ_RESEARCH_" + key.upper()))}
+        if cfg.mode == "configured-external":
+            sources["transport"] = broker_transport(root)
+            sources["broker_managed"] = True
         trace = run(root, cfg, stage_changed=stage, cancelled=(root / "cancel.request").exists, sources=sources)
         result["checkpoint"] = trace[-1]["id"]
     elif spec["kind"] == "strategy-lab":

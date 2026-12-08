@@ -22,7 +22,7 @@ class SessionBody(BaseModel):
     dip_cents: tuple[StrictInt, ...] = SessionConfig.dip_cents
     enabled_evidence: tuple[str, ...] = SessionConfig.enabled_evidence
     required_evidence: tuple[str, ...] = SessionConfig.required_evidence
-    mode: Literal["deterministic", "mock", "configured-mock"] = SessionConfig.mode
+    mode: Literal["deterministic", "mock", "configured-mock", "configured-external"] = SessionConfig.mode
     routes: tuple[str, ...] = SessionConfig.routes
     fallback_roles: tuple[str, ...] = SessionConfig.fallback_roles
     provider_request_budget: StrictInt = SessionConfig.provider_request_budget
@@ -35,6 +35,8 @@ class SessionBody(BaseModel):
     memory_mib: StrictInt = SessionConfig.memory_mib
     concurrency: StrictInt = SessionConfig.concurrency
     memory_sessions: tuple[str, ...] = SessionConfig.memory_sessions
+    external_authorized: bool = SessionConfig.external_authorized
+    paid_authorized: bool = SessionConfig.paid_authorized
 
 
 class SessionJobSpec(BaseModel):

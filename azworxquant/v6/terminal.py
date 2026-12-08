@@ -119,7 +119,8 @@ def verified_asset(path, digest, bound):
 
 def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytics_root=None,
                analytics_id=None, provider_config=None, bundle=None, license_path=None, macro_config=None,
-               research_mock=None, research_chronos=None):
+               research_mock=None, research_chronos=None, external_authorized=False, paid_authorized=False,
+               external_transport=None):
     from azworxquant.v6.terminal_macro import mount_macro
 
     origin = f"http://127.0.0.1:{port}"
@@ -146,13 +147,33 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
 
     research_sources = {}
     for key, path in (("provider", provider_config), ("mock", research_mock), ("chronos", research_chronos)):
-        if path and (key != "provider" or research_mock):
+        if path and (key != "provider" or research_mock or external_authorized):
             path = Path(path).absolute()
             research_sources[key] = safe_file(controlled_root(path.parent), path.name, limit=256 * 1024)
 
+    session_secrets = {}
+    external_broker = None
+    if external_authorized and "provider" in research_sources:
+        from azworxquant.v6.ai_gateway import AttemptError, http_transport
+        from azworxquant.v6.research_intelligence import external_profile_binding
+
+        bound_registry = external_profile_binding(research_sources["provider"], paid_authorized=paid_authorized)
+        transport_fn = external_transport or http_transport
+
+        def _broker(provider_id, path, body):
+            if provider_id not in bound_registry.providers:
+                raise AttemptError("provider_not_authorized")
+            profile = bound_registry.providers[provider_id]
+            secret = session_secrets.get(provider_id) or (os.environ.get(profile.secret_env, "") if profile.secret_env else "")
+            if profile.secret_env and not secret:
+                raise AttemptError("missing_api_key")
+            return transport_fn(profile, path, secret, body)
+
+        external_broker = _broker
+
     @asynccontextmanager
     async def lifespan(app):
-        app.state.jobs = Jobs(workspace, research_sources=research_sources)
+        app.state.jobs = Jobs(workspace, research_sources=research_sources, external_broker=external_broker)
         try:
             yield
         finally:
@@ -253,7 +274,9 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
     @app.get("/api/v1/security", response_model=Evidence)
     def security():
         return Evidence(status="verified", data={"gates": gates(), "historical_execution": False,
-                        "network_mode": "loopback", "provider_inference": "offline-only",
+                        "network_mode": "loopback",
+                        "provider_inference": "authorized-external-broker" if external_authorized else "offline-only",
+                        "paid_authorized": bool(paid_authorized),
                         "admission_deadline": "2026-12-10T10:08:15.108030+07:00",
                         "dependency_review": "hash-pinned optional terminal packages",
                         "partitions": "only sealed synthetic development evidence"})
@@ -274,6 +297,17 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
     @app.post("/api/v1/providers/validate", response_model=Evidence)
     def validate_provider_settings():
         return read_providers()
+
+    @app.post("/api/v1/providers/secret", response_model=Evidence)
+    def set_provider_secret(body: dict):
+        provider_id = body.get("provider_id")
+        secret = body.get("secret")
+        if not isinstance(provider_id, str) or not isinstance(secret, str) or not secret.strip():
+            return error(400, "invalid_secret_payload")
+        if not external_authorized:
+            return error(403, "external_not_authorized")
+        session_secrets[provider_id] = secret
+        return Evidence(status="verified", data={"provider_id": provider_id, "stored": "session-memory-only"})
 
     @app.get("/api/v1/jobs", response_model=list[JobStatus])
     def jobs():
@@ -403,6 +437,8 @@ def main():
     parser.add_argument("--research-chronos", type=Path)
     parser.add_argument("--bundle", type=Path)
     parser.add_argument("--license", type=Path)
+    parser.add_argument("--allow-external", action="store_true")
+    parser.add_argument("--allow-paid", action="store_true")
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("select a local port between 1024 and 65535")
@@ -412,7 +448,8 @@ def main():
                          evidence_root=args.evidence_root, analytics_root=args.analytics_root,
                          analytics_id=args.analytics_id, provider_config=args.provider_config,
                          bundle=args.bundle, license_path=args.license, macro_config=args.macro_config,
-                         research_mock=args.research_mock, research_chronos=args.research_chronos)
+                         research_mock=args.research_mock, research_chronos=args.research_chronos,
+                         external_authorized=args.allow_external, paid_authorized=args.allow_paid)
     except (OSError, TypeError, ValueError, sqlite3.Error):
         parser.error("invalid terminal roots, configuration, macro ledger, benchmark identity, or chart assets")
     launch = f"http://127.0.0.1:{args.port}/#{token}"

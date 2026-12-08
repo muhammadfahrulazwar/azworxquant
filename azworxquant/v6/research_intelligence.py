@@ -130,28 +130,36 @@ def profile_binding(path):
     return config
 
 
-def configured_council(cfg, history, registry, scoped, transport, guard):
+def external_profile_binding(path, *, paid_authorized=False):
+    config = load_registry(path)
+    if config.mode not in ("free-only", "subscription-allowed", "budget-controlled") or not config.routes:
+        raise ValueError("configured external requires authorized structured routes")
+    if config.mode == "budget-controlled" and not paid_authorized:
+        raise ValueError("paid external usage requires explicit operator authorization")
+    for chain in config.routes.values():
+        for route in chain:
+            profile = config.providers[route.provider]
+            if not profile.enabled or profile.protocol != "openai-compatible":
+                raise ValueError("configured external requires enabled openai-compatible routes")
+            tier = profile.models[route.model].tier
+            if tier == "unknown":
+                raise ValueError("unknown pricing model cannot be used")
+            if tier == "paid" and not paid_authorized:
+                raise ValueError("paid external model requires explicit operator authorization")
+    return config
+
+
+def _remaining_limits(limits, used):
+    return Limits(
+        max(0, limits.requests - sum(item["attempts"] for item in used)),
+        max(0, limits.tokens - sum(item["charged_tokens"] for item in used)),
+        max(0, limits.spend_nano_usd - sum(item.get("charged_nano_usd", 0) for item in used)),
+    )
+
+
+def _run_gateway_council(cfg, registry, scoped, gateway, mode_label, guard):
     from azworxquant.v6.orchestrator import Stop
 
-    class MockGateway(AIGateway):
-        def _key(self, profile):
-            return "offline-mock-credential:" + profile.id
-
-    prior = [row["output"] for row in history if row["stage"] == "council" and "usage" in row["output"]]
-
-    def remaining(limits, used):
-        return Limits(max(0, limits.requests - sum(item["attempts"] for item in used)),
-                      max(0, limits.tokens - sum(item["charged_tokens"] for item in used)), 0)
-
-    cap = Limits(min(cfg.request_budget, registry.limits.requests), min(cfg.token_budget, registry.limits.tokens))
-    profiles = {
-        name: replace(profile, limits=remaining(
-            Limits(min(cfg.provider_request_budget, profile.limits.requests), profile.limits.tokens),
-            [item["providers"][name] for item in prior]))
-        for name, profile in registry.providers.items()
-    }
-    gateway = MockGateway(replace(registry, limits=remaining(cap, [r["usage"] for r in prior]), providers=profiles),
-                          transport=transport)
     opinions, suggestion, stop = [], None, None
     for role in ROLES:
         item = ResearchInput("aligned", evidence.FINGERPRINT, 0, 0, 0, 0, scoped=json.loads(encode(scoped[role])))
@@ -167,7 +175,7 @@ def configured_council(cfg, history, registry, scoped, transport, guard):
                     except (ValueError, TypeError, KeyError):
                         raise Stop("provider_proposal_rejected") from None
                     value = value["summary"]
-                opinions.append({"role": role, "mode": "mock", "provider": meta["provider"],
+                opinions.append({"role": role, "mode": mode_label, "provider": meta["provider"],
                                  "model": meta["returned_model"], "summary": value, "latency_ms": latency})
                 stop = None
                 break
@@ -187,8 +195,53 @@ def configured_council(cfg, history, registry, scoped, transport, guard):
             opinions.append({"role": role, "mode": "failed", "error": stop})
             break
     usage = gateway.usage_report()
-    return {"opinions": opinions, "suggestion": suggestion, "mode": "mock", "stop": stop,
+    return {"opinions": opinions, "suggestion": suggestion, "mode": mode_label, "stop": stop,
             "attempts": usage["events"], "usage": usage["session"], "providers": usage["providers"]}
+
+
+def configured_council(cfg, history, registry, scoped, transport, guard):
+    class MockGateway(AIGateway):
+        def _key(self, profile):
+            return "offline-mock-credential:" + profile.id
+
+    prior = [row["output"] for row in history if row["stage"] == "council" and "usage" in row["output"]]
+    cap = Limits(min(cfg.request_budget, registry.limits.requests), min(cfg.token_budget, registry.limits.tokens))
+    profiles = {
+        name: replace(profile, limits=_remaining_limits(
+            Limits(min(cfg.provider_request_budget, profile.limits.requests), profile.limits.tokens),
+            [item["providers"][name] for item in prior]))
+        for name, profile in registry.providers.items()
+    }
+    gateway = MockGateway(replace(registry, limits=_remaining_limits(cap, [r["usage"] for r in prior]), providers=profiles),
+                          transport=transport)
+    return _run_gateway_council(cfg, registry, scoped, gateway, "mock", guard)
+
+
+def external_council(cfg, history, registry, scoped, transport, guard, *, paid_authorized=False, broker_managed=False):
+    class BrokerGateway(AIGateway):
+        def _key(self, profile):
+            if broker_managed:
+                return "broker-managed-credential:" + profile.id
+            return super()._key(profile)
+
+    prior = [row["output"] for row in history if row["stage"] == "council" and "usage" in row["output"]]
+    cap = Limits(
+        min(cfg.request_budget, registry.limits.requests),
+        min(cfg.token_budget, registry.limits.tokens),
+        min(getattr(cfg, "cost_budget", 0), registry.limits.spend_nano_usd) if getattr(cfg, "cost_budget", 0) else registry.limits.spend_nano_usd,
+    )
+    profiles = {
+        name: replace(profile, limits=_remaining_limits(
+            Limits(min(cfg.provider_request_budget, profile.limits.requests), profile.limits.tokens, profile.limits.spend_nano_usd),
+            [item["providers"][name] for item in prior]))
+        for name, profile in registry.providers.items()
+    }
+    gateway = BrokerGateway(
+        replace(registry, limits=_remaining_limits(cap, [r["usage"] for r in prior]), providers=profiles),
+        paid_authorized=paid_authorized,
+        transport=transport,
+    )
+    return _run_gateway_council(cfg, registry, scoped, gateway, "external-ai", guard)
 
 
 def scripted_transport(path):

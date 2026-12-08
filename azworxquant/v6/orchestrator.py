@@ -47,18 +47,27 @@ class SessionConfig:
     memory_mib: int = 256
     concurrency: int = 1
     memory_sessions: tuple = ()
+    external_authorized: bool = False
+    paid_authorized: bool = False
 
 
 def configuration(raw):
     cfg = SessionConfig(**raw)
     if (cfg.dataset not in ("strategy-lab-v1", aligned.DATASET) or cfg.policy != "synthetic-research-v1"
-            or cfg.mode not in ("deterministic", "mock", "configured-mock")
+            or cfg.mode not in ("deterministic", "mock", "configured-mock", "configured-external")
             or not isinstance(cfg.objective, str) or not 1 <= len(cfg.objective.strip()) <= 160
             or not cfg.objective.isprintable()):
         raise ValueError("invalid research session scope")
+    if type(cfg.external_authorized) is not bool or type(cfg.paid_authorized) is not bool:
+        raise ValueError("invalid authorization flag")
+    if cfg.mode == "configured-external" and not cfg.external_authorized:
+        raise ValueError("external AI mode requires explicit authorization")
+    if cfg.paid_authorized and cfg.mode != "configured-external":
+        raise ValueError("paid authorization requires configured-external mode")
+    cost_high = 10**11 if (cfg.mode == "configured-external" and cfg.paid_authorized) else 0
     for name, low, high in (
         ("max_cycles", 1, 9), ("experiment_budget", 0, 9), ("request_budget", 0, 63),
-        ("provider_request_budget", 0, 63), ("token_budget", 0, 100000), ("cost_budget", 0, 0), ("wall_seconds", 1, 30),
+        ("provider_request_budget", 0, 63), ("token_budget", 0, 100000), ("cost_budget", 0, cost_high), ("wall_seconds", 1, 30),
         ("memory_mib", 128, 512), ("concurrency", 1, 1),
     ):
         integer(getattr(cfg, name), low, high)
@@ -90,7 +99,7 @@ def configuration(raw):
             or len(cfg.memory_sessions) != len(set(cfg.memory_sessions))):
         raise ValueError("invalid source session list")
     values["memory_sessions"] = tuple(cfg.memory_sessions)
-    if cfg.dataset != aligned.DATASET and (cfg.memory_sessions or cfg.mode == "configured-mock"
+    if cfg.dataset != aligned.DATASET and (cfg.memory_sessions or cfg.mode in ("configured-mock", "configured-external")
                                           or "chronos" in enabled):
         raise ValueError("aligned evidence requires the aligned dataset")
     if cfg.memory_sessions and "memory" not in enabled:
@@ -281,7 +290,7 @@ def run(root, cfg, *, stage_changed=lambda _: None, cancelled=lambda: False,
         if pending:
             if pending[:2] != position(records):
                 raise ValueError("pending checkpoint does not match trace")
-            if pending[1] == "council" and cfg.mode in ("mock", "configured-mock"):
+            if pending[1] == "council" and cfg.mode in ("mock", "configured-mock", "configured-external"):
                 append(db, records, root.name, cfg, pending[1], pending[0], {}, started=pending[2],
                        seconds=None, status="failed", mode="mock", error="uncertain_provider_attempt")
         deadline = monotonic() + max(0, cfg.wall_seconds - sum(r["seconds"] or 0 for r in records))
@@ -461,8 +470,8 @@ def perform(root, cfg, history, cycle, stage, *, deadline=None, guard=lambda: No
                 "completed_cycles": sum(r["stage"] == "reflection" and r["status"] == "completed" for r in history)}
     if stage == "initialization":
         output = {"session": root.name, "config": checkpoint_config(cfg), "strategies": [*lab.BASELINES, "S3"]}
-        if cfg.mode == "configured-mock":
-            output["provider_binding"] = source_binding(sources)
+        if cfg.mode in ("configured-mock", "configured-external"):
+            output["provider_binding"] = source_binding(sources, mode=cfg.mode)
         if current and "chronos" in cfg.enabled_evidence and sources.get("chronos"):
             output["chronos_source_sha256"] = source_digest(sources["chronos"], 256 * 1024)
         return output
@@ -564,12 +573,13 @@ def source_digest(path, limit):
     return sha256(safe_file(path.parent, path.name, limit=limit).read_bytes()).hexdigest()
 
 
-def source_binding(sources):
+def source_binding(sources, *, mode="configured-mock"):
+    keys = ("provider",) if mode == "configured-external" else ("provider", "mock")
     hashes = {}
-    for key in ("provider", "mock"):
+    for key in keys:
         path = sources.get(key)
         if path is None:
-            raise Stop("configured_mock_unavailable")
+            raise Stop("configured_mock_unavailable" if mode == "configured-mock" else "external_provider_unavailable")
         hashes[key] = source_digest(path, 128 * 1024)
     return hashes
 
@@ -635,7 +645,19 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
             "Evaluator": {"development_experiments": len(causal_memory), "independent_evaluation": False},
             "ReflectionArchivist": {"prior_episodes": [item["episode"] for item in memory]},
         }
-        if cfg.mode == "configured-mock":
+        if cfg.mode == "configured-external":
+            if not cfg.external_authorized:
+                raise Stop("external_not_authorized")
+            if source_binding(sources, mode=cfg.mode) != record("initialization")["output"]["provider_binding"]:
+                raise Stop("configured_provider_changed")
+            output = intel.external_council(
+                cfg, history,
+                intel.external_profile_binding(sources["provider"], paid_authorized=cfg.paid_authorized),
+                scoped, sources["transport"], guard,
+                paid_authorized=cfg.paid_authorized,
+                broker_managed=bool(sources.get("broker_managed", False)),
+            )
+        elif cfg.mode == "configured-mock":
             if source_binding(sources) != record("initialization")["output"]["provider_binding"]:
                 raise Stop("configured_provider_changed")
             output = intel.configured_council(cfg, history, intel.profile_binding(sources["provider"]),
@@ -654,7 +676,9 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
     candidates, refs = opinion["candidates"], opinion["evidence"]
     parameters = intel.validate_suggestion(suggestion, candidates, refs)["parameters"] if suggestion else candidates[0]
     template = proposal_template(cfg, refs, 1)
-    selected = {**template, "parameters": parameters, "proposal_source": "mock" if suggestion else "deterministic",
+    proposal_source = ("external-ai" if opinion.get("mode") == "external-ai" and suggestion
+                       else ("mock" if suggestion else "deterministic"))
+    selected = {**template, "parameters": parameters, "proposal_source": proposal_source,
                 "advisory": suggestion, "identity": asdict(identity)}
     if stage == "proposal":
         return selected
