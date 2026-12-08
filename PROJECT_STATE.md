@@ -148,3 +148,7 @@ Market Data Terminal memproyeksikan candle BTC/USDT 1h dan raw receipt yang dive
 ### V6.1 Mission 26
 
 Strategy Research Lab kini menampilkan ranking base scenario, trade frequency, exposure, turnover, stabilitas parameter, dan sensitivity slippage fixed-fill pada batch walk-forward existing. Forecasting Lab membandingkan baseline dan Chronos-Bolt Tiny hasil CPU pada 57 origin yang sama. Verified memory dapat menghindari eksperimen sintetis yang sudah gagal. Backup SQLite menyiapkan workspace CPI untuk operator Windows. Akuisisi market, admisi historis dan isu token accounting Mission 22B tetap terpisah. [Runbook](docs/v6/MISSION_26_RUNBOOK.md)
+
+### V6.1 Mission 27
+
+Gateway dan Terminal Broker memakai kontrak reservasi dan rekonsiliasi yang sama. Reproduksi sintetis 1.132 → 1.480 token terblokir tanpa headroom dan lolos dengan reservasi 1.644 token. Chromium menyelesaikan tujuh peran Council, validasi deterministik, eksperimen, refleksi, dan penggunaan ulang memori pengembangan. Forecasting Lab membandingkan horizon 1, 2 dan 4 menit pada 30 origin sintetis yang sama. Penerimaan Windows/9Router menunggu pengujian terotorisasi. Lihat [laporan](docs/reports/AZWORXQUANT_V6_1_MISSION_27_IMPLEMENTATION_REPORT.md), [runbook](docs/v6/MISSION_27_RUNBOOK.md), dan [bukti](docs/v6/MISSION_27_EVIDENCE.json).

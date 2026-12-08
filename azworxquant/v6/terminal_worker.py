@@ -55,7 +55,7 @@ def broker_transport(root, generation, cycle):
                 data = json.loads(safe_file(root, f"broker_err_{generation}.json", limit=16 * 1024).read_bytes())
                 err_path.unlink(missing_ok=True)
                 if data.get("id") == request_id:
-                    raise AttemptError(data.get("error", "provider_unavailable"))
+                    raise AttemptError(data.get("error", "provider_unavailable"), metadata=data.get("accounting"))
             time.sleep(0.02)
         raise AttemptError("timeout")
 

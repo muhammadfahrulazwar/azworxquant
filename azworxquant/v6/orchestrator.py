@@ -652,7 +652,9 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
             "RiskReviewer": {"immutable_policy": record("provenance")["output"]["risk_policy_sha256"]},
             "ChallengerProposer": {"candidate_grid": candidates, "evidence": citations,
                                    "memory": causal_memory},
-            "Evaluator": {"development_experiments": len(causal_memory), "independent_evaluation": False},
+            "Evaluator": {"development_experiments": len(causal_memory), "independent_evaluation": False,
+                          "verified_development_losses": sum(Decimal(item["net_pnl_usd"]) < 0 for item in causal_memory),
+                          "verified_development_inactive": sum(item["closed_trades"] == 0 for item in causal_memory)},
             "ReflectionArchivist": {"prior_episodes": [item["episode"] for item in memory]},
         }
         if cfg.mode != "configured-external" and "economic_event" in macro:
@@ -673,6 +675,7 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
                 paid_authorized=cfg.paid_authorized,
                 broker_managed=bool(sources.get("broker_managed", False)),
                 external_mock=not broker_transport or sources.get("external_mock", True),
+                authoritative_broker=bool(broker_transport),
             )
         elif cfg.mode == "configured-mock":
             if source_binding(sources) != record("initialization")["output"]["provider_binding"]:

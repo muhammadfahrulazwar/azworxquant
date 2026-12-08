@@ -342,7 +342,7 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
 
     @app.post("/api/v1/providers/connect", response_model=Evidence)
     def connect_gateway(body: dict):
-        nonlocal provider_config, external_authorized, paid_authorized, connected_gateway_url
+        nonlocal provider_config, external_authorized, connected_gateway_url
         from azworxquant.v6.terminal_broker import TerminalBroker, build_gateway_config, test_gateway_connection
 
         base_url = body.get("base_url")
@@ -359,7 +359,16 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
         tier = body.get("tier", "free")
         if tier not in ("free", "subscription", "paid"):
             return JSONResponse(status_code=400, content={"status": "error", "error": "invalid_tier", "message": "Billing tier must be free, subscription, or paid."})
-        cost_nano_usd = int(body.get("cost_nano_usd") or 0)
+        from azworxquant.v6.ai_gateway import integer
+
+        if tier == "paid" and not paid_authorized:
+            return error(403, "paid_usage_blocked")
+        try:
+            cost_nano_usd = integer(body.get("cost_nano_usd", 0))
+            token_budget = integer(body.get("token_budget", 16384), 256, 100000)
+            headroom = integer(body.get("reservation_headroom_tokens", 512), 0, min(16384, token_budget))
+        except ValueError:
+            return error(400, "invalid_gateway_budget")
         model_override = body.get("model", "")
         if not isinstance(model_override, str):
             return error(400, "invalid_model")
@@ -376,7 +385,8 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
             base_url.strip(),
             model,
             tier=tier,
-            total_token_budget=int(body.get("token_budget") or 16384),
+            total_token_budget=token_budget,
+            reservation_headroom_tokens=headroom,
             cost_nano_usd=cost_nano_usd,
             provider_id="gateway",
             response_models=response_models,
@@ -396,7 +406,6 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
                 temp_path.unlink(missing_ok=True)
         provider_config = cfg_path
         external_authorized = True
-        paid_authorized = tier == "paid"
         session_secrets["gateway"] = secret
         connected_gateway_url = res["base_url"]
         app.state.provider_config = cfg_path

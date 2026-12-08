@@ -442,7 +442,12 @@ const views = {
     aliasesInput.type = 'text';
     aliasesInput.placeholder = 'Comma-separated upstream model IDs';
     aliasesWrap.append(aliasesInput);
-    adv.append(tierSelect.wrapper, budgetWrap, modelWrap, aliasesWrap);
+    const headroomWrap = el('label', 'Additional token capacity per request');
+    const headroomInput = el('input');
+    headroomInput.type = 'number';
+    headroomInput.min = '0'; headroomInput.max = '16384'; headroomInput.value = '512';
+    headroomWrap.append(headroomInput);
+    adv.append(tierSelect.wrapper, budgetWrap, modelWrap, aliasesWrap, headroomWrap);
 
     const statusBox = el('div');
     const btnRow = el('div', null, 'controls');
@@ -464,7 +469,7 @@ const views = {
     }, (result) => {
       const d = result.data;
       const routeInfo = d.resolved_model ? `route: ${d.resolved_model}` : `${d.model_count} model(s) available`;
-      notice(statusBox, `Connection OK (${routeInfo})`);
+      notice(statusBox, `Connection OK (${routeInfo}) · Model discovery only`);
     }));
 
     const saveBtn = button('Save & Connect', () => runAction('/providers/connect', {
@@ -472,6 +477,7 @@ const views = {
       secret: keyInput.value,
       tier: tierSelect.select.value,
       cost_nano_usd: Number(budgetInput.value || 0),
+      reservation_headroom_tokens: Number(headroomInput.value || 0),
       model: modelInput.value.trim(),
       response_models: aliasesInput.value.split(',').map(value => value.trim()).filter(Boolean),
     }, (result) => {
@@ -511,8 +517,9 @@ const views = {
       if (saved) {
         urlInput.value = saved.base_url;
         modelInput.value = saved.model;
-        const aliases = result.data.profiles.find(profile => profile.id === 'gateway').aliases;
-        aliasesInput.value = [aliases[saved.model] || []].flat().join(', ');
+        const profile = result.data.profiles.find(profile => profile.id === 'gateway');
+        aliasesInput.value = [profile.aliases[saved.model] || []].flat().join(', ');
+        headroomInput.value = String(profile.reservation_headroom_tokens);
       }
     }
   },
@@ -612,6 +619,20 @@ const views = {
         }));
       }
       drawOrchestration(output, trace, !active);
+      if (data.broker_accounting?.length) {
+        const diagnostics = panel(output, 'Gateway accounting');
+        const rows = data.broker_accounting;
+        const charged = rows.reduce((sum, row) => sum + (row.charged_tokens ?? row.reserved_tokens), 0);
+        notice(diagnostics, `${rows.length} broker reservations · ${Math.max(0, job.spec.session.token_budget - charged)} session tokens remaining`);
+        const details = el('details');
+        details.append(el('summary', 'Advanced request diagnostics'));
+        table(details, ['Provider', 'Requested route', 'Returned model', 'Estimated', 'Reserved', 'Reported',
+          'Reasoning', 'Reconciled charge', 'Reported cost (nano-USD)', 'Latency (ms)', 'Usage status'],
+          rows.map(row => [row.provider, row.requested_model, row.returned_model, row.estimated_tokens,
+            row.reserved_tokens, row.reported_tokens, row.reasoning_tokens, row.charged_tokens ?? row.reserved_tokens,
+            row.reported_cost_nano_usd ?? 'Unavailable', row.latency_ms, row.usage_state || 'legacy']));
+        diagnostics.append(details);
+      }
       if (active) refreshTimer = setTimeout(() => follow(jobId), 450);
       else await list();
     }

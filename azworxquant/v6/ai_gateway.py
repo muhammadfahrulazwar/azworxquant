@@ -180,6 +180,7 @@ class ProviderProfile:
     max_retries: int = 0
     max_context_tokens: int = 4096
     max_output_tokens: int = 256
+    reservation_headroom_tokens: int = 0
     max_response_bytes: int = 65536
     json_response_format: bool = False
     model_identity_policy: str = "adapter-verified"
@@ -301,6 +302,7 @@ class ProviderProfile:
         integer(self.max_retries, 0, 3)
         integer(self.max_context_tokens, 256, 262144)
         integer(self.max_output_tokens, 1, 16384)
+        integer(self.reservation_headroom_tokens, 0, 16384)
         integer(self.max_response_bytes, 256, 1048576)
         if not isinstance(self.limits, Limits):
             raise ValueError("invalid provider limits")
@@ -396,6 +398,44 @@ def load_registry(path: Path):
     if len(raw) > 262144:
         raise ValueError("gateway configuration too large")
     return parse_registry(strict_json(raw))
+
+
+def token_capacity(profile, body, output):
+    """One conservative estimate plus approved headroom, separate from transmitted max_tokens."""
+    input_estimate = len(body) + 64
+    if input_estimate > profile.max_context_tokens:
+        raise AttemptError("context_limit_exceeded")
+    estimated = input_estimate + output
+    return estimated, estimated + profile.reservation_headroom_tokens
+
+
+def reasoning_tokens(response):
+    usage = response.get("usage")
+    if usage is None:
+        return None
+    details = usage.get("completion_tokens_details")
+    if details is None:
+        return None
+    if not isinstance(details, dict):
+        raise ValueError("invalid completion token details")
+    if "reasoning_tokens" not in details:
+        return None
+    return integer(details["reasoning_tokens"], 0, usage.get("completion_tokens", usage["total_tokens"]))
+
+
+def reconcile_usage(estimated, reserved, price, reported=None, reported_cost=None, reasoning=None, *, state=None):
+    """Pending and unreported usage keep their full reservation. Overages remain visible."""
+    ceiling = price.estimate(reserved)
+    tokens = reserved if reported is None else reported
+    cost = ceiling if reported_cost is None else reported_cost
+    if (reported is not None and reported > reserved) or (reported_cost is not None and reported_cost > ceiling):
+        state = "overage"
+        cost = max(cost, price.estimate(max(reserved, tokens)))
+    elif state is None:
+        state = "unavailable" if reported is None else "reconciled"
+    return {"estimated_tokens": estimated, "reserved_tokens": reserved, "reported_tokens": reported,
+            "reasoning_tokens": reasoning, "charged_tokens": tokens, "reserved_cost_nano_usd": ceiling,
+            "reported_cost_nano_usd": reported_cost, "charged_nano_usd": cost, "usage_state": state}
 
 
 class AttemptError(Exception):
@@ -591,9 +631,16 @@ class OpenAICompatibleAdapter:
         return self.profile.chat_path, body
 
     def usage_tokens(self, response):
-        if "usage" in response:
-            return integer(response["usage"]["total_tokens"], 0, 10**8)
-        return None
+        if "usage" not in response:
+            return None
+        usage = response["usage"]
+        total = integer(usage["total_tokens"], 0, 10**8)
+        components = [integer(usage[key], 0, total)
+                      for key in ("prompt_tokens", "completion_tokens") if key in usage]
+        if len(components) == 2 and sum(components) != total:
+            raise ValueError("inconsistent token components")
+        reasoning_tokens(response)
+        return total
 
     def decode(self, capability, model, response, evidence):
         aliases = self.profile.model_aliases.get(model, ())
@@ -732,6 +779,8 @@ class Usage:
     successful: int = 0
     failed: int = 0
     reserved_tokens: int = 0
+    estimated_tokens: int = 0
+    usage_unavailable: int = 0
     reported_tokens: int = 0
     charged_tokens: int = 0
     estimated_nano_usd: int = 0
@@ -754,8 +803,10 @@ class AIGateway:
 
     provider_id = "ai-gateway-v2"
 
-    def __init__(self, registry, *, paid_authorized=False, transport=None):
+    def __init__(self, registry, *, paid_authorized=False, transport=None, broker_managed=False, strict_usage=False):
         self._config = registry
+        self._broker_managed = broker_managed
+        self._strict_usage = strict_usage
         self._paid_authorized = boolean(paid_authorized)
         self._transport = transport if transport is not None else http_transport
         self._mock = transport is not None
@@ -957,29 +1008,33 @@ class AIGateway:
         adapter: Adapter = ADAPTERS[profile.protocol](profile)
         path, payload = adapter.request(capability, route, role, evidence)
         body = json.dumps(payload, separators=(",", ":"), ensure_ascii=True).encode()
-        # Bound serialized input, including message framing and an additional protocol allowance.
-        input_tokens = len(body) + 64
-        if input_tokens > profile.max_context_tokens:
-            raise AttemptError("context_limit_exceeded")
-        tokens = input_tokens + (0 if capability == "embedding" else profile.max_output_tokens)
+        estimated, tokens = token_capacity(profile, body, 0 if capability == "embedding" else profile.max_output_tokens)
+        price = profile.models[route.model]
         self._key(profile)
         for attempt in range(1 if single_attempt else profile.max_retries + 1):
-            with self._lock:
-                self._reserve(profile, route.model, capability, tokens)
+            if not self._broker_managed:
+                with self._lock:
+                    self._reserve(profile, route.model, capability, tokens)
             start = perf_counter()
-            reported = None
-            reported_cost = None
+            accounting = reconcile_usage(estimated, tokens, price, state="pending")
             invalid_usage = False
             failure = None
+            committed = not self._broker_managed
             try:
                 response = self._exchange(profile, path, body)
+                committed = True
                 try:
                     reported = adapter.usage_tokens(response)
-                    if capability == "forecast" and "reported_cost_nano_usd" in response:
-                        reported_cost = integer(response["reported_cost_nano_usd"])
+                    cost = (integer(response["reported_cost_nano_usd"])
+                            if "reported_cost_nano_usd" in response else None)
+                    reasoning = reasoning_tokens(response) if isinstance(adapter, OpenAICompatibleAdapter) else None
+                    accounting = reconcile_usage(estimated, tokens, price, reported, cost, reasoning)
                 except (KeyError, TypeError, ValueError):
                     invalid_usage = True
+                    accounting["usage_state"] = "invalid"
                     raise
+                if accounting["usage_state"] == "overage" and (self._strict_usage or profile.reservation_headroom_tokens):
+                    raise AttemptError("provider_usage_overage", metadata=accounting)
                 value = adapter.decode(capability, route.model, response, evidence)
                 displayed = (response["model"],)
                 if isinstance(value, (str, dict)):
@@ -991,27 +1046,38 @@ class AIGateway:
             except AttemptError as exc:
                 label = str(exc)
                 failure = label if ATTEMPT_FAILURE.fullmatch(label) else "transport_failed"
+                if self._broker_managed and exc.metadata and "usage_state" in exc.metadata:
+                    accounting = exc.metadata
+                    committed = True
             except Exception:
                 failure = "invalid_usage" if invalid_usage else "invalid_response"
             latency = round((perf_counter() - start) * 1000, 3)
-            price = profile.models[route.model]
-            estimated_cost = price.estimate(max(tokens, reported or 0))
-            excess_tokens = max(0, (reported or 0) - tokens)
-            excess_cost = max(0, (reported_cost or 0) - estimated_cost)
+            if not committed:
+                accounting = {key: None for key in accounting}
+                accounting["usage_state"] = "unconfirmed"
             with self._lock:
-                for usage in (self._session, self._provider[profile.id]):
-                    usage.successful += failure is None
-                    usage.failed += failure is not None
-                    usage.latency_ms += latency
-                    if reported is not None:
-                        usage.reported_tokens += reported
-                    usage.charged_tokens += excess_tokens
-                    token_cost = price.max_nano_usd_per_token * excess_tokens
-                    usage.estimated_nano_usd += token_cost
-                    usage.charged_nano_usd += token_cost + excess_cost
-                    if reported_cost is not None:
-                        usage.reported_cost_nano_usd = (usage.reported_cost_nano_usd or 0) + reported_cost
-                    usage.overage |= invalid_usage or excess_tokens > 0 or excess_cost > 0
+                if committed:
+                    for usage in (self._session, self._provider[profile.id]):
+                        usage.successful += failure is None
+                        usage.failed += failure is not None
+                        usage.latency_ms += latency
+                        usage.estimated_tokens += accounting["estimated_tokens"]
+                        reported = accounting["reported_tokens"]
+                        usage.reported_tokens += reported or 0
+                        usage.usage_unavailable += reported is None
+                        usage.overage |= accounting["usage_state"] in ("invalid", "overage")
+                        if self._broker_managed:
+                            usage.attempts += 1
+                            usage.reserved_tokens += accounting["reserved_tokens"]
+                            usage.estimated_nano_usd += accounting["reserved_cost_nano_usd"]
+                            usage.charged_tokens += accounting["charged_tokens"]
+                            usage.charged_nano_usd += accounting["charged_nano_usd"]
+                        else:
+                            usage.charged_tokens += accounting["charged_tokens"] - tokens
+                            usage.charged_nano_usd += accounting["charged_nano_usd"] - price.estimate(tokens)
+                        reported_cost = accounting["reported_cost_nano_usd"]
+                        if reported_cost is not None:
+                            usage.reported_cost_nano_usd = (usage.reported_cost_nano_usd or 0) + reported_cost
                 meta = {
                     "provider": profile.id, "requested_model": route.model,
                     "returned_model": response["model"] if failure is None else None,
@@ -1024,8 +1090,7 @@ class AIGateway:
                     "retry": bool(attempt), "fallback": fallback,
                     "finish_reason": ("stop" if failure is None and profile.protocol == "openai-compatible"
                                       and capability != "embedding" else None),
-                    "reported_tokens": reported, "reserved_tokens": tokens,
-                    "estimated_nano_usd": estimated_cost, "reported_cost_nano_usd": reported_cost,
+                    **accounting, "estimated_nano_usd": accounting["reserved_cost_nano_usd"],
                     "billing_tier": price.tier,
                     "execution_mode": ("mock-ai" if self._mock else "external-ai") if failure is None else "failed",
                 }

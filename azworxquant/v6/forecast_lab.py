@@ -174,7 +174,7 @@ def summarize(records, candidates):
 
 
 def run_benchmark(db, candidates=(), *, partition="development", window=6, horizon=2,
-                  scenarios=SCENARIOS, statistic="mean"):
+                  scenarios=SCENARIOS, statistic="mean", matched_horizon=None):
     if (type(window) is not int or not 2 <= window <= 32 or type(horizon) is not int
             or not 1 <= horizon <= 16 or partition not in PARTITIONS or statistic not in ("mean", "median")):
         raise ValueError("invalid benchmark selection")
@@ -186,12 +186,23 @@ def run_benchmark(db, candidates=(), *, partition="development", window=6, horiz
         raise ValueError("bounded, distinct candidates must use a common point statistic")
     if partition == "holdout" and any(c.mode in ("remote", "mock") for c in selected):
         raise ValueError("remote and mock transport forbidden on holdout")
-    inputs = {scenario: candidates_at(scenario, partition, window, horizon) for scenario in scenarios}
+    if matched_horizon is not None and (partition != "development" or type(matched_horizon) is not int
+                                       or not horizon <= matched_horizon <= 16):
+        raise ValueError("matched origins require a valid development horizon")
+    inputs = {}
+    for scenario in scenarios:
+        dataset, targets, windows = candidates_at(scenario, partition, window, matched_horizon or horizon)
+        if matched_horizon is not None:
+            windows = tuple(prefix for prefix in windows if all(
+                prefix[-1].start + MINUTE * step in targets for step in range(1, matched_horizon + 1)))
+        inputs[scenario] = dataset, targets, windows
     manifest = {
         "schema": 1, "partition": partition, "window": window, "horizon_minutes": horizon,
         "point_statistic": statistic, "datasets": {s: inputs[s][0] for s in inputs},
         "scenarios": list(scenarios), "models": [c.identity() for c in selected],
     }
+    if matched_horizon is not None:
+        manifest["matched_horizon_minutes"] = matched_horizon
     run_id = digest(manifest)
     initialize(db)
     cached = read_benchmark(db, run_id)
@@ -247,6 +258,20 @@ def run_benchmark(db, candidates=(), *, partition="development", window=6, horiz
     with db:
         db.execute("INSERT OR IGNORE INTO forecast_lab_runs VALUES (?, ?, ?)", (run_id, text, checksum(text.encode())))
     return read_benchmark(db, run_id)
+
+
+def run_matched_horizons(db, *, horizons=(1, 2, 4), window=6, scenarios=SCENARIOS):
+    """Compare statistical baselines on the same origins across synthetic development regimes."""
+    horizons = tuple(horizons)
+    if (not horizons or any(type(horizon) is not int or not 1 <= horizon <= 16 for horizon in horizons)
+            or len(set(horizons)) != len(horizons)):
+        raise ValueError("invalid matched horizons")
+    scenarios = tuple(scenarios)
+    return {
+        horizon: run_benchmark(db, window=window, horizon=horizon, matched_horizon=max(horizons),
+                               scenarios=scenarios)
+        for horizon in sorted(horizons)
+    }
 
 
 def infer(candidate, request, provenance):

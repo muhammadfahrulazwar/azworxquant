@@ -306,6 +306,7 @@ class Jobs:
 
         req_path = work / f"broker_req_{generation}.json"
         request_id = None
+        accounting = None
         try:
             if (job_spec.get("kind") != "orchestrator"
                     or job_spec.get("session", {}).get("mode") != "configured-external"
@@ -332,6 +333,8 @@ class Jobs:
         except AttemptError as exc:
             label = str(exc)
             reason = label if ATTEMPT_FAILURE.fullmatch(label) else "provider_unavailable"
+            if exc.metadata and "usage_state" in exc.metadata:
+                accounting = exc.metadata
         except (ValueError, TypeError):
             reason = "invalid_broker_request"
         except Exception:
@@ -339,7 +342,7 @@ class Jobs:
         req_path.unlink(missing_ok=True)
         self.log(work.name, "broker-error", reason)
         _atomic_write_derived(work / f"broker_err_{generation}.json",
-                              json.dumps({"id": request_id, "error": reason}).encode())
+                              json.dumps({"id": request_id, "error": reason, "accounting": accounting}).encode())
 
     def close(self):
         self._shutdown.set()

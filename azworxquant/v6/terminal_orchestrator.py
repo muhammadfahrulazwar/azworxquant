@@ -93,7 +93,11 @@ def mount_orchestrator(app, workspace):
                         raise ValueError("published memory is unavailable")
         except (OSError, ValueError, sqlite3.Error, KeyError, TypeError):
             return JSONResponse({"error": "artifact_integrity_failed"}, status_code=409)
-        return {"job": job, "trace": records, "memory_limit_enforced": memory_limit_enforced}
+        from azworxquant.v6.terminal_broker import accounting_history
+
+        accounting = accounting_history(workspace / "jobs.sqlite", job_id)
+        return {"job": job, "trace": records, "memory_limit_enforced": memory_limit_enforced,
+                "broker_accounting": accounting}
 
     @app.post("/api/v1/orchestrator/{job_id}/resume", status_code=202)
     def resume(job_id: JobID):

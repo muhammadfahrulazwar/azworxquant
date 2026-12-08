@@ -5,11 +5,13 @@ from hashlib import sha256
 import json
 import os
 import sqlite3
+from time import perf_counter
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 from azworxquant.v6.ai_gateway import (
     AttemptError, LOOPBACK_HOSTS, OpenAICompatibleAdapter, http_transport, integer, strict_json,
+    reasoning_tokens, reconcile_usage, token_capacity,
 )
 from azworxquant.v6.research_intelligence import external_profile_binding
 
@@ -89,11 +91,8 @@ class TerminalBroker:
         legacy_usage = work / "broker_usage.json"
         if legacy_usage.exists() or legacy_usage.is_symlink():
             raise AttemptError("broker_legacy_usage")
-        input_tokens = len(body) + 64
-        if input_tokens > profile.max_context_tokens:
-            raise AttemptError("context_limit_exceeded")
-        tokens = input_tokens + output
-        cost = price.estimate(tokens)
+        estimated, tokens = token_capacity(profile, body, output)
+        pending = reconcile_usage(estimated, tokens, price, state="pending")
         secrets = {
             other.id: self.secrets.get(other.id) or os.environ.get(other.api_key_env_var, "")
             for other in self.registry.providers.values()
@@ -108,29 +107,46 @@ class TerminalBroker:
         # Canonical request identity survives supervisor and worker restart.
         fingerprint = sha256(json.dumps([cycle, provider_id, path, payload], sort_keys=True).encode()).hexdigest()
         database = work.parent / "jobs.sqlite"
-        self.reserve(database, work.name, fingerprint, profile, session_cfg, tokens, cost, subscription)
-        raw = self.transport(profile, path, secret, body)
-        if len(raw) > profile.max_response_bytes:
-            raise AttemptError("response_too_large")
+        self.reserve(database, work.name, fingerprint, profile, session_cfg, tokens,
+                     pending["reserved_cost_nano_usd"], subscription, estimated=estimated, model=model)
+        started = perf_counter()
+        accounting = pending
+        returned_model = None
         try:
-            response = strict_json(raw)
-        except (ValueError, TypeError):
-            raise AttemptError("invalid_response") from None
-        if not isinstance(response, dict):
-            raise AttemptError("invalid_response")
-        try:
-            reported = OpenAICompatibleAdapter(profile).usage_tokens(response)
-        except (ValueError, TypeError, KeyError):
-            self.block_overage(database, work.name, fingerprint, tokens, cost)
-            raise AttemptError("invalid_usage") from None
-        if reported is not None and reported > tokens:
-            self.block_overage(database, work.name, fingerprint, reported, price.estimate(reported))
-            raise AttemptError("provider_usage_overage")
-        if any(key.encode() in raw for key in secrets.values() if len(key) >= 4):
-            raise AttemptError("credential_in_response")
+            raw = self.transport(profile, path, secret, body)
+            if len(raw) > profile.max_response_bytes:
+                raise AttemptError("response_too_large")
+            if any(key.encode() in raw for key in secrets.values() if len(key) >= 4):
+                raise AttemptError("credential_in_response")
+            try:
+                response = strict_json(raw)
+            except (ValueError, TypeError):
+                raise AttemptError("invalid_response") from None
+            if not isinstance(response, dict):
+                raise AttemptError("invalid_response")
+            try:
+                reported = OpenAICompatibleAdapter(profile).usage_tokens(response)
+                cost = (integer(response["reported_cost_nano_usd"]) if "reported_cost_nano_usd" in response else None)
+                accounting = reconcile_usage(estimated, tokens, price, reported, cost, reasoning_tokens(response))
+            except (ValueError, TypeError, KeyError):
+                accounting = {**pending, "usage_state": "invalid"}
+                raise AttemptError("invalid_usage") from None
+            aliases = profile.model_aliases.get(model, ())
+            if isinstance(aliases, str):
+                aliases = (aliases,)
+            identity = response.get("model")
+            if identity in (model, *aliases):
+                returned_model = identity
+            if accounting["usage_state"] == "overage":
+                raise AttemptError("provider_usage_overage")
+        except AttemptError as exc:
+            raise AttemptError(str(exc), metadata=accounting) from None
+        finally:
+            self.settle(database, work.name, fingerprint, accounting, returned_model,
+                        round((perf_counter() - started) * 1000, 3))
         return raw
 
-    def reserve(self, database, job_id, fingerprint, profile, cfg, tokens, cost, subscription):
+    def reserve(self, database, job_id, fingerprint, profile, cfg, tokens, cost, subscription, *, estimated, model):
         with closing(sqlite3.connect(database, timeout=3)) as db, db:
             db.execute("PRAGMA synchronous=FULL")
             db.execute("BEGIN IMMEDIATE")
@@ -138,6 +154,10 @@ class TerminalBroker:
                 job_id TEXT, fingerprint TEXT, provider TEXT, subscription TEXT,
                 tokens INTEGER NOT NULL, cost INTEGER NOT NULL, overage INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (job_id, fingerprint))""")
+            columns = {row[1] for row in db.execute("PRAGMA table_info(broker_reservations)")}
+            for key, kind in BROKER_COLUMNS.items():
+                if key not in columns:
+                    db.execute(f"ALTER TABLE broker_reservations ADD COLUMN {key} {kind}")
             if db.execute("SELECT 1 FROM broker_reservations WHERE job_id=? AND fingerprint=?",
                           (job_id, fingerprint)).fetchone():
                 raise AttemptError("broker_duplicate_request")
@@ -150,7 +170,8 @@ class TerminalBroker:
                 (profile.id, profile.limits, cfg["provider_request_budget"]),
             ):
                 requests, used_tokens, used_cost, overage = db.execute("""
-                    SELECT count(*), coalesce(sum(tokens),0), coalesce(sum(cost),0), max(overage)
+                    SELECT count(*), coalesce(sum(coalesce(charged_tokens,tokens)),0),
+                           coalesce(sum(coalesce(charged_nano_usd,cost)),0), max(overage)
                     FROM broker_reservations WHERE job_id=? AND (? IS NULL OR provider=?)
                 """, (job_id, provider, provider)).fetchone()
                 if overage:
@@ -161,16 +182,44 @@ class TerminalBroker:
                     raise AttemptError("token_budget_exhausted")
                 if used_cost + cost > min(cfg["cost_budget"], limits.spend_nano_usd):
                     raise AttemptError("cost_budget_exhausted")
-            db.execute("""INSERT INTO broker_reservations(job_id,fingerprint,provider,subscription,tokens,cost)
-                          VALUES (?,?,?,?,?,?)""",
-                       (job_id, fingerprint, profile.id, subscription, tokens, cost))
+            db.execute("""INSERT INTO broker_reservations
+                          (job_id,fingerprint,provider,subscription,tokens,cost,estimated_tokens,usage_state,requested_model)
+                          VALUES (?,?,?,?,?,?,?,?,?)""",
+                       (job_id, fingerprint, profile.id, subscription, tokens, cost, estimated, "pending", model))
 
     @staticmethod
-    def block_overage(database, job_id, fingerprint, tokens, cost):
+    def settle(database, job_id, fingerprint, accounting, returned_model, latency):
         with closing(sqlite3.connect(database, timeout=3)) as db, db:
             db.execute("PRAGMA synchronous=FULL")
-            db.execute("UPDATE broker_reservations SET overage=1,tokens=?,cost=? WHERE job_id=? AND fingerprint=?",
-                       (tokens, cost, job_id, fingerprint))
+            db.execute("""UPDATE broker_reservations SET
+                          overage=?, reported_tokens=?, reasoning_tokens=?, charged_tokens=?,
+                          reported_cost_nano_usd=?, charged_nano_usd=?, usage_state=?, returned_model=?, latency_ms=?
+                          WHERE job_id=? AND fingerprint=? AND usage_state='pending'""",
+                       (int(accounting["usage_state"] in ("invalid", "overage")),
+                        *(accounting[key] for key in ("reported_tokens", "reasoning_tokens", "charged_tokens",
+                                                     "reported_cost_nano_usd", "charged_nano_usd", "usage_state")),
+                        returned_model, latency, job_id, fingerprint))
+
+
+BROKER_COLUMNS = {
+    "estimated_tokens": "INTEGER", "reported_tokens": "INTEGER", "reasoning_tokens": "INTEGER",
+    "charged_tokens": "INTEGER", "reported_cost_nano_usd": "INTEGER", "charged_nano_usd": "INTEGER",
+    "usage_state": "TEXT", "requested_model": "TEXT", "returned_model": "TEXT", "latency_ms": "REAL",
+}
+
+
+def accounting_history(database, job_id):
+    with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as db:
+        db.execute("PRAGMA trusted_schema=OFF")
+        db.row_factory = sqlite3.Row
+        columns = {row[1] for row in db.execute("PRAGMA table_info(broker_reservations)")}
+        if not columns:
+            return []
+        fields = [key if key in columns else f"NULL AS {key}" for key in BROKER_COLUMNS]
+        rows = db.execute(f"""SELECT provider,tokens AS reserved_tokens,cost AS reserved_cost_nano_usd,
+                            {','.join(fields)} FROM broker_reservations WHERE job_id=? ORDER BY rowid""",
+                          (job_id,))
+        return [dict(row) for row in rows]
 
 
 def test_gateway_connection(base_url, api_key, *, requested_model=None, timeout=5):
@@ -242,6 +291,7 @@ def build_gateway_config(
     provider_id="gateway",
     display_name="Configured Gateway",
     response_models=(),
+    reservation_headroom_tokens=0,
 ):
     """Build a Gateway schema v2 config for all Council roles using one gateway."""
     from azworxquant.v6 import orchestrator
@@ -250,6 +300,8 @@ def build_gateway_config(
     if tier == "paid":
         pricing.update({"fixed_nano_usd": fixed_nano_usd, "max_nano_usd_per_token": max_nano_usd_per_token})
     local = urlsplit(base_url).hostname in LOOPBACK_HOSTS
+    aliases = list(response_models)
+    model_aliases = {model: aliases[0] if len(aliases) == 1 else aliases} if aliases else {}
     return {
         "schema_version": 2,
         "mode": "free-only" if tier == "free" else "budget-controlled",
@@ -264,13 +316,14 @@ def build_gateway_config(
                 "json_response_format": True,
                 "timeout_seconds": 25 if local else 10,
                 "max_output_tokens": max_output_tokens,
+                "reservation_headroom_tokens": reservation_headroom_tokens,
                 "max_context_tokens": total_token_budget,
                 "api_base_url": base_url.rstrip("/"),
                 "api_key_env_var": api_key_env_var,
                 "default_model": model,
                 "non_loopback_approved": not local,
                 "execution": "local" if local else "remote",
-                "model_aliases": {model: list(response_models)} if response_models else {},
+                "model_aliases": model_aliases,
                 "limits": {"requests": 7, "tokens": total_token_budget, "spend_nano_usd": cost_nano_usd},
                 "models": {model: pricing},
             }
