@@ -15,7 +15,7 @@ Secara default, Terminal berjalan di loopback (`http://127.0.0.1:8788`), menggun
 Untuk mengizinkan sesi riset 7-peran melalui AI Gateway:
 
 1. Siapkan file konfigurasi provider di luar repositori (misalnya `%LOCALAPPDATA%\AzworxQuant\provider.json`) berdasarkan `configs/ai_gateway.example.json`.
-2. Simpan API key di environment variable operator (sesuai `secret_env` pada profil) atau masukkan melalui endpoint sesi `POST /api/v1/providers/secret` (hanya tersimpan di memori proses supervisor).
+2. Simpan API key di environment variable operator (sesuai `api_key_env_var` pada profil) atau masukkan melalui endpoint sesi `POST /api/v1/providers/secret` (hanya tersimpan di memori proses supervisor).
 3. Luncurkan Terminal dengan flag opt-in eksplisit:
 
 ```powershell

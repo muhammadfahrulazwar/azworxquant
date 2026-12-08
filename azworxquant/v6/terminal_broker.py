@@ -23,7 +23,7 @@ class TerminalBroker:
             for chain in self.registry.routes.values() for route in chain
         }
         self.mock = transport is not None or any(
-            self.registry.providers[provider].execution == "local" for provider, _ in self.routes
+            provider.startswith("mock-") for provider, _ in self.routes
         )
         self.subscription_caps = {}
         for profile in self.registry.providers.values():
