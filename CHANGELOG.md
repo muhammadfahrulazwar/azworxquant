@@ -154,3 +154,9 @@
 - Menambahkan capture workbook revisi CPI BLS yang dipin dan pencocokan persis terhadap snapshot API.
 - Menambahkan kalender, filter state dan provenance, serta chart window event sintetis pada Terminal.
 - Menambahkan konteks event kausal ke MacroAnalyst deterministik dan mock.
+
+## V6.1 Mission 25 — Market capture ledger and prospective CPI
+
+- Menambahkan indeks candle dan receipt BTC/USDT di SQLite serta tampilan Market Data terautentikasi.
+- Memakai kembali normalisasi dan gate koleksi Binance Vision tanpa mengubah admisi historis.
+- Menambahkan CLI polling CPI prospektif dengan baseline, cooldown, batas request dan waktu pertama teramati.

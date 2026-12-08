@@ -151,13 +151,15 @@ def mount_macro(app, ledger, profiles, public_path):
     @app.get("/api/v1/macro/events")
     def events(query: Annotated[PublicMacroQuery, Query()]):
         from azworxquant.v6.economic_events import calendar
+        from azworxquant.v6.market_captures import event_eligibility
         from azworxquant.v6.macro_bls import public_snapshot
 
         try:
             view = public_snapshot(public_path, query.as_of)
             return {"as_of": view["as_of"], "next": view["next_scheduled"], "events": calendar(view),
                     "freshness": view["freshness"],
-                    "historical_analysis": "unavailable"}
+                    "historical_analysis": "unavailable",
+                    "market_event_admission": event_eligibility({"kind": "historical-candles"}, {"kind": "observed"})}
         except (ValueError, OSError, sqlite3.Error, LookupError, TypeError):
             return JSONResponse({"error": "artifact_integrity_failed"}, status_code=409)
 

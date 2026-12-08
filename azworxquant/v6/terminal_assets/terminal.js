@@ -2,7 +2,7 @@
 const pages = [
   ['overview', 'Overview', '◫'], ['workspace', 'Research Workspace', '◇'],
   ['orchestrator', 'Research Orchestrator', '◉'], ['strategy-lab', 'Strategy Research Lab', '◩'], ['backtesting', 'Backtesting Terminal', '↗'], ['council', 'AI Research Council', '◎'],
-  ['macro', 'Macro Intelligence', '◈'], ['economic-events', 'Economic Calendar & Event Research', '◷'], ['forecasting', 'Forecasting Lab', '∿'], ['data-engine', 'Data Engine Lab', '▤'],
+  ['macro', 'Macro Intelligence', '◈'], ['economic-events', 'Economic Calendar & Event Research', '◷'], ['forecasting', 'Forecasting Lab', '∿'], ['data-engine', 'Data Engine Lab', '▤'], ['market-data', 'Market Data', '◫'],
   ['history', 'Experiment History', '◷'], ['providers', 'Provider Settings', '⚙'],
   ['security', 'Security & Admission', '⬡'],
 ];
@@ -14,6 +14,7 @@ const descriptions = {
   backtesting: 'Compare sealed development simulations and inspect simulated fills.',
   council: 'Inspect verified opinions from the seven research roles.',
   'economic-events': 'Inspect official release timing and synthetic event research.',
+  'market-data': 'Review verified hourly BTC/USDT candle captures.',
   macro: 'Inspect release timing, revisions, and macro evidence available at a research timestamp.',
   forecasting: 'Compare matched development outcomes and forecast errors.',
   'data-engine': 'Compare the verified reference, Polars, and DuckDB benchmarks.',
@@ -694,6 +695,71 @@ const views = {
       [s.id, s.name, s.features.join(', '), stateLabel(s.status)]));
     table(catalog, ['Feature', 'Inputs', 'Window', 'Warm-up', 'Missing', 'Units'],
       registry.features.map(f => [f.id, f.inputs, f.window, f.warmup, f.missing, f.unit]));
+  },
+  async 'market-data'(parent) {
+    const control = panel(parent, 'Capture controls');
+    const source = options('Market data source', [['synthetic', 'Synthetic fixture'],
+      ['binance_vision', 'Binance Vision BTC/USDT spot archive']]);
+    const month = options('Fixture month', [['2025-01', 'January 2025'], ['2025-02', 'February 2025', true],
+      ['2025-03', 'March 2025']]);
+    const display = panel(parent, 'BTC/USDT hourly candles');
+    let chartHandle;
+    let request = 0;
+    const refresh = async () => {
+      const current = ++request;
+      const data = await api('/market/captures?source=' + source.select.value);
+      if (!parent.isConnected || current !== request) return;
+      if (chartHandle) {
+        chartHandle.remove();
+        chartHandles = chartHandles.filter(view => view !== chartHandle);
+        chartHandle = undefined;
+      }
+      display.replaceChildren(el('h2', 'BTC/USDT hourly candles'));
+      notice(display, data.kind === 'synthetic' ? 'Synthetic fixture · Read-only' :
+        'Binance Spot archive · Historical candles · Manual capture');
+      if (!data.latest) {
+        notice(display, data.kind === 'synthetic' ? 'No fixture captured.' : 'No authorized external capture in this workspace.');
+        return;
+      }
+      const candle = data.latest;
+      const local = at => new Intl.DateTimeFormat('en-GB', {
+        dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Jakarta',
+      }).format(new Date(at));
+      table(display, ['Venue', 'Latest closed price', 'Volume (BTC)', 'Close UTC', 'Close Asia/Jakarta',
+        'Acquired UTC', 'Bid/ask spread', 'Quality'], [[data.venue, candle.close, candle.volume, candle.close_time,
+        local(candle.close_time), data.acquired, 'Unavailable', data.quality]]);
+      const area = el('div', null, 'chart');
+      if (window.LightweightCharts) {
+        display.append(area);
+        chartHandle = LightweightCharts.createChart(area, {height: 240, autoSize: true,
+          layout: {background: {color: '#111b2b'}, textColor: '#9aacc5'},
+          grid: {vertLines: {color: '#243249'}, horzLines: {color: '#243249'}},
+          timeScale: {timeVisible: true}});
+        chartHandles.push(chartHandle);
+        chartHandle.addSeries(LightweightCharts.CandlestickSeries).setData(data.candles.map(c => ({
+          time: Date.parse(c.open_time) / 1000, open: Number(c.open), high: Number(c.high),
+          low: Number(c.low), close: Number(c.close),
+        })));
+        chartHandle.timeScale().fitContent();
+      }
+      table(display, ['Capture month', 'Received UTC', 'Receipt'], data.history.map(row =>
+        [row.month, row.acquired, short(row.receipt)]));
+      notice(display, 'Raw archive SHA-256: ' + short(data.payload_sha256));
+    };
+    const capture = button('Capture synthetic month', () => withNotice(control, async () => {
+      capture.disabled = true;
+      try {
+        await api('/market/fixture-capture', {month: month.select.value});
+        source.select.value = 'synthetic';
+        await refresh();
+      } finally {
+        capture.disabled = false;
+      }
+    }), 'primary');
+    control.append(source.wrapper, month.wrapper, capture, button('Refresh captures', () => withNotice(control, refresh)));
+    notice(control, 'External capture requires existing access approval. Streaming, latest tick quotes and spread are unavailable.');
+    source.select.addEventListener('change', () => withNotice(control, refresh));
+    await refresh();
   },
   async 'economic-events'(parent) {
     const data = await api('/macro/events');

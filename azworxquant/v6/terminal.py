@@ -511,6 +511,9 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
         return schema
 
     app.openapi = local_openapi
+    from azworxquant.v6.terminal_market import mount_market
+
+    mount_market(app, workspace)
     mount_macro(app, macro_ledger, macro_profiles, bls_path)
     mount_strategy_lab(app, workspace, JobSubmission, JobStatus)
     mount_orchestrator(app, workspace)

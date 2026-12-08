@@ -140,3 +140,7 @@ Backlog independen Mission 22B tetap terbuka. Provider melaporkan 1.480 token te
 ### V6.1 Mission 24
 
 Kalender ekonomi dan Event Research tersedia di Terminal. Workbook revisi BLS tahunan cocok dengan 23 nilai CPI SA API 2024–2025. Vintage awal dan timestamp ketersediaan historis tetap belum dibuktikan. Metrik quote sintetis memakai cutoff dan hanya tersedia untuk window lengkap. MacroAnalyst menerima konteks event sintetis dalam mode deterministik atau mock. [Runbook](docs/v6/MISSION_24_RUNBOOK.md)
+
+### V6.1 Mission 25
+
+Market Data Terminal memproyeksikan candle BTC/USDT 1h dan raw receipt yang diverifikasi melalui SQLite. Koleksi eksternal Cloud berhenti pada gate konfigurasi Phase 02 sebelum HTTP, sehingga hanya fixture yang ditampilkan. BLS baseline dan jadwal resmi diverifikasi serta polling CPI prospektif siap diuji pada waktu rilis yang sebenarnya. Status historis tetap tertutup. [Runbook](docs/v6/MISSION_25_RUNBOOK.md)
