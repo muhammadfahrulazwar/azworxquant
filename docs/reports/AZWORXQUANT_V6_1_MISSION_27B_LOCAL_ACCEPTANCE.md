@@ -1,6 +1,6 @@
 # AZWORXQUANT V6.1 — Penerimaan Windows dan 9Router Mission 27B
 
-**Status perbaikan** — Regresi Windows dan Edge lulus. Penerimaan dengan 9Router menunggu otorisasi baru. Bukti percobaan provider awal dipertahankan di bawah.
+**Status akhir** — Regresi Windows dan Edge lulus. Penerimaan ulang 9Router dari `1ca017b` gagal pada validasi respons MacroAnalyst. Bukti percobaan awal dan perbaikan dipertahankan.
 
 Pengujian 9 Desember 2026 WIB memakai commit `00bde1de98fad7125d3805b93fd3d30c73cc6335` pada Windows 11 x64, Python 3.13.17, dan Microsoft Edge 158.0.4370.61. Checkout di-fast-forward ke commit tersebut. File lokal `uv.lock` dipertahankan. Launcher PowerShell berhasil membuka Terminal. Pengujian memakai workspace sintetis baru di luar repo untuk menjaga workspace operator.
 
@@ -57,9 +57,15 @@ Ledger SQLite tetap menahan token dan biaya sebelum permintaan dikirim. Pengguna
 - Suite pertama setelah perbaikan menghasilkan 328 lulus, 14 skip, dan satu kegagalan. Tes lama masih mengharapkan default 25 detik. Assertion diperbarui untuk default baru 60 detik.
 - Suite final pada Windows dengan Microsoft Edge wajib selesai dalam 345,827 detik. Dari 343 tes, 329 lulus, 14 dilewati, dan nol gagal atau error. Kesepuluh tes yang sebelumnya bermasalah dan seluruh 11 tes Mission 27 lulus. Rincian tes dan alasan skip tercatat dalam bukti mesin.
 
-### Penerimaan provider berikutnya
+### Penerimaan ulang 9Router pada Windows — FAIL
 
-Penerimaan 9Router tetap menunggu otorisasi operator yang baru. Verifikasi perbaikan menggunakan provider mock dan server HTTP fixture loopback. Pengaturan berikutnya memakai satu siklus sintetis sesuai runbook, dengan combo `azworxquant`, pemilihan model otomatis, dan kunci sesi baru melalui Terminal.
+Pada 9 Desember 2026 WIB, Terminal di Edge menjalankan satu sesi terotorisasi dari `1ca017bcdcd6754ec5a46bfe7702aefed79a78bd`. Discovery terautentikasi mengonfirmasi combo `azworxquant` pada 9Router 0.5.128. Katalog lokal mencatat tarif nol untuk 11 anggota pool. Harga OpenCode mengonfirmasi seluruh anggota dan model pemilih `oc/jev-1.13-free` gratis. 9Router tetap memilih model dan mengelola fallback internal. [Harga OpenCode](https://opencode.ai/docs/console/models/#pricing)
+
+Terminal memakai timeout Gateway 60 detik, deadline sesi 120 detik, maksimum tujuh permintaan, 16.384 token, headroom 1.024 per permintaan, USD 0, satu siklus, dan satu eksperimen. Sesi `7e9f22bda2a94d3a91d27efa7f352cd6` berhenti setelah 13,528 detik pada permintaan pertama. Broker menerima model `subq-savant-1.4-free` dalam 11.980,676 ms dan membukukan 1.606 token dari reservasi 2.156, termasuk 468 token reasoning dalam total. Ledger 9Router cocok dengan 1.094 token prompt dan 512 token completion, dengan biaya tercatat USD 0. Respons chat tidak mencantumkan biaya.
+
+Setelah rekonsiliasi, validator Council menolak respons MacroAnalyst dengan `invalid_response`. Completion mencapai batas output 512 token. Alasan selesai upstream dan konten mentah respons tidak tersedia pada bukti yang tersimpan, sehingga persyaratan spesifik yang gagal belum teridentifikasi. AzworxQuant tidak mengulang permintaan. Initialization, provenance, observations, features, macro, dan forecast selesai. Nol dari tujuh peran Council selesai. Proposal, validasi, eksperimen, evaluasi, kritik, dan refleksi belum tercapai.
+
+Terminal menyimpan job dengan status administratif `completed`, alasan berhenti `invalid_response`, dan nol siklus selesai. Histori menampilkan satu sesi setelah reload di Edge, dan baris yang sama diverifikasi dari SQLite read-only.
 
 ## Bukti
 
