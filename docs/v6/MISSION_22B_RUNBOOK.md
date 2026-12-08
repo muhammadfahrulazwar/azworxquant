@@ -24,6 +24,18 @@ Untuk mengizinkan sesi riset 7-peran melalui AI Gateway:
 
 Tambahkan `-AllowPaid` hanya jika profil menggunakan mode `budget-controlled` dengan batas biaya eksplisit.
 
+## 2A. Konfigurasi Gateway Otomatis (Tanpa Pemilihan Model Manual)
+
+Operator cukup menyediakan **API base URL** (misalnya `http://127.0.0.1:20128/v1` untuk 9Router atau gateway OpenAI-compatible lainnya) dan **API key** sesi:
+
+- `test_gateway_connection(base_url, api_key)` memverifikasi koneksi (`GET /models`), mengembalikan pesan error yang jelas untuk `authentication_failed` (401/403), `rate_limited` (429), atau `unavailable_route`, serta otomatis me-resolve identifier routing yang didukung gateway.
+- `build_gateway_config(...)` menghasilkan konfigurasi Gateway schema v2 untuk seluruh 7 peran Council dalam mode `free-only` atau `budget-controlled`.
+- Smoke test Stage B interaktif (1 permintaan terstruktur, tanpa retry/fallback, prompt key tersembunyi):
+
+```powershell
+.\tools\stage_b_smoke.ps1
+```
+
 ## 3. Batas Keamanan
 
 - Worker riset (`terminal_worker.py`) tetap menjalankan `sys.addaudithook(deny_network)` untuk seluruh jenis job.

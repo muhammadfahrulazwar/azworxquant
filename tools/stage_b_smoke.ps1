@@ -1,13 +1,14 @@
 <#
 .SYNOPSIS
 Interactive Stage B smoke test launcher using the trusted TerminalBroker.
-Prompts for operator pricing confirmation and hidden API key, executes exactly
-one structured-output inference attempt, and clears the credential afterward.
+Prompts for API base URL (optional override), pricing confirmation, and hidden
+API key, automatically resolves the gateway-supported routing model, executes
+exactly one structured-output inference attempt, and clears the credential.
 #>
 [CmdletBinding()]
 param(
     [string]$Endpoint = "http://127.0.0.1:20128/v1",
-    [string]$Model = "oc/deepseek-v4.1-flash-free",
+    [string]$Model = "",
     [int]$MaxOutputTokens = 2048,
     [int]$TotalTokenBudget = 4096,
     [string]$PricingConfirm = "",
@@ -18,7 +19,7 @@ $ErrorActionPreference = "Stop"
 
 Write-Host "=== AzworxQuant Stage B Bounded Smoke Test ===" -ForegroundColor Cyan
 Write-Host "Endpoint : $Endpoint"
-Write-Host "Model    : $Model"
+Write-Host "Model    : $(if ($Model) { $Model } else { '<auto-resolve from gateway>' })"
 Write-Host "Limits   : 1 attempt, $MaxOutputTokens max output tokens, $TotalTokenBudget total tokens, no retries/fallback"
 
 if ([string]::IsNullOrWhiteSpace($PricingConfirm)) {
@@ -35,8 +36,9 @@ if ($tier -notin @("free", "paid")) {
 $costUsd = if ($parts.Count -ge 2) { [decimal]$parts[1] } else { [decimal]0 }
 $costNanoUsd = [int64]($costUsd * 1000000000)
 
-$secureKey = if ($null -ne $ApiKey) { $ApiKey } else { Read-Host "Enter 9Router API key (hidden)" -AsSecureString }
+$secureKey = if ($null -ne $ApiKey) { $ApiKey } else { Read-Host "Enter gateway API key (hidden)" -AsSecureString }
 $bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureKey)
+$pyFile = $null
 try {
     $plainKey = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto($bstr)
     if ([string]::IsNullOrWhiteSpace($plainKey)) {
@@ -54,49 +56,34 @@ try {
 from contextlib import closing
 import json, os, sqlite3, tempfile, time
 from pathlib import Path
-from azworxquant.v6 import orchestrator
 from azworxquant.v6.ai_gateway import strict_json
-from azworxquant.v6.terminal_broker import TerminalBroker
+from azworxquant.v6.terminal_broker import TerminalBroker, build_gateway_config, test_gateway_connection
 
 endpoint = os.environ["AQ_STAGE_B_ENDPOINT"].rstrip("/")
-model = os.environ["AQ_STAGE_B_MODEL"]
+model = os.environ.get("AQ_STAGE_B_MODEL", "").strip()
 tier = os.environ["AQ_STAGE_B_TIER"]
 cost_nano = int(os.environ["AQ_STAGE_B_COST_NANO"])
 max_out = int(os.environ["AQ_STAGE_B_MAX_OUT"])
 max_tok = int(os.environ["AQ_STAGE_B_MAX_TOK"])
 secret = os.environ["AQ_STAGE_B_KEY"]
 
-pricing = {"tier": tier}
-if tier == "paid":
-    pricing.update({"fixed_nano_usd": 0, "max_nano_usd_per_token": max(1, cost_nano // max(1, max_tok))})
+if not model:
+    conn = test_gateway_connection(endpoint, secret)
+    if not conn.get("ok"):
+        raise RuntimeError(f"{conn.get('error')}: {conn.get('message')}")
+    model = conn["resolved_model"]
 
-config = {
-    "schema_version": 2,
-    "mode": "free-only" if tier == "free" else "budget-controlled",
-    "limits": {"requests": 1, "tokens": max_tok, "spend_nano_usd": cost_nano},
-    "providers": [
-        {
-            "id": "9router",
-            "display_name": "9Router",
-            "enabled": True,
-            "protocol": "openai-compatible",
-            "capabilities": ["chat", "structured_output"],
-            "json_response_format": True,
-            "max_output_tokens": max_out,
-            "api_base_url": endpoint,
-            "api_key_env_var": "AQ_STAGE_B_KEY",
-            "default_model": model,
-            "non_loopback_approved": False,
-            "execution": "local",
-            "limits": {"requests": 1, "tokens": max_tok, "spend_nano_usd": cost_nano},
-            "models": {model: pricing},
-        }
-    ],
-    "routes": {
-        role: [{"provider": "9router", "model": model}]
-        for role in orchestrator.ROLES
-    },
-}
+config = build_gateway_config(
+    endpoint,
+    model,
+    tier=tier,
+    max_output_tokens=max_out,
+    total_token_budget=max_tok,
+    cost_nano_usd=cost_nano,
+    api_key_env_var="AQ_STAGE_B_KEY",
+    provider_id="gateway",
+    display_name="Configured Gateway",
+)
 
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
@@ -105,7 +92,7 @@ with tempfile.TemporaryDirectory() as tmp:
     work = root / "stage_b_job"
     work.mkdir(parents=True, exist_ok=True)
 
-    broker = TerminalBroker(config_path, {"9router": secret}, paid_authorized=(tier == "paid"))
+    broker = TerminalBroker(config_path, {"gateway": secret}, paid_authorized=(tier == "paid"))
     session_cfg = {
         "mode": "configured-external",
         "external_authorized": True,
@@ -126,7 +113,7 @@ with tempfile.TemporaryDirectory() as tmp:
     }).encode("utf-8")
 
     t0 = time.monotonic()
-    raw = broker("9router", "/chat/completions", body, session_cfg=session_cfg, work=work, cycle=1)
+    raw = broker("gateway", "/chat/completions", body, session_cfg=session_cfg, work=work, cycle=1)
     latency = round(time.monotonic() - t0, 3)
 
     with closing(sqlite3.connect(root / "jobs.sqlite")) as db:

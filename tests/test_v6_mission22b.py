@@ -442,13 +442,25 @@ class Mission22BTests(unittest.TestCase):
         received = []
 
         class _SmokeHandler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                if self.path == "/v1/models":
+                    resp = json.dumps({"data": [{"id": "gateway-auto-model"}]}).encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(resp)))
+                    self.end_headers()
+                    self.wfile.write(resp)
+                    return
+                self.send_response(404)
+                self.end_headers()
+
             def do_POST(self):
                 length = int(self.headers.get("Content-Length", "0"))
                 raw_body = self.rfile.read(length)
                 received.append((self.path, self.headers.get("Authorization"), json.loads(raw_body)))
                 resp = json.dumps({
                     "id": "chatcmpl-smoke",
-                    "model": "oc/deepseek-v4.1-flash-free",
+                    "model": "gateway-auto-model",
                     "choices": [{
                         "index": 0,
                         "finish_reason": "stop",
@@ -494,11 +506,59 @@ class Mission22BTests(unittest.TestCase):
             json_end = proc.stdout.rindex("}") + 1
             result = json.loads(proc.stdout[json_start:json_end])
             self.assertEqual(result["execution_mode"], "external-ai")
-            self.assertEqual(result["returned_model"], "oc/deepseek-v4.1-flash-free")
+            self.assertEqual(result["returned_model"], "gateway-auto-model")
             self.assertEqual(result["finish_reason"], "stop")
             self.assertEqual(result["reserved_cost_nano_usd"], 0)
             self.assertIsNone(result["actual_billed_nano_usd"])
             self.assertTrue(result["structured_output_valid"])
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+
+    def test_gateway_connection_and_config_builder(self):
+        import http.server
+        from azworxquant.v6.terminal_broker import build_gateway_config, test_gateway_connection
+
+        state = {"status": 200, "models": [{"id": "auto-route-1"}]}
+
+        class _ConnHandler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(state["status"])
+                body = json.dumps({"data": state["models"]}).encode("utf-8")
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_args):
+                return
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _ConnHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base = f"http://127.0.0.1:{server.server_address[1]}/v1"
+            ok = test_gateway_connection(base, "sk-test")
+            self.assertTrue(ok["ok"])
+            self.assertEqual(ok["resolved_model"], "auto-route-1")
+
+            for code, expected_err in ((401, "authentication_failed"), (429, "rate_limited")):
+                state["status"] = code
+                res = test_gateway_connection(base, "sk-test")
+                self.assertFalse(res["ok"])
+                self.assertEqual(res["error"], expected_err)
+
+            state.update(status=200, models=[])
+            empty = test_gateway_connection(base, "sk-test")
+            self.assertFalse(empty["ok"])
+            self.assertEqual(empty["error"], "unavailable_route")
+
+            free_cfg = build_gateway_config(base, "auto-route-1", tier="free")
+            self.assertEqual(free_cfg["mode"], "free-only")
+            self.assertEqual(set(free_cfg["routes"]), set(orchestrator.ROLES))
+            paid_cfg = build_gateway_config(base, "auto-route-1", tier="paid", cost_nano_usd=1000000)
+            self.assertEqual(paid_cfg["mode"], "budget-controlled")
         finally:
             server.shutdown()
             server.server_close()

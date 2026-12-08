@@ -169,3 +169,91 @@ class TerminalBroker:
             db.execute("PRAGMA synchronous=FULL")
             db.execute("UPDATE broker_reservations SET overage=1,tokens=?,cost=? WHERE job_id=? AND fingerprint=?",
                        (tokens, cost, job_id, fingerprint))
+
+
+def test_gateway_connection(base_url, api_key, *, timeout=5):
+    """Test an OpenAI-compatible gateway and resolve its supported routing model."""
+    import urllib.error
+    import urllib.request
+
+    url = base_url.rstrip("/") + "/models"
+    headers = {"Accept": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    req = urllib.request.Request(url, headers=headers, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            payload = strict_json(resp.read())
+    except urllib.error.HTTPError as exc:
+        if exc.code in (401, 403):
+            return {"ok": False, "error": "authentication_failed", "status": exc.code,
+                    "message": "Authentication failed: check the gateway API key."}
+        if exc.code == 429:
+            return {"ok": False, "error": "rate_limited", "status": exc.code,
+                    "message": "Rate limited by gateway: retry later or lower request rate."}
+        return {"ok": False, "error": "unavailable_route", "status": exc.code,
+                "message": f"Gateway route unavailable (HTTP {exc.code})."}
+    except (urllib.error.URLError, OSError, ValueError, TypeError) as exc:
+        return {"ok": False, "error": "unavailable_route", "status": None,
+                "message": f"Gateway unreachable or invalid response: {exc}"}
+
+    models = [
+        item.get("id") for item in (payload.get("data") or [])
+        if isinstance(item, dict) and isinstance(item.get("id"), str) and item.get("id")
+    ] if isinstance(payload, dict) else []
+    if not models:
+        return {"ok": False, "error": "unavailable_route", "status": 200,
+                "message": "Gateway returned no supported routing models."}
+    return {"ok": True, "base_url": base_url.rstrip("/"), "resolved_model": models[0], "model_count": len(models)}
+
+
+def build_gateway_config(
+    base_url,
+    model,
+    *,
+    tier="free",
+    max_output_tokens=2048,
+    total_token_budget=4096,
+    cost_nano_usd=0,
+    api_key_env_var="AQ_GATEWAY_API_KEY",
+    provider_id="gateway",
+    display_name="Configured Gateway",
+):
+    """Build a Gateway schema v2 config for all Council roles using one gateway."""
+    from azworxquant.v6 import orchestrator
+
+    pricing = {"tier": tier}
+    if tier == "paid":
+        pricing.update({"fixed_nano_usd": 0, "max_nano_usd_per_token": max(1, cost_nano_usd // max(1, total_token_budget))})
+    return {
+        "schema_version": 2,
+        "mode": "free-only" if tier == "free" else "budget-controlled",
+        "limits": {"requests": 7, "tokens": total_token_budget, "spend_nano_usd": cost_nano_usd},
+        "providers": [
+            {
+                "id": provider_id,
+                "display_name": display_name,
+                "enabled": True,
+                "protocol": "openai-compatible",
+                "capabilities": ["chat", "structured_output"],
+                "json_response_format": True,
+                "max_output_tokens": max_output_tokens,
+                "max_context_tokens": total_token_budget,
+                "api_base_url": base_url.rstrip("/"),
+                "api_key_env_var": api_key_env_var,
+                "default_model": model,
+                "non_loopback_approved": not (
+                    base_url.startswith("http://127.0.0.1") or base_url.startswith("http://localhost")
+                ),
+                "execution": "local" if (
+                    base_url.startswith("http://127.0.0.1") or base_url.startswith("http://localhost")
+                ) else "remote",
+                "limits": {"requests": 7, "tokens": total_token_budget, "spend_nano_usd": cost_nano_usd},
+                "models": {model: pricing},
+            }
+        ],
+        "routes": {
+            role: [{"provider": provider_id, "model": model}]
+            for role in orchestrator.ROLES
+        },
+    }
