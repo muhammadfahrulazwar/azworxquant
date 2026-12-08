@@ -92,3 +92,7 @@ Gateway mendukung alias respons terverifikasi, key bersama dalam satu trust boun
 ### V6.1 Mission 16
 
 Forecasting Lab menjalankan baseline dan kandidat numerik di atas origin sintetis yang sama dengan jurnal tersegel. Adapter numerik HTTPS tersedia untuk deployment yang mengikuti kontrak v1. Dashboard menampilkan hasil dan status model, dan PredictionAnalyst dapat memakai ringkasan development. [Runbook](docs/v6/MISSION_16_RUNBOOK.md)
+
+### V6.1 Mission 17
+
+Data Engine Lab menyediakan Parquet sintetis immutable, analitik Polars dan sidecar DuckDB, serta integrasi fixture riset yang diperiksa terhadap referensi. Empat ukuran sampai 5.142.425 tick menunjukkan paritas logis. SQLite dan gate historis tetap otoritatif. [Laporan Mission 17](docs/reports/AZWORXQUANT_V6_1_MISSION_17_IMPLEMENTATION_REPORT.md)

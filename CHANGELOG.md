@@ -94,3 +94,9 @@
 - Menambah benchmark forecasting kausal, baseline last-close dan moving-average, kandidat Chronos lokal dan adapter numerik HTTPS dengan provenance dan budget Gateway v2.
 - Menyegel hasil per origin dan menilai model pada populasi yang cocok.
 - Menambah Forecasting Lab di dashboard, bukti development untuk PredictionAnalyst, launcher offline dan smoke remote satu percobaan.
+
+## Unreleased — V6.1 Mission 17
+
+- Menambah proyeksi tick fixed-point, Parquet sintetis content-addressed, agregasi Polars dan sidecar DuckDB dengan query terbatas.
+- Memeriksa paritas dengan candle dan replay referensi serta menyediakan jembatan ke jurnal prediksi offline.
+- Menambah benchmark empat ukuran dan dashboard Data Engine Lab dengan bukti browser.

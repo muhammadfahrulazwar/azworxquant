@@ -155,3 +155,13 @@
 | Deployment numerik HTTPS v1 | COMPLETE — mock | Adapter owner-configurable untuk kontrak yang didokumentasikan. Live menunggu deployment dan otorisasi operator. |
 | Chronos-2/3, TimesFM 2.5, Kronos | BLOCKED | Kontrak hosted, dependency runtime dan persyaratan data dibedakan di inventaris. |
 | Histori dan ekonomi | BLOCKED | Tidak ada replay historis, validasi profit, atau keputusan admission baru. |
+
+## Mission 17
+
+| Komponen | Status | Bukti |
+| --- | --- | --- |
+| Polars 2.2.0 | VERIFIED — sintetis | Agregasi integer, validasi/paritas, dan Parquet. Validator referensi tetap default. |
+| DuckDB 1.4.4 V6 | VERIFIED — sidecar sintetis | Query partition-only, extension automation nonaktif dan konfigurasi terkunci. SQLite tetap menyimpan catatan otoritatif. |
+| Parquet dan benchmark | VERIFIED — sintetis | Empat ukuran sampai 5.142.425 tick, reproduksi generator, hash logis dan artefak fisik terpisah. |
+| Data Engine Lab | VERIFIED — browser | Tabel backend, throughput, memori, penyimpanan, kualitas dan gate historis. |
+| HistData dan admisi RC10 | BLOCKED | Tidak ada data historis, build RC10, atau pin baru. |

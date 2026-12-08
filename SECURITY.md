@@ -41,3 +41,7 @@ Payload council hanya memakai field numerik dari observasi development sintetis 
 ## Mission 16 — forecasting
 
 Outbound forecasting terbatas pada window development yang identik dengan generator dan manifest sintetis hash-pinned. Adapter memakai profil HTTPS dan isolasi key Gateway v2. Sesi reserve request, token dan biaya sebelum transport. Smoke hanya mengizinkan satu attempt tanpa fallback. Epoch, input window, identitas model, mode eksekusi, serta hasil rekonsiliasi dipertahankan dalam jurnal tersegel. Holdout sintetis tetap terpisah dari inference remote dan bukti council.
+
+## Mission 17 — sidecar analitik
+
+Parquet baru hanya dihasilkan dari skenario sintetis. DuckDB memakai source lokal yang hash-verified, daftar path snapshot eksplisit, auto-install dan auto-load extension nonaktif, akses eksternal dimatikan dan konfigurasi dikunci. Interface query mempunyai operasi dan parameter partisi allowlisted. Artefak sintetis tidak mengubah admisi historis. [ADR V6](docs/v6/ADR-0002-synthetic-analytical-sidecar.md)

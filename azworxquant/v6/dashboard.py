@@ -20,7 +20,7 @@ LICENSE_SHA256 = "70c9d5382506dd184465425c08a99ad9bd6d9ac1313c252968ba0b585e5ef8
 
 def render(database: Path, run_id: str, bundle: bytes, license_text: bytes,
            *, compare=(), journal=None, registry=None, memory=None,
-           provider_status=None, market_specs=None, admission_gates=None, forecast_lab=None) -> bytes:
+           provider_status=None, market_specs=None, admission_gates=None, forecast_lab=None, data_engine_lab=None) -> bytes:
     if checksum(bundle) != BUNDLE_SHA256:
         raise ValueError("expected verified Lightweight Charts 5.3.0 bundle")
     if checksum(license_text) != LICENSE_SHA256:
@@ -108,6 +108,7 @@ def render(database: Path, run_id: str, bundle: bytes, license_text: bytes,
             "research": research,
             "learning": learning,
             "forecastLab": lab,
+            "dataEngineLab": data_engine_lab,
             "operator": {"provider": provider_status, "markets": market_specs,
                          "admission_gates": admission_gates},
         },
@@ -146,6 +147,19 @@ a { color: #24568c }
 <section><h2>Ekuitas dan drawdown</h2><div id="balance"></div><div id="drawdown"></div></section>
 <section><h2>Penolakan risiko</h2><ul id="rejections"></ul></section>
 <section><h2>Provenance</h2><pre id="provenance"></pre></section>
+<section id="data-engine-lab" hidden>
+<h2>Data Engine Lab</h2>
+<p id="data-engine-provenance"></p>
+<label for="data-engine-metric">Metrik grafik</label>
+<select id="data-engine-metric"><option value="rows_per_second">Throughput (baris/detik)</option>
+<option value="peak_rss_bytes">Peak RSS (MiB)</option></select>
+<div id="data-engine-chart" style="height: 280px"></div>
+<div class="scroll"><table><thead><tr>
+<th>Jumlah tick / dataset</th><th>Backend</th><th>Cold (s)</th><th>Agregasi hangat (s)</th>
+<th>Query hitung (s)</th><th>Baris/detik</th><th>Peak RSS (MiB)</th>
+<th>CPU (s)</th><th>Parquet (MiB / rasio)</th><th>Kualitas</th><th>Paritas</th>
+</tr></thead><tbody id="data-engine-results"></tbody></table></div>
+</section>
 <section id="forecast-lab" hidden>
 <h2>Forecasting Lab</h2>
 <p id="lab-summary"></p>
@@ -209,7 +223,7 @@ a { color: #24568c }
 <script>""" + bundle.decode("utf-8") + "\n</script>\n<script type=\"application/json\" id=\"data\">"
         + data + """</script>
 <script>
-const {runs, research, learning, operator, forecastLab} = JSON.parse(document.querySelector('#data').textContent);
+const {runs, research, learning, operator, forecastLab, dataEngineLab} = JSON.parse(document.querySelector('#data').textContent);
 const chart = LightweightCharts.createChart(document.querySelector('#chart'), {
     autoSize: true, attributionLogo: true, timeScale: { timeVisible: true }
 });
@@ -400,6 +414,53 @@ if (forecastLab) {
     }
     labSelector.addEventListener('change', showForecastLab);
     showForecastLab();
+}
+if (dataEngineLab) {
+    const lab = dataEngineLab;
+    const measurements = [...lab.measurements].sort((a, b) => a.rows - b.rows);
+    const format = value => value == null ? '—' : Number(value).toLocaleString('id-ID', {maximumFractionDigits: 3});
+    document.querySelector('#data-engine-lab').hidden = false;
+    document.querySelector('#data-engine-provenance').textContent =
+        `XAU/USD sintetis · ${lab.generator} · seed ${lab.seed} · ${lab.warm_repeats} ulangan · ${lab.dependency_review} · ` +
+        Object.entries(lab.versions).map(([name, ver]) => `${name} ${ver}`).join(', ');
+    for (const d of measurements) {
+        for (const b of d.backends) {
+            cellRow('#data-engine-results', [
+                `${format(d.rows)} · ${d.logical_sha256.slice(0, 12)} · ${d.first_utc} → ${d.last_utc}`,
+                b.backend, format(b.cold_seconds), format(b.aggregation_seconds.median),
+                format(b.query_seconds.median), format(b.rows_per_second),
+                format(b.peak_rss_bytes == null ? null : b.peak_rss_bytes / 1048576), format(b.cpu_seconds),
+                `${format(d.parquet_bytes / 1048576)} / ${format(d.compression_ratio)}×`,
+                `${format(d.quality.equal_timestamps)} waktu sama · ${format(d.quality.exact_duplicates)} duplikat · ` +
+                    `${format(d.quality.source_reversals)} inversi · ${format(d.quality.missing_minutes)} menit hilang · ` +
+                    `${format(d.quality.rejected)} ditolak`,
+                d.parity ? 'Setara' : 'Gagal'
+            ]);
+        }
+    }
+    const labels = index => format(measurements[Number(index) - 1]?.rows);
+    const view = LightweightCharts.createChart(document.querySelector('#data-engine-chart'), {
+        autoSize: true, timeScale: { tickMarkFormatter: labels },
+        localization: { timeFormatter: labels }
+    });
+    const backends = [['reference', '#64748b'], ['polars', '#2563eb'], ['duckdb', '#b45309']];
+    const series = backends.map(([backend, color]) =>
+        [backend, view.addSeries(LightweightCharts.LineSeries, {color, title: backend})]);
+    const metric = document.querySelector('#data-engine-metric');
+    function showDataEngine() {
+        for (const [backend, lineSeries] of series) {
+            const data = measurements.flatMap((d, index) => {
+                const value = d.backends.find(b => b.backend === backend)?.[metric.value];
+                return value == null ? [] : [{
+                    time: index + 1, value: metric.value === 'peak_rss_bytes' ? value / 1048576 : value
+                }];
+            });
+            lineSeries.setData(data);
+        }
+        view.timeScale().fitContent();
+    }
+    metric.addEventListener('change', showDataEngine);
+    showDataEngine();
 }
 document.documentElement.dataset.ready = 'true';
 </script></html>

@@ -214,6 +214,7 @@ def build_fixture_ledger(
     *,
     engine_mode: str = "auto",
     require_approved_fixture: bool = True,
+    analytical_backend: str = "reference",
 ) -> dict:
     """Build a verified research ledger from authorized synthetic XAU/USD fixtures."""
     raw = fixture_path.read_bytes()
@@ -224,6 +225,14 @@ def build_fixture_ledger(
     ticks = parse_fixture(raw)
     agg = CandleAggregator()
     bars = [b for q in ticks for b in agg.add(q) if b.minutes == 1]
+    if analytical_backend != "reference":
+        if not is_approved_synthetic:
+            raise ValueError("accelerated fixture aggregation requires an approved synthetic dataset")
+        from azworxquant.v6.analytical_ticks import fixture_bars
+        candidate = fixture_bars(ticks, analytical_backend)
+        if candidate != bars:
+            raise ValueError("analytical candle parity failed; research input rejected")
+        bars = candidate
     ms = MarketStructure(1, order_blocks=True)
     structures = [e for b in bars for e in ms.add(b)]
 
@@ -579,6 +588,8 @@ def main() -> None:
     parser.add_argument("--forecast-lab", type=Path, help="Sealed development benchmark journal")
     parser.add_argument("--forecast-lab-run", help="Verified development benchmark ID")
     parser.add_argument("--provider-config", type=Path, help="Path to AIProviderConfig JSON file")
+    parser.add_argument("--analytical-backend", choices=("reference", "polars", "duckdb"),
+                        default="reference", help="Verify optional analytical candle parity")
     parser.add_argument("--engine", choices=("auto", "nautilus", "stdlib-reference"), default="auto")
     parser.add_argument("--test-connection", action="store_true", help="Run provider health check")
     parser.add_argument("--discover-models", action="store_true", help="Discover models from provider")
@@ -630,7 +641,8 @@ def main() -> None:
 
     def _run_in(root: Path, persist_dashboard: bool) -> dict:
         ledger = root / "ledger.sqlite"
-        seeded = build_fixture_ledger(ledger, args.fixture, engine_mode=args.engine)
+        seeded = build_fixture_ledger(ledger, args.fixture, engine_mode=args.engine,
+                                      analytical_backend=args.analytical_backend)
         runs = seeded["runs"]
         cycles = [
             {"champion_id": runs["S0:window-a:holdout"], "challenger_id": runs["S1:window-a:holdout"], "observation_id": runs["S1:window-a:dev"]},

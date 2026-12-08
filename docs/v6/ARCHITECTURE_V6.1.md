@@ -24,3 +24,9 @@ Transport langsung memilih satu alamat hasil resolusi yang telah dicek, memperta
 Benchmark menghasilkan forecast per origin dengan konteks M1 kausal, menyegel forecast dan merekonsiliasi outcome setelah inference selesai. Jurnal SQLite lama dan histori prediksi tetap dapat dibaca. Ringkasan benchmark tersegel mengikat daftar record yang menjadi populasinya. Jurnal dan gateway mencegah inference duplikat dalam sesi atau saat dua penulis berbagi file jurnal.
 
 Kontrak deployment `numerical-forecast-v1` memakai profil Gateway v2, origin HTTPS disetujui, bearer dan budget atomik. Gateway mengizinkan hanya irisan development dari generator sintetis dengan manifest yang hash-nya dipin. Adapter lokal menggunakan model Chronos-Bolt Tiny p50 dengan kuantil dan runtime CPU yang sudah ditinjau. Forecasting Lab serta PredictionAnalyst memakai hasil untuk observasi riset. [Runbook Mission 16](MISSION_16_RUNBOOK.md)
+
+## Mission 17 — Data Engine Lab
+
+Tick sintetis diproyeksikan ke empat kolom int64. Publish Parquet per batch memakai helper immutable, dengan manifest sebagai penanda commit akhir. Hash logis mempertahankan urutan event dan ordinal sumber secara tepat. Polars memproses batch dan DuckDB hanya membaca Parquet dari snapshot lokal yang lolos hash. Kedua backend beroperasi sebagai sidecar. SQLite tetap menjadi sumber simulasi, Forecasting Lab dan jurnal riset.
+
+Pemilihan backend analitik pada fixture simulasi memerlukan bukti candle setara dengan jalur Python referensi. Query partisi besar tidak memberi status admisi dan tidak memanggil AI Gateway. [ADR sidecar](ADR-0002-synthetic-analytical-sidecar.md) · [Runbook](MISSION_17_RUNBOOK.md)
