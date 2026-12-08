@@ -519,6 +519,7 @@ const views = {
     const experiments = input('Experiment budget', 3, 'number', 0, 9);
     const requests = input('Request budget', 21, 'number', 0, 63);
     const tokens = input('Token budget', 16384, 'number', 0, 100000);
+    const costBudget = input('Cost budget (nano-USD)', 0, 'number', 0, 1000000000);
     const runtime = input('Runtime limit (seconds)', 25, 'number', 1, 30);
     const memory = input('Memory limit (MiB)', 256, 'number', 128, 512);
     const launch = el('button', 'Start synthetic session', 'primary');
@@ -576,13 +577,18 @@ const views = {
       try {
         const sources = ['market', 'structure'];
         if (required.select.value !== 'core') sources.push(required.select.value);
+        const external = mode.select.value === 'configured-external';
+        const costNano = Number(costBudget.value || 0);
         const job = await withNotice(status, () => api('/orchestrator', {
           dataset: dataset.select.value, objective: objective.value, mode: mode.select.value, required_evidence: sources,
+          external_authorized: external,
+          paid_authorized: external && costNano > 0,
           enabled_evidence: ['market', 'structure', 'macro', 'forecast', 'memory',
             ...(dataset.select.value === 'strategy-lab-aligned-v2' ? ['chronos'] : [])],
           memory_sessions: prior.select.value ? [prior.select.value] : [],
           max_cycles: Number(cycles.value), experiment_budget: Number(experiments.value),
           request_budget: Number(requests.value), token_budget: Number(tokens.value),
+          cost_budget: costNano,
           wall_seconds: Number(runtime.value), memory_mib: Number(memory.value),
         }));
         if (job) { selectedJob = job.id; clearTimeout(refreshTimer); await list(); await follow(job.id); }

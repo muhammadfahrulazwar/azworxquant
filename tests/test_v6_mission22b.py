@@ -520,6 +520,7 @@ class Mission22BTests(unittest.TestCase):
         from importlib.util import find_spec
         import http.server
         import socket
+        import urllib.request
         import uvicorn
         from azworxquant.v6.terminal import create_app
 
@@ -528,65 +529,88 @@ class Mission22BTests(unittest.TestCase):
 
         from playwright.sync_api import sync_playwright
 
-        class _GatewayHandler(http.server.BaseHTTPRequestHandler):
-            def do_GET(self):
-                if self.path == "/v1/models":
-                    body = json.dumps({"data": [{"id": "auto"}]}).encode("utf-8")
-                    self.send_response(200)
-                    self.send_header("Content-Type", "application/json")
-                    self.send_header("Content-Length", str(len(body)))
+        with _loopback_provider() as (chat_port, received, _state):
+            class _GatewayHandler(http.server.BaseHTTPRequestHandler):
+                def do_GET(self):
+                    if self.path == "/v1/models":
+                        body = json.dumps({"data": [{"id": "auto"}]}).encode("utf-8")
+                        self.send_response(200)
+                        self.send_header("Content-Type", "application/json")
+                        self.send_header("Content-Length", str(len(body)))
+                        self.end_headers()
+                        self.wfile.write(body)
+                        return
+                    self.send_response(404)
                     self.end_headers()
-                    self.wfile.write(body)
+
+                def do_POST(self):
+                    length = int(self.headers.get("Content-Length", "0"))
+                    raw = self.rfile.read(length)
+                    req = urllib.request.Request(
+                        f"http://127.0.0.1:{chat_port}{self.path}",
+                        data=raw,
+                        headers={"Content-Type": "application/json", "Authorization": self.headers.get("Authorization", "")},
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(req, timeout=5) as resp:
+                        out = resp.read()
+                        self.send_response(resp.status)
+                        self.send_header("Content-Type", "application/json")
+                        self.send_header("Content-Length", str(len(out)))
+                        self.end_headers()
+                        self.wfile.write(out)
+
+                def log_message(self, *_args):
                     return
-                self.send_response(404)
-                self.end_headers()
 
-            def log_message(self, *_args):
-                return
-
-        gw = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _GatewayHandler)
-        gw_thread = threading.Thread(target=gw.serve_forever, daemon=True)
-        gw_thread.start()
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            with socket.socket() as s:
-                s.bind(("127.0.0.1", 0))
-                port = s.getsockname()[1]
-            origin = f"http://127.0.0.1:{port}"
-            token = "tok-edge-ui-01234567890123456789"
-            app = create_app(root, port=port, bootstrap_token=token)
-            server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
-            thread = threading.Thread(target=server.run, daemon=True)
-            thread.start()
-            try:
-                for _ in range(50):
-                    if server.started:
-                        break
-                    threading.Event().wait(0.05)
-                gw_url = f"http://127.0.0.1:{gw.server_address[1]}/v1"
-                with sync_playwright() as p:
-                    browser = p.chromium.launch(channel="msedge", headless=True)
-                    page = browser.new_page()
-                    page.goto(origin)
-                    page.locator("input").first.fill(token)
-                    page.locator("form button").first.click()
-                    page.get_by_text("Provider Settings").click()
-                    page.get_by_label("API Base URL").fill(gw_url)
-                    page.get_by_label("API Key (session-only)").fill("sk-edge-session-secret")
-                    page.get_by_role("button", name="Test Connection").click()
-                    page.get_by_text("Connection OK (route: auto)").wait_for(timeout=5000)
-                    page.get_by_role("button", name="Save & Connect").click()
-                    page.get_by_text("Gateway connected and active for AI research features (session-only).").wait_for(timeout=5000)
-                    self.assertEqual(page.get_by_label("API Key (session-only)").input_value(), "")
-                    browser.close()
-                saved_cfg = (root / "gateway_provider.json").read_text(encoding="utf-8")
-                self.assertNotIn("sk-edge-session-secret", saved_cfg)
-            finally:
-                server.should_exit = True
-                thread.join(timeout=5)
-                gw.shutdown()
-                gw.server_close()
-                gw_thread.join(timeout=5)
+            gw = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _GatewayHandler)
+            gw_thread = threading.Thread(target=gw.serve_forever, daemon=True)
+            gw_thread.start()
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                with socket.socket() as s:
+                    s.bind(("127.0.0.1", 0))
+                    port = s.getsockname()[1]
+                origin = f"http://127.0.0.1:{port}"
+                token = "tok-edge-ui-01234567890123456789"
+                app = create_app(root, port=port, bootstrap_token=token)
+                server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
+                thread = threading.Thread(target=server.run, daemon=True)
+                thread.start()
+                try:
+                    for _ in range(50):
+                        if server.started:
+                            break
+                        threading.Event().wait(0.05)
+                    gw_url = f"http://127.0.0.1:{gw.server_address[1]}/v1"
+                    with sync_playwright() as p:
+                        browser = p.chromium.launch(channel="msedge", headless=True)
+                        page = browser.new_page()
+                        page.goto(origin)
+                        page.locator("input").first.fill(token)
+                        page.locator("form button").first.click()
+                        page.get_by_text("Provider Settings").click()
+                        page.get_by_label("API Base URL").fill(gw_url)
+                        page.get_by_label("API Key (session-only)").fill("sk-edge-session-secret")
+                        page.get_by_role("button", name="Test Connection").click()
+                        page.get_by_text("Connection OK (route: auto)").wait_for(timeout=5000)
+                        page.get_by_role("button", name="Save & Connect").click()
+                        page.get_by_text("Gateway connected and active for AI research features (session-only).").wait_for(timeout=5000)
+                        self.assertEqual(page.get_by_label("API Key (session-only)").input_value(), "")
+                        page.get_by_text("Research Orchestrator").click()
+                        page.get_by_label("Evidence dataset").select_option("strategy-lab-aligned-v2")
+                        page.get_by_label("Council mode").select_option("configured-external")
+                        page.get_by_role("button", name="Start synthetic session").click()
+                        page.locator(".session-progress").get_by_text("completed").wait_for(timeout=15000)
+                        browser.close()
+                    saved_cfg = (root / "gateway_provider.json").read_text(encoding="utf-8")
+                    self.assertNotIn("sk-edge-session-secret", saved_cfg)
+                finally:
+                    server.should_exit = True
+                    thread.join(timeout=5)
+                    gw.shutdown()
+                    gw.server_close()
+                    gw_thread.join(timeout=5)
 
     def test_fresh_launch_save_connect_and_research_job(self):
         import http.cookiejar
@@ -759,6 +783,7 @@ class Mission22BTests(unittest.TestCase):
         from importlib.util import find_spec
         import http.server
         import socket
+        import urllib.request
         import uvicorn
         from azworxquant.v6.terminal import create_app
 
@@ -767,65 +792,88 @@ class Mission22BTests(unittest.TestCase):
 
         from playwright.sync_api import sync_playwright
 
-        class _GatewayHandler(http.server.BaseHTTPRequestHandler):
-            def do_GET(self):
-                if self.path == "/v1/models":
-                    body = json.dumps({"data": [{"id": "auto"}]}).encode("utf-8")
-                    self.send_response(200)
-                    self.send_header("Content-Type", "application/json")
-                    self.send_header("Content-Length", str(len(body)))
+        with _loopback_provider() as (chat_port, received, _state):
+            class _GatewayHandler(http.server.BaseHTTPRequestHandler):
+                def do_GET(self):
+                    if self.path == "/v1/models":
+                        body = json.dumps({"data": [{"id": "auto"}]}).encode("utf-8")
+                        self.send_response(200)
+                        self.send_header("Content-Type", "application/json")
+                        self.send_header("Content-Length", str(len(body)))
+                        self.end_headers()
+                        self.wfile.write(body)
+                        return
+                    self.send_response(404)
                     self.end_headers()
-                    self.wfile.write(body)
+
+                def do_POST(self):
+                    length = int(self.headers.get("Content-Length", "0"))
+                    raw = self.rfile.read(length)
+                    req = urllib.request.Request(
+                        f"http://127.0.0.1:{chat_port}{self.path}",
+                        data=raw,
+                        headers={"Content-Type": "application/json", "Authorization": self.headers.get("Authorization", "")},
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(req, timeout=5) as resp:
+                        out = resp.read()
+                        self.send_response(resp.status)
+                        self.send_header("Content-Type", "application/json")
+                        self.send_header("Content-Length", str(len(out)))
+                        self.end_headers()
+                        self.wfile.write(out)
+
+                def log_message(self, *_args):
                     return
-                self.send_response(404)
-                self.end_headers()
 
-            def log_message(self, *_args):
-                return
-
-        gw = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _GatewayHandler)
-        gw_thread = threading.Thread(target=gw.serve_forever, daemon=True)
-        gw_thread.start()
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            with socket.socket() as s:
-                s.bind(("127.0.0.1", 0))
-                port = s.getsockname()[1]
-            origin = f"http://127.0.0.1:{port}"
-            token = "tok-edge-ui-01234567890123456789"
-            app = create_app(root, port=port, bootstrap_token=token)
-            server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
-            thread = threading.Thread(target=server.run, daemon=True)
-            thread.start()
-            try:
-                for _ in range(50):
-                    if server.started:
-                        break
-                    threading.Event().wait(0.05)
-                gw_url = f"http://127.0.0.1:{gw.server_address[1]}/v1"
-                with sync_playwright() as p:
-                    browser = p.chromium.launch(channel="msedge", headless=True)
-                    page = browser.new_page()
-                    page.goto(origin)
-                    page.locator("input").first.fill(token)
-                    page.locator("form button").first.click()
-                    page.get_by_text("Provider Settings").click()
-                    page.get_by_label("API Base URL").fill(gw_url)
-                    page.get_by_label("API Key (session-only)").fill("sk-edge-session-secret")
-                    page.get_by_role("button", name="Test Connection").click()
-                    page.get_by_text("Connection OK (route: auto)").wait_for(timeout=5000)
-                    page.get_by_role("button", name="Save & Connect").click()
-                    page.get_by_text("Gateway connected and active for AI research features (session-only).").wait_for(timeout=5000)
-                    self.assertEqual(page.get_by_label("API Key (session-only)").input_value(), "")
-                    browser.close()
-                saved_cfg = (root / "gateway_provider.json").read_text(encoding="utf-8")
-                self.assertNotIn("sk-edge-session-secret", saved_cfg)
-            finally:
-                server.should_exit = True
-                thread.join(timeout=5)
-                gw.shutdown()
-                gw.server_close()
-                gw_thread.join(timeout=5)
+            gw = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _GatewayHandler)
+            gw_thread = threading.Thread(target=gw.serve_forever, daemon=True)
+            gw_thread.start()
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                with socket.socket() as s:
+                    s.bind(("127.0.0.1", 0))
+                    port = s.getsockname()[1]
+                origin = f"http://127.0.0.1:{port}"
+                token = "tok-edge-ui-01234567890123456789"
+                app = create_app(root, port=port, bootstrap_token=token)
+                server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
+                thread = threading.Thread(target=server.run, daemon=True)
+                thread.start()
+                try:
+                    for _ in range(50):
+                        if server.started:
+                            break
+                        threading.Event().wait(0.05)
+                    gw_url = f"http://127.0.0.1:{gw.server_address[1]}/v1"
+                    with sync_playwright() as p:
+                        browser = p.chromium.launch(channel="msedge", headless=True)
+                        page = browser.new_page()
+                        page.goto(origin)
+                        page.locator("input").first.fill(token)
+                        page.locator("form button").first.click()
+                        page.get_by_text("Provider Settings").click()
+                        page.get_by_label("API Base URL").fill(gw_url)
+                        page.get_by_label("API Key (session-only)").fill("sk-edge-session-secret")
+                        page.get_by_role("button", name="Test Connection").click()
+                        page.get_by_text("Connection OK (route: auto)").wait_for(timeout=5000)
+                        page.get_by_role("button", name="Save & Connect").click()
+                        page.get_by_text("Gateway connected and active for AI research features (session-only).").wait_for(timeout=5000)
+                        self.assertEqual(page.get_by_label("API Key (session-only)").input_value(), "")
+                        page.get_by_text("Research Orchestrator").click()
+                        page.get_by_label("Evidence dataset").select_option("strategy-lab-aligned-v2")
+                        page.get_by_label("Council mode").select_option("configured-external")
+                        page.get_by_role("button", name="Start synthetic session").click()
+                        page.locator(".session-progress").get_by_text("completed").wait_for(timeout=15000)
+                        browser.close()
+                    saved_cfg = (root / "gateway_provider.json").read_text(encoding="utf-8")
+                    self.assertNotIn("sk-edge-session-secret", saved_cfg)
+                finally:
+                    server.should_exit = True
+                    thread.join(timeout=5)
+                    gw.shutdown()
+                    gw.server_close()
+                    gw_thread.join(timeout=5)
 
     def test_fresh_launch_save_connect_and_research_job(self):
         import http.cookiejar
