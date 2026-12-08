@@ -150,6 +150,16 @@ a { color: #24568c }
 </section>
 <section id="operator" hidden><h2>Konfigurasi Operator &amp; Multi-Pasar</h2>
 <p id="operator-summary"></p>
+<div id="ai-gateway" hidden>
+<h3>AI Gateway</h3>
+<p id="gateway-session"></p>
+<div class="scroll"><table><thead>
+<tr><th>Provider</th><th>Kapabilitas</th><th>Model &amp; ketersediaan</th><th>Kredensial</th><th>Penggunaan</th></tr>
+</thead><tbody id="gateway-providers"></tbody></table></div>
+<div class="scroll"><table><thead>
+<tr><th>Peran</th><th>Provider</th><th>Model diminta</th><th>Model dikembalikan</th><th>Mode</th><th>Hasil</th><th>Latensi (ms)</th></tr>
+</thead><tbody id="gateway-events"></tbody></table></div>
+</div>
 <h3>Model per Peran Riset</h3><div class="scroll"><table><thead>
 <tr><th>Peran</th><th>Model Terpilih</th></tr>
 </thead><tbody id="operator-roles"></tbody></table></div>
@@ -271,6 +281,33 @@ if (operator) {
         `Izin Berbayar: ${p.paid_usage_permitted ? 'YA' : 'TIDAK'} · ` +
         `Fallback: ${p.fallback_policy || 'deterministic'} · ` +
         `API Key: ${p.api_key_configured ? 'TERPASANG_DI_ENV' : 'KOSONG'}`;
+    if (p.gateway_providers) {
+        document.querySelector('#ai-gateway').hidden = false;
+        const usage = p.gateway_usage || {};
+        const formatUsage = u => u ? [
+            `Percobaan ${u.attempts}, sukses ${u.successful}, gagal ${u.failed}, sisa request ${u.remaining_requests}`,
+            `token reservasi ${u.reserved_tokens}, dilaporkan ${u.reported_tokens}, sisa ${u.remaining_tokens}`,
+            `estimasi ${u.estimated_nano_usd}, batas ${u.spending_ceiling_nano_usd}, sisa ${u.remaining_nano_usd} nano-USD`,
+            `biaya aktual ${u.reported_cost_nano_usd ?? 'tidak diketahui'}, latensi ${u.latency_ms} ms`,
+            u.overage ? 'batas terlampaui' : ''
+        ].filter(Boolean).join(' · ') : 'Belum ada sesi';
+        document.querySelector('#gateway-session').textContent =
+            [p.mode, p.last_execution_mode, formatUsage(usage.session)].filter(Boolean).join(' · ');
+        for (const profile of p.gateway_providers) {
+            const available = usage.availability?.[profile.id];
+            const models = Object.entries(profile.models).map(([model, tier]) =>
+                `${model} (${tier}${available ? (available.includes(model) ? ', tersedia' : ', tidak terverifikasi') : ''})`);
+            cellRow('#gateway-providers', [`${profile.name} (${profile.id})`, profile.capabilities.join(', '),
+                `${profile.enabled ? profile.availability : 'nonaktif'} · ${models.join(', ')}`,
+                profile.credential_configured ? 'TERPASANG_DI_ENV' : 'KOSONG',
+                formatUsage(usage.providers?.[profile.id])]);
+        }
+        for (const event of usage.events || []) {
+            const result = [event.result, event.retry && 'retry', event.fallback && 'fallback'].filter(Boolean).join(' · ');
+            cellRow('#gateway-events', [event.role, event.provider || 'offline', event.requested_model || '-',
+                event.returned_model || '-', event.transport, result, event.latency_ms ?? '-']);
+        }
+    }
     for (const [role, model] of Object.entries(p.role_models || {})) {
         cellRow('#operator-roles', [role, model]);
     }
@@ -338,7 +375,16 @@ def main():
     if args.provider_config is not None:
         from azworxquant.v6.ai_provider import load_ai_config
 
-        provider_status = load_ai_config(args.provider_config).public_summary()
+        from azworxquant.v6.ai_gateway import parse_registry, strict_json
+        with args.provider_config.open("rb") as handle:
+            raw = handle.read(262145)
+        if len(raw) > 262144:
+            parser.error("provider configuration too large")
+        data = strict_json(raw)
+        provider_status = (
+            parse_registry(data) if "schema_version" in data
+            else load_ai_config(args.provider_config)
+        ).public_summary()
     publish(args.output, render(args.database, args.run_id, args.bundle.read_bytes(), args.license.read_bytes(),
                                     compare=args.compare, journal=args.predictions, registry=args.registry,
                                     memory=args.memory, provider_status=provider_status,

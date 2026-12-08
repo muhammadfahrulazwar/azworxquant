@@ -4,10 +4,12 @@ from contextlib import closing
 from datetime import datetime, timedelta
 from importlib.metadata import version
 import json
+import math
 import os
 from pathlib import Path
 import sqlite3
 import sys
+from typing import Protocol
 from time import perf_counter
 
 from azworxquant.market_data.core import checksum
@@ -46,7 +48,13 @@ def chronos(directory: Path):
     return predict
 
 
-def evaluate(bars, db, run_id, predictor, *, window=8, horizon=1, synthetic=True):
+class NumericalForecaster(Protocol):
+    """A causal univariate forecast callable for the sealed prediction journal."""
+
+    def __call__(self, context: list[float], horizon: int) -> list[float]: ...
+
+
+def evaluate(bars, db, run_id, predictor: NumericalForecaster | None, *, window=8, horizon=1, synthetic=True):
     """Forecast from a rolling prefix and only then reconcile available future bars."""
     if not 2 <= window <= 512 or not 1 <= horizon <= 16:
         raise ValueError("unsupported window or horizon")
@@ -93,6 +101,8 @@ def evaluate(bars, db, run_id, predictor, *, window=8, horizon=1, synthetic=True
             elapsed = (perf_counter() - start) * 1000
             if len(values) != horizon:
                 raise ValueError("model returned the wrong forecast horizon")
+            if any(type(value) not in (int, float) or not math.isfinite(value) for value in values):
+                raise ValueError("model returned a non-finite or non-numeric forecast")
             forecast = {**provenance, "prediction": values[-1], "baseline": context[-1]}
             forecast["available_at"] = (origin + timedelta(milliseconds=elapsed)).isoformat()
             text = json.dumps(forecast, sort_keys=True, allow_nan=False)

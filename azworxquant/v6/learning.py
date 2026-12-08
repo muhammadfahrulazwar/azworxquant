@@ -520,21 +520,23 @@ def summarize_execution_modes(
         agg = "external-ai"
     elif counts["external-ai"] > 0:
         agg = "partial-external-ai"
+    elif counts.get("mock-ai"):
+        agg = "mock-ai" if counts["mock-ai"] == total else "partial-mock-ai"
     else:
         agg = opinions[0].get("execution_mode", "deterministic-fallback")
     return agg, counts, role_modes
 
 
 def _provider_binding(active_provider) -> str:
+    if hasattr(active_provider, "cache_binding"):
+        return active_provider.cache_binding
     provider_id = getattr(active_provider, "provider_id", "custom")
     if hasattr(active_provider, "config"):
         cfg_sum = active_provider.config.public_summary()
         auth_sig = checksum(
             encode({
-                "url": cfg_sum["api_base_url"],
-                "ext": cfg_sum["external_inference_enabled"],
-                "paid": cfg_sum["paid_usage_permitted"],
-                "roles": cfg_sum["role_models"],
+                "config": cfg_sum,
+                "capability": "structured_output",
             }).encode()
         )[:12]
         return f"{provider_id}:{cfg_sum['default_model']}:{auth_sig}"

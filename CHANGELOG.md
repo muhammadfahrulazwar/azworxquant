@@ -76,3 +76,9 @@
 ## Unreleased — V6.1 Mission 14
 
 - Add bounded asynchronous 7-role council (`run_async_research_council` in `azworxquant/v6/learning.py`) with per-role latency and `tracemalloc` telemetry, per-role AI opinion table `#learning-council-roles` in `dashboard.py`, and interactive session runner `tools/run_mission14_council.py`.
+
+## Unreleased — V6.1 Mission 15
+
+- Registry provider v2, adapter OpenAI-compatible dan System One Choice, rute per peran, reservasi session/provider dan izin biaya runtime.
+- Demo council mock tanpa jaringan, validasi konfigurasi CLI, tabel AI Gateway di dashboard, dan regresi browser.
+- Validasi hasil forecast numerik sebelum penyegelan jurnal.

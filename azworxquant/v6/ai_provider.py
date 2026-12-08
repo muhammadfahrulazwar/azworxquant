@@ -1,10 +1,14 @@
 """Provider-neutral AI adapter with strict fail-closed security, budget, and fallback controls."""
 
 from dataclasses import dataclass, field
+import ipaddress
 import json
+import math
 import os
 from pathlib import Path
+import re
 import threading
+from types import MappingProxyType, SimpleNamespace
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -67,6 +71,18 @@ class AIProviderConfig:
             raise ValueError("invalid budget, timeout, or retry configuration")
         if self.authorized_synthetic_only is not True:
             raise ValueError("authorized_synthetic_only cannot be disabled")
+        if (not isinstance(self.timeout_seconds, (int, float)) or not math.isfinite(self.timeout_seconds)
+                or self.timeout_seconds > 120):
+            raise ValueError("invalid timeout")
+        for flag in (self.external_inference_enabled, self.paid_usage_permitted,
+                     self.non_loopback_approved, self.use_json_response_format):
+            if type(flag) is not bool:
+                raise ValueError("expected boolean provider flag")
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,79}", self.api_key_env_var):
+            raise ValueError("invalid credential environment reference")
+        object.__setattr__(self, "allowed_models", tuple(self.allowed_models))
+        object.__setattr__(self, "free_models", tuple(self.free_models))
+        object.__setattr__(self, "role_models", MappingProxyType(dict(self.role_models)))
         validate_endpoint_url(self.api_base_url, non_loopback_approved=self.non_loopback_approved)
 
     def resolved_model(self, role: str) -> str:
@@ -100,16 +116,24 @@ class AIProviderConfig:
 
 
 def validate_endpoint_url(url: str, *, non_loopback_approved: bool = False) -> urllib.parse.ParseResult:
+    if (not isinstance(url, str) or len(url) > 512 or not url.isascii()
+            or any(ord(c) <= 32 or c in "?#@%\\;" for c in url)):
+        raise ValueError("invalid API base URL")
     parsed = urllib.parse.urlparse(url)
-    if parsed.scheme not in ("http", "https") or not parsed.hostname:
-        raise ValueError(f"invalid API base URL: {url}")
-    if parsed.username is not None or parsed.password is not None:
-        raise ValueError("credentials embedded in endpoint URL are forbidden")
+    if (parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.port == 0
+            or (parsed.path and not re.fullmatch(r"(?:/[A-Za-z0-9_-]+)*/?", parsed.path))):
+        raise ValueError("invalid API base URL")
     if parsed.hostname not in LOOPBACK_HOSTS:
-        if not non_loopback_approved:
-            raise ValueError(f"non-loopback endpoint requires explicit approval: {parsed.hostname}")
-        if parsed.scheme != "https":
-            raise ValueError(f"approved remote endpoint must use HTTPS: {parsed.hostname}")
+        if not non_loopback_approved or parsed.scheme != "https":
+            raise ValueError("remote endpoint requires explicit HTTPS approval")
+        try:
+            address = ipaddress.ip_address(parsed.hostname)
+        except ValueError:
+            if not re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", parsed.hostname):
+                raise ValueError("invalid remote hostname") from None
+        else:
+            if not address.is_global or address.is_multicast:
+                raise ValueError("non-public remote IP")
     return parsed
 
 
@@ -119,7 +143,7 @@ def load_ai_config(path: Path) -> AIProviderConfig:
 
 
 def redact_secret(text: str, secret: str | None) -> str:
-    if secret and len(secret) >= 4:
+    if secret:
         return text.replace(secret, "[REDACTED]")
     return text
 
@@ -217,8 +241,9 @@ class UniversalAIProvider:
     def __init__(self, config: AIProviderConfig | None = None, *, opener=None) -> None:
         self.config = config or AIProviderConfig()
         self.provider_id = f"universal:{self.config.provider_name}"
+        self._secret = os.environ.get(self.config.api_key_env_var, "").strip()
         self._fallback = OfflineRuleCouncilProvider()
-        self._opener = opener or urllib.request.build_opener(_NoRedirectHandler())
+        self._opener = opener
         self._lock = threading.Lock()
         self.requests_used = 0
         self.tokens_reserved = 0
@@ -229,10 +254,14 @@ class UniversalAIProvider:
         self.errors: list[dict] = []
 
     def _api_key(self) -> str:
-        return os.environ.get(self.config.api_key_env_var, "").strip()
+        return self._secret
 
     def _http_json(self, path: str, *, method: str = "GET", body: dict | None = None) -> dict:
-        validate_endpoint_url(self.config.api_base_url, non_loopback_approved=self.config.non_loopback_approved)
+        parsed = validate_endpoint_url(
+            self.config.api_base_url, non_loopback_approved=self.config.non_loopback_approved
+        )
+        if parsed.hostname == "opencode.ai" and parsed.path.startswith("/inference/go") and method == "POST":
+            raise ValueError("coding_agent_provider_not_supported")
         url = self.config.api_base_url.rstrip("/") + path
         headers = {"Accept": "application/json"}
         secret = self._api_key()
@@ -242,6 +271,29 @@ class UniversalAIProvider:
         if body is not None:
             headers["Content-Type"] = "application/json"
             data = json.dumps(body).encode("utf-8")
+        if self._opener is None:
+            from azworxquant.v6.ai_gateway import AttemptError, http_transport
+
+            profile = SimpleNamespace(
+                api_base_url=self.config.api_base_url,
+                execution="local" if parsed.hostname in LOOPBACK_HOSTS else "remote",
+                non_loopback_approved=self.config.non_loopback_approved,
+                timeout_seconds=self.config.timeout_seconds, max_response_bytes=self.config.max_response_bytes,
+                chat_path="/chat/completions", models_path="/models", embedding_path=None,
+            )
+            try:
+                raw = http_transport(profile, path, secret, data)
+            except AttemptError as exc:
+                reason = str(exc)
+                if reason == "timeout":
+                    raise TimeoutError("timeout") from None
+                if reason == "authentication_failed":
+                    raise RuntimeError("auth_error") from None
+                raise RuntimeError(reason) from None
+            if len(raw) > self.config.max_response_bytes:
+                raise ValueError("response_too_large")
+            return json.loads(redact_secret(raw.decode("utf-8"), secret))
+
         req = urllib.request.Request(url, data=data, headers=headers, method=method)
         try:
             with self._opener.open(req, timeout=self.config.timeout_seconds) as resp:
@@ -292,7 +344,7 @@ class UniversalAIProvider:
             return "model_unset"
         if not self.config.allowed_models or model not in self.config.allowed_models:
             return "model_not_allowlisted"
-        if self.config.model_cost_tier(model) != "free" and not self.config.paid_usage_permitted:
+        if self.config.model_cost_tier(model) != "free":
             return "paid_or_unknown_model_blocked"
         if self.requests_used >= self.config.request_budget:
             return "budget_exhausted"
@@ -365,6 +417,10 @@ class UniversalAIProvider:
                 latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
                 usage = resp.get("usage", {})
                 reported_tokens = usage.get("total_tokens")
+                if reported_tokens is not None and (
+                    type(reported_tokens) is not int or not 0 <= reported_tokens <= 10**8
+                ):
+                    raise ValueError("invalid_usage")
                 choice = (resp.get("choices") or [{}])[0]
                 comp_details = usage.get("completion_tokens_details") or {}
                 meta = {
@@ -378,7 +434,7 @@ class UniversalAIProvider:
                     "total_tokens": reported_tokens,
                 }
                 with self._lock:
-                    if isinstance(reported_tokens, int) and reported_tokens >= 0:
+                    if type(reported_tokens) is int and 0 <= reported_tokens <= 10**8:
                         self.tokens_reported += reported_tokens
                         if reported_tokens > reserved_tokens:
                             self.tokens_used += reported_tokens - reserved_tokens

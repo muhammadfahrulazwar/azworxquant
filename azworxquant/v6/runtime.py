@@ -22,8 +22,8 @@ from azworxquant.v6.ai_provider import (
     APPROVED_SYNTHETIC_FIXTURE_HASHES,
     AIProviderConfig,
     UniversalAIProvider,
-    load_ai_config,
 )
+from azworxquant.v6.ai_gateway import AIGateway, parse_registry, strict_json
 from azworxquant.v6.candles import CandleAggregator
 from azworxquant.v6.council import cycle as council_cycle, verified_experiments
 from azworxquant.v6.dashboard import render as render_dashboard
@@ -361,6 +361,11 @@ def _extract_dev_evidence(ledger_path: Path, observation_id: str) -> dict:
     )
     return {
         "partition": "development",
+        "approved_synthetic_observation": (
+            manifest.get("dataset", {}).get("sha256") in APPROVED_SYNTHETIC_FIXTURE_HASHES
+            and manifest.get("configuration", {}).get("synthetic") is True
+            and obs.get("replay", {}).get("synthetic") is True
+        ),
         "split": manifest.get("split"),
         "engine": manifest.get("engine"),
         "bars_count": len(bars),
@@ -411,8 +416,12 @@ def run_research_pipeline(
             observation_id=obs_id,
         )
         dataset_sha = record["record"]["dataset"]
-        is_approved = dataset_sha in APPROVED_SYNTHETIC_FIXTURE_HASHES
         dev_ev = _extract_dev_evidence(ledger_path, obs_id)
+        is_approved = (
+            dataset_sha in APPROVED_SYNTHETIC_FIXTURE_HASHES and dev_ev["approved_synthetic_observation"]
+        )
+        if isinstance(active_provider, AIGateway) and is_approved:
+            active_provider.register_development_observation(exp_id, dataset_sha, dev_ev)
         if async_council:
             council_out = run_async_research_council(
                 memory_path,
@@ -492,6 +501,10 @@ def run_research_pipeline(
         else {"provider": getattr(active_provider, "provider_id", "custom"), "requests_used": 0, "errors": []}
     )
 
+    if isinstance(active_provider, AIGateway):
+        provider_summary["gateway_usage"] = provider_usage
+        provider_summary["paid_usage_permitted"] = active_provider.paid_usage_authorized
+        provider_summary["fallback_policy"] = "explicit same-tier routes; deterministic"
     dashboard_written = None
     if dashboard_out is not None and bundle_bytes is not None and license_bytes is not None:
         _validate_external_path(dashboard_out)
@@ -527,10 +540,19 @@ def run_research_pipeline(
     }
 
 
-def _build_provider_from_args(provider_config_path: Path | None) -> UniversalAIProvider:
+def _build_provider_from_args(provider_config_path: Path | None, *, paid_authorized=False):
     if provider_config_path is None:
         return UniversalAIProvider(AIProviderConfig(provider_name="offline-deterministic"))
-    return UniversalAIProvider(load_ai_config(provider_config_path))
+    with provider_config_path.open("rb") as handle:
+        raw = handle.read(262145)
+    if len(raw) > 262144:
+        raise ValueError("provider configuration too large")
+    data = strict_json(raw)
+    if not isinstance(data, dict):
+        raise ValueError("expected provider configuration object")
+    if "schema_version" in data:
+        return AIGateway(parse_registry(data), paid_authorized=paid_authorized)
+    return UniversalAIProvider(AIProviderConfig(**data))
 
 
 def main() -> None:
@@ -544,9 +566,21 @@ def main() -> None:
     parser.add_argument("--engine", choices=("auto", "nautilus", "stdlib-reference"), default="auto")
     parser.add_argument("--test-connection", action="store_true", help="Run provider health check")
     parser.add_argument("--discover-models", action="store_true", help="Discover models from provider")
+    parser.add_argument("--validate-provider-config", action="store_true", help="Validate locally without network")
+    parser.add_argument("--authorize-paid-inference", action="store_true", help="Authorize configured paid budget for this session")
+    parser.add_argument("--verify-provider-models", action="store_true", help="Run configured model discovery before demo")
     args = parser.parse_args()
 
-    provider = _build_provider_from_args(args.provider_config)
+    try:
+        provider = _build_provider_from_args(args.provider_config, paid_authorized=args.authorize_paid_inference)
+    except (TypeError, ValueError, KeyError, OSError):
+        parser.error("invalid or unreadable provider configuration")
+    if args.validate_provider_config:
+        print(json.dumps(provider.config.public_summary(), indent=2))
+        return
+    if args.verify_provider_models:
+        if not isinstance(provider, AIGateway) or not provider.discover_models()["ok"]:
+            parser.error("gateway model discovery failed")
     if args.discover_models:
         disc = provider.discover_models()
         print(json.dumps(disc, indent=2))
@@ -582,6 +616,8 @@ def main() -> None:
             bundle_bytes=args.bundle.read_bytes() if (persist_dashboard and args.bundle) else None,
             license_bytes=args.license.read_bytes() if (persist_dashboard and args.license) else None,
             provider=provider,
+            async_council=isinstance(provider, AIGateway),
+            max_workers=7 if isinstance(provider, AIGateway) else 1,
         )
         return {"fixture": {"ticks": seeded["ticks"], "bars": seeded["bars"], "structures": seeded["structures"]}, **summary}
 

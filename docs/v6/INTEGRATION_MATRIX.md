@@ -121,5 +121,17 @@
 | --- | --- | --- |
 | Council 7-Peran Asinkron & Telemetri (`learning.py`) | COMPLETE | `run_async_research_council` (`ThreadPoolExecutor`, `per_role_latency_ms`, `total_duration_ms`, `tracemalloc_peak_kb`), terhubung ke memori, KG & Obsidian vault. |
 | Dashboard Hasil AI per Peran (`dashboard.py`) | COMPLETE | Tabel `#learning-council-roles` terverifikasi 7 baris di Edge/Playwright. |
-| Siklus Live 7-Request 9Router (`tools/run_mission14_council.py`) | BLOCKED | Siap dijalankan (`budget=7`, `max_output=2048`, `max_total=32768`); menunggu otorisasi & `getpass` lokal owner. |
-| Pemulihan Arsip HistData XAU/USD | BLOCKED | ZIP belum ada di `Downloads`; menunggu unduhan resmi interaktif owner & verifikasi `tools/recover_histdata.py`. |
+| Siklus Live 7-Request 9Router (`tools/run_mission14_council.py`) | COMPLETE — bukti historis | Mission 14 mencatat 7 hasil `external-ai` dengan `oc/deepseek-v4.1-flash-free`. Lihat `MISSION_14_EVIDENCE.json`. |
+| Pemulihan Arsip HistData XAU/USD | RECOVERED — belum admisi | Mission 14 mencatat pemulihan privat dan review manusia tertunda. Tiga gate tetap berlaku secara terpisah. |
+
+## Mission 15
+
+| Komponen | Status | Bukti |
+| --- | --- | --- |
+| Dua gateway Chat Completions kustom | COMPLETE — mock | Model, origin, key, budget, discovery opsional dan rute diuji. |
+| OpenAI-compatible Embeddings | COMPLETE — mock | Dimensi, indeks, model dan bilangan hingga divalidasi. Konfigurasi tersedia untuk kontrak OpenCode Go. |
+| OpenCode Go System One Choice | COMPLETE — mock | Kontrak Jev 1.14 dan revisi respons terdokumentasi diuji secara mock. |
+| OpenCode Go chat dan sinkronisasi kuota | BLOCKED | Chat Go dikhususkan untuk coding-agent. Kuota lokal dicatat terpisah dari laporan akun. |
+| Hosted Chronos/TimesFM/Kronos | BLOCKED | Belum ada kontrak deployment target yang diverifikasi. |
+| Forecast Chronos lokal dan last-close | COMPLETE — regresi | Antarmuka numerik, identitas dan jurnal tersimpan. Model lokal historis diverifikasi di Mission 14. |
+| OpenAI Responses / Anthropic Messages / Gemini GenerateContent | NOT STARTED | Registry menolak protokol yang belum diimplementasi. |

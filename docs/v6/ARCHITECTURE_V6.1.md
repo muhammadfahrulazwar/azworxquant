@@ -12,3 +12,9 @@ AQ_MODE=paper python -m azworxquant.v6.research /tmp/xau-research.sqlite --kill-
 ```
 
 Gunakan venv wheel yang dijelaskan pada [panduan V6](README.md). Simpan SQLite di luar checkout. CLI memakai fixture bawaan. Kandidat RC10, referensi SMC dan repositori agen berada di luar lingkungan aktif. Audit hook CLI menolak koneksi socket Python. Isolasi native tetap bergantung pada lingkungan.
+
+## Mission 15 — Universal AI Gateway
+
+Konfigurasi v2 menambah registry sesi dengan profil immutable, rute per peran dan ledger request, token, serta biaya. Runtime mengekstrak hitungan dari bukti ledger development yang lolos verifikasi. Adapter hanya menerima proyeksi numerik tersebut. Ini mengurangi permukaan eksfiltrasi dibanding pengiriman objek riset lengkap. Satu sesi mempunyai satu set credential snapshot dan satu kunci cache unik. Jalur default tanpa konfigurasi tetap offline.
+
+Transport langsung memilih satu alamat hasil resolusi yang telah dicek, mempertahankan verifikasi TLS terhadap hostname profil dan menolak redirect. Model eksternal harus berasal dari allowlist dan, bila discovery dikonfigurasi, hasil verifikasi model sesi. Mode berbayar memerlukan plafon penyedia, plafon sesi, tarif tervalidasi dan izin runtime eksplisit. Lihat [runbook Mission 15](MISSION_15_RUNBOOK.md).
