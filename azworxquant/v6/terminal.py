@@ -19,12 +19,14 @@ except ImportError:
 
 from azworxquant.market_data.core import checksum
 from azworxquant.v6.dashboard import BUNDLE_SHA256, LICENSE_SHA256
+from azworxquant.v6.macro import seed_fixture
+from azworxquant.v6.macro_providers import load_profiles
 from azworxquant.v6.terminal_evidence import (
     SHA, analytics, council, dataset, forecasts, installed, providers, simulations,
 )
 from azworxquant.v6.terminal_jobs import Jobs, JobError, controlled_root, safe_file, validate_spec
 
-VERSION = "6.1-m18"
+VERSION = "6.1-m19"
 COOKIENAME = "aq_terminal_session"
 ASSETS = Path(__file__).with_name("terminal_assets")
 IDENTIFIER = Annotated[str, ApiPath(pattern=r"^[a-f0-9]{32}$")]
@@ -113,7 +115,9 @@ def verified_asset(path, digest, bound):
 
 
 def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytics_root=None,
-               analytics_id=None, provider_config=None, bundle=None, license_path=None):
+               analytics_id=None, provider_config=None, bundle=None, license_path=None, macro_config=None):
+    from azworxquant.v6.terminal_macro import mount_macro
+
     origin = f"http://127.0.0.1:{port}"
     host = f"127.0.0.1:{port}"
     session = token_urlsafe(32)
@@ -129,6 +133,12 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
         provider_config = Path(provider_config).absolute()
         controlled_root(provider_config.parent)
     workspace = controlled_root(directory)
+    workspace.mkdir(mode=0o700, parents=True, exist_ok=True)
+    macro_path = workspace / "macro-fixture.sqlite"
+    if macro_path.exists() or macro_path.is_symlink():
+        safe_file(workspace, macro_path.name)
+    macro_ledger = seed_fixture(macro_path)
+    macro_profiles = load_profiles(macro_config) if macro_config else ()
 
     @asynccontextmanager
     async def lifespan(app):
@@ -355,6 +365,7 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
         return schema
 
     app.openapi = local_openapi
+    mount_macro(app, macro_ledger, macro_profiles)
     return app
 
 
@@ -369,6 +380,7 @@ def main():
     parser.add_argument("--analytics-root", type=Path)
     parser.add_argument("--analytics-id")
     parser.add_argument("--provider-config", type=Path)
+    parser.add_argument("--macro-config", type=Path)
     parser.add_argument("--bundle", type=Path)
     parser.add_argument("--license", type=Path)
     args = parser.parse_args()
@@ -379,9 +391,9 @@ def main():
         app = create_app(args.workspace, port=args.port, bootstrap_token=token,
                          evidence_root=args.evidence_root, analytics_root=args.analytics_root,
                          analytics_id=args.analytics_id, provider_config=args.provider_config,
-                         bundle=args.bundle, license_path=args.license)
-    except (OSError, ValueError):
-        parser.error("invalid terminal roots, benchmark identity, or verified chart assets")
+                         bundle=args.bundle, license_path=args.license, macro_config=args.macro_config)
+    except (OSError, TypeError, ValueError, sqlite3.Error):
+        parser.error("invalid terminal roots, configuration, macro ledger, benchmark identity, or chart assets")
     launch = f"http://127.0.0.1:{args.port}/#{token}"
 
     class LocalServer(uvicorn.Server):

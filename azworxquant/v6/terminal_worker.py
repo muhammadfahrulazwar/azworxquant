@@ -8,6 +8,7 @@ import sqlite3
 import sys
 
 from azworxquant.v6.forecast_lab import run_benchmark
+from azworxquant.v6.macro import MacroLedger
 from azworxquant.v6.runtime import _atomic_write_derived, build_fixture_ledger, run_research_pipeline
 from azworxquant.v6.terminal_jobs import controlled_root, safe_file, validate_spec
 
@@ -38,6 +39,7 @@ def execute(root):
             report = run_research_pipeline(
                 ledger_path=ledger, registry_path=root / "experiments.sqlite",
                 memory_path=root / "memory.sqlite", vault_dir=root / "vault",
+                macro_ledger=MacroLedger(safe_file(root.parent, "macro-fixture.sqlite")),
                 async_council=True, max_workers=1, cycles=[{"champion_id": runs["S0:window-a:holdout"], "challenger_id": runs["S1:window-a:holdout"],
                          "observation_id": runs["S1:window-a:dev"]}],
             )

@@ -355,7 +355,7 @@ def _atomic_write_derived(path: Path, data: bytes) -> None:
         raise
 
 
-def _extract_dev_evidence(ledger_path: Path, observation_id: str) -> dict:
+def _extract_dev_evidence(ledger_path: Path, observation_id: str, *, macro_ledger=None) -> dict:
     """Extract verified development-partition evidence from the simulation ledger without holdout data."""
     with closing(sqlite3.connect(ledger_path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
         manifest, obs = read_completed(db, observation_id)
@@ -376,7 +376,7 @@ def _extract_dev_evidence(ledger_path: Path, observation_id: str) -> dict:
         if bars
         else {}
     )
-    return {
+    evidence = {
         "partition": "development",
         "approved_synthetic_observation": (
             manifest.get("dataset", {}).get("sha256") in APPROVED_SYNTHETIC_FIXTURE_HASHES
@@ -396,6 +396,12 @@ def _extract_dev_evidence(ledger_path: Path, observation_id: str) -> dict:
         "fills_count": len(obs.get("replay", {}).get("fills", [])),
         "orders_denied_count": len(obs.get("replay", {}).get("orders", [])),
     }
+    if macro_ledger is not None and bars and evidence["approved_synthetic_observation"]:
+        from azworxquant.v6.macro import analyst_evidence, snapshot, verified_fixture_as_of
+
+        cutoff = max(bar["available_at"] for bar in bars)
+        evidence["macro"] = analyst_evidence(snapshot(verified_fixture_as_of(macro_ledger, cutoff), cutoff))
+    return evidence
 
 
 def run_research_pipeline(
@@ -414,12 +420,15 @@ def run_research_pipeline(
     async_council: bool = False,
     max_workers: int = 1,
     forecast_lab: tuple[Path, str] | None = None,
+    macro_ledger=None,
 ) -> dict:
     """Execute end-to-end research cycles using dev-only observations for proposals."""
     _validate_external_path(memory_path, ledger_path, registry_path)
     _validate_external_path(vault_dir, ledger_path, registry_path)
 
     active_provider = provider or UniversalAIProvider(AIProviderConfig(provider_name="offline-deterministic"))
+    if macro_ledger is not None and provider is not None:
+        raise ValueError("fixture macro council is deterministic only")
     lab_summary = None
     if forecast_lab is not None:
         from azworxquant.v6.forecast_lab import council_forecast_evidence, read_benchmark
@@ -444,7 +453,7 @@ def run_research_pipeline(
             observation_id=obs_id,
         )
         dataset_sha = record["record"]["dataset"]
-        dev_ev = _extract_dev_evidence(ledger_path, obs_id)
+        dev_ev = _extract_dev_evidence(ledger_path, obs_id, macro_ledger=macro_ledger)
         is_approved = (
             dataset_sha in APPROVED_SYNTHETIC_FIXTURE_HASHES and dev_ev["approved_synthetic_observation"]
         )

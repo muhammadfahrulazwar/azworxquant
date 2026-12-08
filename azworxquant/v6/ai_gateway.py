@@ -455,6 +455,7 @@ class ResearchInput:
     drawdown_cents: int | None = None
     previous_close_cents: int | None = None
     benchmark: tuple = ()
+    mock_macro: tuple = ()
 
     def body(self, role):
         bars = {"development_bars": self.bars_count}
@@ -463,7 +464,7 @@ class ResearchInput:
         risk = {"risk_rejections": self.rejections, "drawdown_cents": self.drawdown_cents,
                 "orders_denied": self.orders_denied_count}
         if role == "MacroAnalyst":
-            return {**bars, **prices}
+            return {**bars, **prices, **({"synthetic_macro": dict(self.mock_macro)} if self.mock_macro else {})}
         if role == "PredictionAnalyst":
             return {**bars, "previous_close_cents": self.previous_close_cents,
                     "last_close_baseline_cents": self.last_close_cents,
@@ -773,6 +774,15 @@ class AIGateway:
             "matched", "contradictions", "insufficient", "under_baseline", "late", "unavailable",
             "cost_unknown", "estimated_nano_usd", "peak_memory_mib",
         ) if lab.get(name) is not None)
+        mock_macro = ()
+        if self._mock and (macro := evidence.get("macro")) is not None:
+            from azworxquant.v6.macro import analyst_evidence, fixture_rows, snapshot
+
+            verified = analyst_evidence(snapshot(fixture_rows(), macro["as_of"]))
+            if macro != verified:
+                raise ValueError("mock macro evidence must match the approved fixture")
+            mock_macro = tuple((row["indicator"], row["actual"]) for row in verified["observations"]
+                               if row["indicator"] in {"CPIAUCSL", "DFEDTARU", "DGS2", "DGS10", "DFII10"})
         item = ResearchInput(
             experiment_id, dataset_sha256, integer(evidence["bars_count"]),
             integer(structure["total"]), integer(evidence["fills_count"]), integer(evidence["orders_denied_count"]),
@@ -780,7 +790,7 @@ class AIGateway:
             selected_counts(structure.get("by_kind", {}), ("pivot", "bos", "choch", "sweep", "fvg", "order_block")),
             selected_counts(structure.get("by_direction", {}), ("up", "down")),
             integer(metrics.get("closed_trades", 0)), integer(metrics.get("rejections", 0)),
-            synthetic_cents(metrics.get("drawdown_usd")), synthetic_cents(prices.get("previous_close")), benchmark,
+            synthetic_cents(metrics.get("drawdown_usd")), synthetic_cents(prices.get("previous_close")), benchmark, mock_macro,
         )
         with self._lock:
             previous = self._evidence.setdefault(experiment_id, item)

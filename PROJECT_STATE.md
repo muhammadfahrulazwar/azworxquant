@@ -100,3 +100,7 @@ Data Engine Lab menyediakan Parquet sintetis immutable, analitik Polars dan side
 ### V6.1 Mission 18
 
 Research Terminal menggabungkan backtest sintetis, council offline, Forecasting Lab, Data Engine Lab, profil Gateway dan status admisi dalam satu aplikasi loopback opsional. Job bounded, log SQLite dan hasil tersaring melalui loader verified. [Runbook](docs/v6/MISSION_18_RUNBOOK.md)
+
+### V6.1 Mission 19
+
+Macro Intelligence tersedia untuk riset sintetis development dengan penyimpanan SQLite, kueri point-in-time, provenance, revisi, fitur numerik dan halaman FastAPI ke-10. Adapter ekspor FRED bekerja lokal dengan contoh sintetis. OpenBB dan akuisisi live ditunda. Tiga persyaratan admisi XAU/USD tetap berlaku. [Laporan](docs/reports/AZWORXQUANT_V6_1_MISSION_19_IMPLEMENTATION_REPORT.md)

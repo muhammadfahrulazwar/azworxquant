@@ -130,3 +130,4 @@ jobs:
           echo "AQ_LIGHTWEIGHT_BUNDLE=$RUNNER_TEMP/lwc/bundle.js" >> "$GITHUB_ENV"
           echo "AQ_LIGHTWEIGHT_LICENSE=$RUNNER_TEMP/lwc/LICENSE" >> "$GITHUB_ENV"
       - run: python -m unittest tests/test_v6_mission09.py tests/test_v6_mission14_pilot.py tests.test_v6_mission15.GatewayBrowserTests tests.test_v6_mission16.ForecastBrowserTests tests.test_v6_mission17.AnalyticsBrowserTests tests.test_v6_mission18.TerminalBrowserTests -v
+      - run: python -m unittest discover -s tests -p "test_v6_mission19.py" -v

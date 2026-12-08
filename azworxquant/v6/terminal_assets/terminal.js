@@ -2,7 +2,7 @@
 const pages = [
   ['overview', 'Overview', '◫'], ['workspace', 'Research Workspace', '◇'],
   ['backtesting', 'Backtesting Terminal', '↗'], ['council', 'AI Research Council', '◎'],
-  ['forecasting', 'Forecasting Lab', '∿'], ['data-engine', 'Data Engine Lab', '▤'],
+  ['macro', 'Macro Intelligence', '◈'], ['forecasting', 'Forecasting Lab', '∿'], ['data-engine', 'Data Engine Lab', '▤'],
   ['history', 'Experiment History', '◷'], ['providers', 'Provider Settings', '⚙'],
   ['security', 'Security & Admission', '⬡'],
 ];
@@ -11,6 +11,7 @@ const descriptions = {
   workspace: 'Inspect the approved fixture and choose an offline research workflow.',
   backtesting: 'Compare sealed development simulations and inspect simulated fills.',
   council: 'Inspect verified opinions from the seven research roles.',
+  macro: 'Inspect release timing, revisions, and macro evidence available at a research timestamp.',
   forecasting: 'Compare matched development outcomes and forecast errors.',
   'data-engine': 'Compare the verified reference, Polars, and DuckDB benchmarks.',
   history: 'Search job state, configurations, and verified experiment records.',
@@ -402,6 +403,85 @@ const views = {
     }));
     const result = await withNotice(output, () => api('/providers'));
     if (result) show(result.data);
+  },
+  async macro(parent) {
+    const [cap, registry] = await Promise.all([api('/macro/capabilities'), api('/macro/indicators')]);
+    const metadata = new Map(registry.map(item => [item.id, item]));
+    const localTime = stamp => stamp ? new Date(stamp).toLocaleString() : null;
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const overview = panel(parent, 'Macroeconomic overview');
+    notice(overview, 'Synthetic development evidence · Offline · Live acquisition unavailable');
+    const form = el('form', null, 'controls');
+    const label = el('label', 'Research timestamp (ISO 8601 with offset)');
+    const input = el('input');
+    input.value = cap.demo_as_of;
+    input.required = true;
+    label.append(input);
+    const apply = el('button', 'Apply as-of timestamp', 'primary');
+    apply.type = 'submit';
+    form.append(label, apply);
+    overview.append(form);
+    const result = el('div');
+    parent.append(result);
+    let active = 0;
+    async function load() {
+      const request = ++active;
+      const data = await api('/macro/summary?as_of=' + encodeURIComponent(input.value));
+      if (!parent.isConnected || request !== active) return;
+      for (const handle of chartHandles) handle.remove();
+      chartHandles = [];
+      result.replaceChildren();
+      cards(result, [['Evidence', data.status], ['Eligible indicators',
+        data.completeness.eligible + '/' + data.completeness.registered], ['Stale indicators', data.stale.length]]);
+      const indicators = panel(result, 'Indicator categories and freshness');
+      table(indicators, ['Indicator', 'Category', 'Latest', 'Unit', 'Published (' + zone + ')', 'Evidence'],
+        registry.map(i => {
+          const row = data.observations[i.id];
+          return [i.title, i.category, row?.actual, i.unit, localTime(row?.published),
+            stateLabel(row ? row.kind + (row.stale ? ' · stale' : '') : 'unavailable')];
+        }));
+      const policy = panel(result, 'Monetary-policy context');
+      table(policy, ['Measure', 'Synthetic rate (%)', 'Period'], ['DFEDTARL', 'DFEDTARU', 'EFFR'].map(id =>
+        [metadata.get(id).title, data.observations[id]?.actual, data.observations[id]?.period]));
+      const curves = [
+        ['Synthetic inflation history · index 1982–84=100', ['CPIAUCSL', 'CPILFESL']],
+        ['Synthetic nominal and real yields · %', ['DGS2', 'DGS10', 'DFII10']],
+      ];
+      for (const [title, ids] of curves) {
+        const plot = panel(result, title);
+        chart(plot, ids.map((id, n) => ({
+          label: id, color: ['#55d4c4', '#f5b971', '#a5a9ff'][n],
+          points: data.history.filter(row => row.indicator === id && row.point_in_time)
+            .map(row => ({x: row.period, y: row.actual})),
+        })));
+      }
+      const releases = panel(result, 'Economic release calendar');
+      table(releases, ['Indicator', 'Period', 'Scheduled (' + zone + ')', 'Published (' + zone + ')', 'State', 'Type'],
+        [...data.calendar].reverse().map(r => [r.indicator, r.period, localTime(r.scheduled), localTime(r.published),
+          stateLabel(r.status + (r.delayed ? ' · delayed' : '')), stateLabel(r.kind)]));
+      const analyst = panel(result, 'MacroAnalyst evidence preview');
+      notice(analyst, data.analyst_summary);
+      if (data.mock_interpretation) notice(analyst, data.mock_interpretation);
+      table(analyst, ['Derived feature', 'Value', 'Unit', 'Formula', 'Input vintages'],
+        data.features.map(f => [f.indicator + ' · ' + f.name, f.value, f.unit, f.formula, f.inputs.join(', ')]));
+      const history = panel(result, 'Observation and revision history');
+      table(history, ['Indicator', 'Reference period', 'Vintage', 'Actual', 'Previous', 'Revised previous',
+        'Acquired (' + zone + ')', 'Source', 'Type'],
+        [...data.history].reverse().map(r => [r.indicator, r.period, r.vintage, r.actual, r.previous,
+          r.revised_previous, localTime(r.acquired), r.source, stateLabel(r.kind)]));
+      const sources = panel(result, 'Source and provenance');
+      notice(sources, 'Fixture SHA-256 · ' + cap.fixture_sha256);
+      table(sources, ['Series', 'Candidate source', 'Frequency', 'Adjustment', 'Publication', 'Revisions', 'Rights'],
+        registry.map(i => [i.id, i.source, i.frequency, i.adjustment, i.publication, i.revisions, i.access]));
+      const providers = panel(result, 'Macro provider availability');
+      table(providers, ['Provider', 'Availability', 'Network budget', 'Credentials'], cap.providers.map(p =>
+        [p.id, stateLabel(p.availability), p.request_budget, p.credential_reference_configured ? 'Server reference configured' : '—']));
+    }
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      await withNotice(overview, load);
+    });
+    await load();
   },
   async security(parent) {
     const {data} = await api('/security');

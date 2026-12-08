@@ -106,3 +106,9 @@
 - Menambah Research Terminal FastAPI loopback dan UI sembilan halaman dengan chart lokal.
 - Menambah job sintetis bounded, deduplikasi, log status SQLite dan pemulihan restart.
 - Menambah inspeksi read-only untuk bukti, profil provider dan gate, serta launcher Linux dan Windows.
+
+## V6.1 Mission 19 — Macro Intelligence
+
+- Tambahkan registry 16 seri, ledger release/vintage yang atomik, dan kueri UTC as-of.
+- Tambahkan halaman Macro Intelligence, grafik inflasi/yield lokal, dan bukti sintetis development untuk MacroAnalyst.
+- Tambahkan adapter ekspor FRED lokal, profil provider dengan kuota request nol, serta review OpenBB dan hak data.

@@ -34,3 +34,7 @@ Pemilihan backend analitik pada fixture simulasi memerlukan bukti candle setara 
 ## Mission 18 — Terminal riset lokal
 
 FastAPI opsional membungkus ledger verified, panel startup, dan supervisor satu job sintetis. SQLite job terpisah menyimpan state dan log. Worker child terisolasi memakai fixture yang disetujui, reference/NautilusTrader, council deterministik, dan baseline Forecasting Lab. Panel bukti membuka model serta benchmark yang telah selesai melalui konfigurasi server lokal. Frontend tidak menerima path, skrip, atau SQL dari operator browser. [ADR](ADR-0003-loopback-research-terminal.md)
+
+## Mission 19 — Macro Intelligence
+
+Provider menghasilkan rilis ternormalisasi dengan Decimal, UTC, partisi, vintage, serta bukti publikasi terpisah. SQLite macro memakai batch atomik dan query waktu pengetahuan development. Fitur perubahan, MoM dan YoY exact lag, spread Treasury tenor sepadan, kesegaran, dan kelengkapan dihitung deterministik. MacroAnalyst menerima proyeksi sintetis dari data development dengan cutoff bar yang sudah tersedia. Terminal menampilkan fakta fixture, rumus dan ketidakpastian secara terpisah dari respons mock. [ADR macro](ADR-0004-offline-macro-intelligence.md) · [Runbook](MISSION_19_RUNBOOK.md)

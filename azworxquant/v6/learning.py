@@ -383,10 +383,14 @@ class OfflineRuleCouncilProvider:
         prior_unval = [p for p in prior if p["status"] == "unvalidated"]
 
         if role == "MacroAnalyst":
-            summary = (
-                f"Dataset {str(context.get('dataset', ''))[:12]} evaluated under {rec.get('workflow')} workflow; "
-                f"prior_episodes={len(prior)}."
-            )
+            evidence = context.get("dev_evidence", {}).get("macro")
+            summary = ("Macroeconomic evidence unavailable." if not evidence or not evidence["observations"] else
+                       f"Synthetic macro evidence as of {evidence['as_of']}. "
+                       f"{len(evidence['observations'])} observations, {len(evidence['features'])} derived features, "
+                       f"{len(evidence['uncertainty']['missing'])} missing and {len(evidence['uncertainty']['stale'])} stale.")
+            return {"role": role, "provider": self.provider_id, "summary": summary,
+                    "execution_mode": "deterministic-fallback", "limits_mutable": False,
+                    "prior_episode_count": len(prior), "macro_evidence": evidence}
         elif role == "StructureAnalyst":
             summary = f"Observed {obs.get('structures', 0)} causal structure events on observation run {obs.get('run')}."
         elif role == "PredictionAnalyst":
@@ -568,6 +572,8 @@ def run_structured_council(
     provider_binding = _provider_binding(active_provider)
     if dev_evidence and "forecast_lab" in dev_evidence:
         provider_binding += ":lab:" + checksum(encode(dev_evidence["forecast_lab"]).encode())
+    if dev_evidence and "macro" in dev_evidence:
+        provider_binding += ":macro:" + checksum(encode(dev_evidence["macro"]).encode())
 
     existing_runs = [
         r for r in verified_council_runs(resolved)
@@ -872,6 +878,8 @@ def run_async_research_council(
     provider_binding = _provider_binding(active_provider)
     if dev_evidence and "forecast_lab" in dev_evidence:
         provider_binding += ":lab:" + checksum(encode(dev_evidence["forecast_lab"]).encode())
+    if dev_evidence and "macro" in dev_evidence:
+        provider_binding += ":macro:" + checksum(encode(dev_evidence["macro"]).encode())
 
     existing_runs = [
         r for r in verified_council_runs(resolved)
