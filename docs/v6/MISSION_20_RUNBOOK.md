@@ -35,3 +35,7 @@ AQ_REQUIRE_TERMINAL=1 AQ_REQUIRE_ANALYTICS=1 AQ_REQUIRE_INTELLIGENCE=1 AQ_REQUIR
 Cloud memakai Python 3.13 untuk suite wajib sesuai wheel browser yang tersedia dan pin Mission 19. Tes browser membuka FastAPI loopback nyata, mengirim batch, memeriksa tabel dan grafik, lalu menyimpan dua viewport. Startup dibandingkan dengan checkout Mission 19 pada mesin yang sama, dari spawn launcher sampai URL login tersedia. Gunakan workspace baru, path bundle dan lisensi identik, dan tujuh pengulangan berselang-seling untuk mereproduksi pengukuran.
 
 Riset hanya memakai quote sintetis dan holdout tetap tertutup. Data asli memerlukan tiga gate admisi terpisah. Publikasi usia RC10 pada 10 Desember 2026 pukul 10:08:15.108030 WIB tidak memberi persetujuan dataset atau pin.
+
+## CI self-hosted
+
+Setup runner x64 Windows dan Ubuntu, label repo, workflow manual, batas sumber daya, dan prosedur pembersihan tersedia di [runbook self-hosted](SELF_HOSTED_CI_RUNBOOK.md).

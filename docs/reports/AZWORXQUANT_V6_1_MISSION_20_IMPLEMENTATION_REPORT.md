@@ -52,3 +52,9 @@ Empat workflow Mission 19 berhenti sebelum langkah runner dengan anotasi pembaya
 Ketiga gate tetap berlaku. Batas publication-age RC10 adalah **10 Desember 2026 pukul 10:08:15.108030 WIB**. Tidak ada akses HistData atau holdout privat, build RC10, perubahan pin admisi, integrasi broker, perdagangan live, akuisisi macro live, validasi Windows, merge, ataupun deployment. Untuk Mission 21 disarankan menguji kesetaraan semantik fill pada fixture yang sama dengan kandidat engine native yang sudah ditinjau ketika diizinkan, serta packaging Windows. Pengujian ekonomi dengan histori nyata memerlukan otorisasi terpisah.
 
 [Runbook operator](../v6/MISSION_20_RUNBOOK.md) · [Manifest bukti](../v6/MISSION_20_EVIDENCE.json)
+
+## Kesiapan CI self-hosted
+
+Dua workflow manual menargetkan runner repo Windows dan Ubuntu x64. Keduanya hanya menerima dispatch pemilik dari cabang Mission 20. Workflow hosted dan required checks tetap dipertahankan. Actionlint lulus, dan driver diuji langsung di Cloud Linux. Pada Python 3.12 dan 3.13, suite core lulus 235 dari 270, kandidat biner 238 dari 270, dan intelligence 249 dari 270. Suite browser wajib lulus 259 dengan 11 skip. Audit memverifikasi sembilan wheel dan OSV mengembalikan nol temuan. Suite kandidat Nautilus lulus 170 dengan 26 skip. RC10 wheel publik khusus fixture meluluskan 21 tes dan tujuh skenario paritas terhadap V1 tanpa rebuild native atau admisi historis.
+
+Runner GitHub self-hosted belum diregistrasi atau dieksekusi. Runtime Windows dan dispatch lokal memerlukan lingkungan operator. Definisi manual juga harus tersedia di default branch untuk discovery GitHub. [Runbook self-hosted](../v6/SELF_HOSTED_CI_RUNBOOK.md)

@@ -118,3 +118,4 @@
 - Tambahkan strategi S3 mean reversion, registry fitur dan perbandingan walk-forward dengan S0/S1/S2.
 - Tambahkan profil eksekusi referensi dengan spread, fee, latency, gap, adverse movement dan kill switch yang terukur.
 - Tambahkan batch SQLite, review Council development, validasi proposal mock dan halaman Terminal ke-11.
+- Siapkan workflow CI manual self-hosted untuk Windows dan Ubuntu x64, dengan panduan isolasi dan runner sementara.

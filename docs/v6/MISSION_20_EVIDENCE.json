@@ -1073,5 +1073,40 @@
   "github": {
     "mission19_runner_blocker": "account payments or spending limit",
     "mission20_status_source": "workflow checks for the implementation commit after push"
+  },
+  "self_hosted_ci_readiness": {
+    "runner_registration": false,
+    "github_self_hosted_execution": false,
+    "windows_execution": false,
+    "workflow_lint": "actionlint v1.7.7 PASS",
+    "direct_linux_foundation": {
+      "cp312": {
+        "core_passed": 235,
+        "candidate_passed": 238,
+        "intelligence_passed": 249
+      },
+      "cp313": {
+        "core_passed": 235,
+        "candidate_passed": 238,
+        "intelligence_passed": 249
+      },
+      "total_per_suite": 270
+    },
+    "direct_linux_browser": {
+      "passed": 259,
+      "skipped": 11,
+      "failures": 0
+    },
+    "direct_linux_dependency_audit": {
+      "wheels_attested": 9,
+      "osv_findings": 0
+    },
+    "direct_linux_engine": {
+      "nautilus_tests_passed": 170,
+      "skipped": 26,
+      "reference_rc10_tests_passed": 21,
+      "parity_scenarios": 7,
+      "native_rebuild_executed": false
+    }
   }
 }

@@ -195,3 +195,4 @@
 | FinRL | DEFERRED | Kontrak aksi dan evaluasi tidak setara dengan rekonsiliasi quote XAU/USD dan biaya yang ada. |
 | Council dan research memory | VERIFIED — deterministik dan mock lokal | Kritik tujuh peran, validasi proposal, episode, Museum of Failures dan graph. |
 | Akuisisi live, Windows dan admisi historis | TERPISAH | Mission 20 terbatas pada fixture sintetis di Cloud Linux. |
+| CI self-hosted | KONFIGURASI SIAP | Dispatch manual untuk Windows/Ubuntu x64. Registrasi dan eksekusi GitHub menunggu lingkungan operator. [Runbook](SELF_HOSTED_CI_RUNBOOK.md) |
