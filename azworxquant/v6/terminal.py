@@ -315,6 +315,39 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
             return error(400, res.get("error", "unavailable_route"))
         return Evidence(status="verified", data=res)
 
+    @app.post("/api/v1/providers/connect", response_model=Evidence)
+    def connect_gateway(body: dict):
+        nonlocal provider_config, external_authorized
+        import json
+        from azworxquant.v6.terminal_broker import build_gateway_config, test_gateway_connection
+
+        base_url = body.get("base_url")
+        if not isinstance(base_url, str) or not base_url.strip():
+            return error(400, "invalid_base_url")
+        secret = body.get("secret")
+        if not isinstance(secret, str) or not secret.strip():
+            secret = session_secrets.get("gateway", "")
+        if not secret:
+            return error(400, "invalid_secret_payload")
+        tier = body.get("tier", "free")
+        if tier not in ("free", "paid"):
+            return error(400, "invalid_tier")
+        res = test_gateway_connection(base_url.strip(), secret)
+        if not res.get("ok"):
+            return error(400, res.get("error", "unavailable_route"))
+        model = res.get("resolved_model") or (body.get("model") or "").strip()
+        if not model:
+            return error(400, "unavailable_route")
+        cfg = build_gateway_config(base_url.strip(), model, tier=tier, provider_id="gateway")
+        cfg_path = workspace / "gateway_provider.json"
+        cfg_path.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+        provider_config = cfg_path
+        external_authorized = True
+        app.state.provider_config = cfg_path
+        app.state.external_authorized = True
+        session_secrets["gateway"] = secret
+        return read_providers()
+
     @app.get("/api/v1/jobs", response_model=list[JobStatus])
     def jobs():
         return app.state.jobs.list()

@@ -385,6 +385,56 @@ const views = {
     filterExperiments();
   },
   async providers(parent) {
+    const gatewayPanel = panel(parent, 'Gateway Connection (Automatic Routing)');
+    const form = el('form', null, 'controls');
+    const urlWrap = el('label', 'API Base URL');
+    const urlInput = el('input');
+    urlInput.type = 'url';
+    urlInput.value = 'http://127.0.0.1:20128/v1';
+    urlInput.placeholder = 'http://127.0.0.1:20128/v1';
+    urlInput.required = true;
+    urlWrap.append(urlInput);
+
+    const keyWrap = el('label', 'API Key (session-only)');
+    const keyInput = el('input');
+    keyInput.type = 'password';
+    keyInput.placeholder = 'Enter gateway API key';
+    keyInput.autocomplete = 'off';
+    keyWrap.append(keyInput);
+
+    const routingNote = el('p', 'Routing: Automatic gateway-managed routing (9Router or OpenAI-compatible gateway).', 'muted');
+    const statusBox = el('div');
+    const btnRow = el('div', null, 'controls');
+
+    const testBtn = button('Test Connection', async () => {
+      const result = await withNotice(statusBox, () => api('/providers/test', {
+        base_url: urlInput.value.trim(),
+        secret: keyInput.value,
+      }));
+      if (result) {
+        const d = result.data;
+        const routeInfo = d.resolved_model ? `route: ${d.resolved_model}` : `${d.model_count} model(s) available`;
+        notice(statusBox, `Connection OK (${routeInfo})`);
+      }
+    });
+
+    const saveBtn = button('Save & Connect', async () => {
+      const result = await withNotice(statusBox, () => api('/providers/connect', {
+        base_url: urlInput.value.trim(),
+        secret: keyInput.value,
+        tier: 'free',
+      }));
+      if (result) {
+        keyInput.value = '';
+        show(result.data);
+        notice(statusBox, 'Gateway connected and active for AI research features (session-only).');
+      }
+    });
+
+    btnRow.append(testBtn, saveBtn);
+    form.append(urlWrap, keyWrap);
+    gatewayPanel.append(routingNote, form, btnRow, statusBox);
+
     const target = panel(parent, 'Server-side profiles');
     const controls = el('div', null, 'controls');
     const output = el('div');
