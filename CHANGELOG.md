@@ -88,3 +88,9 @@
 - Menambah alias ID model per profil, isolasi key bersama pada origin yang sama, anggaran subscription lintas profil, dan pembacaan meter OpenCode Go.
 - Mengembalikan bukti development sintetis khusus peran dengan field numerik terbatas.
 - Menambah launcher smoke lokal satu percobaan, metadata hasil dan regresi keamanan.
+
+## Unreleased — V6.1 Mission 16
+
+- Menambah benchmark forecasting kausal, baseline last-close dan moving-average, kandidat Chronos lokal dan adapter numerik HTTPS dengan provenance dan budget Gateway v2.
+- Menyegel hasil per origin dan menilai model pada populasi yang cocok.
+- Menambah Forecasting Lab di dashboard, bukti development untuk PredictionAnalyst, launcher offline dan smoke remote satu percobaan.

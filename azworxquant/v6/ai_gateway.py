@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from concurrent.futures import Future
 from copy import deepcopy
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 import http.client
 import ipaddress
@@ -21,13 +21,14 @@ from typing import Protocol
 from urllib.parse import urlsplit
 
 from azworxquant.v6.ai_provider import APPROVED_SYNTHETIC_FIXTURE_HASHES, LOOPBACK_HOSTS
+from azworxquant.v6.forecast_data import ForecastRequest, validate_values
 from azworxquant.v6.learning import OfflineRuleCouncilProvider
 
 ROLES = (
     "MacroAnalyst", "StructureAnalyst", "PredictionAnalyst", "RiskReviewer",
     "ChallengerProposer", "Evaluator", "ReflectionArchivist",
 )
-CAPABILITIES = frozenset({"chat", "structured_output", "embedding", "decision"})
+CAPABILITIES = frozenset({"chat", "structured_output", "embedding", "decision", "forecast"})
 MODES = ("offline", "free-only", "subscription-allowed", "budget-controlled")
 GO_USAGE_PATH = "/inference/go/v1/usage"
 SYSTEM_ONE_ORIGIN = "https://opencode.ai/inference/go/systemone/v1"
@@ -173,6 +174,12 @@ class ProviderProfile:
     model_aliases: Mapping = field(default_factory=dict)
     credential_boundary: str | None = None
     subscription_overages_disabled: bool = False
+    forecast_path: str = "/forecast"
+    forecast_max_horizon: int = 16
+    forecast_quantiles: tuple = ()
+    forecast_context: int = 512
+    forecast_point_statistic: str = "mean"
+    forecast_revision: str | None = None
 
     @property
     def origin(self):
@@ -195,7 +202,7 @@ class ProviderProfile:
         if (not isinstance(self.display_name, str) or not 1 <= len(self.display_name) <= 80
                 or not self.display_name.isprintable()):
             raise ValueError("invalid provider display name")
-        if self.protocol not in ("openai-compatible", "opencode-go-system-one") or self.authentication != "bearer":
+        if self.protocol not in ("openai-compatible", "opencode-go-system-one", "numerical-forecast-v1") or self.authentication != "bearer":
             raise ValueError("unsupported protocol or authentication")
         if self.model_identity_policy != "adapter-verified":
             raise ValueError("unsupported model identity policy")
@@ -211,7 +218,7 @@ class ProviderProfile:
             r"[A-Z_][A-Z0-9_]{0,79}", self.api_key_env_var
         ):
             raise ValueError("invalid credential environment reference")
-        paths = (self.chat_path, self.embedding_path)
+        paths = (self.chat_path, self.embedding_path, self.forecast_path)
         if self.models_path is not None:
             paths += (self.models_path,)
         for path in paths:
@@ -220,6 +227,22 @@ class ProviderProfile:
         capabilities = tuple(self.capabilities)
         if not capabilities or len(set(capabilities)) != len(capabilities) or set(capabilities) - CAPABILITIES:
             raise ValueError("unsupported capability")
+        if self.protocol == "numerical-forecast-v1":
+            if capabilities != ("forecast",) or self.execution != "remote":
+                raise ValueError("numerical forecast profiles require HTTPS and only forecast capability")
+            if self.forecast_point_statistic not in ("mean", "median"):
+                raise ValueError("unsupported forecast point statistic")
+            integer(self.forecast_context, 2, 512)
+            integer(self.forecast_max_horizon, 1, 16)
+            quantiles = tuple(self.forecast_quantiles)
+            if (len(quantiles) > 9 or any(type(q) not in (int, float) or not 0 < q < 1 for q in quantiles)
+                    or tuple(sorted(set(quantiles))) != quantiles):
+                raise ValueError("invalid provider quantiles")
+            object.__setattr__(self, "forecast_quantiles", quantiles)
+            if self.forecast_revision is not None:
+                identifier(self.forecast_revision)
+        elif "forecast" in capabilities:
+            raise ValueError("forecast requires a numerical protocol")
         if self.protocol == "opencode-go-system-one":
             if (self.api_base_url.rstrip("/") != SYSTEM_ONE_ORIGIN or capabilities != ("decision",)
                     or self.chat_path != "/systemone" or self.models_path or self.json_response_format):
@@ -247,7 +270,7 @@ class ProviderProfile:
         if self.protocol == "opencode-go-system-one" and set(models) - SYSTEM_ONE_MODELS.keys():
             raise ValueError("System One model revision has no verified identity policy")
         aliases = dict(self.model_aliases)
-        if aliases and self.protocol != "openai-compatible":
+        if aliases and self.protocol not in ("openai-compatible", "numerical-forecast-v1"):
             raise ValueError("model aliases require the OpenAI-compatible contract")
         for requested, returned in aliases.items():
             if requested not in models or identifier(returned) in models:
@@ -324,7 +347,11 @@ def parse_registry(raw):
             raise ValueError("shared credential reference requires the same origin and explicit trust boundary")
         providers[profile.id] = profile
         key_references[profile.api_key_env_var] = profile
-    fields(raw["routes"], ROLES)
+    # A standalone forecast registry needs no council routes.
+    if raw["routes"] or any("structured_output" in p.capabilities for p in providers.values()):
+        fields(raw["routes"], ROLES)
+    elif raw["routes"] != {}:
+        raise ValueError("invalid routes")
     routes = {}
     for role, chain in raw["routes"].items():
         if not isinstance(chain, list) or not 1 <= len(chain) <= len(providers):
@@ -355,6 +382,10 @@ def load_registry(path: Path):
 class AttemptError(Exception):
     """A fixed, safe-to-display transport or policy classification."""
 
+    def __init__(self, reason, *, metadata=None):
+        super().__init__(reason)
+        self.metadata = metadata
+
 
 class Transport(Protocol):
     def __call__(self, profile: ProviderProfile, path: str, secret: str, body: bytes | None) -> bytes: ...
@@ -362,7 +393,8 @@ class Transport(Protocol):
 
 def http_transport(profile, path, secret, body):
     parts = endpoint(profile.api_base_url, profile.execution == "local", profile.non_loopback_approved)
-    if path not in (profile.chat_path, profile.embedding_path, profile.models_path) or not isinstance(path, str):
+    paths = (profile.chat_path, profile.embedding_path, profile.models_path, getattr(profile, "forecast_path", None))
+    if path not in paths or not isinstance(path, str):
         raise AttemptError("adapter_path_blocked")
     port = parts.port or (443 if parts.scheme == "https" else 80)
 
@@ -422,6 +454,7 @@ class ResearchInput:
     rejections: int = 0
     drawdown_cents: int | None = None
     previous_close_cents: int | None = None
+    benchmark: tuple = ()
 
     def body(self, role):
         bars = {"development_bars": self.bars_count}
@@ -433,7 +466,8 @@ class ResearchInput:
             return {**bars, **prices}
         if role == "PredictionAnalyst":
             return {**bars, "previous_close_cents": self.previous_close_cents,
-                    "last_close_baseline_cents": self.last_close_cents}
+                    "last_close_baseline_cents": self.last_close_cents,
+                    **({"synthetic_benchmark": dict(self.benchmark)} if self.benchmark else {})}
         if role == "StructureAnalyst":
             return {**bars, **structure, "by_kind": dict(self.structure_kinds),
                     "by_direction": dict(self.structure_directions)}
@@ -498,7 +532,7 @@ class DecisionResult:
 
 class Adapter(Protocol):
     def request(self, capability: str, target: Route, role: str, evidence: ResearchInput) -> tuple[str, dict]: ...
-    def decode(self, capability: str, model: str, response: dict): ...
+    def decode(self, capability: str, model: str, response: dict, evidence): ...
     def usage_tokens(self, response: dict) -> int | None: ...
 
 
@@ -532,7 +566,7 @@ class OpenAICompatibleAdapter:
             return integer(response["usage"]["total_tokens"], 0, 10**8)
         return None
 
-    def decode(self, capability, model, response):
+    def decode(self, capability, model, response, evidence):
         if response["model"] not in (model, self.profile.model_aliases.get(model, model)):
             raise ValueError("model identity mismatch")
         if capability == "embedding":
@@ -586,7 +620,7 @@ class SystemOneAdapter:
         usage = response["usage"]
         return integer(integer(usage["input_tokens"]) + integer(usage["output_tokens"]), 0, 10**8)
 
-    def decode(self, capability, model, response):
+    def decode(self, capability, model, response, evidence):
         if response["model"] != SYSTEM_ONE_MODELS[model]:
             raise ValueError("model identity mismatch")
         answers = response["answers"]
@@ -606,7 +640,57 @@ class SystemOneAdapter:
         return DecisionResult(response["model"], answer["choice"])
 
 
-ADAPTERS = {"openai-compatible": OpenAICompatibleAdapter, "opencode-go-system-one": SystemOneAdapter}
+class NumericalForecastAdapter:
+    """Strict v1 interchange for dedicated numerical model deployments."""
+
+    def __init__(self, profile):
+        self.profile = profile
+
+    def request(self, capability, target, role, evidence):
+        evidence.authorize_remote()
+        p = self.profile
+        if (evidence.horizon > p.forecast_max_horizon or len(evidence.window) > p.forecast_context
+                or set(evidence.quantiles) - set(p.forecast_quantiles)
+                or evidence.point_statistic != p.forecast_point_statistic):
+            raise AttemptError("forecast_capability_mismatch")
+        return p.forecast_path, {
+            "model": target.model, "start_utc": evidence.window[0].start.isoformat(),
+            "origin_utc": evidence.origin.isoformat(), "frequency_seconds": evidence.frequency_seconds,
+            "close": [row.close for row in evidence.window], "horizon": evidence.horizon,
+            "quantiles": list(evidence.quantiles), "point_statistic": evidence.point_statistic,
+        }
+
+    def usage_tokens(self, response):
+        return None if "usage" not in response else integer(response["usage"]["total_tokens"], 0, 10**8)
+
+    def decode(self, capability, model, response, evidence):
+        fields(response, ("model", "origin_utc", "points", "point_statistic"),
+               ("revision", "quantiles", "usage", "reported_cost_nano_usd"))
+        if response["model"] not in (model, self.profile.model_aliases.get(model, model)):
+            raise ValueError("model identity mismatch")
+        if (response["origin_utc"] != evidence.origin.isoformat()
+                or response["point_statistic"] != evidence.point_statistic):
+            raise ValueError("forecast origin or point statistic mismatch")
+        revision = response.get("revision")
+        if revision is not None:
+            identifier(revision)
+        if self.profile.forecast_revision is not None and revision != self.profile.forecast_revision:
+            raise ValueError("forecast revision mismatch")
+        quantiles = response.get("quantiles", [])
+        if not isinstance(quantiles, list) or not isinstance(response["points"], list):
+            raise ValueError("expected forecast arrays")
+        for item in quantiles:
+            fields(item, ("level", "values"))
+            if type(item["level"]) not in (int, float) or not isinstance(item["values"], list):
+                raise ValueError("invalid quantile entry")
+        return validate_values(evidence, response["points"],
+                               ((item["level"], item["values"]) for item in quantiles), revision)
+
+
+ADAPTERS = {
+    "openai-compatible": OpenAICompatibleAdapter, "opencode-go-system-one": SystemOneAdapter,
+    "numerical-forecast-v1": NumericalForecastAdapter,
+}
 
 
 @dataclass
@@ -618,6 +702,8 @@ class Usage:
     reported_tokens: int = 0
     charged_tokens: int = 0
     estimated_nano_usd: int = 0
+    charged_nano_usd: int = 0
+    reported_cost_nano_usd: int | None = None
     overage: bool = False
     latency_ms: float = 0.0
 
@@ -626,8 +712,7 @@ class Usage:
             **vars(self), "remaining_requests": max(0, limits.requests - self.attempts),
             "remaining_tokens": max(0, limits.tokens - self.charged_tokens),
             "spending_ceiling_nano_usd": limits.spend_nano_usd,
-            "remaining_nano_usd": max(0, limits.spend_nano_usd - self.estimated_nano_usd),
-            "reported_cost_nano_usd": None,
+            "remaining_nano_usd": max(0, limits.spend_nano_usd - self.charged_nano_usd),
         }
 
 
@@ -658,6 +743,7 @@ class AIGateway:
                     self._subscription_caps[origin] = min(old_cap, price.subscription_requests)
         self._inflight = {}
         self._completed = {}
+        self._forecast_calls = {}
         self._events = []
         self._fallback = OfflineRuleCouncilProvider()
         # Session authorization, credentials and availability must never be reused through a persisted cache.
@@ -682,6 +768,11 @@ class AIGateway:
         structure = evidence["structure_summary"]
         prices = evidence.get("price_range", {})
         metrics = evidence.get("dev_metrics", {})
+        lab = evidence.get("forecast_lab", {})
+        benchmark = tuple((name, integer(lab[name])) for name in (
+            "matched", "contradictions", "insufficient", "under_baseline", "late", "unavailable",
+            "cost_unknown", "estimated_nano_usd", "peak_memory_mib",
+        ) if lab.get(name) is not None)
         item = ResearchInput(
             experiment_id, dataset_sha256, integer(evidence["bars_count"]),
             integer(structure["total"]), integer(evidence["fills_count"]), integer(evidence["orders_denied_count"]),
@@ -689,7 +780,7 @@ class AIGateway:
             selected_counts(structure.get("by_kind", {}), ("pivot", "bos", "choch", "sweep", "fvg", "order_block")),
             selected_counts(structure.get("by_direction", {}), ("up", "down")),
             integer(metrics.get("closed_trades", 0)), integer(metrics.get("rejections", 0)),
-            synthetic_cents(metrics.get("drawdown_usd")), synthetic_cents(prices.get("previous_close")),
+            synthetic_cents(metrics.get("drawdown_usd")), synthetic_cents(prices.get("previous_close")), benchmark,
         )
         with self._lock:
             previous = self._evidence.setdefault(experiment_id, item)
@@ -803,13 +894,14 @@ class AIGateway:
         for usage, limit in budgets:
             if (usage.overage or usage.attempts >= limit.requests
                     or usage.charged_tokens + tokens > limit.tokens
-                    or usage.estimated_nano_usd + cost > limit.spend_nano_usd):
+                    or usage.charged_nano_usd + cost > limit.spend_nano_usd):
                 raise AttemptError("budget_exhausted")
         for usage, _ in budgets:
             usage.attempts += 1
             usage.reserved_tokens += tokens
             usage.charged_tokens += tokens
             usage.estimated_nano_usd += cost
+            usage.charged_nano_usd += cost
         if price.tier == "subscription":
             self._subscription[subscription_key] = used + 1
 
@@ -831,17 +923,22 @@ class AIGateway:
                 self._reserve(profile, route.model, capability, tokens)
             start = perf_counter()
             reported = None
+            reported_cost = None
             invalid_usage = False
             failure = None
             try:
                 response = self._exchange(profile, path, body)
                 try:
                     reported = adapter.usage_tokens(response)
+                    if capability == "forecast" and "reported_cost_nano_usd" in response:
+                        reported_cost = integer(response["reported_cost_nano_usd"])
                 except (KeyError, TypeError, ValueError):
                     invalid_usage = True
                     raise
-                value = adapter.decode(capability, route.model, response)
+                value = adapter.decode(capability, route.model, response, evidence)
                 displayed = (response["model"], value) if isinstance(value, str) else (response["model"],)
+                if capability == "forecast" and value.revision:
+                    displayed += (value.revision,)
                 if any(key and key in text for key in self._keys.values() for text in displayed):
                     raise AttemptError("credential_in_response")
             except AttemptError as exc:
@@ -853,6 +950,10 @@ class AIGateway:
             except Exception:
                 failure = "invalid_usage" if invalid_usage else "invalid_response"
             latency = round((perf_counter() - start) * 1000, 3)
+            price = profile.models[route.model]
+            estimated_cost = price.estimate(max(tokens, reported or 0))
+            excess_tokens = max(0, (reported or 0) - tokens)
+            excess_cost = max(0, (reported_cost or 0) - estimated_cost)
             with self._lock:
                 for usage in (self._session, self._provider[profile.id]):
                     usage.successful += failure is None
@@ -860,24 +961,27 @@ class AIGateway:
                     usage.latency_ms += latency
                     if reported is not None:
                         usage.reported_tokens += reported
-                        if reported > tokens:
-                            usage.charged_tokens += reported - tokens
-                            unit_price = profile.models[route.model].max_nano_usd_per_token
-                            usage.estimated_nano_usd += unit_price * (reported - tokens)
-                    usage.overage |= invalid_usage or (reported is not None and reported > tokens)
-                price = profile.models[route.model]
+                    usage.charged_tokens += excess_tokens
+                    token_cost = price.max_nano_usd_per_token * excess_tokens
+                    usage.estimated_nano_usd += token_cost
+                    usage.charged_nano_usd += token_cost + excess_cost
+                    if reported_cost is not None:
+                        usage.reported_cost_nano_usd = (usage.reported_cost_nano_usd or 0) + reported_cost
+                    usage.overage |= invalid_usage or excess_tokens > 0 or excess_cost > 0
                 meta = {
                     "provider": profile.id, "requested_model": route.model,
                     "returned_model": response["model"] if failure is None else None,
-                    "model_revision": (response["model"] if failure is None
-                                       and profile.protocol == "opencode-go-system-one" else None), "capability": capability, "role": role,
+                    "model_revision": (value.revision if failure is None and capability == "forecast"
+                                       else response["model"] if failure is None
+                                       and profile.protocol == "opencode-go-system-one" else None),
+                    "capability": capability, "role": role,
                     "latency_ms": latency, "result": failure or "success",
                     "transport": "mock" if self._mock else profile.execution,
                     "retry": bool(attempt), "fallback": fallback,
                     "finish_reason": ("stop" if failure is None and profile.protocol == "openai-compatible"
                                       and capability != "embedding" else None),
                     "reported_tokens": reported, "reserved_tokens": tokens,
-                    "estimated_nano_usd": price.estimate(max(tokens, reported or 0)),
+                    "estimated_nano_usd": estimated_cost, "reported_cost_nano_usd": reported_cost,
                     "billing_tier": price.tier,
                     "execution_mode": ("mock-ai" if self._mock else "external-ai") if failure is None else "failed",
                 }
@@ -886,7 +990,7 @@ class AIGateway:
                 return value, latency, dict(meta)
             if failure not in TRANSIENT:
                 break
-        raise AttemptError(failure)
+        raise AttemptError(failure, metadata=dict(meta))
 
     def _approved_input(self, context):
         key = context.get("experiment_id")
@@ -977,6 +1081,35 @@ class AIGateway:
         if profile.is_go and profile.models[model].tier == "subscription":
             self.fetch_provider_usage(provider_id)
         return self._execute(Route(provider_id, model), capability, role, evidence, single_attempt=True)[2]
+
+    def forecast(self, request: ForecastRequest):
+        expected_mode = "mock" if self._mock else "remote"
+        profile = self.config.providers.get(request.provider)
+        if (request.execution != expected_mode or profile is None
+                or request.model not in profile.models or "forecast" not in profile.capabilities):
+            raise AttemptError("forecast_profile_mismatch")
+        request.authorize_remote()
+        with self._lock:
+            pending = self._forecast_calls.get(request)
+            if pending is None:
+                if len(self._forecast_calls) >= 10000:
+                    raise AttemptError("forecast_session_limit")
+                self._forecast_calls[request] = Future()
+        if pending is not None:
+            values, meta = pending.result()
+            return values, {**meta, "execution_mode": "cached"}
+        future = self._forecast_calls[request]
+        try:
+            values, latency, meta = self._execute(Route(request.provider, request.model), "forecast",
+                                                   "PredictionAnalyst", request, single_attempt=True)
+            mode = expected_mode
+            meta.update(execution_mode=mode, origin_utc=request.origin.isoformat(),
+                        available_at=(request.origin + timedelta(milliseconds=latency)).isoformat())
+            future.set_result((values, dict(meta)))
+            return values, meta
+        except BaseException as exc:
+            future.set_exception(exc)
+            raise
 
     def embed(self, provider_id: str, context: dict) -> EmbeddingResult:
         profile = self.config.providers[provider_id]

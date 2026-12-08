@@ -20,7 +20,7 @@ LICENSE_SHA256 = "70c9d5382506dd184465425c08a99ad9bd6d9ac1313c252968ba0b585e5ef8
 
 def render(database: Path, run_id: str, bundle: bytes, license_text: bytes,
            *, compare=(), journal=None, registry=None, memory=None,
-           provider_status=None, market_specs=None, admission_gates=None) -> bytes:
+           provider_status=None, market_specs=None, admission_gates=None, forecast_lab=None) -> bytes:
     if checksum(bundle) != BUNDLE_SHA256:
         raise ValueError("expected verified Lightweight Charts 5.3.0 bundle")
     if checksum(license_text) != LICENSE_SHA256:
@@ -85,11 +85,29 @@ def render(database: Path, run_id: str, bundle: bytes, license_text: bytes,
         from azworxquant.v6.markets import list_supported_markets
 
         market_specs = list_supported_markets()
+    lab = None
+    if forecast_lab is not None:
+        from azworxquant.v6.forecast_lab import read_benchmark
+
+        lab_path, lab_run_id = forecast_lab
+        with closing(sqlite3.connect(lab_path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            lab = read_benchmark(db, lab_run_id)
+            if lab is None:
+                raise ValueError("forecast benchmark not found")
+            lab["forecasts"] = [
+                {"provider": f["provider"], "model": f["model"], "scenario": f["scenario"],
+                 "target": f["target_start_utc"], "point": f["prediction"],
+                 "interval": [series[-1] for _, series in f["quantiles"]],
+                 "actual": outcome.get("close") if outcome else None}
+                for f, _, outcome in verified_predictions(db, lab_run_id)
+                if not f["failure"]
+            ]
     data = json.dumps(
         {
             "runs": runs,
             "research": research,
             "learning": learning,
+            "forecastLab": lab,
             "operator": {"provider": provider_status, "markets": market_specs,
                          "admission_gates": admission_gates},
         },
@@ -128,6 +146,19 @@ a { color: #24568c }
 <section><h2>Ekuitas dan drawdown</h2><div id="balance"></div><div id="drawdown"></div></section>
 <section><h2>Penolakan risiko</h2><ul id="rejections"></ul></section>
 <section><h2>Provenance</h2><pre id="provenance"></pre></section>
+<section id="forecast-lab" hidden>
+<h2>Forecasting Lab</h2>
+<p id="lab-summary"></p>
+<div class="scroll"><table><thead><tr>
+<th>Provider / Model</th><th>Mode</th><th>Sampel cocok / terselesaikan</th><th>MAE</th><th>RMSE</th>
+<th>Arah</th><th>Perbaikan MAE</th><th>Cakupan interval</th><th>Latensi hangat (ms)</th>
+<th>Memori (MiB)</th><th>API / nano-USD</th><th>Status</th>
+</tr></thead><tbody id="lab-models"></tbody></table></div>
+<label for="lab-series">Model dan skenario</label> <select id="lab-series"></select>
+<div id="lab-chart" style="height: 280px"></div>
+<div class="scroll"><table><thead><tr><th>Target UTC</th><th>Prediksi</th><th>Aktual</th><th>Kuantil</th>
+</tr></thead><tbody id="lab-points"></tbody></table></div>
+</section>
 <section id="prediction-panel" hidden><h2>Prediksi riset</h2><div class="scroll"><table><thead>
 <tr><th>Diterbitkan UTC</th><th>Model</th><th>Horizon</th><th>Prediksi</th><th>Baseline</th><th>Aktual</th></tr>
 </thead><tbody id="predictions"></tbody></table></div></section>
@@ -178,7 +209,7 @@ a { color: #24568c }
 <script>""" + bundle.decode("utf-8") + "\n</script>\n<script type=\"application/json\" id=\"data\">"
         + data + """</script>
 <script>
-const {runs, research, learning, operator} = JSON.parse(document.querySelector('#data').textContent);
+const {runs, research, learning, operator, forecastLab} = JSON.parse(document.querySelector('#data').textContent);
 const chart = LightweightCharts.createChart(document.querySelector('#chart'), {
     autoSize: true, attributionLogo: true, timeScale: { timeVisible: true }
 });
@@ -326,6 +357,49 @@ if (operator) {
         mSel.add(new Option(`${m.symbol} (${m.market_class})`, m.instrument_id));
         cellRow('#operator-markets', [m.symbol, m.market_class, m.instrument_id, String(m.price_precision), m.session, m.data_admission]);
     }
+}
+if (forecastLab) {
+    const lab = forecastLab;
+    const format = value => value == null ? '—' : Number(value).toFixed(3);
+    document.querySelector('#forecast-lab').hidden = false;
+    document.querySelector('#lab-summary').textContent =
+        `Sintetis · ${lab.partition} · horizon ${lab.horizon_minutes} menit · ${lab.point_statistic} · ${lab.matched_origins}/${lab.eligible_origins} origin cocok`;
+    for (const m of lab.models) {
+        cellRow('#lab-models', [`${m.provider} / ${m.model}`, m.unavailable ? 'unavailable' : m.mode,
+            `${m.matched}/${m.resolved}`, format(m.metrics?.mae), format(m.metrics?.rmse),
+            format(m.metrics?.direction_accuracy), format(m.mae_improvement), format(m.interval_coverage),
+            format(m.warm_inference_mean_ms),
+            format(m.peak_process_rss_bytes == null ? null : m.peak_process_rss_bytes / 1048576),
+            `${m.api_attempts} / ${m.estimated_nano_usd ?? '—'}`,
+            m.unavailable || `${m.late} terlambat · ${m.unresolved} belum terselesaikan · ${Object.values(m.failures).reduce((a, b) => a+b, 0)} gagal`]);
+    }
+    const groups = new Map();
+    for (const point of lab.forecasts) {
+        const id = `${point.provider} / ${point.model} · ${point.scenario}`;
+        if (!groups.has(id)) groups.set(id, []);
+        groups.get(id).push(point);
+    }
+    const labSelector = document.querySelector('#lab-series');
+    for (const id of groups.keys()) labSelector.add(new Option(id, id));
+    const view = LightweightCharts.createChart(document.querySelector('#lab-chart'), {
+        autoSize: true, timeScale: { timeVisible: true }
+    });
+    const predicted = view.addSeries(LightweightCharts.LineSeries, {color: '#2563eb', title: 'Prediksi'});
+    const actual = view.addSeries(LightweightCharts.LineSeries, {color: '#15803d', title: 'Aktual'});
+    function showForecastLab() {
+        const points = (groups.get(labSelector.value) || []).sort((a,b) => a.target.localeCompare(b.target));
+        const series = field => points.filter(p => p[field] != null).map(
+            p => ({time: Math.floor(Date.parse(p.target)/1000), value: p[field]})
+        );
+        predicted.setData(series('point'));
+        actual.setData(series('actual'));
+        view.timeScale().fitContent();
+        document.querySelector('#lab-points').replaceChildren();
+        for (const p of points) cellRow('#lab-points', [p.target, format(p.point), format(p.actual),
+            p.interval.length ? p.interval.map(format).join(' / ') : '—']);
+    }
+    labSelector.addEventListener('change', showForecastLab);
+    showForecastLab();
 }
 document.documentElement.dataset.ready = 'true';
 </script></html>

@@ -1,6 +1,6 @@
 # Mission 15 — Runbook operator AI Gateway
 
-Gateway berjalan di runtime riset dengan input berupa empat hitungan dari observasi pengembangan fixture sintetis yang disetujui. Council tidak mengirim harga, isi memori, path, atau data holdout. Inferensi menghasilkan catatan riset dan tidak memiliki akses ke order maupun konfigurasi risiko.
+Gateway berjalan di runtime riset dengan input numerik per peran dari observasi development fixture sintetis yang disetujui. Bukti dapat mencakup close sintetis, kategori struktur yang diizinkan dan ringkasan benchmark sintetis. Isi memori, path, harga historis dan data holdout tidak dikirim. Inferensi menghasilkan catatan riset dan tidak memiliki akses ke order maupun konfigurasi risiko.
 
 ## Demo tanpa layanan eksternal
 
@@ -14,7 +14,7 @@ Gunakan direktori kosong di luar checkout. Hasil yang diharapkan adalah tujuh op
 
 ## Menambahkan provider kompatibel
 
-1. Periksa dokumentasi provider untuk aplikasi riset. Catat URL HTTPS, path Chat Completions, apakah endpoint model tersedia, ID model yang dilaporkan dalam respons, format JSON, tarif, dan apakah akun dapat mengenakan biaya tambahan. Untuk Chat Completions, gateway memerlukan `choices[0].message.content` JSON, `finish_reason: stop`, dan `model` yang cocok persis.
+1. Periksa dokumentasi provider untuk aplikasi riset. Catat URL HTTPS, path Chat Completions, apakah endpoint model tersedia, ID model yang dilaporkan dalam respons, format JSON, tarif, dan apakah akun dapat mengenakan biaya tambahan. Untuk Chat Completions, gateway memerlukan `choices[0].message.content` JSON, `finish_reason: stop`, dan `model` yang cocok persis atau tercantum dalam alias eksplisit profil.
 2. Salin `configs/ai_gateway.example.json` ke direktori konfigurasi lokal di luar repositori. Ubah ID profil dan nama tampilan jika perlu. Isi `api_base_url` dengan prefix API yang telah ditinjau, misalnya suffix `/v1` jika didokumentasikan. Isi `chat_path` dengan suffix endpoint. Pilih `execution: remote` dan `non_loopback_approved: true` untuk origin HTTPS yang disetujui. Untuk gateway lokal, pilih `local` dan gunakan `localhost`, `127.0.0.1`, atau `[::1]`.
 3. Isi `api_key_env_var` dengan nama variabel unik. Isi `models` dengan allowlist eksplisit dan jadikan salah satunya `default_model`. Gunakan `models_path: "/models"` jika kontraknya tersedia, atau biarkan kosong dan verifikasi model secara manual. Discovery hanya menyaring allowlist.
 4. Pilih tier harga. Gunakan `unknown` selama biaya belum terverifikasi. Hanya gunakan `free` untuk model dengan tarif nol yang telah diverifikasi. Untuk kuota tanpa overage otomatis, gunakan `subscription` dengan `subscription_requests` konservatif. Untuk harga berbayar, isi `fixed_nano_usd` per request dan/atau `max_nano_usd_per_token` sebagai batas atas tarif token. Satu USD adalah 1.000.000.000 nano-USD, dan tarif 1 USD per satu juta token sama dengan 1.000 nano-USD/token. Bulatkan tarif ke atas dan gunakan tarif terbesar yang relevan untuk input, output, reasoning, dan tier konteks. Jika kelipatan harga, markup, atau otorisasi belanja belum jelas, pertahankan `unknown`.
@@ -50,9 +50,9 @@ Demo umum menjalankan dua siklus. Batasi `limits.requests` sesi ke 7 untuk satu 
 
 ## OpenCode Go
 
-Konfigurasi embedding memakai `openai-compatible`, origin `https://opencode.ai/inference/go/openai/v1`, kapabilitas `["embedding"]`, path `/embeddings`, ID model Go yang telah ditinjau, dan dimensi yang didukung. Decision memakai `opencode-go-system-one`, origin `https://opencode.ai/inference/go/systemone/v1`, kapabilitas `["decision"]`, `chat_path: "/systemone"`, dan `jev-1.14`. Gateway memverifikasi respons `jev-1.14.0` sesuai contoh kontrak TypeSafe. Dua kemampuan ini diakses lewat metode `embed` dan `decide` dalam sesi runtime tepercaya. Profil tugas yang sama memakai referensi key terpisah bila origin atau profil berbeda.
+Konfigurasi embedding memakai `openai-compatible`, origin `https://opencode.ai/inference/go/openai/v1`, kapabilitas `["embedding"]`, path `/embeddings`, ID model Go yang telah ditinjau, dan dimensi yang didukung. Decision memakai `opencode-go-system-one`, origin `https://opencode.ai/inference/go/systemone/v1`, kapabilitas `["decision"]`, `chat_path: "/systemone"`, dan `jev-1.14`. Gateway memverifikasi respons `jev-1.14.0` sesuai contoh kontrak TypeSafe. Dua kemampuan ini diakses lewat metode `embed` dan `decide` dalam sesi runtime tepercaya. Profil dapat memakai referensi key bersama dengan origin dan trust boundary yang sama sebagaimana dijelaskan di bawah.
 
-Cek pemakaian akun di Console dan matikan Extra Usage sebelum menandai layanan sebagai subscription. Penghitung lokal hanya mencatat percobaan sesi. Dokumentasi Go menjelaskan `/v1/models`, `/v1/usage` dan batas pemakaian bulanan. Gateway tidak mengimpor kuota Go dari API tersebut. Chat Go untuk traffic coding-agent ditolak pada origin resmi. [Dokumentasi OpenCode Go](https://opencode.ai/docs/console/go/) · [Kontrak TypeSafe Choice](https://docs.typesafe.ai/primitives/choice.md)
+Cek pemakaian akun di Console dan matikan Extra Usage sebelum menandai layanan sebagai subscription. Penghitung lokal hanya mencatat percobaan sesi. Dokumentasi Go menjelaskan `/v1/models`, `/v1/usage` dan batas pemakaian bulanan. Gateway dapat mengambil meter akun Go melalui perintah `--provider-usage`. Meter akun dilaporkan terpisah dari counter lokal. Chat Go untuk traffic coding-agent ditolak pada origin resmi. [Dokumentasi OpenCode Go](https://opencode.ai/docs/console/go/) · [Kontrak TypeSafe Choice](https://docs.typesafe.ai/primitives/choice.md)
 
 ## Mission 15B — identitas respons, key bersama, dan kuota
 

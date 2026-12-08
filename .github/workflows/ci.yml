@@ -94,7 +94,7 @@ jobs:
           -r requirements-v6-intelligence.txt
       - run: python -m pip check
       - run: python -m pip show networkx psutil
-      - run: python -m unittest tests/test_v6_mission08.py tests/test_v6_mission09.py tests/test_v6_mission10.py tests/test_v6_mission11.py tests/test_v6_mission12.py tests/test_v6_mission13.py tests/test_v6_mission14.py tests.test_v6_mission15.GatewayTests tests.test_v6_mission15b -v
+      - run: python -m unittest tests/test_v6_mission08.py tests/test_v6_mission09.py tests/test_v6_mission10.py tests/test_v6_mission11.py tests/test_v6_mission12.py tests/test_v6_mission13.py tests/test_v6_mission14.py tests.test_v6_mission15.GatewayTests tests.test_v6_mission15b tests.test_v6_mission16.ForecastTests -v
   browser-verification:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -123,4 +123,4 @@ jobs:
           curl --fail --location --max-time 30 'https://unpkg.com/lightweight-charts@5.3.0/LICENSE' -o "$RUNNER_TEMP/lwc/LICENSE"
           echo "AQ_LIGHTWEIGHT_BUNDLE=$RUNNER_TEMP/lwc/bundle.js" >> "$GITHUB_ENV"
           echo "AQ_LIGHTWEIGHT_LICENSE=$RUNNER_TEMP/lwc/LICENSE" >> "$GITHUB_ENV"
-      - run: python -m unittest tests/test_v6_mission09.py tests/test_v6_mission14_pilot.py tests.test_v6_mission15.GatewayBrowserTests -v
+      - run: python -m unittest tests/test_v6_mission09.py tests/test_v6_mission14_pilot.py tests.test_v6_mission15.GatewayBrowserTests tests.test_v6_mission16.ForecastBrowserTests -v

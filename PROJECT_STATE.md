@@ -88,3 +88,7 @@ AI Gateway v2 tersedia melalui `--provider-config` dan konfigurasi schema v2. Du
 ### V6.1 Mission 15B
 
 Gateway mendukung alias respons terverifikasi, key bersama dalam satu trust boundary dan origin, serta kuota subscription lokal bersama. Usage OpenCode Go dan smoke satu percobaan telah diuji dengan mock. Bukti live menunggu verifikasi operator lokal. [Laporan Mission 15B](docs/reports/AZWORXQUANT_V6_1_MISSION_15B_IMPLEMENTATION_REPORT.md)
+
+### V6.1 Mission 16
+
+Forecasting Lab menjalankan baseline dan kandidat numerik di atas origin sintetis yang sama dengan jurnal tersegel. Adapter numerik HTTPS tersedia untuk deployment yang mengikuti kontrak v1. Dashboard menampilkan hasil dan status model, dan PredictionAnalyst dapat memakai ringkasan development. [Runbook](docs/v6/MISSION_16_RUNBOOK.md)

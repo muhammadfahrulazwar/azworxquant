@@ -145,3 +145,13 @@
 | Usage OpenCode Go | COMPLETE — mock | Rolling, weekly, monthly. Inference subscription gagal tertutup jika meter habis atau tidak tersedia. |
 | Bukti sintetis per peran dan smoke satu percobaan | COMPLETE — mock | Field numerik allowlisted dan launcher lokal memakai fixture yang disetujui. |
 | Validasi live Mission 15B | PENDING | Dijalankan operator secara lokal dengan key, endpoint dan biaya yang telah disetujui. |
+
+## Mission 16
+
+| Komponen | Status | Bukti |
+| --- | --- | --- |
+| Lab, baseline, jurnal, dan dashboard | COMPLETE | Lima skenario sintetis, evaluasi kausal, populasi cocok, dan tes Chromium. |
+| Chronos-Bolt Tiny | IMPLEMENTED | Loader hash-pinned CPU, p50 dan kuantil p10–p90. Lihat laporan untuk hasil eksekusi aktual. |
+| Deployment numerik HTTPS v1 | COMPLETE — mock | Adapter owner-configurable untuk kontrak yang didokumentasikan. Live menunggu deployment dan otorisasi operator. |
+| Chronos-2/3, TimesFM 2.5, Kronos | BLOCKED | Kontrak hosted, dependency runtime dan persyaratan data dibedakan di inventaris. |
+| Histori dan ekonomi | BLOCKED | Tidak ada replay historis, validasi profit, atau keputusan admission baru. |

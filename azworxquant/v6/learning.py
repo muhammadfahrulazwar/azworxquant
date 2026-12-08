@@ -396,6 +396,14 @@ class OfflineRuleCouncilProvider:
                 summary = f"Forecasts={pred.get('forecasts', 0)}, resolved={pred.get('resolved', 0)}; model_mae={m_mae} vs baseline_mae={b_mae} (delta={delta})."
             else:
                 summary = f"Forecasts={pred.get('forecasts', 0)}, resolved={pred.get('resolved', 0)}; no MAE comparison available."
+            lab = context.get("dev_evidence", {}).get("forecast_lab")
+            if lab is not None:
+                summary += (
+                    f" Synthetic lab matched={lab['matched']}, contradictions={lab['contradictions']}, "
+                    f"under_baseline={lab['under_baseline']}, late={lab['late']}, unavailable={lab['unavailable']}, "
+                    f"insufficient={lab['insufficient']}, peak_memory_mib={lab['peak_memory_mib']}, "
+                    f"estimated_nano_usd={lab['estimated_nano_usd']}, unknown_cost={lab['cost_unknown']}."
+                )
         elif role == "RiskReviewer":
             risk_info = rec.get("risk", {})
             summary = (
@@ -558,6 +566,8 @@ def run_structured_council(
     resolved = init_memory_db(memory_path)
     active_provider = provider or OfflineRuleCouncilProvider()
     provider_binding = _provider_binding(active_provider)
+    if dev_evidence and "forecast_lab" in dev_evidence:
+        provider_binding += ":lab:" + checksum(encode(dev_evidence["forecast_lab"]).encode())
 
     existing_runs = [
         r for r in verified_council_runs(resolved)
@@ -860,6 +870,8 @@ def run_async_research_council(
     resolved = init_memory_db(memory_path)
     active_provider = provider or OfflineRuleCouncilProvider()
     provider_binding = _provider_binding(active_provider)
+    if dev_evidence and "forecast_lab" in dev_evidence:
+        provider_binding += ":lab:" + checksum(encode(dev_evidence["forecast_lab"]).encode())
 
     existing_runs = [
         r for r in verified_council_runs(resolved)

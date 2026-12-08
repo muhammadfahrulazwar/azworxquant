@@ -2,6 +2,7 @@
 import argparse
 from contextlib import closing
 from datetime import datetime, timedelta
+from hashlib import file_digest
 from importlib.metadata import version
 import json
 import math
@@ -26,8 +27,12 @@ FILES = {
 
 def chronos(directory: Path):
     for name, digest in FILES.items():
-        if checksum((directory / name).read_bytes()) != digest:
+        artifact = directory / name
+        if not artifact.is_file():
             raise ValueError(f"unverified model artifact: {name}")
+        with artifact.open("rb") as handle:
+            if file_digest(handle, "sha256").hexdigest() != digest:
+                raise ValueError(f"unverified model artifact: {name}")
     os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
     import torch
     from chronos import BaseChronosPipeline
@@ -37,12 +42,19 @@ def chronos(directory: Path):
         str(directory.resolve()), device_map="cpu", local_files_only=True, use_safetensors=True,
     )
 
-    def predict(context, horizon):
+    def quantile_forecast(context, horizon, levels):
         with torch.inference_mode():
-            _, mean = pipeline.predict_quantiles(torch.tensor(context, dtype=torch.float32),
-                                                 prediction_length=horizon, quantile_levels=[0.5])
-        return mean[0].tolist()
+            quantiles, median = pipeline.predict_quantiles(
+                torch.tensor(context, dtype=torch.float32), prediction_length=horizon, quantile_levels=list(levels),
+            )
+        # Chronos-Bolt's second output is p50 despite its upstream variable name.
+        return median[0].tolist(), quantiles[0].transpose(0, 1).tolist()
 
+    def predict(context, horizon):
+        points, _ = quantile_forecast(context, horizon, (0.5,))
+        return points
+
+    predict.quantile_forecast = quantile_forecast
     predict.identity = {"model": MODEL, "revision": REVISION, "artifacts": FILES}
     predict.runtime = {name: version(name) for name in ("torch", "transformers", "safetensors")}
     return predict
@@ -53,6 +65,46 @@ class NumericalForecaster(Protocol):
 
     def __call__(self, context: list[float], horizon: int) -> list[float]: ...
 
+
+
+def ensure_prediction_journal(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS predictions (
+        id TEXT PRIMARY KEY, run_id TEXT NOT NULL, forecast TEXT NOT NULL,
+        latency_ms REAL NOT NULL, outcome TEXT
+    )""")
+    db.execute("""CREATE TABLE IF NOT EXISTS prediction_integrity (
+        id TEXT PRIMARY KEY, digest TEXT NOT NULL
+    )""")
+
+
+def seal_prediction(db, key, run_id, forecast, latency):
+    text = json.dumps(forecast, sort_keys=True, allow_nan=False)
+    cursor = db.execute("INSERT OR IGNORE INTO predictions VALUES (?, ?, ?, ?, NULL)",
+                        (key, run_id, text, latency))
+    if cursor.rowcount:
+        db.execute("INSERT INTO prediction_integrity VALUES (?, ?)",
+                   (key, checksum(encode([text, latency, None]).encode())))
+
+
+def read_sealed_prediction(db, key):
+    row = db.execute("""SELECT p.forecast,p.latency_ms,p.outcome,i.digest FROM predictions p
+        LEFT JOIN prediction_integrity i ON i.id=p.id WHERE p.id=?""", (key,)).fetchone()
+    if row is not None:
+        if row[3] != checksum(encode(list(row[:3])).encode()):
+            raise ValueError("forecast integrity mismatch")
+        return row[:3]
+    return None
+
+
+def seal_outcome(db, key, stored, outcome):
+    if stored[2] is not None and stored[2] != outcome:
+        raise ValueError("prediction outcome changed")
+    cursor = db.execute("UPDATE predictions SET outcome=? WHERE id=? AND outcome IS ?",
+                        (outcome, key, stored[2]))
+    if cursor.rowcount != 1:
+        raise ValueError("prediction outcome reconciliation failed")
+    db.execute("UPDATE prediction_integrity SET digest=? WHERE id=?",
+               (checksum(encode([stored[0], stored[1], outcome]).encode()), key))
 
 def evaluate(bars, db, run_id, predictor: NumericalForecaster | None, *, window=8, horizon=1, synthetic=True):
     """Forecast from a rolling prefix and only then reconcile available future bars."""
@@ -65,13 +117,7 @@ def evaluate(bars, db, run_id, predictor: NumericalForecaster | None, *, window=
             or any(available < start + timedelta(minutes=1)
                    for start, available in zip(starts, availability))):
         raise ValueError("prediction requires chronologically available closed M1 bars")
-    db.execute("""CREATE TABLE IF NOT EXISTS predictions (
-        id TEXT PRIMARY KEY, run_id TEXT NOT NULL, forecast TEXT NOT NULL,
-        latency_ms REAL NOT NULL, outcome TEXT
-    )""")
-    db.execute("""CREATE TABLE IF NOT EXISTS prediction_integrity (
-        id TEXT PRIMARY KEY, digest TEXT NOT NULL
-    )""")
+    ensure_prediction_journal(db)
     identity = getattr(predictor, "identity", {"model": "custom-unverified" if predictor else "last-close",
                                                 "revision": None})
     if predictor and identity["model"] == MODEL and identity != {"model": MODEL, "revision": REVISION, "artifacts": FILES}:
@@ -105,17 +151,9 @@ def evaluate(bars, db, run_id, predictor: NumericalForecaster | None, *, window=
                 raise ValueError("model returned a non-finite or non-numeric forecast")
             forecast = {**provenance, "prediction": values[-1], "baseline": context[-1]}
             forecast["available_at"] = (origin + timedelta(milliseconds=elapsed)).isoformat()
-            text = json.dumps(forecast, sort_keys=True, allow_nan=False)
             with db:
-                cursor = db.execute("INSERT OR IGNORE INTO predictions VALUES (?, ?, ?, ?, NULL)",
-                                    (key, run_id, text, elapsed))
-                if cursor.rowcount:
-                    db.execute("INSERT INTO prediction_integrity VALUES (?, ?)",
-                               (key, checksum(encode([text, elapsed, None]).encode())))
-        stored = db.execute("SELECT forecast, latency_ms, outcome FROM predictions WHERE id = ?", (key,)).fetchone()
-        expected = db.execute("SELECT digest FROM prediction_integrity WHERE id = ?", (key,)).fetchone()
-        if expected != (checksum(encode(list(stored)).encode()),):
-            raise ValueError("forecast integrity mismatch")
+                seal_prediction(db, key, run_id, forecast, elapsed)
+        stored = read_sealed_prediction(db, key)
         forecast = json.loads(stored[0])
         available = datetime.fromisoformat(forecast["available_at"])
         target_index = end + horizon
@@ -129,14 +167,7 @@ def evaluate(bars, db, run_id, predictor: NumericalForecaster | None, *, window=
                                   "absolute_error": abs(actual - forecast["prediction"]),
                                   "baseline_error": abs(actual - forecast["baseline"])})
                 with db:
-                    cursor = db.execute("""UPDATE predictions SET outcome = ?
-                        WHERE id = ? AND outcome IS ?""", (outcome, key, stored[2]))
-                    if cursor.rowcount != 1:
-                        raise ValueError("prediction outcome reconciliation failed")
-                    if stored[2] is not None and stored[2] != outcome:
-                        raise ValueError("prediction outcome changed")
-                    db.execute("UPDATE prediction_integrity SET digest=? WHERE id=?",
-                               (checksum(encode([stored[0], stored[1], outcome]).encode()), key))
+                    seal_outcome(db, key, stored, outcome)
         count += 1
     return count
 

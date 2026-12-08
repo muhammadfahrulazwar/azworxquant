@@ -18,3 +18,9 @@ Gunakan venv wheel yang dijelaskan pada [panduan V6](README.md). Simpan SQLite d
 Konfigurasi v2 menambah registry sesi dengan profil immutable, rute per peran dan ledger request, token, serta biaya. Runtime mengekstrak hitungan dari bukti ledger development yang lolos verifikasi. Adapter hanya menerima proyeksi numerik tersebut. Ini mengurangi permukaan eksfiltrasi dibanding pengiriman objek riset lengkap. Satu sesi mempunyai satu set credential snapshot dan satu kunci cache unik. Jalur default tanpa konfigurasi tetap offline.
 
 Transport langsung memilih satu alamat hasil resolusi yang telah dicek, mempertahankan verifikasi TLS terhadap hostname profil dan menolak redirect. Model eksternal harus berasal dari allowlist dan, bila discovery dikonfigurasi, hasil verifikasi model sesi. Mode berbayar memerlukan plafon penyedia, plafon sesi, tarif tervalidasi dan izin runtime eksplisit. Lihat [runbook Mission 15](MISSION_15_RUNBOOK.md).
+
+## Mission 16 — Forecasting Lab
+
+Benchmark menghasilkan forecast per origin dengan konteks M1 kausal, menyegel forecast dan merekonsiliasi outcome setelah inference selesai. Jurnal SQLite lama dan histori prediksi tetap dapat dibaca. Ringkasan benchmark tersegel mengikat daftar record yang menjadi populasinya. Jurnal dan gateway mencegah inference duplikat dalam sesi atau saat dua penulis berbagi file jurnal.
+
+Kontrak deployment `numerical-forecast-v1` memakai profil Gateway v2, origin HTTPS disetujui, bearer dan budget atomik. Gateway mengizinkan hanya irisan development dari generator sintetis dengan manifest yang hash-nya dipin. Adapter lokal menggunakan model Chronos-Bolt Tiny p50 dengan kuantil dan runtime CPU yang sudah ditinjau. Forecasting Lab serta PredictionAnalyst memakai hasil untuk observasi riset. [Runbook Mission 16](MISSION_16_RUNBOOK.md)

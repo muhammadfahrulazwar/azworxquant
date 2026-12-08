@@ -37,3 +37,7 @@ Mode budget-controlled memerlukan konfigurasi tarif batas atas dan izin runtime.
 Alias model dipetakan secara eksplisit dari ID request yang diizinkan ke ID respons. Kredensial bersama memerlukan trust boundary eksplisit dan origin yang sama, termasuk skema serta port efektif. Lookup kuota Go memakai path dokumentasi pada origin HTTPS yang sama dan menyimpan snapshot menurut referensi key. Anggaran subscription dikunci lintas model dan profil pada origin yang sama. Mode subscription Go memerlukan Extra Usage dimatikan oleh operator dan snapshot kuota terbaru.
 
 Payload council hanya memakai field numerik dari observasi development sintetis yang telah diverifikasi. Data holdout, key, teks arbitrer, path dan data memori tidak menjadi bagian dari payload. Smoke lokal memerlukan izin endpoint dan biaya serta membatasi inference ke satu percobaan.
+
+## Mission 16 — forecasting
+
+Outbound forecasting terbatas pada window development yang identik dengan generator dan manifest sintetis hash-pinned. Adapter memakai profil HTTPS dan isolasi key Gateway v2. Sesi reserve request, token dan biaya sebelum transport. Smoke hanya mengizinkan satu attempt tanpa fallback. Epoch, input window, identitas model, mode eksekusi, serta hasil rekonsiliasi dipertahankan dalam jurnal tersegel. Holdout sintetis tetap terpisah dari inference remote dan bukti council.

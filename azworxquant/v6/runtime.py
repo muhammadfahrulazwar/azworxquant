@@ -397,12 +397,23 @@ def run_research_pipeline(
     provider=None,
     async_council: bool = False,
     max_workers: int = 1,
+    forecast_lab: tuple[Path, str] | None = None,
 ) -> dict:
     """Execute end-to-end research cycles using dev-only observations for proposals."""
     _validate_external_path(memory_path, ledger_path, registry_path)
     _validate_external_path(vault_dir, ledger_path, registry_path)
 
     active_provider = provider or UniversalAIProvider(AIProviderConfig(provider_name="offline-deterministic"))
+    lab_summary = None
+    if forecast_lab is not None:
+        from azworxquant.v6.forecast_lab import council_forecast_evidence, read_benchmark
+
+        lab_path, lab_id = forecast_lab
+        with closing(sqlite3.connect(lab_path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            lab_report = read_benchmark(db, lab_id)
+        if lab_report is None:
+            raise ValueError("forecast benchmark not found")
+        lab_summary = council_forecast_evidence(lab_report)
     cycle_results = []
     for spec in cycles:
         obs_id = spec.get("observation_id")
@@ -421,6 +432,8 @@ def run_research_pipeline(
         is_approved = (
             dataset_sha in APPROVED_SYNTHETIC_FIXTURE_HASHES and dev_ev["approved_synthetic_observation"]
         )
+        if lab_summary is not None and is_approved:
+            dev_ev["forecast_lab"] = lab_summary
         if isinstance(active_provider, AIGateway) and is_approved:
             active_provider.register_development_observation(exp_id, dataset_sha, dev_ev)
         if async_council:
@@ -563,6 +576,8 @@ def main() -> None:
     parser.add_argument("--fixture", type=Path, default=DEFAULT_FIXTURE)
     parser.add_argument("--bundle", type=Path, help="Path to verified Lightweight Charts 5.3.0 bundle JS")
     parser.add_argument("--license", type=Path, help="Path to Lightweight Charts 5.3.0 LICENSE")
+    parser.add_argument("--forecast-lab", type=Path, help="Sealed development benchmark journal")
+    parser.add_argument("--forecast-lab-run", help="Verified development benchmark ID")
     parser.add_argument("--provider-config", type=Path, help="Path to AIProviderConfig JSON file")
     parser.add_argument("--engine", choices=("auto", "nautilus", "stdlib-reference"), default="auto")
     parser.add_argument("--test-connection", action="store_true", help="Run provider health check")
@@ -572,6 +587,9 @@ def main() -> None:
     parser.add_argument("--provider-usage", metavar="PROFILE_ID", help="Read supported account allowance")
     parser.add_argument("--verify-provider-models", action="store_true", help="Run configured model discovery before demo")
     args = parser.parse_args()
+    if bool(args.forecast_lab) != bool(args.forecast_lab_run):
+        parser.error("forecast-lab and forecast-lab-run must be supplied together")
+    lab_link = (args.forecast_lab, args.forecast_lab_run) if args.forecast_lab else None
 
     try:
         provider = _build_provider_from_args(args.provider_config, paid_authorized=args.authorize_paid_inference)
@@ -631,6 +649,7 @@ def main() -> None:
             provider=provider,
             async_council=isinstance(provider, AIGateway),
             max_workers=7 if isinstance(provider, AIGateway) else 1,
+            forecast_lab=lab_link,
         )
         return {"fixture": {"ticks": seeded["ticks"], "bars": seeded["bars"], "structures": seeded["structures"]}, **summary}
 
