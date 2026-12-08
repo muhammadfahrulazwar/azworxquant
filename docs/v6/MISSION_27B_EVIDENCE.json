@@ -334,5 +334,263 @@
     ],
     "gateway_usage_baseline_last_id": 230,
     "gateway_internal_attempt_count_available": false
+  },
+  "repair": {
+    "starting_commit": "16574f096dd199cbcc017c4a35181240271992ae",
+    "mode": "controlled mocks and synthetic development only",
+    "windows": {
+      "os": "Windows 11 x64 build 26300",
+      "python": "3.13.17",
+      "edge": "158.0.4370.61",
+      "edge_required": true
+    },
+    "full_windows": {
+      "status": "OK",
+      "ran": 343,
+      "passed": 329,
+      "skipped": 14,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 345.827,
+      "log_sha256": "cc7ef457d923038535df9c260f36e29ab25ce304beeeb9d846e274926a7c8844",
+      "prior_unsuccessful_tests": {
+        "test_series_identity_units_restart_and_knowledge_boundary (test_v6_mission23.CaptureTests.test_series_identity_units_restart_and_knowledge_boundary)": "ok",
+        "test_authenticated_observed_api_keeps_synthetic_summary_separate (test_v6_mission23.PublicTerminalTests.test_authenticated_observed_api_keeps_synthetic_summary_separate)": "ok",
+        "test_bls_observed_desktop_and_mobile (test_v6_mission23.PublicTerminalTests.test_bls_observed_desktop_and_mobile)": "ok",
+        "test_terminal_runs_aligned_research_and_reuses_verified_memory (test_v6_mission22.BrowserTests.test_terminal_runs_aligned_research_and_reuses_verified_memory)": "ok",
+        "test_terminal_secret_endpoint_and_security_status (test_v6_mission22b.Mission22BTests.test_terminal_secret_endpoint_and_security_status)": "ok",
+        "test_revisions_preserve_original_and_missing_values_remain_explicit (test_v6_mission23.CaptureTests.test_revisions_preserve_original_and_missing_values_remain_explicit)": "ok",
+        "test_early_and_restart_keep_first_success (test_v6_mission25.ProspectiveTests.test_early_and_restart_keep_first_success)": "ok",
+        "test_rate_limit_stops_subsequent_invocations (test_v6_mission25.ProspectiveTests.test_rate_limit_stops_subsequent_invocations)": "ok",
+        "test_timeout_rate_limit_and_budget_survive_restart (test_v6_mission25.ProspectiveTests.test_timeout_rate_limit_and_budget_survive_restart)": "ok",
+        "test_consistent_cpi_copy_preserves_reservation_and_first_seen (test_v6_mission26.QuantitativeTests.test_consistent_cpi_copy_preserves_reservation_and_first_seen)": "ok"
+      },
+      "skips": {
+        "test_control_and_round_trip (test_v6_mission01.EngineTests.test_control_and_round_trip)": "skipped 'isolated NautilusTrader candidate not installed'",
+        "test_late_signal_is_not_filled (test_v6_mission01.EngineTests.test_late_signal_is_not_filled)": "skipped 'isolated NautilusTrader candidate not installed'",
+        "test_risk_denies_entry_without_fill (test_v6_mission01.EngineTests.test_risk_denies_entry_without_fill)": "skipped 'isolated NautilusTrader candidate not installed'",
+        "test_stop_gaps_fill_on_later_bid_and_remain_halted (test_v6_mission01.EngineTests.test_stop_gaps_fill_on_later_bid_and_remain_halted)": "skipped 'isolated NautilusTrader candidate not installed'",
+        "test_widened_spread_denies_entry (test_v6_mission01.EngineTests.test_widened_spread_denies_entry)": "skipped 'isolated NautilusTrader candidate not installed'",
+        "test_quote_observer_error_fails_closed (test_v6_mission03.Rc10Tests.test_quote_observer_error_fails_closed)": "skipped 'isolated RC10 environment required'",
+        "test_recover_after_durable_fill_and_detect_mismatch (test_v6_mission03.Rc10Tests.test_recover_after_durable_fill_and_detect_mismatch)": "skipped 'isolated RC10 environment required'",
+        "test_s2_risk_denial (test_v6_mission03.Rc10Tests.test_s2_risk_denial)": "skipped 'isolated RC10 environment required'",
+        "test_split_sensitivity_and_replay (test_v6_mission04.HistoricalTests.test_split_sensitivity_and_replay)": "skipped 'isolated RC10 environment required'",
+        "test_six_decimal_fill_and_native_accounting (test_v6_mission07.PrecisionTests.test_six_decimal_fill_and_native_accounting)": "skipped 'isolated RC10 environment required'",
+        "test_readonly_ledger_and_symlink_boundary (test_v6_mission18.TerminalCoreTests.test_readonly_ledger_and_symlink_boundary)": "skipped 'symlink creation unavailable'",
+        "test_future_forecast_resolution_is_rejected_even_if_resealed (test_v6_mission22.EvidenceTests.test_future_forecast_resolution_is_rejected_even_if_resealed)": "skipped 'locally verified Chronos evidence artifact unavailable'",
+        "test_official_revision_matches_and_restarts (test_v6_mission24.EconomicEventsTests.test_official_revision_matches_and_restarts)": "skipped 'official workbook capture unavailable'",
+        "test_reopen_deduplicate_and_keep_risk_denial (test_v6_research.ResearchReplayTests.test_reopen_deduplicate_and_keep_risk_denial)": "skipped 'optional engine unavailable'"
+      },
+      "edge_provider_settings": "ok",
+      "mission27_tests": {
+        "test_concurrent_timeout_reservation_survives_new_broker (test_v6_mission27.BrokerTests.test_concurrent_timeout_reservation_survives_new_broker)": "ok",
+        "test_effective_charge_releases_headroom_and_enforces_hard_cap (test_v6_mission27.BrokerTests.test_effective_charge_releases_headroom_and_enforces_hard_cap)": "ok",
+        "test_exact_mission22b_overage_then_authorized_headroom (test_v6_mission27.BrokerTests.test_exact_mission22b_overage_then_authorized_headroom)": "ok",
+        "test_late_usage_is_booked_but_cancelled_response_is_discarded (test_v6_mission27.BrokerTests.test_late_usage_is_booked_but_cancelled_response_is_discarded)": "ok",
+        "test_loopback_gateway_slow_success_and_session_bounded_timeout (test_v6_mission27.BrokerTests.test_loopback_gateway_slow_success_and_session_bounded_timeout)": "ok",
+        "test_missing_usage_is_not_zero_and_invalid_reasoning_latches (test_v6_mission27.BrokerTests.test_missing_usage_is_not_zero_and_invalid_reasoning_latches)": "ok",
+        "test_timeout_configuration_preserves_combo_routing (test_v6_mission27.BrokerTests.test_timeout_configuration_preserves_combo_routing)": "ok",
+        "test_complete_supervisor_backed_mock_cycle (test_v6_mission27.BrowserTests.test_complete_supervisor_backed_mock_cycle)": "ok",
+        "test_matched_development_origins_across_horizons_and_regimes (test_v6_mission27.ForecastTests.test_matched_development_origins_across_horizons_and_regimes)": "ok",
+        "test_session_deadline_and_cancellation_do_not_wait_for_late_provider (test_v6_mission27.SupervisorTests.test_session_deadline_and_cancellation_do_not_wait_for_late_provider)": "ok",
+        "test_worker_ipc_accepts_response_after_old_30_second_cutoff (test_v6_mission27.SupervisorTests.test_worker_ipc_accepts_response_after_old_30_second_cutoff)": "ok"
+      }
+    },
+    "initial_repair_run": {
+      "log_sha256": "90047f19f066d61a5928b0f3584efd5bb9d8f88fdc6a5c62a5afb04436ec4283",
+      "obsolete_test_expectation": "test_gateway_connection_and_config_builder expected 25 instead of 60"
+    },
+    "timezone": {
+      "dependency": "tzdata==2026.6",
+      "environment_marker": "sys_platform == 'win32'",
+      "wheel_sha256": "0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec",
+      "hash_enforced_install": true,
+      "dependency_check_passed": true,
+      "license": "Apache-2.0",
+      "osv_advisories": 0,
+      "upstream": "https://pypi.org/project/tzdata/2026.6/#files",
+      "zone": "America/New_York",
+      "winter_offset": "-05:00",
+      "summer_offset": "-04:00"
+    },
+    "windows_stage_probe": {
+      "replace_while_reader_held_handle": "WinError 5",
+      "replace_after_reader_closed": "ok",
+      "confirmed_as_original_failure_cause": false
+    },
+    "timeout_policy": {
+      "minimum_seconds": 1,
+      "maximum_seconds": 60,
+      "new_loopback_default_seconds": 60,
+      "existing_profile_values_preserved": true,
+      "transport_capped_by_session_deadline": true
+    },
+    "mock_cases": {
+      "bounded-loopback": {
+        "slow": {
+          "provider": "mock-a",
+          "reserved_tokens": 2156,
+          "reserved_cost_nano_usd": 0,
+          "estimated_tokens": 1132,
+          "reported_tokens": 1480,
+          "reasoning_tokens": 200,
+          "charged_tokens": 1480,
+          "reported_cost_nano_usd": 0,
+          "charged_nano_usd": 0,
+          "usage_state": "reconciled",
+          "requested_model": "test-model",
+          "returned_model": "authorized-upstream",
+          "latency_ms": 26014.109
+        },
+        "timeout": {
+          "provider": "mock-a",
+          "reserved_tokens": 2156,
+          "reserved_cost_nano_usd": 0,
+          "estimated_tokens": 1132,
+          "reported_tokens": null,
+          "reasoning_tokens": null,
+          "charged_tokens": 2156,
+          "reported_cost_nano_usd": null,
+          "charged_nano_usd": 0,
+          "usage_state": "pending",
+          "requested_model": "test-model",
+          "returned_model": null,
+          "latency_ms": 684.322
+        }
+      },
+      "late-cancelled-usage": {
+        "provider": "mock-a",
+        "reserved_tokens": 1644,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 1132,
+        "reported_tokens": 1480,
+        "reasoning_tokens": 200,
+        "charged_tokens": 1480,
+        "reported_cost_nano_usd": 0,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "test-model",
+        "returned_model": "authorized-upstream",
+        "latency_ms": 0.582
+      },
+      "supervisor-cancel": {
+        "state": "cancelled",
+        "terminal": {
+          "completed_cycles": 0,
+          "stop": "operator_cancelled"
+        },
+        "before_late_response": {
+          "provider": "mock-a",
+          "reserved_tokens": 2114,
+          "reserved_cost_nano_usd": 0,
+          "estimated_tokens": 1090,
+          "reported_tokens": null,
+          "reasoning_tokens": null,
+          "charged_tokens": null,
+          "reported_cost_nano_usd": null,
+          "charged_nano_usd": null,
+          "usage_state": "pending",
+          "requested_model": "test-model",
+          "returned_model": null,
+          "latency_ms": null
+        },
+        "after_late_response": {
+          "provider": "mock-a",
+          "reserved_tokens": 2114,
+          "reserved_cost_nano_usd": 0,
+          "estimated_tokens": 1090,
+          "reported_tokens": 1480,
+          "reasoning_tokens": 200,
+          "charged_tokens": 1480,
+          "reported_cost_nano_usd": 0,
+          "charged_nano_usd": 0,
+          "usage_state": "reconciled",
+          "requested_model": "test-model",
+          "returned_model": "authorized-upstream",
+          "latency_ms": 331.729
+        }
+      },
+      "supervisor-deadline": {
+        "state": "completed",
+        "terminal": {
+          "completed_cycles": 0,
+          "stop": "runtime_limit_exceeded"
+        },
+        "before_late_response": {
+          "provider": "mock-a",
+          "reserved_tokens": 2114,
+          "reserved_cost_nano_usd": 0,
+          "estimated_tokens": 1090,
+          "reported_tokens": null,
+          "reasoning_tokens": null,
+          "charged_tokens": null,
+          "reported_cost_nano_usd": null,
+          "charged_nano_usd": null,
+          "usage_state": "pending",
+          "requested_model": "test-model",
+          "returned_model": null,
+          "latency_ms": null
+        },
+        "after_late_response": {
+          "provider": "mock-a",
+          "reserved_tokens": 2114,
+          "reserved_cost_nano_usd": 0,
+          "estimated_tokens": 1090,
+          "reported_tokens": 1480,
+          "reasoning_tokens": 200,
+          "charged_tokens": 1480,
+          "reported_cost_nano_usd": 0,
+          "charged_nano_usd": 0,
+          "usage_state": "reconciled",
+          "requested_model": "test-model",
+          "returned_model": "authorized-upstream",
+          "latency_ms": 5328.365
+        }
+      },
+      "edge_mock_cycle": {
+        "stages": {
+          "initialization": "completed",
+          "provenance": "completed",
+          "observations": "completed",
+          "features": "completed",
+          "macro": "completed",
+          "forecast": "completed",
+          "council": "completed",
+          "proposal": "completed",
+          "validation": "completed",
+          "experiment": "completed",
+          "evaluation": "completed",
+          "critique": "completed",
+          "reflection": "completed",
+          "next-cycle": "completed",
+          "terminal": "completed"
+        },
+        "terminal": {
+          "completed_cycles": 1,
+          "stop": "maximum_cycle_count"
+        },
+        "usage": {
+          "attempts": 7,
+          "charged_nano_usd": 0,
+          "charged_tokens": 10360,
+          "estimated_nano_usd": 0,
+          "estimated_tokens": 7117,
+          "failed": 0,
+          "latency_ms": 555.567,
+          "overage": false,
+          "remaining_nano_usd": 0,
+          "remaining_requests": 0,
+          "remaining_tokens": 6024,
+          "reported_cost_nano_usd": 0,
+          "reported_tokens": 10360,
+          "reserved_tokens": 14285,
+          "spending_ceiling_nano_usd": 0,
+          "successful": 7,
+          "usage_unavailable": 0
+        }
+      }
+    },
+    "new_real_provider_requests": 0,
+    "real_provider_acceptance": "pending renewed operator authorization"
   }
 }

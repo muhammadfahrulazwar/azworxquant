@@ -15,7 +15,7 @@ from pathlib import Path
 import re
 import socket
 import threading
-from time import perf_counter
+from time import monotonic, perf_counter
 from types import MappingProxyType, SimpleNamespace
 from typing import Protocol
 from urllib.parse import urlsplit
@@ -39,7 +39,7 @@ IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:/@-]{0,127}")
 PATH = re.compile(r"(?:/[A-Za-z0-9_-]+)+")
 TRANSIENT = frozenset({"timeout", "unreachable", "http_502", "http_503", "http_504"})
 ATTEMPT_FAILURE = re.compile(
-    r"http_[1-5][0-9]{2}|timeout|unreachable|redirect_blocked|authentication_failed|"
+    r"http_[1-5][0-9]{2}|timeout|operator_cancelled|unreachable|redirect_blocked|authentication_failed|"
     r"network_destination_blocked|response_too_large|credential_in_response|"
     r"provider_unavailable|broker_duplicate_request|invalid_broker_request|broker_legacy_usage|"
     r"(?:provider_)?request_budget_exhausted|token_budget_exhausted|cost_budget_exhausted|"
@@ -450,7 +450,7 @@ class Transport(Protocol):
     def __call__(self, profile: ProviderProfile, path: str, secret: str, body: bytes | None) -> bytes: ...
 
 
-def http_transport(profile, path, secret, body):
+def http_transport(profile, path, secret, body, *, deadline=None):
     parts = endpoint(profile.api_base_url, profile.execution == "local", profile.non_loopback_approved)
     paths = (profile.chat_path, profile.embedding_path, profile.models_path, getattr(profile, "forecast_path", None))
     if path not in paths or not isinstance(path, str):
@@ -467,12 +467,41 @@ def http_transport(profile, path, secret, body):
                 raise AttemptError("network_destination_blocked")
         if not addresses:
             raise AttemptError("unreachable")
+        if deadline is not None:
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                raise TimeoutError
+            timeout = min(timeout, remaining)
         return socket.create_connection((str(addresses[0]), address[1]), timeout, source_address)
 
     connection_type = http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
     connection = connection_type(parts.hostname, port, timeout=profile.timeout_seconds)
     connection._create_connection = connect
+    timer = None
+    response = None
     try:
+        if deadline is not None:
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                raise TimeoutError
+            connection.timeout = min(connection.timeout, remaining)
+            connection.connect()
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                raise TimeoutError
+            connected_socket = connection.sock
+            connected_socket.settimeout(remaining)
+
+            def interrupt():
+                try:
+                    connected_socket.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+
+            # The socket timeout is per operation. Interrupt even a response that dribbles bytes.
+            timer = threading.Timer(remaining, interrupt)
+            timer.daemon = True
+            timer.start()
         headers = {"Accept": "application/json"}
         if secret:
             headers["Authorization"] = f"Bearer {secret}"
@@ -487,12 +516,21 @@ def http_transport(profile, path, secret, body):
             raise AttemptError("authentication_failed")
         if response.status != 200:
             raise AttemptError(f"http_{response.status}")
-        return response.read(profile.max_response_bytes + 1)
+        raw = response.read(profile.max_response_bytes + 1)
+        if deadline is not None and monotonic() >= deadline:
+            raise TimeoutError
+        return raw
     except TimeoutError:
         raise AttemptError("timeout") from None
     except (OSError, http.client.HTTPException):
+        if deadline is not None and monotonic() >= deadline:
+            raise AttemptError("timeout") from None
         raise AttemptError("unreachable") from None
     finally:
+        if timer is not None:
+            timer.cancel()
+        if response is not None:
+            response.close()
         connection.close()
 
 

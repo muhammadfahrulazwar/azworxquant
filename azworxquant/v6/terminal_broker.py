@@ -5,7 +5,7 @@ from hashlib import sha256
 import json
 import os
 import sqlite3
-from time import perf_counter
+from time import monotonic, perf_counter
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 
@@ -39,7 +39,8 @@ class TerminalBroker:
                         price.subscription_requests,
                     )
 
-    def __call__(self, provider_id, path, body, *, session_cfg, work, cycle):
+    def __call__(self, provider_id, path, body, *, session_cfg, work, cycle,
+                 deadline=None, cancelled=lambda: False):
         if session_cfg.get("mode") != "configured-external" or not session_cfg.get("external_authorized"):
             raise AttemptError("external_not_authorized")
         profile = self.registry.providers.get(provider_id)
@@ -107,13 +108,28 @@ class TerminalBroker:
         # Canonical request identity survives supervisor and worker restart.
         fingerprint = sha256(json.dumps([cycle, provider_id, path, payload], sort_keys=True).encode()).hexdigest()
         database = work.parent / "jobs.sqlite"
+
+        def check_active():
+            if cancelled():
+                raise AttemptError("operator_cancelled")
+            if deadline is not None and monotonic() >= deadline:
+                raise AttemptError("timeout")
+
+        check_active()
         self.reserve(database, work.name, fingerprint, profile, session_cfg, tokens,
                      pending["reserved_cost_nano_usd"], subscription, estimated=estimated, model=model)
         started = perf_counter()
         accounting = pending
         returned_model = None
         try:
-            raw = self.transport(profile, path, secret, body)
+            check_active()
+            request_deadline = monotonic() + profile.timeout_seconds
+            if deadline is not None:
+                request_deadline = min(request_deadline, deadline)
+            if self.transport is http_transport:
+                raw = http_transport(profile, path, secret, body, deadline=request_deadline)
+            else:
+                raw = self.transport(profile, path, secret, body)
             if len(raw) > profile.max_response_bytes:
                 raise AttemptError("response_too_large")
             if any(key.encode() in raw for key in secrets.values() if len(key) >= 4):
@@ -139,6 +155,9 @@ class TerminalBroker:
                 returned_model = identity
             if accounting["usage_state"] == "overage":
                 raise AttemptError("provider_usage_overage")
+            check_active()
+            if monotonic() >= request_deadline:
+                raise AttemptError("timeout")
         except AttemptError as exc:
             raise AttemptError(str(exc), metadata=accounting) from None
         finally:
@@ -292,6 +311,7 @@ def build_gateway_config(
     display_name="Configured Gateway",
     response_models=(),
     reservation_headroom_tokens=0,
+    timeout_seconds=None,
 ):
     """Build a Gateway schema v2 config for all Council roles using one gateway."""
     from azworxquant.v6 import orchestrator
@@ -300,6 +320,9 @@ def build_gateway_config(
     if tier == "paid":
         pricing.update({"fixed_nano_usd": fixed_nano_usd, "max_nano_usd_per_token": max_nano_usd_per_token})
     local = urlsplit(base_url).hostname in LOOPBACK_HOSTS
+    if timeout_seconds is None:
+        timeout_seconds = 60 if local else 10
+    timeout_seconds = integer(timeout_seconds, 1, 60)
     aliases = list(response_models)
     model_aliases = {model: aliases[0] if len(aliases) == 1 else aliases} if aliases else {}
     return {
@@ -314,7 +337,7 @@ def build_gateway_config(
                 "protocol": "openai-compatible",
                 "capabilities": ["chat", "structured_output"],
                 "json_response_format": True,
-                "timeout_seconds": 25 if local else 10,
+                "timeout_seconds": timeout_seconds,
                 "max_output_tokens": max_output_tokens,
                 "reservation_headroom_tokens": reservation_headroom_tokens,
                 "max_context_tokens": total_token_budget,

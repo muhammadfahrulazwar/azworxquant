@@ -447,7 +447,13 @@ const views = {
     headroomInput.type = 'number';
     headroomInput.min = '0'; headroomInput.max = '16384'; headroomInput.value = '512';
     headroomWrap.append(headroomInput);
-    adv.append(tierSelect.wrapper, budgetWrap, modelWrap, aliasesWrap, headroomWrap);
+    const timeoutWrap = el('label', 'Gateway timeout (seconds)');
+    const timeoutInput = el('input');
+    timeoutInput.type = 'number';
+    timeoutInput.min = '1'; timeoutInput.max = '60';
+    timeoutInput.placeholder = '60 local / 10 remote';
+    timeoutWrap.append(timeoutInput);
+    adv.append(tierSelect.wrapper, budgetWrap, modelWrap, aliasesWrap, headroomWrap, timeoutWrap);
 
     const statusBox = el('div');
     const btnRow = el('div', null, 'controls');
@@ -478,6 +484,7 @@ const views = {
       tier: tierSelect.select.value,
       cost_nano_usd: Number(budgetInput.value || 0),
       reservation_headroom_tokens: Number(headroomInput.value || 0),
+      timeout_seconds: timeoutInput.value ? Number(timeoutInput.value) : null,
       model: modelInput.value.trim(),
       response_models: aliasesInput.value.split(',').map(value => value.trim()).filter(Boolean),
     }, (result) => {
@@ -520,6 +527,7 @@ const views = {
         const profile = result.data.profiles.find(profile => profile.id === 'gateway');
         aliasesInput.value = [profile.aliases[saved.model] || []].flat().join(', ');
         headroomInput.value = String(profile.reservation_headroom_tokens);
+        timeoutInput.value = String(profile.timeout_seconds);
       }
     }
   },

@@ -792,7 +792,7 @@ class Mission22BTests(unittest.TestCase):
                 "tinsel-alpha-free", "deepseek-v4.1-flash-free",
             ))
             profile = parse_registry(combo_cfg).providers["gateway"]
-            self.assertEqual(profile.timeout_seconds, 25)
+            self.assertEqual(profile.timeout_seconds, 60)
             adapter = OpenAICompatibleAdapter(profile)
             response = {
                 "model": "tinsel-alpha-free",
@@ -890,6 +890,8 @@ class Mission22BTests(unittest.TestCase):
                         page.get_by_label("API Key (session-only)").fill("sk-edge-session-secret")
                         page.get_by_role("button", name="Test Connection").click()
                         page.get_by_text("Connection OK (route: auto)").wait_for(timeout=5000)
+                        page.get_by_text("Advanced Settings", exact=True).click()
+                        page.get_by_label("Gateway timeout (seconds)").fill("45")
                         page.get_by_role("button", name="Save & Connect").click()
                         page.get_by_text("Gateway connected and active for AI research features (session-only).").wait_for(timeout=5000)
                         self.assertEqual(page.get_by_label("API Key (session-only)").input_value(), "")
@@ -901,6 +903,7 @@ class Mission22BTests(unittest.TestCase):
                         browser.close()
                     saved_cfg = (root / "gateway_provider.json").read_text(encoding="utf-8")
                     self.assertNotIn("sk-edge-session-secret", saved_cfg)
+                    self.assertEqual(json.loads(saved_cfg)["providers"][0]["timeout_seconds"], 45)
                 finally:
                     server.should_exit = True
                     thread.join(timeout=5)

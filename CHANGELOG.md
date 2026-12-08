@@ -3,6 +3,7 @@
 ## V6.1 Mission 27B (2026-12-09)
 
 - Recorded Windows and Edge verification, one authorized 9Router acceptance attempt, and broker reconciliation against the router ledger. Live acceptance stopped on the ChallengerProposer transport timeout.
+- Added a configurable Gateway timeout capped by the Orchestrator deadline, late-response accounting, and a verified Windows timezone dependency. Corrected future-dated BLS test fixtures and hardened Windows worker progress publication.
 
 ## Unreleased — Phase 02B (2026-12-07)
 - Extend gated raw receipt capture, Decimal normalization, quality/recovery, candidate WebSocket protocol and immutable checkpoint.

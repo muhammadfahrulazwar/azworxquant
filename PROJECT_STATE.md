@@ -158,3 +158,9 @@ Gateway dan Terminal Broker memakai kontrak reservasi dan rekonsiliasi yang sama
 Launcher PowerShell, Microsoft Edge, discovery combo 9Router, dan enam tes terfokus Mission 27 terverifikasi pada Windows. Penerimaan provider nyata **FAIL**. Dari lima permintaan, empat peran selesai dan token respons 5.148 cocok dengan ledger 9Router. ChallengerProposer melewati timeout transport 25 detik. Broker mempertahankan reservasi 2.424 token dan sesi berhenti dengan nol siklus selesai. 9Router mencatat respons terlambat dengan 1.702 token. Kelima baris mencatat USD 0. Histori sesi terverifikasi dan permintaan tidak diulang. [Laporan lokal](docs/reports/AZWORXQUANT_V6_1_MISSION_27B_LOCAL_ACCEPTANCE.md) · [Bukti mesin](docs/v6/MISSION_27B_EVIDENCE.json)
 
 Regresi penuh Windows **FAIL** dengan 314 lulus, 14 skip, 7 kegagalan assertion dan 3 error dari 338 tes. Laporan mencatat temuan timezone Windows, BLS dan dua kegagalan workflow Terminal lama.
+
+#### Perbaikan dan kesiapan 27B
+
+Timeout Gateway dapat disetel 1–60 detik dengan nilai awal 60 untuk profil loopback baru. Deadline sesi dan pembatalan tetap mengontrol penyampaian hasil. Ledger broker mempertahankan reservasi bila usage belum diketahui dan membukukan usage valid yang tiba setelah sesi berhenti. Windows memakai wheel `tzdata==2026.6` dengan hash yang dipin. Fixture capture BLS dan publikasi status worker Windows telah diperbaiki. Penerimaan 9Router berikutnya menunggu otorisasi baru. Pengujian perbaikan hanya memakai mock.
+
+Regresi Windows final dengan Edge wajib **PASS**. Dari 343 tes, 329 lulus, 14 dilewati, dan nol gagal atau error. Kesepuluh tes yang sebelumnya bermasalah lulus. [Laporan perbaikan](docs/reports/AZWORXQUANT_V6_1_MISSION_27B_LOCAL_ACCEPTANCE.md) · [Bukti regresi](docs/v6/MISSION_27B_EVIDENCE.json)

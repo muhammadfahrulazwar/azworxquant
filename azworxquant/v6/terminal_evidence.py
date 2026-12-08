@@ -200,6 +200,7 @@ def providers(config_path, *, session_secrets=None):
             "endpoint": p.api_base_url, "capabilities": p.capabilities, "models": list(p.models),
             "aliases": dict(p.model_aliases), "credential_configured": bool(keys[p.id].strip()),
             "reservation_headroom_tokens": p.reservation_headroom_tokens,
+            "timeout_seconds": p.timeout_seconds,
             "limits": vars(p.limits), "fallback": "configured eligible routes or deterministic",
         } for p in registry.providers.values()],
         "routes": {role: [vars(route) for route in chain] for role, chain in registry.routes.items()},

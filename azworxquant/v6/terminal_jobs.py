@@ -5,6 +5,7 @@ from contextlib import closing, contextmanager
 from dataclasses import asdict
 from datetime import datetime, timezone
 import json
+from math import isfinite
 import os
 import re
 from pathlib import Path
@@ -132,6 +133,8 @@ class Jobs:
         self._lock = threading.Lock()
         self._shutdown = threading.Event()
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="synthetic-research")
+        self._broker_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="terminal-broker")
+        self._broker_future = None
         self.db("""CREATE TABLE IF NOT EXISTS jobs(
             id TEXT PRIMARY KEY, spec TEXT NOT NULL, state TEXT NOT NULL, stage TEXT NOT NULL,
             created TEXT NOT NULL, started TEXT, ended TEXT, duration REAL, error TEXT,
@@ -243,6 +246,10 @@ class Jobs:
             for name, path in self.research_sources.items():
                 child_env["AQ_RESEARCH_" + name.upper()] = str(path)
         generation = uuid4().hex
+        if is_session:
+            deadline = start + job["spec"]["session"]["wall_seconds"]
+            child_env["AQ_ORCHESTRATOR_DEADLINE"] = str(deadline)
+        broker_cancelled = threading.Event()
         if self.external_broker is not None:
             child_env["AQ_BROKER_GENERATION"] = generation
             child_env["AQ_BROKER_MOCK"] = "1" if getattr(self.external_broker, "mock", True) else "0"
@@ -254,6 +261,7 @@ class Jobs:
                     current = self.get(job_id)
                     tick = monotonic()
                     if is_session and current["cancel_requested"] and cancellation_started is None:
+                        broker_cancelled.set()
                         (work / "cancel.request").touch(exist_ok=True)
                         cancellation_started = tick
                     cancel_now = current["cancel_requested"] and (
@@ -283,8 +291,14 @@ class Jobs:
                         self.db("UPDATE jobs SET stage=? WHERE id=?", (stage, job_id))
                         self.log(job_id, stage)
                     if (is_session and job["spec"]["session"]["mode"] == "configured-external"
-                            and self.external_broker is not None and (work / f"broker_req_{generation}.json").exists()):
-                        self._handle_broker_request(work, job["spec"], generation)
+                            and self.external_broker is not None and tick < deadline
+                            and not broker_cancelled.is_set()
+                            and (self._broker_future is None or self._broker_future.done())
+                            and (work / f"broker_req_{generation}.json").exists()):
+                        self._broker_future = self._broker_executor.submit(
+                            self._handle_broker_request, work, job["spec"], generation, deadline,
+                            broker_cancelled, self.external_broker,
+                        )
                     self._shutdown.wait(0.08)
                 else:
                     if worker.returncode == 0:
@@ -292,6 +306,8 @@ class Jobs:
                         state, reason = "completed", None
         except (OSError, ValueError):
             reason = "worker_failed"
+        finally:
+            broker_cancelled.set()
         with self._lock:
             if state == "completed" and self.get(job_id)["cancel_requested"]:
                 state = "cancelled"
@@ -299,7 +315,7 @@ class Jobs:
             self.db("UPDATE jobs SET state=?,stage=?,ended=?,duration=?,error=? WHERE id=?",
                     (state, state, now(), round(monotonic() - start, 3), reason, job_id))
 
-    def _handle_broker_request(self, work, job_spec, generation):
+    def _handle_broker_request(self, work, job_spec, generation, deadline, broker_cancelled, broker):
         import base64
         from azworxquant.v6.ai_gateway import ATTEMPT_FAILURE, AttemptError
         from azworxquant.v6.runtime import _atomic_write_derived
@@ -307,24 +323,32 @@ class Jobs:
         req_path = work / f"broker_req_{generation}.json"
         request_id = None
         accounting = None
+
+        def cancelled():
+            return broker_cancelled.is_set() or self._shutdown.is_set()
+
         try:
             if (job_spec.get("kind") != "orchestrator"
                     or job_spec.get("session", {}).get("mode") != "configured-external"
                     or not job_spec.get("session", {}).get("external_authorized")):
                 raise AttemptError("external_not_authorized")
             req = json.loads(safe_file(work, f"broker_req_{generation}.json", limit=2 * 1024 * 1024).read_bytes())
-            if not isinstance(req, dict) or set(req) != {"id", "cycle", "provider", "path", "body_b64"}:
+            if not isinstance(req, dict) or set(req) != {"id", "cycle", "deadline", "provider", "path", "body_b64"}:
                 raise AttemptError("invalid_broker_request")
-            if (not all(isinstance(req[key], str) for key in req if key != "cycle")
+            if (not all(isinstance(req[key], str) for key in ("id", "provider", "path", "body_b64"))
                     or not re.fullmatch(r"[a-f0-9]{32}", req["id"])
+                    or type(req["deadline"]) not in (int, float) or not isfinite(req["deadline"])
                     or type(req["cycle"]) is not int
                     or not 1 <= req["cycle"] <= job_spec["session"]["max_cycles"]):
                 raise AttemptError("invalid_broker_request")
             request_id = req["id"]
+            deadline = min(req["deadline"], deadline)
             req_path.unlink(missing_ok=True)
             body = base64.b64decode(req["body_b64"], validate=True)
-            raw_resp = self.external_broker(req["provider"], req["path"], body,
-                                            session_cfg=job_spec["session"], work=work, cycle=req["cycle"])
+            raw_resp = broker(req["provider"], req["path"], body, session_cfg=job_spec["session"],
+                              work=work, cycle=req["cycle"], deadline=deadline, cancelled=cancelled)
+            if cancelled() or monotonic() >= deadline:
+                return
             _atomic_write_derived(
                 work / f"broker_resp_{generation}.json",
                 json.dumps({"id": request_id, "body_b64": base64.b64encode(raw_resp).decode("ascii")}, allow_nan=False).encode(),
@@ -341,12 +365,15 @@ class Jobs:
             reason = "provider_unavailable"
         req_path.unlink(missing_ok=True)
         self.log(work.name, "broker-error", reason)
+        if cancelled() or monotonic() >= deadline:
+            return
         _atomic_write_derived(work / f"broker_err_{generation}.json",
                               json.dumps({"id": request_id, "error": reason, "accounting": accounting}).encode())
 
     def close(self):
         self._shutdown.set()
         self._executor.shutdown(wait=True, cancel_futures=True)
+        self._broker_executor.shutdown(wait=True, cancel_futures=True)
         self.db("""UPDATE jobs SET state='failed',stage='failed',ended=?,error='terminal_stopped'
                    WHERE state='queued'""", (now(),))
         if os.name == "nt":

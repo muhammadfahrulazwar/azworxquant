@@ -367,6 +367,9 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
             cost_nano_usd = integer(body.get("cost_nano_usd", 0))
             token_budget = integer(body.get("token_budget", 16384), 256, 100000)
             headroom = integer(body.get("reservation_headroom_tokens", 512), 0, min(16384, token_budget))
+            timeout = body.get("timeout_seconds")
+            if timeout is not None:
+                timeout = integer(timeout, 1, 60)
         except ValueError:
             return error(400, "invalid_gateway_budget")
         model_override = body.get("model", "")
@@ -387,6 +390,7 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
             tier=tier,
             total_token_budget=token_budget,
             reservation_headroom_tokens=headroom,
+            timeout_seconds=timeout,
             cost_nano_usd=cost_nano_usd,
             provider_id="gateway",
             response_models=response_models,

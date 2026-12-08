@@ -1,6 +1,8 @@
 """Controlled exact overage, broker-owned reconciliation and Terminal workflow."""
+import base64
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.util import find_spec
 import json
 import os
@@ -9,13 +11,16 @@ import socket
 import sqlite3
 from tempfile import TemporaryDirectory
 import threading
+from time import monotonic
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
-from azworxquant.v6 import forecast_lab, orchestrator, research_evidence
+from azworxquant.v6 import forecast_lab, orchestrator, research_evidence, terminal_worker
 from azworxquant.v6.ai_gateway import AttemptError
 from azworxquant.v6.prediction import verified_predictions
-from azworxquant.v6.terminal_broker import TerminalBroker, accounting_history
-from test_v6_mission18 import Client, poll
+from azworxquant.v6.terminal_broker import TerminalBroker, accounting_history, build_gateway_config
+from test_v6_mission18 import Client, poll, require_terminal
 from test_v6_mission22b import _fake_external_transport, _write_gateway_config
 
 SPEC = {"mode": "configured-external", "external_authorized": True, "request_budget": 7,
@@ -23,12 +28,10 @@ SPEC = {"mode": "configured-external", "external_authorized": True, "request_bud
 
 
 def profile(root, headroom, port=None):
-    path = _write_gateway_config(root / "provider.json")
+    path = _write_gateway_config(root / "provider.json", port=port)
     cfg = json.loads(path.read_bytes())
     p = cfg["providers"][0]
     p.update(reservation_headroom_tokens=headroom, max_output_tokens=512)
-    if port:
-        p["api_base_url"] = f"http://127.0.0.1:{port}/v1"
     cfg["limits"]["tokens"] = p["limits"]["tokens"] = 16384
     p["model_aliases"] = {"test-model": "authorized-upstream"}
     path.write_text(json.dumps(cfg))
@@ -61,6 +64,113 @@ def save_evidence(name, body):
 
 
 class BrokerTests(unittest.TestCase):
+    def test_timeout_configuration_preserves_combo_routing(self):
+        base = "http://127.0.0.1:20128/v1"
+        for value, expected in ((None, 60), (1, 1), (45, 45), (60, 60)):
+            cfg = build_gateway_config(base, "azworxquant", timeout_seconds=value)
+            self.assertEqual(cfg["providers"][0]["timeout_seconds"], expected)
+            self.assertTrue(all(chain == [{"provider": "gateway", "model": "azworxquant"}]
+                                for chain in cfg["routes"].values()))
+        for invalid in (0, 61, True, 1.5, "60"):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                build_gateway_config(base, "azworxquant", timeout_seconds=invalid)
+
+    def test_loopback_gateway_slow_success_and_session_bounded_timeout(self):
+        sent = threading.Event()
+        release = threading.Event()
+        requests = []
+
+        class Provider(BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers["Content-Length"]))
+                requests.append(self.path)
+                if len(requests) == 1:
+                    # Reproduce a successful provider response beyond the former 25-second cap.
+                    threading.Event().wait(26)
+                else:
+                    release.wait(5)
+                raw = response(None, self.path, None, body)
+                try:
+                    self.send_response(200)
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.end_headers()
+                    self.wfile.write(raw)
+                except (ConnectionError, OSError):
+                    pass
+                finally:
+                    sent.set()
+
+            def log_message(self, *_args):
+                pass
+
+        with TemporaryDirectory() as temp, ThreadingHTTPServer(("127.0.0.1", 0), Provider) as server:
+            worker = threading.Thread(target=server.serve_forever, daemon=True)
+            worker.start()
+            try:
+                root = Path(temp)
+                path = profile(root, 1024, server.server_port)
+                cfg = json.loads(path.read_bytes())
+                cfg["providers"][0]["timeout_seconds"] = 60
+                path.write_text(json.dumps(cfg))
+                broker = TerminalBroker(path, {"mock-a": "fixture-secret"})
+                started = monotonic()
+                broker("mock-a", "/chat/completions", exact_body(), session_cfg=SPEC,
+                       work=root / "slow", cycle=1, deadline=started + 45)
+                slow, = accounting_history(root / "jobs.sqlite", "slow")
+                self.assertGreater(slow["latency_ms"], 25_000)
+                self.assertEqual(slow["charged_tokens"], 1480)
+                sent.clear()
+                started = monotonic()
+                with self.assertRaisesRegex(AttemptError, "^timeout$"):
+                    broker("mock-a", "/chat/completions", exact_body(), session_cfg=SPEC,
+                           work=root / "expired", cycle=1, deadline=started + 0.7)
+                self.assertLess(monotonic() - started, 3)
+                release.set()
+                self.assertTrue(sent.wait(5))
+                timed_out, = accounting_history(root / "jobs.sqlite", "expired")
+                self.assertIsNone(timed_out["reported_tokens"])
+                self.assertEqual(timed_out["charged_tokens"], 2156)
+                self.assertEqual(len(requests), 2)
+                save_evidence("bounded-loopback", {"slow": slow, "timeout": timed_out})
+            finally:
+                release.set()
+                server.shutdown()
+                worker.join()
+
+    def test_late_usage_is_booked_but_cancelled_response_is_discarded(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            cfg = profile(root, 512)
+            entered, release, cancelled = threading.Event(), threading.Event(), threading.Event()
+
+            def delayed(*args):
+                entered.set()
+                self.assertTrue(release.wait(5))
+                return response(*args)
+
+            broker = TerminalBroker(cfg, {"mock-a": "fixture-secret"}, transport=delayed)
+            arguments = ("mock-a", "/chat/completions", exact_body())
+            context = {"session_cfg": SPEC, "work": root / "late", "cycle": 1}
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                result = pool.submit(broker, *arguments, **context, cancelled=cancelled.is_set)
+                try:
+                    self.assertTrue(entered.wait(5))
+                    cancelled.set()
+                finally:
+                    release.set()
+                with self.assertRaisesRegex(AttemptError, "^operator_cancelled$"):
+                    result.result()
+            row, = accounting_history(root / "jobs.sqlite", "late")
+            self.assertEqual(row["charged_tokens"], 1480)
+            self.assertEqual(row["reported_cost_nano_usd"], 0)
+            restarted = TerminalBroker(cfg, {"mock-a": "fixture-secret"}, transport=response)
+            with self.assertRaisesRegex(AttemptError, "broker_duplicate_request"):
+                restarted(*arguments, **context)
+            with self.assertRaisesRegex(AttemptError, "^timeout$"):
+                restarted(*arguments, **{**context, "work": root / "not-sent"}, deadline=monotonic() - 1)
+            self.assertEqual(accounting_history(root / "jobs.sqlite", "not-sent"), [])
+            save_evidence("late-cancelled-usage", row)
+
     def test_exact_mission22b_overage_then_authorized_headroom(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)
@@ -167,7 +277,7 @@ class BrokerTests(unittest.TestCase):
 
 
 @contextmanager
-def terminal(root, bundle, license_path):
+def terminal(root, bundle=None, license_path=None, *, transport=response):
     import uvicorn
     from azworxquant.v6.terminal import create_app
 
@@ -181,7 +291,8 @@ def terminal(root, bundle, license_path):
     cfg["providers"][0]["api_key_env_var"] = "AQ_M27_TEST_SECRET"
     path.write_text(json.dumps(cfg))
     app = create_app(root / "jobs", port=port, bootstrap_token=token, provider_config=path,
-                     bundle=Path(bundle), license_path=Path(license_path), external_authorized=True, external_transport=response)
+                     bundle=Path(bundle) if bundle else None, license_path=Path(license_path) if license_path else None,
+                     external_authorized=True, external_transport=transport)
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
@@ -192,6 +303,76 @@ def terminal(root, bundle, license_path):
         server.should_exit = True
         thread.join(timeout=8)
         os.environ.pop("AQ_M27_TEST_SECRET", None)
+
+
+class SupervisorTests(unittest.TestCase):
+    def test_worker_ipc_accepts_response_after_old_30_second_cutoff(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            clock = [100.0]
+
+            def advance(_interval):
+                clock[0] = 131.0
+                request = json.loads((root / "broker_req_fixture.json").read_bytes())
+                self.assertEqual(request["deadline"], 149.0)
+                (root / "broker_resp_fixture.json").write_text(json.dumps({
+                    "id": request["id"], "body_b64": base64.b64encode(b"mock reply").decode(),
+                }))
+
+            exchange = terminal_worker.broker_transport(root, "fixture", 1, 149.0)
+            with patch.object(terminal_worker, "time", SimpleNamespace(monotonic=lambda: clock[0], sleep=advance)):
+                raw = exchange(SimpleNamespace(id="gateway"), "/chat/completions", "fixture-secret", exact_body())
+            self.assertEqual(raw, b"mock reply")
+            self.assertEqual(clock[0], 131.0)
+
+    def test_session_deadline_and_cancellation_do_not_wait_for_late_provider(self):
+        require_terminal()
+        entered, release = threading.Event(), threading.Event()
+        requests = []
+
+        def delayed(*args):
+            requests.append(args[1])
+            entered.set()
+            if not release.wait(16):
+                raise AssertionError("test did not release provider")
+            return response(*args)
+
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            with terminal(root, transport=delayed) as (origin, token):
+                client = Client(origin)
+                client.login(token)
+                for operator_cancel in (False, True):
+                    entered.clear()
+                    release.clear()
+                    try:
+                        status, job = client.call("/orchestrator", {
+                            **SPEC, "dataset": research_evidence.DATASET,
+                            "wall_seconds": 12 if operator_cancel else 6,
+                            "max_cycles": 1, "experiment_budget": 1,
+                        })
+                        self.assertEqual(status, 202)
+                        self.assertTrue(entered.wait(5))
+                        if operator_cancel:
+                            self.assertEqual(client.call("/jobs/" + job["id"] + "/cancel", {})[0], 200)
+                        route = "/orchestrator/" + job["id"]
+                        result = poll(lambda: client.call(route)[1],
+                                      lambda r: r["job"]["state"] in ("completed", "cancelled"), timeout=10)
+                        self.assertEqual(result["job"]["state"], "cancelled" if operator_cancel else "completed")
+                        self.assertEqual(result["trace"][-1]["output"]["stop"],
+                                         "operator_cancelled" if operator_cancel else "runtime_limit_exceeded")
+                        row, = result["broker_accounting"]
+                        self.assertIsNone(row["reported_tokens"])
+                    finally:
+                        release.set()
+                    settled = poll(lambda: accounting_history(root / "jobs" / "jobs.sqlite", job["id"]),
+                                   lambda rows: bool(rows) and rows[0]["reported_tokens"] is not None)
+                    self.assertEqual(settled[0]["charged_tokens"], 1480)
+                    save_evidence("supervisor-cancel" if operator_cancel else "supervisor-deadline", {
+                        "state": result["job"]["state"], "terminal": result["trace"][-1]["output"],
+                        "before_late_response": row, "after_late_response": settled[0],
+                    })
+                self.assertEqual(len(requests), 2)
 
 
 class ForecastTests(unittest.TestCase):

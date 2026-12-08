@@ -138,7 +138,7 @@ class PublicTerminalTests(unittest.TestCase):
         if source := os.getenv("AQ_M23_BLS"):
             shutil.copyfile(source, path)
         else:
-            offline_capture(path, at=datetime(2025, 6, 12, tzinfo=timezone.utc),
+            offline_capture(path, at=datetime(2025, 11, 12, tzinfo=timezone.utc),
                             raw=fixture().replace(b"2026", b"2025"))
 
     def test_authenticated_observed_api_keeps_synthetic_summary_separate(self):

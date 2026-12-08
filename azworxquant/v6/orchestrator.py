@@ -270,7 +270,7 @@ def session_owner(root):
 
 
 def run(root, cfg, *, stage_changed=lambda _: None, cancelled=lambda: False,
-        after_checkpoint=lambda _: None, sources=None):
+        after_checkpoint=lambda _: None, sources=None, supervisor_deadline=None):
     """Run under the terminal supervisor's exclusive workspace ownership."""
     checkpoint = root / "orchestrator.sqlite"
     for suffix in ("", "-journal", "-wal", "-shm"):
@@ -289,6 +289,8 @@ def run(root, cfg, *, stage_changed=lambda _: None, cancelled=lambda: False,
                 append(db, records, root.name, cfg, pending[1], pending[0], {}, started=pending[2],
                        seconds=None, status="failed", mode="mock", error="uncertain_provider_attempt")
         deadline = monotonic() + max(0, cfg.wall_seconds - sum(r["seconds"] or 0 for r in records))
+        if supervisor_deadline is not None:
+            deadline = min(deadline, supervisor_deadline)
         def guard():
             if cancelled():
                 raise Stop("operator_cancelled")
@@ -667,7 +669,7 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
             if source_binding(sources, mode=cfg.mode) != record("initialization")["output"]["provider_binding"]:
                 raise Stop("configured_provider_changed")
             broker_transport = sources.get("broker_transport")
-            transport = broker_transport(cycle) if broker_transport else sources["transport"]
+            transport = broker_transport(cycle, deadline) if broker_transport else sources["transport"]
             output = intel.external_council(
                 cfg, history,
                 intel.external_profile_binding(sources["provider"], paid_authorized=cfg.paid_authorized),
@@ -677,6 +679,8 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
                 external_mock=not broker_transport or sources.get("external_mock", True),
                 authoritative_broker=bool(broker_transport),
             )
+            if output["stop"] == "timeout" and monotonic() >= deadline:
+                output["stop"] = "runtime_limit_exceeded"
         elif cfg.mode == "configured-mock":
             if source_binding(sources) != record("initialization")["output"]["provider_binding"]:
                 raise Stop("configured_provider_changed")

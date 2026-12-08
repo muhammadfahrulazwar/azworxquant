@@ -23,7 +23,7 @@ def deny_network(event, _args):
         raise RuntimeError("offline terminal worker")
 
 
-def broker_transport(root, generation, cycle):
+def broker_transport(root, generation, cycle, deadline):
     from azworxquant.v6.ai_gateway import AttemptError
 
     req_path = root / f"broker_req_{generation}.json"
@@ -31,21 +31,23 @@ def broker_transport(root, generation, cycle):
     err_path = root / f"broker_err_{generation}.json"
 
     def exchange(profile, path, _secret, body):
+        if time.monotonic() >= deadline:
+            raise AttemptError("timeout")
         for p in (resp_path, err_path):
             p.unlink(missing_ok=True)
         request_id = uuid4().hex
         payload = {
             "id": request_id,
             "cycle": cycle,
+            "deadline": deadline,
             "provider": profile.id,
             "path": path,
             "body_b64": base64.b64encode(body).decode("ascii") if body is not None else None,
         }
         _atomic_write_derived(req_path, json.dumps(payload, allow_nan=False).encode())
-        deadline = time.monotonic() + 30.0
         while time.monotonic() < deadline:
             if (root / "cancel.request").exists():
-                raise AttemptError("cancelled")
+                raise AttemptError("operator_cancelled")
             if resp_path.exists():
                 data = json.loads(safe_file(root, f"broker_resp_{generation}.json", limit=2 * 1024 * 1024).read_bytes())
                 resp_path.unlink(missing_ok=True)
@@ -66,7 +68,15 @@ def execute(root):
     spec = validate_spec(json.loads(safe_file(root, "config.json", limit=4096).read_bytes()))
 
     def stage(value):
-        _atomic_write_derived(root / "stage", value.encode())
+        # Windows can temporarily deny replacement while the supervisor reads this status file.
+        for attempt in range(6):
+            try:
+                _atomic_write_derived(root / "stage", value.encode())
+                return
+            except PermissionError as exc:
+                if getattr(exc, "winerror", None) not in (5, 32) or attempt == 5:
+                    raise
+                time.sleep(0.02)
 
     result = {}
     if spec["kind"] == "forecast":
@@ -91,7 +101,9 @@ def execute(root):
             sources["broker_transport"] = partial(broker_transport, root, os.environ["AQ_BROKER_GENERATION"])
             sources["broker_managed"] = True
             sources["external_mock"] = os.environ.get("AQ_BROKER_MOCK") != "0"
-        trace = run(root, cfg, stage_changed=stage, cancelled=(root / "cancel.request").exists, sources=sources)
+        trace = run(root, cfg, stage_changed=stage, cancelled=(root / "cancel.request").exists, sources=sources,
+                    supervisor_deadline=float(os.environ["AQ_ORCHESTRATOR_DEADLINE"])
+                    if cfg.mode == "configured-external" else None)
         result["checkpoint"] = trace[-1]["id"]
     elif spec["kind"] == "strategy-lab":
         from azworxquant.v6.strategy_critique import critique

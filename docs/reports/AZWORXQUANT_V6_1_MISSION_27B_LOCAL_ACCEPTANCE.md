@@ -1,5 +1,7 @@
 # AZWORXQUANT V6.1 — Penerimaan Windows dan 9Router Mission 27B
 
+**Status perbaikan** — Regresi Windows dan Edge lulus. Penerimaan dengan 9Router menunggu otorisasi baru. Bukti percobaan provider awal dipertahankan di bawah.
+
 Pengujian 9 Desember 2026 WIB memakai commit `00bde1de98fad7125d3805b93fd3d30c73cc6335` pada Windows 11 x64, Python 3.13.17, dan Microsoft Edge 158.0.4370.61. Checkout di-fast-forward ke commit tersebut. File lokal `uv.lock` dipertahankan. Launcher PowerShell berhasil membuka Terminal. Pengujian memakai workspace sintetis baru di luar repo untuk menjaga workspace operator.
 
 ## Regresi Mission 27
@@ -34,6 +36,30 @@ Satu eksekusi `python -m unittest discover -s tests -v` memeriksa 338 tes dalam 
 - Skip mencakup kandidat NautilusTrader dan RC10 terisolasi, engine opsional, pembuatan symlink, artefak Chronos lokal, dan workbook revisi resmi.
 
 Simpan diagnostik Windows ini bersama bukti timeout. Pengujian ulang provider memerlukan otorisasi siklus baru. Rekonsiliasi sesi ini sudah mencakup baris terlambat dari 9Router.
+
+## Perbaikan setelah pengujian awal
+
+Batas transport dapat disimpan di **AI Gateway → Advanced Settings** pada rentang 1–60 detik. Profil lokal baru memakai 60 detik. Profil tersimpan mempertahankan nilai sebelumnya sampai operator memperbaruinya. Broker mengambil batas paling awal antara timeout profil dan deadline sesi monotonic. Worker IPC memakai deadline sesi yang sama, termasuk sisa waktu setelah pemulihan. Supervisor tetap memantau deadline dan pembatalan ketika transport aktif.
+
+Ledger SQLite tetap menahan token dan biaya sebelum permintaan dikirim. Penggunaan valid yang diterima broker setelah pembatalan atau deadline tetap dibukukan, sementara hasilnya dibuang untuk Council. Timeout jaringan tanpa respons lengkap mempertahankan reservasi. Duplikat atas permintaan yang sudah tercatat tetap diblokir setelah broker dimulai ulang. Combo, fallback internal router, izin, dan batas permintaan yang telah ada tetap digunakan.
+
+### Temuan dari sepuluh tes Windows
+
+- Enam tes terkait kalender atau capture BLS di Mission 23, 25, dan 26 dipengaruhi oleh `ZoneInfo("America/New_York")` yang gagal pada interpreter Windows awal. Wheel `tzdata==2026.6` berlisensi Apache-2.0, dipin untuk Windows, dan diinstal dengan verifikasi SHA-256. Pemeriksaan versi ini di OSV mengembalikan nol advisory. Probe menunjukkan UTC−05:00 pada Desember dan UTC−04:00 pada Juni. [Rilis dan hash wheel](https://pypi.org/project/tzdata/2026.6/#files)
+- Dua tes Terminal BLS menggunakan capture Juni 2025 untuk observasi September dan Oktober 2025. Fixture sekarang memakai 12 November 2025. Validator produksi tetap menolak observasi masa depan.
+- Dua tes workflow Mission 22 dan 22B lulus saat direproduksi secara terfokus. Penyebab persis kegagalan awal belum tercatat pada log worker. Probe terpisah mereproduksi `WinError 5` saat `os.replace` mengganti file tahap yang sedang dibaca Windows. Worker kini mencoba kembali publikasi status tahap secara terbatas bila Windows menolak penggantian file sementara. Percobaan ini berlaku pada file status lokal.
+
+### Verifikasi mock
+
+- HTTP loopback menyelesaikan respons setelah 26 detik dan merekonsiliasi 1.480 token. Panggilan terpisah dengan 0,7 detik tersisa berhenti pada deadline sesi. Broker mempertahankan 2.156 token karena usage tidak diterima sebelum koneksi ditutup.
+- Deadline dan pembatalan menutup masing-masing job ketika provider fixture masih tertahan. Kedua respons valid yang datang belakangan dicatat sebesar 1.480 token tanpa memulai tahap berikutnya. Tes pemulihan menjaga reservasi dan memblokir pemanggilan duplikat.
+- IPC mock menerima respons pada detik ke-31. UI Edge menyimpan timeout eksplisit 45 detik dan membersihkan kolom kunci setelah koneksi mock.
+- Suite pertama setelah perbaikan menghasilkan 328 lulus, 14 skip, dan satu kegagalan. Tes lama masih mengharapkan default 25 detik. Assertion diperbarui untuk default baru 60 detik.
+- Suite final pada Windows dengan Microsoft Edge wajib selesai dalam 345,827 detik. Dari 343 tes, 329 lulus, 14 dilewati, dan nol gagal atau error. Kesepuluh tes yang sebelumnya bermasalah dan seluruh 11 tes Mission 27 lulus. Rincian tes dan alasan skip tercatat dalam bukti mesin.
+
+### Penerimaan provider berikutnya
+
+Penerimaan 9Router tetap menunggu otorisasi operator yang baru. Verifikasi perbaikan menggunakan provider mock dan server HTTP fixture loopback. Pengaturan berikutnya memakai satu siklus sintetis sesuai runbook, dengan combo `azworxquant`, pemilihan model otomatis, dan kunci sesi baru melalui Terminal.
 
 ## Bukti
 
