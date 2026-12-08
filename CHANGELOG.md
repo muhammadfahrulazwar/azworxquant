@@ -142,3 +142,9 @@
 - The Windows regression verifies all seven loopback responses, proposal validation, one experiment, and history after restart.
 - Fixed authenticated Terminal Council calls through the supervisor broker. Added durable input-plus-output budget reservations, subscription checks and duplicate-request protection.
 - Verified accepted and rejected proposals and authentication errors against a controlled loopback provider. Trace and proposal provenance identify simulated responses as mock.
+
+## V6.1 Mission 23 — Public BLS macro evidence
+
+- Menambahkan akuisisi CPI BLS dan jadwal rilis melalui CLI terbatas dengan capture SQLite tersegel.
+- Menambahkan snapshot CPI deskriptif dan kalender UTC/Asia/Jakarta ke Terminal Macro Intelligence.
+- Mempertahankan cutoff akuisisi, riwayat revisi dan isolasi dari bukti sintetis serta inferensi eksternal.

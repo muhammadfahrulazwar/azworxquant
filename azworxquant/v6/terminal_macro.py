@@ -1,12 +1,12 @@
 """Typed, authenticated macro projections mounted inside the Research Terminal."""
 from dataclasses import asdict
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Annotated, Literal
 import sqlite3
 
 from fastapi import Query
 from fastapi.responses import JSONResponse
-from pydantic import AwareDatetime, BaseModel, field_validator
+from pydantic import AwareDatetime, BaseModel, Field, field_validator
 
 from azworxquant.v6.learning import OfflineRuleCouncilProvider
 from azworxquant.v6.macro import (DEMO_AS_OF, FIXTURE_SHA256, INDICATORS, SCHEMA,
@@ -25,6 +25,10 @@ class MacroQuery(BaseModel):
             return utc(value)
         except (TypeError, ValueError, OverflowError):
             raise ValueError("explicit ISO-8601 timestamp offset required") from None
+
+
+class PublicMacroQuery(MacroQuery):
+    as_of: AwareDatetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 class IndicatorView(BaseModel):
@@ -89,7 +93,7 @@ class FeatureView(BaseModel):
 
 class ProviderView(BaseModel):
     id: str
-    availability: Literal["synthetic", "offline-export", "deferred"]
+    availability: Literal["synthetic", "offline-export", "deferred", "operator-acquisition"]
     request_budget: int
     datasets: tuple[str, ...] = ()
     authentication: str | None = None
@@ -132,13 +136,26 @@ class Summary(BaseModel):
     mock_interpretation: str | None
 
 
-def mount_macro(app, ledger, profiles):
+def mount_macro(app, ledger, profiles, public_path):
+    @app.get("/api/v1/macro/public")
+    def observed(query: Annotated[PublicMacroQuery, Query()]):
+        from azworxquant.v6.macro_bls import analyst_context, public_snapshot
+
+        try:
+            view = public_snapshot(public_path, query.as_of)
+            return {**view, "analyst": analyst_context(view, descriptive=True)}
+        except (ValueError, OSError, sqlite3.Error, LookupError, TypeError):
+            return JSONResponse({"error": "artifact_integrity_failed"}, status_code=409)
+
 
     @app.get("/api/v1/macro/capabilities")
     def capabilities() -> Capabilities:
+        from azworxquant.v6.macro_bls import PROVIDER
+
+        active_profiles = profiles if any(p.id == PROVIDER.id for p in profiles) else (*profiles, PROVIDER)
         return Capabilities(schema_version=SCHEMA, fixture_sha256=FIXTURE_SHA256, demo_as_of=DEMO_AS_OF,
                             scope="development", source="synthetic", live_acquisition=False,
-                            live_inference=False, providers=provider_status(profiles))
+                            live_inference=False, providers=provider_status(active_profiles))
 
     @app.get("/api/v1/macro/indicators")
     def indicators() -> list[IndicatorView]:

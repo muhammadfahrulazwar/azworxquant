@@ -711,6 +711,38 @@ const views = {
     apply.type = 'submit';
     form.append(label, apply);
     overview.append(form);
+    const publicView = panel(parent, 'Official U.S. Bureau of Labor Statistics CPI');
+    const observed = await withNotice(publicView, () => api('/macro/public'));
+    if (observed) {
+      const zoned = (stamp, timeZone) => stamp ? new Intl.DateTimeFormat('en-GB', {
+        dateStyle: 'medium', timeStyle: 'short', timeZone,
+      }).format(new Date(stamp)) : 'Unavailable';
+      notice(publicView, 'Observed public data · Descriptive only · Exact release vintage unverified');
+      const latest = observed.latest;
+      if (!latest) notice(publicView, 'No local BLS capture is available.');
+      table(publicView, ['Series', 'Period', 'Latest', 'Previous', 'Change', 'Unit', 'Freshness'],
+        [[observed.series, latest?.period, latest?.actual, observed.previous?.actual,
+          observed.change, observed.unit, observed.freshness]]);
+      table(publicView, ['Event', 'UTC', 'Asia/Jakarta', ...(zone !== 'Asia/Jakarta' ? [zone] : [])],
+        [['Documented publication for this value', latest?.published], ['Scheduled release for period', latest?.scheduled],
+          ['Acquisition', latest?.acquired],
+          ['Next scheduled release', observed.next_scheduled?.scheduled]].map(([label, stamp]) =>
+          [label, zoned(stamp, 'UTC'), zoned(stamp, 'Asia/Jakarta'),
+            ...(zone !== 'Asia/Jakarta' ? [zoned(stamp, zone)] : [])]));
+      if (latest) {
+        const details = el('details');
+        details.append(el('summary', 'BLS observation and revision history'));
+        table(details, ['Period', 'Value', 'Previous vintage', 'Status', 'Acquired UTC', 'Source hash'],
+          [...observed.history].reverse().map(row =>
+            [row.period, row.actual, row.previous_vintage_value, row.status, zoned(row.acquired, 'UTC'),
+              short(row.source_sha256)]));
+        publicView.append(details);
+      }
+      const source = el('a', 'BLS series catalog and provenance');
+      source.href = observed.catalog;
+      source.rel = 'noopener noreferrer';
+      publicView.append(source);
+    }
     const result = el('div');
     parent.append(result);
     let active = 0;

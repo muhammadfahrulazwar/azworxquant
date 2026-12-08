@@ -12,6 +12,9 @@ from azworxquant.v6.macro import INDICATORS, Release, fixture_rows, utc
 
 FRED_ENDPOINT = "https://api.stlouisfed.org/fred/series/observations"
 FRED_RIGHTS = "https://fred.stlouisfed.org/legal/"
+BLS_SERIES = "CUSR0000SA0"
+BLS_ENDPOINT = "https://api.bls.gov/publicAPI/v2/timeseries/data/" + BLS_SERIES
+BLS_RIGHTS = "https://www.bls.gov/bls/linksite.htm"
 MAX_EXPORT = 256 * 1024
 MAX_OBSERVATIONS = 1000
 
@@ -19,7 +22,7 @@ MAX_OBSERVATIONS = 1000
 @dataclass(frozen=True)
 class ProviderProfile:
     id: str
-    adapter: Literal["fixture", "fred-export"]
+    adapter: Literal["fixture", "fred-export", "bls-public"]
     datasets: tuple[str, ...]
     endpoint: str | None
     authentication: Literal["none", "api-key"]
@@ -38,9 +41,10 @@ class ProviderProfile:
                 or len(set(self.datasets)) != len(self.datasets)):
             raise ValueError("invalid macro datasets")
         object.__setattr__(self, "datasets", tuple(self.datasets))
-        if (self.adapter not in ("fixture", "fred-export")
+        if (self.adapter not in ("fixture", "fred-export", "bls-public")
                 or (self.endpoint, self.authentication) != {
-                    "fixture": (None, "none"), "fred-export": (FRED_ENDPOINT, "api-key")
+                    "fixture": (None, "none"), "fred-export": (FRED_ENDPOINT, "api-key"),
+                    "bls-public": (BLS_ENDPOINT, "none")
                 }[self.adapter]):
             raise ValueError("unapproved macro provider endpoint or authentication")
         if (self.credential_env is not None and (self.authentication != "api-key"
@@ -48,10 +52,12 @@ class ProviderProfile:
                 or not re.fullmatch(r"AZWORX_MACRO_[A-Z0-9_]+", self.credential_env))):
             raise ValueError("invalid macro credential reference")
         if (type(self.rate_per_minute) is not int or type(self.request_budget) is not int
-                or self.rate_per_minute != 0 or self.request_budget != 0):
+                or (self.rate_per_minute, self.request_budget) != ((0, 2) if self.adapter == "bls-public" else (0, 0))):
             raise ValueError("macro network unavailable")
         if (type(self.retain) is not bool or type(self.redistribute) is not bool or self.redistribute
-                or self.rights_reference != ("repository synthetic fixture" if self.adapter == "fixture" else FRED_RIGHTS)):
+                or self.rights_reference != {"fixture": "repository synthetic fixture", "fred-export": FRED_RIGHTS,
+                                             "bls-public": BLS_RIGHTS}[self.adapter]
+                or (self.adapter == "bls-public" and self.datasets != ("CPIAUCSL",))):
             raise ValueError("invalid macro data rights")
 
     def public(self):
@@ -60,9 +66,11 @@ class ProviderProfile:
                 "request_budget": self.request_budget, "rate_per_minute": self.rate_per_minute,
                 "rights_reference": self.rights_reference, "retain": self.retain,
                 "redistribute": self.redistribute, "credential_reference_configured": bool(self.credential_env),
-                "availability": "synthetic" if self.adapter == "fixture" else "offline-export",
+                "availability": {"fixture": "synthetic", "fred-export": "offline-export",
+                                 "bls-public": "operator-acquisition"}[self.adapter],
                 "publication_precision": "UTC timestamp" if self.adapter == "fixture" else "unknown",
-                "revision_support": "timestamped vintages" if self.adapter == "fixture" else "date labels only"}
+                "revision_support": {"fixture": "timestamped vintages", "fred-export": "date labels only",
+                                     "bls-public": "acquisition snapshots"}[self.adapter]}
 
 
 class MacroProvider(Protocol):

@@ -232,3 +232,14 @@
 | Operator Windows | VERIFICATION PENDING ON FIXED REVISION | PowerShell, Microsoft Edge, workspace persisten, konflik port, lock dan restart Windows. |
 
 [Temuan audit dan verifikasi](../reports/AZWORXQUANT_V6_1_MISSION_22B_WINDOWS_VERIFICATION_REPORT.md) · [Manifest bukti](MISSION_22B_EVIDENCE.json)
+
+## Mission 23
+
+| Komponen | Status | Bukti dan batas |
+| --- | --- | --- |
+| BLS CPI `CUSR0000SA0` | Terintegrasi | Akuisisi API khusus seri, byte sumber dan timestamp akuisisi tersegel, snapshot terautentikasi. |
+| Kalender CPI BLS | Terintegrasi | Jadwal Eastern Time dikonversi ke UTC dan ditampilkan bersama Asia/Jakarta. |
+| Vintage publikasi CPI | Belum tersedia | Snapshot API bersifat deskriptif dan tidak masuk evaluasi historis. |
+| MacroAnalyst dan Orchestrator | Terintegrasi terbatas | Preview lokal deskriptif dan evaluasi eligibilitas pada cutoff sesi sintetis. Jalur eksternal tidak menerima data BLS. |
+
+[Inventaris](MISSION_23_MACRO_DATA_INVENTORY.md) · [Runbook](MISSION_23_RUNBOOK.md)

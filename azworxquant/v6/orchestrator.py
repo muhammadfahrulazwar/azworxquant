@@ -595,7 +595,15 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
     if stage == "macro":
         if "macro" not in cfg.enabled_evidence:
             return {"available": False, "mode": "unavailable", "reason": "source_disabled"}
-        return aligned.macro_report(identity)
+        report = aligned.macro_report(identity)
+        if cfg.mode != "configured-external" and (public := sources.get("public_macro")):
+            from azworxquant.v6.macro_bls import analyst_context, public_snapshot
+
+            context = analyst_context(public_snapshot(public, identity.cutoff))
+            report = aligned.envelope(identity, "macro", {**report["payload"], "public_bls": context},
+                                      observed_at=identity.cutoff, available_at=identity.cutoff,
+                                      artifact_sha256=aligned.FINGERPRINT)
+        return report
     if stage == "forecast":
         if "forecast" not in cfg.enabled_evidence:
             return {"available": False, "mode": "unavailable", "reason": "source_disabled"}
@@ -646,6 +654,8 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
             "Evaluator": {"development_experiments": len(causal_memory), "independent_evaluation": False},
             "ReflectionArchivist": {"prior_episodes": [item["episode"] for item in memory]},
         }
+        if cfg.mode != "configured-external" and "public_bls" in macro:
+            scoped["MacroAnalyst"]["public_bls"] = macro["public_bls"]
         if cfg.mode == "configured-external":
             if not cfg.external_authorized:
                 raise Stop("external_not_authorized")

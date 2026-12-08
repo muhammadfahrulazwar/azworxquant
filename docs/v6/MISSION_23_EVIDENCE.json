@@ -1,0 +1,214 @@
+{
+  "schema": 1,
+  "mission": 23,
+  "baseline": "c431c86d90a87cbbe24db081db63745e79eeb379",
+  "execution": {
+    "platform": "Codex Cloud Linux x86_64",
+    "python": "3.13.5",
+    "browser": "Chromium",
+    "browser_timezone": "Asia/Jakarta",
+    "windows_verified": false
+  },
+  "official_sources": {
+    "series": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUSR0000SA0",
+    "catalog": "https://data.bls.gov/timeseries/CUSR0000SA0",
+    "rights": "https://www.bls.gov/bls/linksite.htm",
+    "calendar": "https://www.bls.gov/schedule/news_release/cpi.htm",
+    "release_archive": "https://www.bls.gov/news.release/archives/cpi_11102026.htm",
+    "seasonal_revisions": "https://www.bls.gov/cpi/seasonal-adjustment/"
+  },
+  "acquisition": {
+    "request_count": 2,
+    "latest": {
+      "provider": "bls-public",
+      "indicator": "CPIAUCSL",
+      "period": "2026-10-01",
+      "vintage": "2c2d03380adf1182b8bbc6c48ba3bf3454ce34ed",
+      "status": "published",
+      "acquired": "2026-12-08T17:25:30.595933+00:00",
+      "source": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUSR0000SA0",
+      "partition": "development",
+      "kind": "observed",
+      "scheduled": "2026-11-10T13:30:00+00:00",
+      "published": null,
+      "actual": "337.476",
+      "previous": null,
+      "revised_previous": null,
+      "consensus": null,
+      "consensus_source": null,
+      "consensus_at": null,
+      "publication_verified": false,
+      "series": "CUSR0000SA0",
+      "unit": "index 1982\u201384=100 (seasonally adjusted)",
+      "source_sha256": "86f67dafbef502d4221f45af77e35c307646b214a874d490e317913d64bb012f",
+      "previous_vintage_value": null,
+      "last_checked": "2026-12-08T17:25:30.595933+00:00",
+      "historical_eligible": false,
+      "schedule_evidence": {
+        "period": "2026-10-01",
+        "scheduled": "2026-11-10T13:30:00+00:00",
+        "source": "https://www.bls.gov/schedule/news_release/cpi.htm",
+        "source_sha256": "03d8ae706002d30efe72ab92b71902a4a58d3f5b17a7fcc5b06eafc2a1ee752f"
+      }
+    },
+    "previous": {
+      "provider": "bls-public",
+      "indicator": "CPIAUCSL",
+      "period": "2026-09-01",
+      "vintage": "2c2d03380adf1182b8bbc6c48ba3bf3454ce34ed",
+      "status": "published",
+      "acquired": "2026-12-08T17:25:30.595933+00:00",
+      "source": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUSR0000SA0",
+      "partition": "development",
+      "kind": "observed",
+      "scheduled": null,
+      "published": null,
+      "actual": "336.298",
+      "previous": null,
+      "revised_previous": null,
+      "consensus": null,
+      "consensus_source": null,
+      "consensus_at": null,
+      "publication_verified": false,
+      "series": "CUSR0000SA0",
+      "unit": "index 1982\u201384=100 (seasonally adjusted)",
+      "source_sha256": "86f67dafbef502d4221f45af77e35c307646b214a874d490e317913d64bb012f",
+      "previous_vintage_value": null,
+      "last_checked": "2026-12-08T17:25:30.595933+00:00",
+      "historical_eligible": false
+    },
+    "change": "1.178",
+    "next_scheduled": {
+      "period": "2026-11-01",
+      "scheduled": "2026-12-10T13:30:00+00:00",
+      "source": "https://www.bls.gov/schedule/news_release/cpi.htm",
+      "source_sha256": "03d8ae706002d30efe72ab92b71902a4a58d3f5b17a7fcc5b06eafc2a1ee752f"
+    },
+    "observations": 34,
+    "missing": [
+      "2025-10-01"
+    ],
+    "historical_eligible": 0,
+    "archive_embargo_utc": "2026-11-10T13:30:00+00:00",
+    "publication_status": "exact_release_vintage_unverified"
+  },
+  "orchestrator": {
+    "macro_context": {
+      "cutoff": "2026-01-12T15:03:30+00:00",
+      "historical_eligible": 0,
+      "mode": "deterministic",
+      "reason": "exact_release_vintage_unverified",
+      "series": "CUSR0000SA0",
+      "status": "unavailable"
+    },
+    "final": {
+      "completed_cycles": 1,
+      "stop": "maximum_cycle_count"
+    }
+  },
+  "tests": {
+    "baseline": {
+      "total": 307,
+      "pass": 294,
+      "skip": 13,
+      "fail": 0,
+      "error": 0,
+      "seconds": 113.382,
+      "skip_reasons": {
+        "isolated NautilusTrader candidate not installed": 5,
+        "isolated RC10 environment required": 5,
+        "Microsoft Edge browser test requires Windows and playwright": 1,
+        "Windows PowerShell launcher test requires Windows": 1,
+        "optional engine unavailable": 1
+      }
+    },
+    "mission23": {
+      "total": 315,
+      "pass": 302,
+      "skip": 13,
+      "fail": 0,
+      "error": 0,
+      "seconds": 123.288,
+      "skip_reasons": {
+        "isolated NautilusTrader candidate not installed": 5,
+        "isolated RC10 environment required": 5,
+        "Microsoft Edge browser test requires Windows and playwright": 1,
+        "Windows PowerShell launcher test requires Windows": 1,
+        "optional engine unavailable": 1
+      }
+    }
+  },
+  "measurements": {
+    "read_runs": 31,
+    "median_read_ms": 12.988708000193583,
+    "max_read_ms": 22.45489900087705,
+    "sqlite_bytes": 73728,
+    "observations": 34,
+    "historical_eligible": 0
+  },
+  "restrictions": {
+    "historical_admission": "closed",
+    "publication_age_deadline": "2026-12-10T10:08:15.108030+07:00",
+    "live_external_ai_requests": 0,
+    "broker_orders": 0
+  },
+  "mission22b_backlog": {
+    "stop": "provider_usage_overage",
+    "reported_tokens": 1480,
+    "reserved_tokens": 1132
+  },
+  "files": {
+    "screenshots/bls-desktop.png": {
+      "sha256": "0a78069afd1362ec6c70c9a734661b9cf225bc5397a59f1e08fe118fed10ab2a",
+      "bytes": 1046733
+    },
+    "screenshots/bls-mobile.png": {
+      "sha256": "84d401d17055ce39f109d429a732ad5789d13b3f1afde2011b50d0b40e0a537e",
+      "bytes": 506878
+    },
+    "baseline-tests.log": {
+      "sha256": "59fb6e8fe5bf912898fbf20764f0590d3b8df7f4a5953f1b4485024d1a6a674c",
+      "bytes": 51828
+    },
+    "regression-tests.log": {
+      "sha256": "04362be2969ccd3419be97796d946c476ace1a3ae77cb4c705ff0b07d144ed8a",
+      "bytes": 53047
+    },
+    "bls-cpi.raw.json": {
+      "sha256": "86f67dafbef502d4221f45af77e35c307646b214a874d490e317913d64bb012f",
+      "bytes": 3203
+    },
+    "bls-calendar.raw": {
+      "sha256": "03d8ae706002d30efe72ab92b71902a4a58d3f5b17a7fcc5b06eafc2a1ee752f",
+      "bytes": 55415
+    },
+    "rights.raw": {
+      "sha256": "4083120d2f633012b0822a57d324a69a35a9dfa2ae02b74376efea9234f6f835",
+      "bytes": 46844
+    },
+    "series.raw": {
+      "sha256": "e7013328f204cdf2697dfe3a202fe5e6ace667a6116b045235e13a8b46b954f9",
+      "bytes": 65951
+    },
+    "october-release.raw": {
+      "sha256": "f7eb0a8d92b7eb1cb094d8d9fabf863b4f5d566129d3a786264a92411edefdda",
+      "bytes": 1366786
+    },
+    "live/macro-bls.sqlite": {
+      "sha256": "ccccb5fe6a8699891d94a351cb4c81a437b663470be2aa47f90bbe6b91171b54",
+      "bytes": 73728
+    },
+    "verified-snapshot.json": {
+      "sha256": "001981a1170857ec4b59ba6e4cb6a09e339a3869a7b7c7e1047965c4323cf696",
+      "bytes": 35567
+    },
+    "measurements.json": {
+      "sha256": "8281a8d210a31bf3abcb3993ae9f59ee6626da9a0e82394a93e894cec83bf185",
+      "bytes": 173
+    },
+    "orchestrator-trace.json": {
+      "sha256": "1814ac0051e042096335e6b71f872f4ccdc2e7b80d756652f2ac2212dc074be5",
+      "bytes": 58941
+    }
+  }
+}

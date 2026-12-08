@@ -150,7 +150,12 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
     macro_ledger = seed_fixture(macro_path)
     macro_profiles = load_profiles(macro_config) if macro_config else ()
 
+    bls_path = workspace / "macro-bls.sqlite"
     research_sources = {}
+    if bls_path.exists() or bls_path.is_symlink():
+        from azworxquant.v6.macro_bls import MAX_DATABASE
+
+        research_sources["public_macro"] = safe_file(workspace, bls_path.name, limit=MAX_DATABASE)
     for key, path in (("provider", provider_config), ("mock", research_mock), ("chronos", research_chronos)):
         if path and (key != "provider" or research_mock or external_authorized):
             path = Path(path).absolute()
@@ -506,7 +511,7 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
         return schema
 
     app.openapi = local_openapi
-    mount_macro(app, macro_ledger, macro_profiles)
+    mount_macro(app, macro_ledger, macro_profiles, bls_path)
     mount_strategy_lab(app, workspace, JobSubmission, JobStatus)
     mount_orchestrator(app, workspace)
     return app

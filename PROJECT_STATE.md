@@ -130,3 +130,9 @@ Acceptance Windows dari `6558ecf` mengonfirmasi discovery combo 9Router `azworxq
 Preflight siklus tambahan menahan pengiriman karena 9Router 0.5.128 dapat meneruskan ulang permintaan combo `smart` setelah kegagalan upstream. Satu anggota juga belum memiliki tarif gratis yang terverifikasi. Tidak ada siklus atau permintaan provider tambahan. [Bukti preflight](docs/v6/MISSION_22B_EVIDENCE.json)
 
 Setelah fallback upstream diotorisasi dan combo dibatasi ke model gratis terverifikasi, sesi nyata berhenti pada `provider_usage_overage` di peran pertama. Broker mencatat 1.480 token terhadap reservasi 1.132 token dan nol biaya. Histori sesi tersedia setelah reload, dengan nol siklus selesai. [Bukti acceptance lokal](docs/reports/AZWORXQUANT_V6_1_MISSION_22B_LOCAL_ACCEPTANCE.md)
+
+### V6.1 Mission 23
+
+Macro Intelligence mengakuisisi CPI-U All Items SA BLS `CUSR0000SA0` dan kalender publik dengan dua GET terbatas. SQLite menyegel byte resmi per capture. Data muncul sebagai observasi deskriptif di Terminal, terpisah dari fixture dan eksperimen sintetis. Tidak ada vintage API yang dinyatakan eligible untuk evaluasi historis. [Runbook](docs/v6/MISSION_23_RUNBOOK.md)
+
+Backlog independen Mission 22B tetap terbuka. Provider melaporkan 1.480 token terhadap reservasi 1.132 token dan workflow berhenti pada `provider_usage_overage`. Penerimaan provider nyata belum selesai. [Laporan penerimaan](docs/reports/AZWORXQUANT_V6_1_MISSION_22B_LOCAL_ACCEPTANCE.md)

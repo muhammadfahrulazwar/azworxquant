@@ -85,7 +85,7 @@ def execute(root):
             raise ValueError("session configuration does not match queued job")
         cfg = configuration(spec["session"])
         result["memory_limit_enforced"] = limits(cfg)
-        sources = {key: Path(value) for key in ("provider", "mock", "chronos")
+        sources = {key: Path(value) for key in ("provider", "mock", "chronos", "public_macro")
                    if (value := os.environ.get("AQ_RESEARCH_" + key.upper()))}
         if cfg.mode == "configured-external":
             sources["broker_transport"] = partial(broker_transport, root, os.environ["AQ_BROKER_GENERATION"])
