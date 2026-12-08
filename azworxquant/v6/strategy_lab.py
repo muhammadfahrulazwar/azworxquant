@@ -158,18 +158,12 @@ def software_identity():
     return digest({name: checksum(Path(__file__).with_name(name).read_bytes()) for name in paths})
 
 
-def build_experiment(config):
-    from azworxquant.v6.runtime import _run_reference_slice
+def experiment_manifest(config, recipe, sessions):
     from azworxquant.v6.strategy_features import registry
-
-    started = perf_counter()
-    deadline = started + config.wall_seconds
-    recipe, sessions = fixture()
-    sealed = datetime.fromisoformat(recipe["sealed_holdout"]["start_utc"])
     policy = {**asdict(RiskPolicy()), "max_entries": RiskPolicy.max_entries, "stop_usd": STOP,
               "cooldown_s": COOLDOWN.total_seconds(), "max_hold_s": MAX_HOLD.total_seconds(),
               "signal_ttl_s": SIGNAL_TTL.total_seconds()}
-    manifest = {
+    return {
         "schema": 1, "instrument": "XAU/USD.V6SIM", "synthetic": True,
         "engine": "stdlib-reference-lab-v1", "engine_version": 1, "software_sha256": software_identity(),
         "configuration": asdict(config), "configuration_sha256": digest(asdict(config)),
@@ -182,9 +176,20 @@ def build_experiment(config):
                      "fill_model": "first later observed quote after latency; price on executable side including slip"},
         "scenarios": SCENARIOS,
     }
+
+
+def build_experiment(config, *, deadline=None, before_trial=lambda: None):
+    from azworxquant.v6.runtime import _run_reference_slice
+
+    started = perf_counter()
+    deadline = min(started + config.wall_seconds, deadline) if deadline is not None else started + config.wall_seconds
+    recipe, sessions = fixture()
+    sealed = datetime.fromisoformat(recipe["sealed_holdout"]["start_utc"])
+    manifest = experiment_manifest(config, recipe, sessions)
     rows = []
     telemetry = {}
     def simulate(session, partition, strategy, params, scenario, fold):
+        before_trial()
         if len(rows) >= config.max_runs:
             raise ValueError("experiment count exhausted")
         begin = perf_counter()
@@ -228,11 +233,11 @@ def build_experiment(config):
                     "peak_rss_bytes": peak_memory()}
 
 
-def execute(database: Path, config: Configuration):
+def execute(database: Path, config: Configuration, *, deadline=None, before_trial=lambda: None):
     config = configuration(asdict(config))
     with localcontext() as ctx:
         ctx.prec = 28
-        evidence, timing = build_experiment(config)
+        evidence, timing = build_experiment(config, deadline=deadline, before_trial=before_trial)
     key = digest(evidence["manifest"])
     body = encode(evidence)
     with closing(sqlite3.connect(database)) as db, db:
@@ -246,6 +251,20 @@ def execute(database: Path, config: Configuration):
         if encode(saved["evidence"]) != body:
             raise ValueError("repeated research batch differs")
     return key
+
+
+
+def cached_experiment(database, config, *, deadline=None, before_trial=lambda: None):
+    """Resolve the exact verified batch before spending replay resources."""
+    key = digest(experiment_manifest(config, *fixture()))
+    if database.exists():
+        from azworxquant.v6.terminal_jobs import open_readonly
+        with open_readonly(database.parent, database.name) as db:
+            exists = db.execute("SELECT 1 FROM strategy_batches WHERE id=?", (key,)).fetchone()
+            if exists:
+                read_experiment(db, key)
+                return key, True
+    return execute(database, config, deadline=deadline, before_trial=before_trial), False
 
 
 def read_experiment(db, key):

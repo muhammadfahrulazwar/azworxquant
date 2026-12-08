@@ -1,0 +1,517 @@
+"""Operator-started synthetic research with sealed, replayable SQLite checkpoints."""
+from contextlib import closing, contextmanager
+from dataclasses import asdict, dataclass
+from decimal import Decimal
+from itertools import product
+import json
+import sqlite3
+from time import monotonic
+
+from azworxquant.v6 import strategy_lab as lab
+from azworxquant.v6.ai_gateway import ROLES, integer
+from azworxquant.v6.candles import CandleAggregator
+from azworxquant.v6.council import register_experiment
+from azworxquant.v6.ledger import encode
+from azworxquant.v6.learning import ingest_experiment, museum_of_failures, verified_episodes
+from azworxquant.v6.knowledge_graph import build_knowledge_graph
+from azworxquant.v6.strategy_features import DIPS, LOOKBACKS, FeatureStream
+from azworxquant.v6.structure import MarketStructure
+from azworxquant.v6.terminal_jobs import now, open_readonly, safe_file
+
+BOOT = ("initialization", "provenance", "observations", "features", "macro", "forecast")
+CYCLE = ("council", "proposal", "validation", "experiment", "evaluation", "critique", "reflection", "next-cycle")
+SOURCES = ("market", "structure", "macro", "forecast", "memory")
+ALL_STAGES = (*BOOT, *CYCLE, "terminal")
+
+
+@dataclass(frozen=True)
+class SessionConfig:
+    objective: str = "Compare causal S3 parameters with matched synthetic baselines"
+    dataset: str = "strategy-lab-v1"
+    policy: str = "synthetic-research-v1"
+    lookbacks: tuple = LOOKBACKS
+    dip_cents: tuple = (20,)
+    enabled_evidence: tuple = SOURCES
+    required_evidence: tuple = ("market", "structure")
+    mode: str = "deterministic"
+    routes: tuple = ("mock-a", "mock-b", "mock-a", "mock-b", "mock-a", "mock-b", "mock-a")
+    fallback_roles: tuple = ()
+    provider_request_budget: int = 63
+    max_cycles: int = 3
+    experiment_budget: int = 3
+    request_budget: int = 21
+    token_budget: int = 16384
+    cost_budget: int = 0
+    wall_seconds: int = 25
+    memory_mib: int = 256
+    concurrency: int = 1
+
+
+def configuration(raw):
+    cfg = SessionConfig(**raw)
+    if (cfg.dataset != "strategy-lab-v1" or cfg.policy != "synthetic-research-v1"
+            or cfg.mode not in ("deterministic", "mock")
+            or not isinstance(cfg.objective, str) or not 1 <= len(cfg.objective.strip()) <= 160
+            or not cfg.objective.isprintable()):
+        raise ValueError("invalid research session scope")
+    for name, low, high in (
+        ("max_cycles", 1, 9), ("experiment_budget", 0, 9), ("request_budget", 0, 63),
+        ("provider_request_budget", 0, 63), ("token_budget", 0, 100000), ("cost_budget", 0, 0), ("wall_seconds", 1, 30),
+        ("memory_mib", 128, 512), ("concurrency", 1, 1),
+    ):
+        integer(getattr(cfg, name), low, high)
+    values = asdict(cfg)
+    for name, allowed in (("lookbacks", LOOKBACKS), ("dip_cents", DIPS), ("required_evidence", SOURCES),
+                          ("enabled_evidence", SOURCES)):
+        items = values[name]
+        if (not isinstance(items, (list, tuple)) or not items
+                or any(type(item) is not type(allowed[0]) or item not in allowed for item in items)
+                or len(items) != len(set(items))):
+            raise ValueError("invalid research allowlist")
+        values[name] = tuple(sorted(items))
+    if (not isinstance(cfg.routes, (list, tuple)) or len(cfg.routes) != len(ROLES)
+            or any(route not in ("mock-a", "mock-b") for route in cfg.routes)):
+        raise ValueError("invalid role routing")
+    enabled = set(cfg.enabled_evidence)
+    if not set(cfg.required_evidence) <= enabled or not {"market", "structure"} <= enabled:
+        raise ValueError("required evidence must be enabled alongside market and structure")
+    if (not isinstance(cfg.fallback_roles, (list, tuple))
+            or any(role not in ROLES for role in cfg.fallback_roles)
+            or len(set(cfg.fallback_roles)) != len(cfg.fallback_roles)):
+        raise ValueError("invalid fallback routing")
+    values["fallback_roles"] = tuple(role for role in ROLES if role in cfg.fallback_roles)
+    values["routes"] = tuple(cfg.routes)
+    return SessionConfig(**values)
+
+
+class Stop(ValueError):
+    pass
+
+
+def position(records):
+    if not records:
+        return 0, BOOT[0]
+    last = records[-1]
+    cycle, stage = last["cycle"], last["stage"]
+    if stage == "terminal":
+        return None
+    if last["status"] in ("failed", "unavailable"):
+        return cycle, "terminal"
+    if stage in BOOT:
+        index = BOOT.index(stage) + 1
+        return (0, BOOT[index]) if index < len(BOOT) else (1, CYCLE[0])
+    if stage == CYCLE[-1]:
+        return (cycle, "terminal") if last["output"]["stop"] else (cycle + 1, CYCLE[0])
+    return cycle, CYCLE[CYCLE.index(stage) + 1]
+
+
+def read_trace(db, session, config):
+    previous = lab.digest([session, asdict(config)])
+    records = []
+    for body, seal in db.execute("SELECT payload, seal FROM checkpoints ORDER BY sequence"):
+        record = json.loads(body)
+        if (seal != lab.digest(record) or record["input_sha256"] != previous
+                or record["output_sha256"] != lab.digest(record["output"])
+                or record["status"] not in ("completed", "failed", "unavailable")
+                or (record["status"] == "completed") != (record["error"] is None)
+                or (record["cycle"], record["stage"]) != position(records)):
+            raise ValueError("checkpoint integrity failed")
+        records.append({**record, "id": seal})
+        previous = seal
+    return records
+
+
+def append(db, records, session, config, stage, cycle, output, *, started, seconds,
+           status="completed", mode="deterministic", error=None):
+    if (cycle, stage) != position(records):
+        raise ValueError("invalid stage transition")
+    record = {"stage": stage, "cycle": cycle, "started": started, "ended": now(),
+              "seconds": seconds, "status": status, "mode": mode, "error": error,
+              "input_sha256": records[-1]["id"] if records else lab.digest([session, asdict(config)]),
+              "output_sha256": lab.digest(output), "output": output, "peak_rss_bytes": lab.peak_memory()}
+    seal = lab.digest(record)
+    db.execute("INSERT INTO checkpoints(payload,seal) VALUES (?,?)", (encode(record), seal))
+    db.execute("DELETE FROM pending")
+    db.commit()
+    records.append({**record, "id": seal})
+
+
+def prepare_market(session):
+    aggregator, structure, features = CandleAggregator(), MarketStructure(1), FeatureStream(3)
+    bars, events, last = [], [], None
+    for quote in session.ticks:
+        for bar in aggregator.add(quote):
+            if bar.minutes == 1:
+                bars.append(bar)
+                events.extend(asdict(event) for event in structure.add(bar))
+                last = features.add(bar, quote)
+    return {"source": session.descriptor(), "partition": "development",
+            "available_at": session.end.isoformat(), "bars": len(bars),
+            "closes": [str(b.close) for b in bars[-2:]], "structure": events, "latest_features": last,
+            "observations": [{"start": b.start.isoformat(), "available_at": b.available_at.isoformat(),
+                              "close": str(b.close)} for b in bars]}
+
+
+def proposal_template(config, refs, cycle):
+    grid = list(product(config.lookbacks, config.dip_cents))
+    if cycle > len(grid):
+        raise Stop("no_eligible_new_hypothesis")
+    lookback, dip = grid[cycle - 1]
+    return {
+        "question": "Does the candidate exceed cash and EMA after execution costs?",
+        "hypothesis": "A causal closed-bar dip may revert within the fixed holding period.",
+        "evidence": refs, "strategy": "S3", "parameters": {"lookback": lookback, "dip_cents": dip},
+        "behavior": "Long or flat, with bounded positions and fixed costs.",
+        "failure_modes": ["inactivity", "persistent drift", "execution costs"],
+        "evaluation": "strategy-lab-forward-folds-v1", "baselines": list(lab.BASELINES),
+        "uncertainty": "Synthetic fixture results have no real-market inference.",
+        "acceptance": "Base scenario aggregate exceeds cash and EMA with at least one closed trade.",
+    }
+
+
+def propose(config, refs, cycle):
+    return proposal_template(config, refs, cycle)
+
+
+def validate_proposal(raw, cfg, refs, cycle):
+    expected = proposal_template(cfg, refs, cycle)
+    if not isinstance(raw, dict) or raw.keys() != expected.keys():
+        raise Stop("proposal_schema_rejected")
+    for key in expected:
+        if encode(raw[key]) != encode(expected[key]):
+            raise Stop(f"proposal_{key}_rejected")
+    params = expected["parameters"]
+    return lab.configuration({**lab.DEFAULT_CONFIG, "lookbacks": [params["lookback"]],
+                              "dip_cents": [params["dip_cents"]]})
+
+
+def numerical_evaluation(batch):
+    comparison = []
+    for scenario in lab.SCENARIOS:
+        for strategy in (*lab.BASELINES, "S3"):
+            rows = [r for r in batch["evidence"]["rows"] if r["spec"]["partition"] == "validation"
+                    and r["spec"]["scenario"] == scenario and r["spec"]["strategy"] == strategy]
+            metrics = [r["outcome"]["metrics"] for r in rows]
+            comparison.append({"strategy": strategy, "scenario": scenario, "runs": [r["id"] for r in rows],
+                               "net_pnl_usd": str(sum(Decimal(m["net_pnl_usd"]) for m in metrics)),
+                               "drawdown_usd": str(max(Decimal(m["drawdown_usd"]) for m in metrics)),
+                               "closed_trades": sum(m["closed_trades"] for m in metrics)})
+    base = {item["strategy"]: item for item in comparison if item["scenario"] == "base"}
+    challenger = base["S3"]
+    accepted = challenger["closed_trades"] > 0 and all(
+        Decimal(challenger["net_pnl_usd"]) > Decimal(base[key]["net_pnl_usd"]) for key in ("S0", "S1"))
+    return {"batch": batch["id"], "comparison": comparison, "challenger": challenger,
+            "criteria_met": accepted, "status": "synthetic-only"}
+
+
+def publish_memory(root, evaluation, evidence, critique):
+    challenger = evaluation["challenger"]
+    record = {
+        "observe": {"run": evidence["source"]["sha256"]},
+        "record": {"dataset": lab.FIXTURE_SHA, "batch": evaluation["batch"]},
+        "evaluate": {"challenger": challenger},
+        "propose": {"strategy_candidate": "S3",
+                    "status": "unvalidated" if evaluation["criteria_met"] else "rejected"},
+        "reflect": {"lesson": critique["lesson"], "contradiction": "Synthetic results do not authorize promotion."},
+        "validate": {"rollback_reference": challenger["runs"][0]},
+    }
+    memory = root / "memory.sqlite"
+    safe_file(root, "experiments.sqlite")
+    if memory.is_symlink():
+        raise ValueError("unsafe memory artifact")
+    experiment_id = register_experiment(root / "experiments.sqlite", record)
+    result = ingest_experiment(memory, experiment_id, record)
+    episode = result["episode_id"]
+    return {"experiment_id": experiment_id, "episode_id": episode,
+            "failure": any(ep["episode_id"] == episode for ep in museum_of_failures(memory)),
+            "graph_links": len(build_knowledge_graph(memory).successors(f"episode:{episode}"))}
+
+
+def read_batch(root, key):
+    with open_readonly(root, "experiments.sqlite") as db:
+        return lab.read_experiment(db, key)
+
+
+@contextmanager
+def session_owner(root):
+    path = root / ".session-lock.sqlite"
+    if path.is_symlink():
+        raise ValueError("unsafe session lock")
+    with closing(sqlite3.connect(path, timeout=0)) as lock:
+        lock.execute("BEGIN EXCLUSIVE")
+        yield
+
+
+def run(root, cfg, *, stage_changed=lambda _: None, cancelled=lambda: False,
+        after_checkpoint=lambda _: None):
+    """Run under the terminal supervisor's exclusive workspace ownership."""
+    checkpoint = root / "orchestrator.sqlite"
+    for suffix in ("", "-journal", "-wal", "-shm"):
+        if checkpoint.with_name(checkpoint.name + suffix).is_symlink():
+            raise ValueError("unsafe checkpoint path")
+    with session_owner(root), closing(sqlite3.connect(checkpoint)) as db:
+        db.execute("PRAGMA trusted_schema=OFF")
+        db.execute("CREATE TABLE IF NOT EXISTS checkpoints(sequence INTEGER PRIMARY KEY, payload TEXT, seal TEXT UNIQUE)")
+        db.execute("CREATE TABLE IF NOT EXISTS pending(cycle INTEGER, stage TEXT, started TEXT)")
+        records = read_trace(db, root.name, cfg)
+        pending = db.execute("SELECT cycle,stage,started FROM pending").fetchone()
+        if pending:
+            if pending[:2] != position(records):
+                raise ValueError("pending checkpoint does not match trace")
+            if pending[1] == "council" and cfg.mode == "mock":
+                append(db, records, root.name, cfg, pending[1], pending[0], {}, started=pending[2],
+                       seconds=None, status="failed", mode="mock", error="uncertain_provider_attempt")
+        deadline = monotonic() + max(0, cfg.wall_seconds - sum(r["seconds"] or 0 for r in records))
+        def guard():
+            if cancelled():
+                raise Stop("operator_cancelled")
+            if monotonic() >= deadline:
+                raise Stop("runtime_limit_exceeded")
+
+        while (target := position(records)) is not None:
+            cycle, stage = target
+            started, begin = now(), monotonic()
+            stage_changed(stage)
+            with db:
+                db.execute("DELETE FROM pending")
+                db.execute("INSERT INTO pending VALUES (?,?,?)", (cycle, stage, started))
+            status, mode, error = "completed", "deterministic", None
+            try:
+                if stage != "terminal":
+                    guard()
+                output = perform(root, cfg, records, cycle, stage, deadline=deadline, guard=guard)
+                mode = output.get("mode", mode)
+                if stage == "council" and output["stop"]:
+                    error, status = output["stop"], "failed"
+            except Stop as exc:
+                error = str(exc)
+                status = "unavailable" if error == "required_evidence_unavailable" else "failed"
+                output = {"stop": error}
+            except TimeoutError:
+                error = "runtime_limit_exceeded"
+                status, output = "failed", {"stop": error}
+            except (ValueError, OSError, sqlite3.Error, KeyError, TypeError):
+                error = "integrity_validation_failed"
+                status, output = "failed", {"stop": error}
+            append(db, records, root.name, cfg, stage, cycle, output, started=started,
+                   seconds=monotonic() - begin, status=status, mode=mode, error=error)
+            after_checkpoint(records[-1])
+        return records
+
+
+def mock_transport(profile, _path, _key, body):
+    request = json.loads(body)
+    summary = {"summary": f"{profile.id} reviewed its synthetic role inputs.", "limits_mutable": False}
+    return encode({"model": request["model"], "choices": [{"finish_reason": "stop",
+                   "message": {"content": encode(summary)}}]}).encode()
+
+
+
+def council(cfg, history, evidence, forecast, available, guard):
+    from azworxquant.v6.ai_gateway import (
+        AIGateway, AttemptError, Limits, Pricing, ProviderProfile, Registry, ResearchInput, Route, TRANSIENT,
+    )
+
+    class MockGateway(AIGateway):
+        def _key(self, profile):
+            return "synthetic-" + profile.id
+
+    prior = [r["output"]["usage"] for r in history if r["stage"] == "council" and "usage" in r["output"]]
+    requests = cfg.request_budget - sum(u["attempts"] for u in prior)
+    tokens = cfg.token_budget - sum(u["charged_tokens"] for u in prior)
+    limits = Limits(requests, tokens, cfg.cost_budget)
+    spent = [event for row in history if row["stage"] == "council" for event in row["output"].get("attempts", ())]
+    profiles = {
+        name: ProviderProfile(name, name, "openai-compatible", ("chat", "structured_output"),
+                              f"http://127.0.0.1:{port}/v1", f"AQ_MOCK_{port}",
+                              {"research-v1": Pricing("free")}, "research-v1",
+                              Limits(max(0, cfg.provider_request_budget - sum(e["provider"] == name for e in spent)),
+                                     tokens, cfg.cost_budget),
+                              enabled=True, execution="local")
+        for name, port in (("mock-a", 19001), ("mock-b", 19002))
+    }
+    routes = {}
+    for role, primary in zip(ROLES, cfg.routes):
+        chain = (primary,) if role not in cfg.fallback_roles else (primary, "mock-b" if primary == "mock-a" else "mock-a")
+        routes[role] = tuple(Route(provider, "research-v1") for provider in chain)
+    gateway = MockGateway(Registry("free-only", limits, profiles, routes), transport=mock_transport)
+    count = len(evidence["structure"])
+    notes = {
+        "MacroAnalyst": "No matched macro observations are available.",
+        "StructureAnalyst": f"Observed {count} confirmed structure events in the development session.",
+        "PredictionAnalyst": (f"Resolved {forecast.get('resolved', 0)} same-session statistical origins."
+                              if available["forecast"] else "No matched resolved forecasts are available."),
+        "RiskReviewer": "Use fixed long/flat policy and matched stress scenarios.",
+        "ChallengerProposer": "Compare the next approved parameter pair with matched baselines.",
+        "Evaluator": "Numerical comparison is pending replay.",
+        "ReflectionArchivist": "Publication requires verified replay references.",
+    }
+    opinions, stop = [], None
+    for role in ROLES:
+        try:
+            guard()
+        except Stop as exc:
+            stop = str(exc)
+            break
+        source = {"MacroAnalyst": "macro", "PredictionAnalyst": "forecast",
+                  "StructureAnalyst": "structure"}.get(role)
+        if source and not available[source] and cfg.mode == "deterministic":
+            opinions.append({"role": role, "mode": "unavailable", "summary": notes[role]})
+            continue
+        if cfg.mode == "deterministic":
+            opinions.append({"role": role, "mode": "deterministic", "summary": notes[role]})
+            continue
+        item = ResearchInput(lab.digest(evidence), lab.FIXTURE_SHA, evidence["bars"], count, 0, 0,
+                             last_close_cents=int(Decimal(evidence["closes"][-1]) * 100),
+                             previous_close_cents=int(Decimal(evidence["closes"][-2]) * 100),
+                             benchmark=(("matched", forecast.get("resolved", 0)),))
+        if source and not available[source]:
+            item = ResearchInput(item.experiment_id, item.dataset_sha256, 0, 0, 0, 0)
+        for index, route in enumerate(routes[role]):
+            try:
+                guard()
+                summary, _, meta = gateway._execute(
+                    route, "structured_output", role, item, fallback=bool(index), single_attempt=True)
+                opinions.append({"role": role, "mode": "mock", "summary": summary, "provider": meta["provider"],
+                                 "model": meta["returned_model"], "evidence_available": not source or available[source]})
+                stop = None
+                break
+            except (AttemptError, Stop) as exc:
+                stop = str(exc)
+                if stop == "budget_exhausted":
+                    usage = gateway.usage_report()
+                    if not usage["session"]["remaining_requests"]:
+                        stop = "request_budget_exhausted"
+                    elif not usage["providers"][route.provider]["remaining_requests"]:
+                        stop = "provider_request_budget_exhausted"
+                    else:
+                        stop = "token_budget_exhausted"
+                if stop not in TRANSIENT and stop != "provider_request_budget_exhausted":
+                    break
+        if stop:
+            opinions.append({"role": role, "mode": "failed", "error": stop})
+            break
+    report = gateway.usage_report()
+    return {"opinions": opinions, "usage": report["session"], "attempts": report["events"],
+            "mode": cfg.mode, "stop": stop}
+
+
+def resolved_forecast(market):
+    from datetime import datetime
+
+    from azworxquant.v6.forecast_data import ForecastRequest, MINUTE, Observation
+    from azworxquant.v6.forecast_lab import baseline_candidates, origins
+
+    rows = tuple(Observation(datetime.fromisoformat(row["start"]), datetime.fromisoformat(row["available_at"]),
+                             float(row["close"])) for row in market["observations"])
+    cutoff = datetime.fromisoformat(market["available_at"])
+    pairs = {row.start: row for row in rows}
+    candidates = baseline_candidates("mean")
+    output = []
+    for window in origins(rows, 6, 1):
+        outcome = pairs.get(window[-1].start + MINUTE)
+        if outcome is None or not window[-1].available_at < outcome.available_at <= cutoff:
+            continue
+        for model in candidates:
+            req = ForecastRequest(model.provider, model.model, "sideways", "development", market["source"]["sha256"],
+                                  window, window[-1].available_at, 1, execution="statistical")
+            values, _ = model.predict(req)
+            point, = values.points
+            error = abs(Decimal(str(outcome.close)) - Decimal(str(point)))
+            output.append({"model": model.model, "origin": req.origin.isoformat(),
+                           "resolved_at": outcome.available_at.isoformat(), "absolute_error_usd": str(error)})
+    return {"available": bool(output), "source_sha256": market["source"]["sha256"],
+            "available_at": market["available_at"], "resolved": len(output) // 2,
+            "uncertainty": "Predictive intervals and matched Chronos outcomes are unavailable.",
+            "outcomes": output}
+
+
+def perform(root, cfg, history, cycle, stage, *, deadline=None, guard=lambda: None):
+    def record(name, number=0):
+        return next(row for row in history if row["stage"] == name and row["cycle"] == number)
+
+    if stage == "terminal":
+        last = history[-1]
+        return {"stop": last["error"] or last["output"]["stop"],
+                "completed_cycles": sum(r["stage"] == "reflection" and r["status"] == "completed" for r in history)}
+    if stage == "initialization":
+        return {"session": root.name, "config": asdict(cfg), "strategies": [*lab.BASELINES, "S3"]}
+    recipe, sessions = lab.fixture()
+    session = sessions[0]
+    if stage == "provenance":
+        from datetime import datetime
+
+        boundary = datetime.fromisoformat(recipe["sealed_holdout"]["start_utc"])
+        for index, evaluation in enumerate(sessions[1:], 1):
+            lab.validate_fold(sessions[:index], evaluation, boundary)
+        risk = lab.experiment_manifest(lab.configuration(lab.DEFAULT_CONFIG), recipe, sessions)["risk_policy_sha256"]
+        return {"dataset_sha256": lab.FIXTURE_SHA, "source": session.descriptor(), "risk_policy_sha256": risk}
+    if record("provenance")["output"]["source"] != session.descriptor():
+        raise Stop("integrity_validation_failed")
+    if stage == "observations":
+        return {"source": session.descriptor(), "partition": "development", "cutoff": session.end.isoformat()}
+    if stage == "features":
+        return prepare_market(session)
+    market = record("features")["output"]
+    if (market["partition"] != "development" or market["source"] != session.descriptor()
+            or market["available_at"] != session.end.isoformat()):
+        raise Stop("integrity_validation_failed")
+    if stage == "macro" or (stage == "forecast" and stage not in cfg.enabled_evidence):
+        return {"source": stage, "available": False, "mode": "unavailable",
+                "reason": ("Evidence source disabled." if stage not in cfg.enabled_evidence else
+                           "No verified macro release shares the Strategy Lab fixture provenance.")}
+    if stage == "forecast":
+        return resolved_forecast(market)
+    forecast = record("forecast")["output"]
+    if forecast["available"] and (forecast["source_sha256"] != market["source"]["sha256"]
+                                  or forecast["available_at"] != market["available_at"]):
+        raise Stop("integrity_validation_failed")
+    refs = [record(name)["id"] for name in ("observations", "features", "forecast")
+            if name != "forecast" or forecast["available"]]
+    if stage == "council":
+        used = [r for r in history if r["stage"] == "experiment" and r["status"] == "completed"]
+        if len(used) >= cfg.experiment_budget:
+            raise Stop("experiment_budget_exhausted")
+        if cycle > len(cfg.lookbacks) * len(cfg.dip_cents):
+            raise Stop("no_eligible_new_hypothesis")
+        memory = root / "memory.sqlite"
+        episodes = []
+        if "memory" in cfg.enabled_evidence and memory.exists():
+            safe_file(root, "memory.sqlite")
+            episodes = [ep for ep in verified_episodes(memory) if ep["dataset_sha256"] == lab.FIXTURE_SHA]
+        available = {"market": True, "structure": True, "macro": False,
+                     "forecast": forecast["available"], "memory": bool(episodes)}
+        if any(not available[source] for source in cfg.required_evidence):
+            raise Stop("required_evidence_unavailable")
+        output = council(cfg, history, market, forecast, available, guard)
+        return {**output, "available": available, "prior_episodes": [ep["episode_id"] for ep in episodes]}
+    deliberation = record("council", cycle)
+    refs.extend(r["id"] for r in history if r["stage"] == "reflection" and r["cycle"] < cycle)
+    if stage == "proposal":
+        return propose(cfg, refs, cycle)
+    candidate = record("proposal", cycle)["output"]
+    config = validate_proposal(candidate, cfg, refs, cycle)
+    if stage == "validation":
+        previous = [r["output"]["configuration_sha256"] for r in history if r["stage"] == "validation"]
+        key = lab.digest(asdict(config))
+        if key in previous:
+            raise Stop("repeated_proposal")
+        return {"configuration_sha256": key, "proposal": record("proposal", cycle)["id"]}
+    if stage == "experiment":
+        batch, cached = lab.cached_experiment(root / "experiments.sqlite", config, deadline=deadline, before_trial=guard)
+        return {"batch": batch, "mode": "cached" if cached else "deterministic", "trials": config.run_count}
+    batch = read_batch(root, record("experiment", cycle)["output"]["batch"])
+    expected = lab.experiment_manifest(config, recipe, sessions)
+    if batch["id"] != lab.digest(expected):
+        raise Stop("integrity_validation_failed")
+    if stage == "evaluation":
+        return numerical_evaluation(batch)
+    evaluation = record("evaluation", cycle)["output"]
+    if stage == "critique":
+        lesson = "Synthetic criterion met under base costs." if evaluation["criteria_met"] else (
+            "S3 was inactive or failed to exceed cash and EMA after base execution costs.")
+        return {"lesson": lesson, "mode": "deterministic", "evaluation": record("evaluation", cycle)["id"],
+                "council": deliberation["id"], "limits_mutable": False}
+    if stage == "reflection":
+        return publish_memory(root, evaluation, market, record("critique", cycle)["output"])
+    return {"stop": "maximum_cycle_count" if cycle >= cfg.max_cycles else None}

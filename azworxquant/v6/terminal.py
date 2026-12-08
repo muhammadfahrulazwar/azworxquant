@@ -26,6 +26,7 @@ from azworxquant.v6.terminal_evidence import (
 )
 from azworxquant.v6.terminal_jobs import Jobs, JobError, controlled_root, safe_file, validate_spec
 
+from azworxquant.v6.terminal_orchestrator import SessionJobSpec, mount_orchestrator
 from azworxquant.v6.terminal_strategy import LabJobSpec, load_result, mount_strategy_lab
 
 VERSION = "6.1-m20"
@@ -59,7 +60,7 @@ class JobSpec(Contract):
 
 class JobStatus(Contract):
     id: str
-    spec: JobSpec | LabJobSpec
+    spec: JobSpec | LabJobSpec | SessionJobSpec
     state: Literal["queued", "running", "completed", "failed", "cancelled"]
     stage: str
     created: str
@@ -303,7 +304,7 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
                 raise JobError("job_result_unavailable")
             return [workspace / job_id]
         # Recent completed work, with separately configured imported evidence taking precedence.
-        recent = [workspace / j["id"] for j in app.state.jobs.list() if j["state"] == "completed" and j["spec"]["kind"] != "strategy-lab"][:16]
+        recent = [workspace / j["id"] for j in app.state.jobs.list() if j["state"] == "completed" and j["spec"]["kind"] not in ("strategy-lab", "orchestrator")][:16]
         return ([evidence_root] if evidence_root else []) + recent
 
     def project(section, job_id=None):
@@ -340,6 +341,8 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
         try:
             if job["spec"]["kind"] == "strategy-lab":
                 return Evidence(status="verified", data=load_result(workspace, job))
+            if job["spec"]["kind"] == "orchestrator":
+                return error(409, "job_result_unavailable")
             section = {"backtest": "simulations", "council": "council", "forecast": "forecasts"}[job["spec"]["kind"]]
             return project(section, job_id)
         except JobError as exc:
@@ -373,6 +376,7 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
     app.openapi = local_openapi
     mount_macro(app, macro_ledger, macro_profiles)
     mount_strategy_lab(app, workspace, JobSubmission, JobStatus)
+    mount_orchestrator(app, workspace)
     return app
 
 

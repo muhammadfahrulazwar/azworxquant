@@ -83,20 +83,27 @@ def cycle(ledger, registry, champion_id, challenger_id, *, journal=None, observa
                      "rollback_reference": champion_id},
         "risk": {"rejections": challenger["metrics"]["rejections"], "limits_mutable": False},
     }
+    return register_experiment(registry, record), record
+
+
+def register_experiment(registry, record):
+    """Publish one canonical experiment and its candidate metadata atomically."""
     payload = encode(record)
     key = checksum(payload.encode())
+    metadata = (record["propose"]["strategy_candidate"], record["propose"]["status"],
+                record["validate"]["rollback_reference"])
     with closing(sqlite3.connect(registry)) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS experiments(id TEXT PRIMARY KEY, evidence TEXT NOT NULL)")
         db.execute("""CREATE TABLE IF NOT EXISTS candidates(id TEXT PRIMARY KEY, strategy TEXT NOT NULL,
                    status TEXT NOT NULL, rollback_reference TEXT NOT NULL)""")
-        db.execute("INSERT OR IGNORE INTO experiments VALUES (?,?)", (key,payload))
-        db.execute("INSERT OR IGNORE INTO candidates VALUES (?,?,?,?)", (key,b["strategy"],status,champion_id))
+        db.execute("INSERT OR IGNORE INTO experiments VALUES (?,?)", (key, payload))
+        db.execute("INSERT OR IGNORE INTO candidates VALUES (?,?,?,?)", (key, *metadata))
         if db.execute("SELECT strategy,status,rollback_reference FROM candidates WHERE id=?",
-                      (key,)).fetchone() != (b["strategy"], status, champion_id):
+                      (key,)).fetchone() != metadata:
             raise ValueError("candidate registry integrity mismatch")
         if db.execute("SELECT evidence FROM experiments WHERE id=?", (key,)).fetchone() != (payload,):
             raise ValueError("experiment integrity mismatch")
-    return key, record
+    return key
 
 
 def verified_experiments(db):

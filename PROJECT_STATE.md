@@ -112,3 +112,7 @@ Strategy Research Lab menjalankan eksperimen XAU/USD sintetis untuk S0/S1/S2 dan
 ### V6.1 Mission 20B
 
 Verifikasi Windows lokal pada `feature/v6-integration-mvp`: menambahkan `.gitattributes` (`eol=lf` untuk fixture), perbaikan unlock `.owner.lock` di `JobStore.close()`, dan dukungan opsional `AQ_PLAYWRIGHT_CHANNEL=msedge`. Lane `foundation` CPython 3.12.16 lulus penuh (248 lulus, 22 skip, 0 gagal); CPython 3.13.17 awal 247 lulus, 22 skip, 1 error transien (setelah perbaikan: 5/5 lulus). Suite wajib browser dengan Microsoft Edge lulus penuh (258 lulus, 12 skip, 0 gagal). Batch sintetis Mission 20 mereproduksi `validation_net_usd` identik dengan Cloud Linux (93 run). Runner self-hosted belum diregistrasi. [Laporan Mission 20B](docs/reports/AZWORXQUANT_V6_1_MISSION_20B_WINDOWS_VERIFICATION_REPORT.md)
+
+### V6.1 Mission 21
+
+Research Orchestrator menjalankan sesi sintetis yang dimulai operator dari Terminal. Checkpoint SQLite merekam perkembangan siklus dari verifikasi fixture sampai evaluasi dan pelajaran. Strategy Lab, Experiment Registry, dan Museum of Failures menyimpan hasil terverifikasi. Council memakai mode deterministik atau dua provider mock. Macro yang cocok, Chronos pada fixture yang sama, Playwright Edge untuk revisi ini, dan admisi historis tetap belum tersedia. [Laporan Mission 21](docs/reports/AZWORXQUANT_V6_1_MISSION_21_IMPLEMENTATION_REPORT.md)

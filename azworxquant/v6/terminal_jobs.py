@@ -62,6 +62,17 @@ def open_readonly(root, name):
 
 
 def validate_spec(spec):
+    if isinstance(spec, dict) and spec.get("kind") == "orchestrator":
+        from azworxquant.v6.orchestrator import configuration
+
+        if set(spec) != {"kind", "dataset", "strategy", "engine", "session"} or (
+            spec["dataset"], spec["strategy"], spec["engine"]
+        ) != ("strategy-lab-v1", "S3", "stdlib-reference"):
+            raise JobError("unsupported_job")
+        try:
+            return {**spec, "session": asdict(configuration(spec["session"]))}
+        except (ValueError, TypeError):
+            raise JobError("invalid_research_configuration") from None
     if isinstance(spec, dict) and spec.get("kind") == "strategy-lab":
         from azworxquant.v6.strategy_lab import configuration
 
@@ -156,7 +167,7 @@ class Jobs:
         with self._lock:
             prior = self.db("""SELECT id FROM jobs WHERE spec=? AND state IN ('queued','running','completed')
                                ORDER BY created DESC LIMIT 1""", (serialized,))
-            if prior:
+            if prior and spec["kind"] != "orchestrator":
                 return self.get(prior[0]["id"]), True
             counts = self.db("""SELECT count(*) AS total, sum(state IN ('queued','running')) AS pending FROM jobs""")[0]
             if counts["total"] >= MAX_JOBS or (counts["pending"] or 0) >= MAX_PENDING or self._shutdown.is_set():
@@ -170,6 +181,22 @@ class Jobs:
             self.log(job_id, "queued")
             self._executor.submit(self._run, job_id)
             return self.get(job_id), False
+
+    def resume(self, job_id):
+        with self._lock:
+            job = self.get(job_id)
+            if (not job or job["spec"]["kind"] != "orchestrator" or job["state"] != "failed"
+                    or job["cancel_requested"]
+                    or job["error"] not in ("interrupted_by_restart", "terminal_stopped")):
+                raise JobError("session_not_resumable")
+            pending = self.db("SELECT count(*) AS n FROM jobs WHERE state IN ('queued','running')")[0]["n"]
+            if pending >= MAX_PENDING or self._shutdown.is_set():
+                raise JobError("queue_full")
+            self.db("""UPDATE jobs SET state='queued',stage='queued',ended=NULL,error=NULL
+                       WHERE id=?""", (job_id,))
+            self.log(job_id, "queued", "operator_resume")
+            self._executor.submit(self._run, job_id)
+            return self.get(job_id)
 
     def cancel(self, job_id):
         with self._lock:
@@ -193,7 +220,10 @@ class Jobs:
             self.log(job_id, "starting")
         work = self.root / job_id
         state, reason = "failed", "worker_failed"
-        wall_limit = job["spec"].get("research", {}).get("wall_seconds", WALL_LIMIT)
+        is_session = job["spec"]["kind"] == "orchestrator"
+        wall_limit = (job["spec"]["session"]["wall_seconds"] + 2 if is_session else
+                      job["spec"].get("research", {}).get("wall_seconds", WALL_LIMIT))
+        cancellation_started = None
         child_env = {k: v for k, v in os.environ.items() if k in (
             "PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "PYTHONPATH", "LD_LIBRARY_PATH",
         )}
@@ -205,7 +235,13 @@ class Jobs:
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as worker:
                 while worker.poll() is None:
                     current = self.get(job_id)
-                    if self._shutdown.is_set() or current["cancel_requested"] or monotonic() - start > wall_limit:
+                    tick = monotonic()
+                    if is_session and current["cancel_requested"] and cancellation_started is None:
+                        (work / "cancel.request").touch(exist_ok=True)
+                        cancellation_started = tick
+                    cancel_now = current["cancel_requested"] and (
+                        not is_session or tick - cancellation_started >= 2)
+                    if self._shutdown.is_set() or cancel_now or tick - start > wall_limit:
                         worker.terminate()
                         try:
                             worker.wait(timeout=2)
@@ -216,13 +252,17 @@ class Jobs:
                         elif self._shutdown.is_set():
                             reason = "terminal_stopped"
                         else:
-                            reason = "worker_timeout"
+                            reason = "runtime_limit_exceeded" if is_session else "worker_timeout"
                         break
                     try:
                         stage = safe_file(work, "stage", limit=64).read_text()
                     except (OSError, ValueError):
                         stage = ""
-                    if stage in STAGES and stage != current["stage"]:
+                    allowed = STAGES
+                    if is_session:
+                        from azworxquant.v6.orchestrator import ALL_STAGES
+                        allowed = ALL_STAGES
+                    if stage in allowed and stage != current["stage"]:
                         self.db("UPDATE jobs SET stage=? WHERE id=?", (stage, job_id))
                         self.log(job_id, stage)
                     self._shutdown.wait(0.08)

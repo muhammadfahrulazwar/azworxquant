@@ -1,7 +1,7 @@
 'use strict';
 const pages = [
   ['overview', 'Overview', '◫'], ['workspace', 'Research Workspace', '◇'],
-  ['strategy-lab', 'Strategy Research Lab', '◩'], ['backtesting', 'Backtesting Terminal', '↗'], ['council', 'AI Research Council', '◎'],
+  ['orchestrator', 'Research Orchestrator', '◉'], ['strategy-lab', 'Strategy Research Lab', '◩'], ['backtesting', 'Backtesting Terminal', '↗'], ['council', 'AI Research Council', '◎'],
   ['macro', 'Macro Intelligence', '◈'], ['forecasting', 'Forecasting Lab', '∿'], ['data-engine', 'Data Engine Lab', '▤'],
   ['history', 'Experiment History', '◷'], ['providers', 'Provider Settings', '⚙'],
   ['security', 'Security & Admission', '⬡'],
@@ -9,6 +9,7 @@ const pages = [
 const descriptions = {
   overview: 'Local readiness and recent synthetic research.',
   workspace: 'Inspect the approved fixture and choose an offline research workflow.',
+  orchestrator: 'Run bounded research cycles on the verified synthetic Strategy Lab fixture.',
   'strategy-lab': 'Run bounded synthetic strategy comparisons with chronological validation.',
   backtesting: 'Compare sealed development simulations and inspect simulated fills.',
   council: 'Inspect verified opinions from the seven research roles.',
@@ -24,7 +25,7 @@ const navigation = document.querySelector('#navigation');
 let current = 'overview', generation = 0, chartHandles = [], selectedJob = null;
 let refreshTimer;
 const byId = id => pages.find(p => p[0] === id);
-const jobViews = {backtest: 'backtesting', council: 'council', forecast: 'forecasting', 'strategy-lab': 'strategy-lab'};
+const jobViews = {backtest: 'backtesting', council: 'council', forecast: 'forecasting', 'strategy-lab': 'strategy-lab', orchestrator: 'orchestrator'};
 const fmt = value => value == null || value === '' ? '—' :
   (typeof value === 'number' ? value.toLocaleString('en', {maximumFractionDigits: 4}) : String(value));
 const short = id => id ? id.slice(0, 12) : '—';
@@ -407,6 +408,88 @@ const views = {
     const result = await withNotice(output, () => api('/providers'));
     if (result) show(result.data);
   },
+  async orchestrator(parent) {
+    const setup = panel(parent, 'Start a research session');
+    const form = el('form', null, 'controls');
+    const input = (label, value, type, min, max) => {
+      const wrapper = el('label', label);
+      const field = el('input');
+      field.type = type; field.value = value; field.required = true;
+      if (type === 'number') { field.min = min; field.max = max; }
+      else field.maxLength = 160;
+      wrapper.append(field); form.append(wrapper);
+      return field;
+    };
+    const objective = input('Research objective', 'Compare causal S3 parameters with matched synthetic baselines', 'text');
+    const mode = options('Council mode', [['deterministic', 'Deterministic'], ['mock', 'Two mock providers']]);
+    const required = options('Required evidence', [['core', 'Market and structure'], ['macro', 'Include macro'],
+      ['forecast', 'Include same-session forecasts']]);
+    form.append(mode.wrapper, required.wrapper);
+    const cycles = input('Maximum cycles', 3, 'number', 1, 9);
+    const experiments = input('Experiment budget', 3, 'number', 0, 9);
+    const requests = input('Request budget', 21, 'number', 0, 63);
+    const tokens = input('Token budget', 16384, 'number', 0, 100000);
+    const runtime = input('Runtime limit (seconds)', 25, 'number', 1, 30);
+    const memory = input('Memory limit (MiB)', 256, 'number', 128, 512);
+    const launch = el('button', 'Start synthetic session', 'primary');
+    launch.type = 'submit'; form.append(launch);
+    setup.append(form);
+    notice(setup, 'Fixed risk policy · One worker · Zero spending · Synthetic observations');
+    const status = panel(parent, 'Session progress');
+    status.classList.add('session-progress');
+    const output = el('div');
+    const history = panel(parent, 'Research session history');
+    parent.append(output);
+    const id = selectedJob;
+
+    async function list() {
+      const jobs = (await api('/jobs')).filter(j => j.spec.kind === 'orchestrator');
+      history.replaceChildren(el('h2', 'Research session history'));
+      jobTable(history, jobs);
+      return jobs;
+    }
+    async function follow(jobId) {
+      if (!parent.isConnected) return;
+      const data = await withNotice(status, () => api('/orchestrator/' + jobId));
+      if (!data || !parent.isConnected || selectedJob !== jobId) return;
+      const {job, trace} = data;
+      const terminal = trace.find(r => r.stage === 'terminal')?.output;
+      const active = ['running', 'queued'].includes(job.state);
+      status.replaceChildren(el('h2', 'Session progress'));
+      cards(status, [['Session', short(jobId)], ['Workflow stage', job.stage],
+        ['Cycles completed', terminal?.completed_cycles ?? trace.filter(r => r.stage === 'reflection' && r.status === 'completed').length],
+        ['Stop reason', terminal?.stop || job.error || (job.state === 'cancelled' ? 'operator_cancelled' : '—')]]);
+      if (active) status.append(button('Cancel session', async () => {
+        await withNotice(status, () => api('/jobs/' + jobId + '/cancel', {}));
+      }));
+      if (['interrupted_by_restart', 'terminal_stopped'].includes(job.error)) {
+        status.append(button('Resume session', async () => {
+          if (await withNotice(status, () => api('/orchestrator/' + jobId + '/resume', {}))) await follow(jobId);
+        }));
+      }
+      drawOrchestration(output, trace, !active);
+      if (active) refreshTimer = setTimeout(() => follow(jobId), 450);
+      else await list();
+    }
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      launch.disabled = true;
+      try {
+        const sources = ['market', 'structure'];
+        if (required.select.value !== 'core') sources.push(required.select.value);
+        const job = await withNotice(status, () => api('/orchestrator', {
+          objective: objective.value, mode: mode.select.value, required_evidence: sources,
+          max_cycles: Number(cycles.value), experiment_budget: Number(experiments.value),
+          request_budget: Number(requests.value), token_budget: Number(tokens.value),
+          wall_seconds: Number(runtime.value), memory_mib: Number(memory.value),
+        }));
+        if (job) { selectedJob = job.id; clearTimeout(refreshTimer); await list(); await follow(job.id); }
+      } finally { launch.disabled = false; }
+    });
+    const jobs = await list();
+    selectedJob = jobs.some(j => j.id === id) ? id : jobs[0]?.id;
+    if (selectedJob) await follow(selectedJob);
+  },
   async 'strategy-lab'(parent) {
     const registry = await api('/strategy-lab');
     const setup = panel(parent, 'Synthetic XAU/USD experiment');
@@ -563,6 +646,50 @@ const views = {
       ['Evidence scope',data.partitions], ['Dependency review',data.dependency_review], ['Publication deadline',data.admission_deadline]]);
   },
 };
+function drawOrchestration(output, trace, finished) {
+  for (const handle of chartHandles) handle.remove();
+  chartHandles = [];
+  output.replaceChildren();
+  if (!trace.length) return;
+  const stage = panel(output, 'Workflow timeline');
+  table(stage, ['Cycle', 'Stage', 'Status', 'Mode', 'Seconds', 'Evidence', 'Error'], trace.map(r =>
+    [r.cycle, r.stage, stateLabel(r.status), r.mode, r.seconds, short(r.output_sha256), r.error]));
+  const evidence = panel(output, 'Evidence availability');
+  table(evidence, ['Source', 'Status', 'Detail'], trace.filter(r =>
+    ['observations', 'features', 'macro', 'forecast'].includes(r.stage)).map(r =>
+    [r.stage, r.output.available === false ? 'Unavailable' : r.status, r.output.reason || r.output.available_at]));
+  const opinions = trace.filter(r => r.stage === 'council' && r.output.opinions);
+  if (opinions.length) {
+    const view = panel(output, 'Council opinions');
+    table(view, ['Cycle', 'Role', 'Provider', 'Mode', 'Opinion'], opinions.flatMap(r =>
+      r.output.opinions.map(o => [r.cycle, o.role, o.provider, o.mode, o.summary || o.error])));
+    table(view, ['Cycle', 'Requests used', 'Tokens charged'], opinions.map(r =>
+      [r.cycle, r.output.usage.attempts, r.output.usage.charged_tokens]));
+  }
+  const proposals = trace.filter(r => r.stage === 'proposal' && r.status === 'completed');
+  if (proposals.length) {
+    const view = panel(output, 'Hypotheses and validation');
+    table(view, ['Cycle', 'Hypothesis', 'Lookback', 'Dip (cents)', 'Validation'], proposals.map(r =>
+      [r.cycle, r.output.hypothesis, r.output.parameters.lookback, r.output.parameters.dip_cents,
+        trace.find(v => v.cycle === r.cycle && v.stage === 'validation')?.status]));
+  }
+  const results = trace.filter(r => r.stage === 'evaluation' && r.status === 'completed');
+  if (results.length) {
+    const view = panel(output, 'Verified strategy comparisons');
+    const base = results.flatMap(r => r.output.comparison.filter(c => c.scenario === 'base').map(c => ({...c, cycle: r.cycle})));
+    table(view, ['Cycle', 'Strategy', 'Net PnL (USD)', 'Max fold drawdown (USD)', 'Closed trades'], base.map(r =>
+      [r.cycle, r.strategy, r.net_pnl_usd, r.drawdown_usd, r.closed_trades]));
+    if (finished) chart(view, ['S0', 'S1', 'S2', 'S3'].map((label, index) => ({
+      label, color: ['#a5a9ff', '#55d4c4', '#f5b971', '#ff7991'][index],
+      points: base.filter(r => r.strategy === label).map(r => ({x: r.cycle, y: r.net_pnl_usd})),
+    })), results.map(r => 'Cycle ' + r.cycle));
+  }
+  const episodes = trace.filter(r => r.stage === 'reflection' && r.status === 'completed');
+  if (episodes.length) {
+    table(panel(output, 'Research memory'), ['Cycle', 'Episode', 'Graph links', 'Museum of Failures'],
+      episodes.map(r => [r.cycle, short(r.output.episode_id), r.output.graph_links, r.output.failure ? 'Recorded' : '—']));
+  }
+}
 function drawStrategyBatch(parent, data) {
   const {id, evidence, telemetry, review} = data;
   const comparison = panel(parent, 'Verified baseline comparison');

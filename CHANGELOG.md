@@ -119,3 +119,9 @@
 - Tambahkan profil eksekusi referensi dengan spread, fee, latency, gap, adverse movement dan kill switch yang terukur.
 - Tambahkan batch SQLite, review Council development, validasi proposal mock dan halaman Terminal ke-11.
 - Siapkan workflow CI manual self-hosted untuk Windows dan Ubuntu x64, dengan panduan isolasi dan runner sementara.
+
+## V6.1 Mission 21 — Research Orchestrator
+
+- Menambahkan alur riset sintetis multi-siklus dengan konfigurasi bertipe, pemeriksaan provenance, proposal berparameter, evaluasi dan pengalaman riset terverifikasi.
+- Menghubungkan Council deterministik atau mock, Strategy Lab, Experiment Registry dan episodic memory melalui checkpoint SQLite.
+- Menambahkan halaman Terminal terautentikasi, riwayat, pembatalan, recovery atas perintah operator dan demonstrasi offline yang dapat dijalankan ulang.

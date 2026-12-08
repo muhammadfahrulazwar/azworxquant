@@ -11,6 +11,7 @@ from azworxquant.v6.forecast_lab import run_benchmark
 from azworxquant.v6.macro import MacroLedger
 from azworxquant.v6.runtime import _atomic_write_derived, build_fixture_ledger, run_research_pipeline
 from azworxquant.v6.terminal_jobs import controlled_root, safe_file, validate_spec
+from azworxquant.v6.ledger import encode
 
 
 def deny_network(event, _args):
@@ -29,6 +30,20 @@ def execute(root):
         stage("forecasting")
         with closing(sqlite3.connect(root / "forecast.sqlite")) as db:
             result["forecast_id"] = run_benchmark(db)["id"]
+    elif spec["kind"] == "orchestrator":
+        from azworxquant.v6.orchestrator import configuration, run
+        from azworxquant.v6.strategy_lab import limits
+
+        jobs_path = safe_file(root.parent, "jobs.sqlite")
+        with closing(sqlite3.connect(jobs_path.as_uri() + "?mode=ro", uri=True)) as db:
+            db.execute("PRAGMA trusted_schema=OFF")
+            row = db.execute("SELECT spec FROM jobs WHERE id=? AND state='running'", (root.name,)).fetchone()
+        if not row or row[0] != encode(spec):
+            raise ValueError("session configuration does not match queued job")
+        cfg = configuration(spec["session"])
+        result["memory_limit_enforced"] = limits(cfg)
+        trace = run(root, cfg, stage_changed=stage, cancelled=(root / "cancel.request").exists)
+        result["checkpoint"] = trace[-1]["id"]
     elif spec["kind"] == "strategy-lab":
         from azworxquant.v6.strategy_critique import critique
         from azworxquant.v6.strategy_lab import configuration, execute as execute_lab, limits

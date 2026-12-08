@@ -94,3 +94,5 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); font-
   margin: 0;
   accent-color: var(--accent);
 }
+
+.session-progress .card strong { overflow-wrap: anywhere; }

@@ -196,3 +196,15 @@
 | Council dan research memory | VERIFIED — deterministik dan mock lokal | Kritik tujuh peran, validasi proposal, episode, Museum of Failures dan graph. |
 | Akuisisi live, Windows dan admisi historis | TERPISAH | Mission 20 terbatas pada fixture sintetis di Cloud Linux. |
 | CI self-hosted | KONFIGURASI SIAP | Dispatch manual untuk Windows/Ubuntu x64. Registrasi dan eksekusi GitHub menunggu lingkungan operator. [Runbook](SELF_HOSTED_CI_RUNBOOK.md) |
+
+## Mission 21
+
+| Komponen | Status | Bukti dan batas |
+| --- | --- | --- |
+| Terminal FastAPI dan supervisor | Terintegrasi | Sesi sintetis, timeline, riwayat, pembatalan, recovery eksplisit. Seluruh endpoint mewarisi autentikasi lokal. |
+| Strategy Lab, Experiment Registry, episodic memory, knowledge graph | Terintegrasi | Replay S0–S3 konservatif, hash batch, cache terverifikasi, episode dan Museum of Failures. |
+| Council dan Universal AI Gateway v2 | Diadaptasi | Tujuh identitas peran, konteks per peran, transport mock, reservasi bersama, fallback mock eksplisit. |
+| Forecasting Lab | Diadaptasi | Last-close dan moving average pada fixture Strategy Lab. Model Chronos dan interval tidak tersedia untuk dataset ini. |
+| Macro Intelligence | Bukti tidak tersedia | Status dan alasan eksplisit sampai tersedia rilis yang cocok dengan provenance fixture. |
+
+[Manifest bukti](MISSION_21_EVIDENCE.json) · [Inventaris framework](MISSION_21_FRAMEWORK_INVENTORY.md)

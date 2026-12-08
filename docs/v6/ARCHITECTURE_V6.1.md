@@ -42,3 +42,7 @@ Provider menghasilkan rilis ternormalisasi dengan Decimal, UTC, partisi, vintage
 ## Mission 20 — Strategy Research Lab
 
 Profil referensi eksperimen memakai candle, sinyal dan kebijakan risiko yang sudah ada dengan waktu fill eksplisit. Registry fitur dan konfigurasi yang dibatasi menjaga keputusan kausal dan eksperimen reproduksibel. Terminal menggunakan supervisor satu worker, registry batch SQLite atomik, dan journal episodic memory serta Council. Perbandingan antara baseline dan S3 memakai sesi dan stres yang sama, dengan pemilihan dari development yang lebih awal. [ADR](ADR-0005-bounded-strategy-research.md) · [Runbook](MISSION_20_RUNBOOK.md)
+
+## Mission 21 — Research Orchestrator
+
+Sesi dimulai oleh operator melalui Terminal dan dieksekusi oleh supervisor offline. Alur boot memverifikasi dataset, mengumpulkan observasi, lalu menyiapkan fitur, macro dan forecast. Siklus selanjutnya memanggil Council, membentuk dan memvalidasi proposal, menjalankan Strategy Lab, mengevaluasi numerik, mengkritik, menerbitkan memori dan memutuskan siklus berikutnya. Tahap penutupan menyimpan alasan berhenti. Checkpoint SQLite berantai dan lock memastikan recovery eksplisit. Pendapat model bersifat informatif dan validasi hanya menerima konfigurasi penelitian yang diizinkan. [ADR](ADR-0006-research-orchestrator.md) · [Runbook](MISSION_21_RUNBOOK.md)
