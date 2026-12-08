@@ -70,3 +70,7 @@ Terminal menyimpan job dengan status administratif `completed`, alasan berhenti 
 ## Bukti
 
 [Bukti mesin](../v6/MISSION_27B_EVIDENCE.json) · [Runbook](../v6/MISSION_27_RUNBOOK.md) · [Kontrak akuntansi](../v6/PROVIDER_COMPATIBILITY_AND_ACCOUNTING.md)
+
+## Tindak lanjut kompatibilitas Gateway
+
+Perbaikan berikutnya diuji dengan provider sintetis. Hasil penerimaan 9Router historis di atas tetap berlaku untuk commit yang diuji saat itu. [Laporan implementasi perbaikan](AZWORXQUANT_V6_1_MISSION_27B_GATEWAY_REPAIR.md) · [Prosedur penerimaan ulang](../v6/MISSION_27_RUNBOOK.md)

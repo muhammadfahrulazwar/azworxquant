@@ -367,6 +367,15 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
             cost_nano_usd = integer(body.get("cost_nano_usd", 0))
             token_budget = integer(body.get("token_budget", 16384), 256, 100000)
             headroom = integer(body.get("reservation_headroom_tokens", 512), 0, min(16384, token_budget))
+            output_ceiling = min(16384, token_budget)
+            output = integer(body.get("max_output_tokens", min(1024, output_ceiling)), 1, output_ceiling)
+            proposal_output = integer(
+                body.get("proposal_max_output_tokens", min(max(2048, output), output_ceiling)),
+                output, output_ceiling,
+            )
+            output_parameter = body.get("output_token_parameter", "max_tokens")
+            if output_parameter not in ("max_tokens", "max_completion_tokens"):
+                raise ValueError()
             timeout = body.get("timeout_seconds")
             if timeout is not None:
                 timeout = integer(timeout, 1, 60)
@@ -389,6 +398,9 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
             model,
             tier=tier,
             total_token_budget=token_budget,
+            max_output_tokens=output,
+            proposal_max_output_tokens=proposal_output,
+            output_token_parameter=output_parameter,
             reservation_headroom_tokens=headroom,
             timeout_seconds=timeout,
             cost_nano_usd=cost_nano_usd,

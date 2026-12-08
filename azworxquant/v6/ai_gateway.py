@@ -45,6 +45,8 @@ ATTEMPT_FAILURE = re.compile(
     r"(?:provider_)?request_budget_exhausted|token_budget_exhausted|cost_budget_exhausted|"
     r"subscription_exhausted|subscription_usage_blocked|provider_usage_overage|"
     r"provider_allowance_unavailable|invalid_usage|invalid_response|invalid_request_payload|"
+    r"response_truncated|response_missing_content|response_malformed_json|response_invalid_schema|"
+    r"response_unexpected_model|response_unsupported_finish_reason|"
     r"external_not_authorized|provider_not_authorized|capability_not_authorized|model_not_authorized|"
     r"model_availability_unverified|paid_usage_blocked|unknown_pricing|context_limit_exceeded|"
     r"credential_unavailable|credential_reused_across_providers"
@@ -180,6 +182,8 @@ class ProviderProfile:
     max_retries: int = 0
     max_context_tokens: int = 4096
     max_output_tokens: int = 256
+    proposal_max_output_tokens: int | None = None
+    output_token_parameter: str = "max_tokens"
     reservation_headroom_tokens: int = 0
     max_response_bytes: int = 65536
     json_response_format: bool = False
@@ -302,6 +306,10 @@ class ProviderProfile:
         integer(self.max_retries, 0, 3)
         integer(self.max_context_tokens, 256, 262144)
         integer(self.max_output_tokens, 1, 16384)
+        if self.proposal_max_output_tokens is not None:
+            integer(self.proposal_max_output_tokens, self.max_output_tokens, 16384)
+        if self.output_token_parameter not in ("max_tokens", "max_completion_tokens"):
+            raise ValueError("invalid output token parameter")
         integer(self.reservation_headroom_tokens, 0, 16384)
         integer(self.max_response_bytes, 256, 1048576)
         if not isinstance(self.limits, Limits):
@@ -642,25 +650,26 @@ class OpenAICompatibleAdapter:
         self.profile = profile
 
     def request(self, capability, target, role, evidence):
-        data = json.dumps(evidence.body(role), separators=(",", ":"))
+        scoped = evidence.body(role)
+        data = json.dumps(scoped, separators=(",", ":"))
         if capability == "embedding":
             return self.profile.embedding_path, {
                 "input": [data], "model": target.model, "dimensions": self.profile.embedding_dimensions,
                 "encoding_format": "float",
             }
-        instruction = (
-            'Return a JSON object with exactly "decision": "needs_review" or "abstain".'
-            if capability == "decision" else
-            'Return a JSON object with exactly "summary" (1–30 words) and "limits_mutable": false.'
-        )
-        if role == "ChallengerProposer" and getattr(evidence, "scoped", None) is not None:
-            instruction = (
-                'Return JSON with summary (1–30 words), limits_mutable false, and proposal. '
-                'Proposal keys are strategy, parameters, evidence, hypothesis, expected, limitations, falsification. '
-                'Choose one listed S3 parameter pair and cite only supplied evidence IDs. Keep text brief.'
+        with_proposal = capability == "structured_output" and "candidate_grid" in scoped
+        output = self.profile.max_output_tokens
+        instruction = 'Return only JSON: {"summary":"1–30 words","limits_mutable":false}.'
+        if capability == "decision":
+            instruction = 'Return only JSON with decision: needs_review or abstain.'
+        if with_proposal:
+            output = self.profile.proposal_max_output_tokens or output
+            instruction += (
+                ' Add proposal with strategy "S3", parameters {lookback,dip_cents} from candidate_grid,'
+                ' evidence (list of supplied IDs), and short hypothesis, expected, limitations, falsification.'
             )
         body = {
-            "model": target.model, "max_tokens": self.profile.max_output_tokens,
+            "model": target.model, self.profile.output_token_parameter: output,
             "messages": [{"role": "system", "content": f"Research only. Role: {role}. {instruction}"},
                          {"role": "user", "content": data}],
         }
@@ -684,8 +693,10 @@ class OpenAICompatibleAdapter:
         aliases = self.profile.model_aliases.get(model, ())
         if isinstance(aliases, str):
             aliases = (aliases,)
-        if response["model"] != model and response["model"] not in aliases:
-            raise ValueError("model identity mismatch")
+        if response.get("model") not in (model, *aliases):
+            if capability == "embedding":
+                raise ValueError("model identity mismatch")
+            raise AttemptError("response_unexpected_model")
         if capability == "embedding":
             item, = response["data"]
             values = item["embedding"]
@@ -694,21 +705,46 @@ class OpenAICompatibleAdapter:
                     or any(type(x) not in (int, float) or not math.isfinite(x) for x in values)):
                 raise ValueError("invalid embedding")
             return EmbeddingResult(model, tuple(map(float, values)))
-        first = response["choices"][0]
-        if first.get("finish_reason") != "stop":
-            raise ValueError("incomplete chat response")
-        result = strict_json(first["message"]["content"])
-        if capability == "decision":
-            fields(result, ("decision",))
-            if result["decision"] not in DECISIONS:
-                raise ValueError("invalid research decision")
-            return DecisionResult(model, result["decision"])
-        with_proposal = "candidate_grid" in (getattr(evidence, "scoped", None) or {})
-        fields(result, ("summary", "limits_mutable", "proposal") if with_proposal else ("summary", "limits_mutable"))
-        summary = result["summary"]
-        if (result["limits_mutable"] is not False or not isinstance(summary, str)
-                or not summary.isprintable() or len(summary) > 512 or not 1 <= len(summary.split()) <= 30):
-            raise ValueError("invalid council opinion")
+        choices = response.get("choices")
+        if not isinstance(choices, list) or len(choices) != 1 or not isinstance(choices[0], dict):
+            raise AttemptError("response_invalid_schema")
+        first = choices[0]
+        finish = first.get("finish_reason")
+        if finish == "length":
+            raise AttemptError("response_truncated")
+        if finish != "stop":
+            raise AttemptError("response_unsupported_finish_reason")
+        message = first.get("message")
+        if message is not None and not isinstance(message, dict):
+            raise AttemptError("response_invalid_schema")
+        content = (message or {}).get("content")
+        if content is None or (isinstance(content, str) and not content.strip()):
+            raise AttemptError("response_missing_content")
+        if not isinstance(content, str):
+            raise AttemptError("response_invalid_schema")
+        try:
+            result = strict_json(content)
+        except (ValueError, RecursionError):
+            raise AttemptError("response_malformed_json") from None
+        try:
+            if capability == "decision":
+                fields(result, ("decision",))
+                if result["decision"] not in DECISIONS:
+                    raise ValueError()
+                return DecisionResult(model, result["decision"])
+            with_proposal = "candidate_grid" in (getattr(evidence, "scoped", None) or {})
+            fields(result, ("summary", "limits_mutable", "proposal") if with_proposal else ("summary", "limits_mutable"))
+            summary = result["summary"]
+            if (result["limits_mutable"] is not False or not isinstance(summary, str)
+                    or not summary.isprintable() or len(summary) > 512 or not 1 <= len(summary.split()) <= 30):
+                raise ValueError()
+            if with_proposal:
+                from azworxquant.v6.research_intelligence import validate_suggestion
+
+                validate_suggestion(result["proposal"], evidence.scoped["candidate_grid"],
+                                    evidence.scoped["evidence"])
+        except (KeyError, TypeError, ValueError):
+            raise AttemptError("response_invalid_schema") from None
         return result if with_proposal else summary
 
 
@@ -934,8 +970,16 @@ class AIGateway:
             raise AttemptError("response_too_large")
         if any(key.encode() in raw for key in self._keys.values() if key and len(key) >= 4):
             raise AttemptError("credential_in_response")
-        response = strict_json(raw)
+        chat = profile.protocol == "openai-compatible" and path == profile.chat_path
+        try:
+            response = strict_json(raw)
+        except (ValueError, TypeError, RecursionError):
+            if chat:
+                raise AttemptError("response_malformed_json") from None
+            raise
         if not isinstance(response, dict):
+            if chat:
+                raise AttemptError("response_invalid_schema")
             raise ValueError("expected response object")
         return response
 
@@ -1046,7 +1090,10 @@ class AIGateway:
         adapter: Adapter = ADAPTERS[profile.protocol](profile)
         path, payload = adapter.request(capability, route, role, evidence)
         body = json.dumps(payload, separators=(",", ":"), ensure_ascii=True).encode()
-        estimated, tokens = token_capacity(profile, body, 0 if capability == "embedding" else profile.max_output_tokens)
+        output = (payload.get(profile.output_token_parameter, 0)
+                  if isinstance(adapter, OpenAICompatibleAdapter)
+                  else profile.max_output_tokens)
+        estimated, tokens = token_capacity(profile, body, output)
         price = profile.models[route.model]
         self._key(profile)
         for attempt in range(1 if single_attempt else profile.max_retries + 1):

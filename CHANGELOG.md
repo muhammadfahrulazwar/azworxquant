@@ -2,6 +2,8 @@
 
 ## V6.1 Mission 27B (2026-12-09)
 
+- Added bounded, separately configurable Council and proposal output limits, OpenAI-compatible token parameter selection, and sanitized response diagnostics. Verified the seven-role workflow with a reasoning-heavy mock under the existing session budget.
+
 - Recorded Windows and Edge verification, one authorized 9Router acceptance attempt, and broker reconciliation against the router ledger. Live acceptance stopped on the ChallengerProposer transport timeout.
 - Added a configurable Gateway timeout capped by the Orchestrator deadline, late-response accounting, and a verified Windows timezone dependency. Corrected future-dated BLS test fixtures and hardened Windows worker progress publication.
 - Recorded the authorized post-repair 9Router run. The broker reconciled 1,606 tokens at zero recorded cost before Council stopped on an invalid MacroAnalyst response.

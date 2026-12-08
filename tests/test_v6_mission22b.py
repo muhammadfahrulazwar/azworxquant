@@ -225,7 +225,7 @@ class Mission22BTests(unittest.TestCase):
                 },
             )
             terminal_unsafe = next(r for r in trace_unsafe if r["stage"] == "terminal")
-            self.assertEqual(terminal_unsafe["output"]["stop"], "provider_proposal_rejected")
+            self.assertEqual(terminal_unsafe["output"]["stop"], "response_invalid_schema")
 
     def test_supervisor_rejects_independently_exhausted_budgets(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -367,7 +367,7 @@ class Mission22BTests(unittest.TestCase):
                         continue
                     for unsafe, provider_status, expected_stop, expected_attempts in (
                         (False, 200, None, 7),
-                        (True, 200, "provider_proposal_rejected", 5),
+                        (True, 200, "response_invalid_schema", 5),
                         (False, 401, "authentication_failed", 1),
                     ):
                         provider_state.update(unsafe=unsafe, status=provider_status)
@@ -803,7 +803,7 @@ class Mission22BTests(unittest.TestCase):
             self.assertEqual(adapter.decode("structured_output", "azworxquant", response, None),
                              "Synthetic review")
             response["model"] = "unapproved-model"
-            with self.assertRaisesRegex(ValueError, "model identity mismatch"):
+            with self.assertRaisesRegex(AttemptError, "^response_unexpected_model$"):
                 adapter.decode("structured_output", "azworxquant", response, None)
             paid_cfg = build_gateway_config(base, "auto-route-1", tier="paid", cost_nano_usd=1000000)
             self.assertEqual(paid_cfg["mode"], "budget-controlled")
@@ -991,7 +991,9 @@ class Mission22BTests(unittest.TestCase):
                     origin,
                     method="POST",
                     payload={"base_url": gw_url, "secret": "sk-fresh-connect-secret", "tier": "free",
-                             "model": "azworxquant", "response_models": ["tinsel-alpha-free", "fallback-model"]},
+                             "model": "azworxquant", "response_models": ["tinsel-alpha-free", "fallback-model"],
+                             "max_output_tokens": 900, "proposal_max_output_tokens": 1800,
+                             "output_token_parameter": "max_completion_tokens"},
                 )
                 self.assertEqual(conn_status, 200)
                 self.assertEqual(app.state.jobs.research_sources.get("provider"), str((root / "gateway_provider.json").resolve()))
@@ -1020,6 +1022,11 @@ class Mission22BTests(unittest.TestCase):
                     threading.Event().wait(0.1)
                 self.assertEqual(trace_resp["job"]["state"], "completed")
                 self.assertEqual(len(received), 7)
+                payloads = [json.loads(raw) for _, _, raw in received]
+                self.assertEqual([request["max_completion_tokens"] for request in payloads],
+                                 [900, 900, 900, 900, 1800, 900, 900])
+                self.assertTrue(all(request["model"] == "azworxquant" and "max_tokens" not in request
+                                    for request in payloads))
                 council = next(row["output"] for row in trace_resp["trace"] if row["stage"] == "council")
                 self.assertEqual(council["usage"]["successful"], 7)
                 self.assertEqual({attempt["returned_model"] for attempt in council["attempts"]}, {"tinsel-alpha-free"})
@@ -1051,6 +1058,9 @@ class Mission22BTests(unittest.TestCase):
                 self.assertEqual(saved["saved_gateway"], {"base_url": gw_url, "model": "azworxquant"})
                 self.assertEqual(saved["terminal_inference"], "offline-only")
                 self.assertFalse(saved["profiles"][0]["credential_configured"])
+                self.assertEqual(saved["profiles"][0]["max_output_tokens"], 900)
+                self.assertEqual(saved["profiles"][0]["proposal_max_output_tokens"], 1800)
+                self.assertEqual(saved["profiles"][0]["output_token_parameter"], "max_completion_tokens")
                 _, persisted = _req(opener, f"{origin}/api/v1/jobs/{job['id']}", origin)
                 self.assertEqual(persisted["state"], "completed")
             finally:

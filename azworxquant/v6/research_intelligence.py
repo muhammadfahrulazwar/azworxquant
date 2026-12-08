@@ -169,11 +169,7 @@ def _run_gateway_council(cfg, registry, scoped, gateway, mode_label, guard):
                 value, latency, meta = gateway._execute(
                     route, "structured_output", role, item, fallback=bool(index), single_attempt=True)
                 if role == "ChallengerProposer":
-                    try:
-                        suggestion = validate_suggestion(value["proposal"], scoped[role]["candidate_grid"],
-                                                         scoped[role]["evidence"])
-                    except (ValueError, TypeError, KeyError):
-                        raise Stop("provider_proposal_rejected") from None
+                    suggestion = value["proposal"]
                     value = value["summary"]
                 opinions.append({"role": role, "mode": mode_label, "provider": meta["provider"],
                                  "model": meta["returned_model"], "summary": value, "latency_ms": latency})

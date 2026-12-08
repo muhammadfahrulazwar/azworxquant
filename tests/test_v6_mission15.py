@@ -222,9 +222,9 @@ class GatewayTests(unittest.TestCase):
     def test_response_size_identity_schema_and_usage_are_checked(self):
         cases = [
             (b"x" * 65537, "response_too_large"),
-            (reply("wrong-model"), "invalid_response"),
-            (reply("example/model-a", content='{"summary":2,"limits_mutable":false}'), "invalid_response"),
-            (reply("example/model-a", content='{"summary":"ok","limits_mutable":true}'), "invalid_response"),
+            (reply("wrong-model"), "response_unexpected_model"),
+            (reply("example/model-a", content='{"summary":2,"limits_mutable":false}'), "response_invalid_schema"),
+            (reply("example/model-a", content='{"summary":"ok","limits_mutable":true}'), "response_invalid_schema"),
             (reply("example/model-a", tokens=True), "invalid_usage"),
             (reply("example/model-a", content='{"summary":"test-fake-a-secret","limits_mutable":false}'),
              "credential_in_response"),

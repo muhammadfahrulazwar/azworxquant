@@ -54,7 +54,7 @@ class TerminalBroker:
             payload = strict_json(body)
             if not isinstance(payload, dict):
                 raise ValueError()
-            required = {"model", "messages", "max_tokens"}
+            required = {"model", "messages", profile.output_token_parameter}
             if profile.json_response_format:
                 required.add("response_format")
             if set(payload) != required or payload.get("response_format") != (
@@ -64,14 +64,25 @@ class TerminalBroker:
             model = payload["model"]
             if not isinstance(model, str):
                 raise ValueError()
-            output = integer(payload["max_tokens"], 1, profile.max_output_tokens)
+            output = integer(payload[profile.output_token_parameter], 1,
+                             profile.proposal_max_output_tokens or profile.max_output_tokens)
             system, user = payload["messages"]
             for msg, role in ((system, "system"), (user, "user")):
                 if set(msg) != {"role", "content"} or msg["role"] != role or not isinstance(msg["content"], str):
                     raise ValueError()
-        except (ValueError, TypeError, KeyError):
+            if output > profile.max_output_tokens:
+                scope = strict_json(user["content"])
+                if (not system["content"].startswith("Research only. Role: ChallengerProposer.")
+                        or not isinstance(scope, dict) or "candidate_grid" not in scope):
+                    raise ValueError()
+        except (ValueError, TypeError, KeyError, RecursionError):
             raise AttemptError("invalid_request_payload") from None
         if (provider_id, model) not in self.routes:
+            raise AttemptError("model_not_authorized")
+        if output > profile.max_output_tokens and not any(
+            route.provider == provider_id and route.model == model
+            for route in self.registry.routes["ChallengerProposer"]
+        ):
             raise AttemptError("model_not_authorized")
         price = profile.models[model]
         if price.tier == "paid" and not (
@@ -136,10 +147,10 @@ class TerminalBroker:
                 raise AttemptError("credential_in_response")
             try:
                 response = strict_json(raw)
-            except (ValueError, TypeError):
-                raise AttemptError("invalid_response") from None
+            except (ValueError, TypeError, RecursionError):
+                raise AttemptError("response_malformed_json") from None
             if not isinstance(response, dict):
-                raise AttemptError("invalid_response")
+                raise AttemptError("response_invalid_schema")
             try:
                 reported = OpenAICompatibleAdapter(profile).usage_tokens(response)
                 cost = (integer(response["reported_cost_nano_usd"]) if "reported_cost_nano_usd" in response else None)
@@ -301,7 +312,9 @@ def build_gateway_config(
     model,
     *,
     tier="free",
-    max_output_tokens=512,
+    max_output_tokens=1024,
+    proposal_max_output_tokens=None,
+    output_token_parameter="max_tokens",
     total_token_budget=4096,
     cost_nano_usd=0,
     fixed_nano_usd=0,
@@ -323,6 +336,11 @@ def build_gateway_config(
     if timeout_seconds is None:
         timeout_seconds = 60 if local else 10
     timeout_seconds = integer(timeout_seconds, 1, 60)
+    max_output_tokens = integer(max_output_tokens, 1, min(16384, total_token_budget))
+    if proposal_max_output_tokens is not None:
+        integer(proposal_max_output_tokens, max_output_tokens, min(16384, total_token_budget))
+    if output_token_parameter not in ("max_tokens", "max_completion_tokens"):
+        raise ValueError("invalid output token parameter")
     aliases = list(response_models)
     model_aliases = {model: aliases[0] if len(aliases) == 1 else aliases} if aliases else {}
     return {
@@ -339,6 +357,8 @@ def build_gateway_config(
                 "json_response_format": True,
                 "timeout_seconds": timeout_seconds,
                 "max_output_tokens": max_output_tokens,
+                "proposal_max_output_tokens": proposal_max_output_tokens,
+                "output_token_parameter": output_token_parameter,
                 "reservation_headroom_tokens": reservation_headroom_tokens,
                 "max_context_tokens": total_token_budget,
                 "api_base_url": base_url.rstrip("/"),

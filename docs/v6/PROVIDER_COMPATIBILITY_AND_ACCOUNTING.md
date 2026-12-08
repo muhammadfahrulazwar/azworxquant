@@ -19,3 +19,16 @@ Token yang diketahui dibebankan secara atomik. Respons yang melampaui reservasi 
 Timeout profil adalah 1–60 detik. Broker Terminal membatasi transport dengan waktu sesi yang masih tersedia, termasuk setelah resume. Supervisor tetap dapat membatalkan job selama permintaan aktif. Respons valid yang tiba setelah batas penyampaian tetap dapat direkonsiliasi bila bytes lengkap mencapai broker. Hasil tersebut tidak diteruskan ke Council. Jika koneksi sudah putus sebelum usage diterima, reservasi dipertahankan dan baris penggunaan terlambat pada router diperiksa secara terpisah.
 
 Diagnostik menampilkan route, ID respons, latensi, status akuntansi, dan sisa budget. Kredensial sesi tinggal dalam memori supervisor. Mode berbayar tetap membutuhkan otorisasi dan harga eksplisit. Status discovery, keberhasilan mock, dan penerimaan provider eksternal merupakan tiga bukti yang berbeda.
+
+Profil Terminal baru memakai 1.024 output token untuk opini Council dan 2.048 untuk proposal terstruktur. UI menerima bilangan bulat 1–16.384, dibatasi lagi oleh budget token profil, dengan batas proposal minimal sebesar batas opini. Profil lama yang belum mengisi batas proposal memakai batas opini yang tersimpan. Parameter default `max_tokens` dipakai untuk 9Router dan gateway yang mendukungnya. Profil dapat memilih `max_completion_tokens` jika itu parameter yang diwajibkan gateway. Setiap permintaan mengirim tepat satu parameter batas. Batas completion mencakup reasoning bila gateway menghitungnya sebagai bagian completion.
+
+| Kategori | Kondisi |
+| --- | --- |
+| `response_truncated` | Gateway mengirim finish reason `length` |
+| `response_missing_content` | Respons dengan finish reason `stop` tanpa teks konten |
+| `response_malformed_json` | JSON envelope atau konten gagal diparse secara ketat |
+| `response_invalid_schema` | Bentuk envelope, opini, keputusan, atau proposal melanggar kontrak |
+| `response_unexpected_model` | Identitas model tidak cocok dengan route atau alias yang disetujui |
+| `response_unsupported_finish_reason` | Finish reason selain `stop` atau `length`, termasuk yang absen |
+
+Kategori memuat label tetap. Isi respons, reasoning mentah, dan ID model yang ditolak tidak dimasukkan ke diagnostik. Usage yang valid tetap dibukukan saat validasi isi gagal. Finish reason `length` cukup untuk menolak respons meskipun potongan JSON kebetulan valid. Jika `stop` disertakan bersama JSON yang rusak, kategori mengikuti bukti yang tersedia dari gateway.

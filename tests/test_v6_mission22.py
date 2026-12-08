@@ -119,7 +119,7 @@ class EvidenceTests(unittest.TestCase):
         sources["mock"].write_text(encode({"candidate_index": 0, "unsafe": True}))
         trace = research.run(bad, cfg, sources=sources)
         capture_trace("unsafe-proposal", trace)
-        self.assertEqual(trace[-1]["output"]["stop"], "provider_proposal_rejected")
+        self.assertEqual(trace[-1]["output"]["stop"], "response_invalid_schema")
         self.assertFalse((bad / "experiments.sqlite").exists())
 
     def test_gateway_uses_real_loopback_mock_http_endpoint(self):

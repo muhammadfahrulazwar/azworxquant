@@ -17,7 +17,7 @@ import unittest
 from unittest.mock import patch
 
 from azworxquant.v6 import forecast_lab, orchestrator, research_evidence, terminal_worker
-from azworxquant.v6.ai_gateway import AttemptError
+from azworxquant.v6.ai_gateway import AIGateway, AttemptError, ResearchInput, load_registry
 from azworxquant.v6.prediction import verified_predictions
 from azworxquant.v6.terminal_broker import TerminalBroker, accounting_history, build_gateway_config
 from test_v6_mission18 import Client, poll, require_terminal
@@ -47,6 +47,22 @@ def response(_profile, _path, _secret, body):
     return json.dumps(base).encode()
 
 
+
+def reasoning_response(profile, path, secret, body):
+    request = json.loads(body)
+    proposal = "candidate_grid" in json.loads(request["messages"][1]["content"])
+    reply = json.loads(response(profile, path, secret, body))
+    required = 768 if proposal else 600
+    limit = request[profile.output_token_parameter]
+    completion = min(required, limit)
+    reply["usage"].update(
+        completion_tokens=completion, total_tokens=1094 + completion,
+        completion_tokens_details={"reasoning_tokens": min(completion, 650 if proposal else 468)},
+    )
+    if limit < required:
+        reply["choices"][0].update(finish_reason="length", message={"content": '{"summary":'})
+    return json.dumps(reply).encode()
+
 def exact_body(letter="x"):
     payload = {"model": "test-model", "max_tokens": 512, "messages": [
         {"role": "system", "content": "Research only. Role: MacroAnalyst."},
@@ -74,6 +90,104 @@ class BrokerTests(unittest.TestCase):
         for invalid in (0, 61, True, 1.5, "60"):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 build_gateway_config(base, "azworxquant", timeout_seconds=invalid)
+
+    def test_reasoning_truncation_and_sanitized_diagnostics(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            cfg_path = profile(root, 1024)
+            registry = load_registry(cfg_path)
+            route, = registry.routes["MacroAnalyst"]
+            evidence = ResearchInput("fixture", "synthetic", 0, 0, 0, 0)
+            diagnostics = {}
+            for case, expected in (
+                ("length", "response_truncated"),
+                ("missing", "response_missing_content"),
+                ("bad_content", "response_malformed_json"),
+                ("bad_envelope", "response_malformed_json"),
+                ("schema", "response_invalid_schema"),
+                ("model", "response_unexpected_model"),
+                ("finish", "response_unsupported_finish_reason"),
+            ):
+                def respond(*args):
+                    raw = reasoning_response(*args)
+                    if case == "length":
+                        return raw
+                    if case == "bad_envelope":
+                        return b'{"model":'
+                    data = json.loads(raw)
+                    choice = data["choices"][0]
+                    choice["finish_reason"] = "stop"
+                    choice["message"]["content"] = {
+                        "missing": None, "bad_content": '{"summary":',
+                        "schema": '{"summary":"ok","limits_mutable":true}',
+                    }.get(case, '{"summary":"ok","limits_mutable":false}')
+                    if case == "model":
+                        data["model"] = "unapproved-provider-id"
+                    if case == "finish":
+                        choice["finish_reason"] = "tool_calls"
+                    return json.dumps(data).encode()
+
+                with self.subTest(case=case):
+                    broker = TerminalBroker(cfg_path, {"mock-a": "fixture-secret"}, transport=respond)
+
+                    def exchange(provider, path, _secret, body):
+                        return broker(provider.id, path, body, session_cfg=SPEC, work=root / case, cycle=1)
+
+                    gateway = AIGateway(registry, transport=exchange, broker_managed=True)
+                    with patch.dict(gateway._keys, {"mock-a": "fixture-secret"}):
+                        with self.assertRaisesRegex(AttemptError, f"^{expected}$"):
+                            gateway._execute(route, "structured_output", "MacroAnalyst", evidence, single_attempt=True)
+                    event, = gateway.usage_report()["events"]
+                    row, = accounting_history(root / "jobs.sqlite", case)
+                    self.assertEqual(event["result"], expected)
+                    self.assertIsNone(event["returned_model"])
+                    self.assertNotIn("unapproved-provider-id", json.dumps(row))
+                    if case != "bad_envelope":
+                        self.assertEqual(row["charged_tokens"], 1606)
+                        self.assertEqual(row["reasoning_tokens"], 468)
+                    else:
+                        self.assertEqual(row["charged_tokens"], row["reserved_tokens"])
+                    diagnostics[case] = {"category": expected, "accounting": row}
+            save_evidence("compatibility-diagnostics", diagnostics)
+
+    def test_output_parameter_and_profile_bounds(self):
+        base = "http://127.0.0.1:20128/v1"
+        for outputs in (
+            {"max_output_tokens": 0}, {"max_output_tokens": 16385},
+            {"max_output_tokens": True}, {"proposal_max_output_tokens": 512},
+            {"output_token_parameter": "temperature"},
+        ):
+            with self.subTest(outputs=outputs), self.assertRaises(ValueError):
+                build_gateway_config(base, "auto", **outputs)
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            path = profile(root, 1024)
+            cfg = json.loads(path.read_bytes())
+            cfg["providers"][0].update(output_token_parameter="max_completion_tokens",
+                                       proposal_max_output_tokens=1024)
+            path.write_text(json.dumps(cfg))
+            broker = TerminalBroker(path, {"mock-a": "fixture-secret"}, transport=response)
+            registry = broker.registry
+            route, = registry.routes["MacroAnalyst"]
+            evidence = ResearchInput("fixture", "synthetic", 0, 0, 0, 0)
+
+            def exchange(provider, path, _secret, body):
+                sent = json.loads(body)
+                self.assertEqual(sent["max_completion_tokens"], 512)
+                self.assertNotIn("max_tokens", sent)
+                return broker(provider.id, path, body, session_cfg=SPEC, work=root / "new-field", cycle=1)
+
+            gateway = AIGateway(registry, transport=exchange, broker_managed=True)
+            with patch.dict(gateway._keys, {"mock-a": "fixture-secret"}):
+                _, _, meta = gateway._execute(route, "structured_output", "MacroAnalyst", evidence, single_attempt=True)
+            self.assertEqual(meta["charged_tokens"], 1480)
+            invalid = json.loads(exact_body())
+            invalid.pop("max_tokens")
+            invalid["max_completion_tokens"] = 1024
+            with self.assertRaisesRegex(AttemptError, "^invalid_request_payload$"):
+                broker("mock-a", "/chat/completions", json.dumps(invalid).encode(),
+                       session_cfg=SPEC, work=root / "wrong-stage", cycle=1)
+            self.assertEqual(accounting_history(root / "jobs.sqlite", "wrong-stage"), [])
 
     def test_loopback_gateway_slow_success_and_session_bounded_timeout(self):
         sent = threading.Event()
@@ -277,7 +391,7 @@ class BrokerTests(unittest.TestCase):
 
 
 @contextmanager
-def terminal(root, bundle=None, license_path=None, *, transport=response):
+def terminal(root, bundle=None, license_path=None, *, transport=response, output_limits=None):
     import uvicorn
     from azworxquant.v6.terminal import create_app
 
@@ -289,6 +403,8 @@ def terminal(root, bundle=None, license_path=None, *, transport=response):
     path = profile(root, 1024)
     cfg = json.loads(path.read_bytes())
     cfg["providers"][0]["api_key_env_var"] = "AQ_M27_TEST_SECRET"
+    if output_limits:
+        cfg["providers"][0].update(zip(("max_output_tokens", "proposal_max_output_tokens"), output_limits))
     path.write_text(json.dumps(cfg))
     app = create_app(root / "jobs", port=port, bootstrap_token=token, provider_config=path,
                      bundle=Path(bundle) if bundle else None, license_path=Path(license_path) if license_path else None,
@@ -402,7 +518,9 @@ class BrowserTests(unittest.TestCase):
         from playwright.sync_api import expect, sync_playwright
 
         options = {"channel": os.environ["AQ_PLAYWRIGHT_CHANNEL"]} if os.getenv("AQ_PLAYWRIGHT_CHANNEL") else {}
-        with TemporaryDirectory() as temp, terminal(Path(temp), bundle, license_path) as (origin, token), \
+        with TemporaryDirectory() as temp, terminal(
+                Path(temp), bundle, license_path, transport=reasoning_response, output_limits=(1024, 2048)
+        ) as (origin, token), \
                 sync_playwright() as playwright, playwright.chromium.launch(**options) as browser:
             page = browser.new_page(viewport={"width": 1440, "height": 1000})
             client = Client(origin)
@@ -413,6 +531,11 @@ class BrowserTests(unittest.TestCase):
                        for cookie in handler.cookiejar]
             page.context.add_cookies([{"name": cookie.name, "value": cookie.value, "url": origin}])
             page.goto(origin)
+            page.get_by_role("link", name="Provider Settings").click()
+            page.get_by_text("Advanced Settings", exact=True).click()
+            expect(page.get_by_label("Council output tokens")).to_have_value("1024")
+            expect(page.get_by_label("Proposal output tokens")).to_have_value("2048")
+            expect(page.get_by_label("Gateway output limit parameter")).to_have_value("max_tokens")
             page.get_by_role("link", name="Research Orchestrator").click()
             page.get_by_label("Evidence dataset").select_option(research_evidence.DATASET)
             page.get_by_label("Council mode").select_option("configured-external")
@@ -430,12 +553,22 @@ class BrowserTests(unittest.TestCase):
             phases = {row["stage"]: row for row in data["trace"]}
             self.assertEqual(phases["terminal"]["output"]["completed_cycles"], 1)
             self.assertEqual(phases["council"]["output"]["mode"], "external-mock")
-            self.assertEqual(phases["council"]["output"]["usage"]["reported_tokens"], 10360)
-            self.assertEqual(phases["council"]["output"]["usage"]["charged_tokens"], 10360)
+            self.assertEqual(phases["council"]["output"]["usage"]["reported_tokens"], 12026)
+            self.assertEqual(phases["council"]["output"]["usage"]["charged_tokens"], 12026)
             self.assertEqual(len(data["broker_accounting"]), len(orchestrator.ROLES))
             self.assertTrue(all(row["usage_state"] == "reconciled" for row in data["broker_accounting"]))
-            self.assertTrue(all(row["estimated_tokens"] < row["reported_tokens"] <= row["reserved_tokens"]
-                                for row in data["broker_accounting"]))
+            self.assertEqual([row["reasoning_tokens"] for row in data["broker_accounting"]],
+                             [468, 468, 468, 468, 650, 468, 468])
+            charged = 0
+            peaks = []
+            for row in data["broker_accounting"]:
+                self.assertLessEqual(row["reported_tokens"], row["reserved_tokens"])
+                self.assertEqual(row["reserved_tokens"] - row["estimated_tokens"], 1024)
+                peaks.append(charged + row["reserved_tokens"])
+                charged += row["charged_tokens"]
+            self.assertLessEqual(max(peaks), SPEC["token_budget"])
+            save_evidence("compatibility-budget", {"budget": SPEC["token_budget"], "peaks": peaks,
+                                                   "charged": charged, "rows": data["broker_accounting"]})
             self.assertEqual(phases["validation"]["status"], "completed")
             self.assertEqual(phases["experiment"]["status"], "completed")
             self.assertEqual(phases["reflection"]["status"], "completed")

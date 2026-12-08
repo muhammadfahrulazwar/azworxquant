@@ -453,7 +453,21 @@ const views = {
     timeoutInput.min = '1'; timeoutInput.max = '60';
     timeoutInput.placeholder = '60 local / 10 remote';
     timeoutWrap.append(timeoutInput);
-    adv.append(tierSelect.wrapper, budgetWrap, modelWrap, aliasesWrap, headroomWrap, timeoutWrap);
+    const outputField = (label, defaultValue) => {
+      const wrapper = el('label', label);
+      const input = el('input');
+      input.type = 'number';
+      input.min = '1'; input.max = '16384'; input.value = defaultValue;
+      wrapper.append(input);
+      return {wrapper, input};
+    };
+    const councilOutput = outputField('Council output tokens', '1024');
+    const proposalOutput = outputField('Proposal output tokens', '2048');
+    const outputParameter = options('Gateway output limit parameter', [
+      ['max_tokens', 'max_tokens'], ['max_completion_tokens', 'max_completion_tokens'],
+    ]);
+    adv.append(tierSelect.wrapper, budgetWrap, modelWrap, aliasesWrap, headroomWrap, timeoutWrap,
+      councilOutput.wrapper, proposalOutput.wrapper, outputParameter.wrapper);
 
     const statusBox = el('div');
     const btnRow = el('div', null, 'controls');
@@ -485,6 +499,9 @@ const views = {
       cost_nano_usd: Number(budgetInput.value || 0),
       reservation_headroom_tokens: Number(headroomInput.value || 0),
       timeout_seconds: timeoutInput.value ? Number(timeoutInput.value) : null,
+      max_output_tokens: Number(councilOutput.input.value),
+      proposal_max_output_tokens: Number(proposalOutput.input.value),
+      output_token_parameter: outputParameter.select.value,
       model: modelInput.value.trim(),
       response_models: aliasesInput.value.split(',').map(value => value.trim()).filter(Boolean),
     }, (result) => {
@@ -528,6 +545,9 @@ const views = {
         aliasesInput.value = [profile.aliases[saved.model] || []].flat().join(', ');
         headroomInput.value = String(profile.reservation_headroom_tokens);
         timeoutInput.value = String(profile.timeout_seconds);
+        councilOutput.input.value = String(profile.max_output_tokens);
+        proposalOutput.input.value = String(profile.proposal_max_output_tokens);
+        outputParameter.select.value = profile.output_token_parameter;
       }
     }
   },

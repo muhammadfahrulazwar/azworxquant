@@ -166,3 +166,7 @@ Timeout Gateway dapat disetel 1–60 detik dengan nilai awal 60 untuk profil loo
 Regresi Windows final dengan Edge wajib **PASS**. Dari 343 tes, 329 lulus, 14 dilewati, dan nol gagal atau error. Kesepuluh tes yang sebelumnya bermasalah lulus. [Laporan perbaikan](docs/reports/AZWORXQUANT_V6_1_MISSION_27B_LOCAL_ACCEPTANCE.md) · [Bukti regresi](docs/v6/MISSION_27B_EVIDENCE.json)
 
 Penerimaan ulang 9Router dari `1ca017b` **FAIL** pada `invalid_response` di MacroAnalyst. Satu permintaan ke combo yang sama selesai sebelum timeout. Broker membukukan 1.606 token dari reservasi 2.156, cocok dengan ledger 9Router yang mencatat USD 0. Histori yang dibuka kembali mencatat nol peran dan nol siklus selesai. Tidak ada retry. [Laporan akhir](docs/reports/AZWORXQUANT_V6_1_MISSION_27B_LOCAL_ACCEPTANCE.md) · [Bukti mesin](docs/v6/MISSION_27B_EVIDENCE.json)
+
+#### Perbaikan kompatibilitas Gateway 27B
+
+Terminal mendukung batas output per tahap dan pilihan parameter OpenAI-compatible dengan route combo otomatis. Mock mereproduksi kondisi batas 512 token dengan 468 token reasoning dan menyelesaikan tujuh peran melalui validasi, eksperimen, serta refleksi setelah batas baru diterapkan. Anggaran sesi tetap 16.384 token dan tujuh permintaan. Regresi Cloud dengan Chromium wajib mencatat 330 lulus, 15 skip, dan nol gagal dari 345 tes. Penerimaan Windows dan 9Router untuk revisi ini masih terbuka. Gate admisi tetap tertutup. [Laporan perbaikan](docs/reports/AZWORXQUANT_V6_1_MISSION_27B_GATEWAY_REPAIR.md) · [Runbook](docs/v6/MISSION_27_RUNBOOK.md)

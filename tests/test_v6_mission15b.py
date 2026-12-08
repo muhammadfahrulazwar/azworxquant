@@ -54,7 +54,7 @@ class GatewayHardeningTests(unittest.TestCase):
         a["model_aliases"] = {a["default_model"]: "canonical-a"}
         gateway = self.gateway(lambda *_: fixtures.reply("canonical-a"))
         self.assertEqual(gateway.synthesize("StructureAnalyst", self.context(gateway))["fallback_reason"],
-                         "invalid_response")
+                         "response_unexpected_model")
         a["model_aliases"] = {b["default_model"]: "canonical-a"}
         with self.assertRaises(ValueError):
             parse_registry(self.raw)

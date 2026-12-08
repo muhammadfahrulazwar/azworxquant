@@ -4,15 +4,65 @@
 
 Siapkan dependensi yang dipin, Chromium Playwright dan aset grafik terverifikasi menurut [Mission 20](MISSION_20_RUNBOOK.md). Dari root repositori, jalankan `python -m unittest discover -s tests -v` dengan `AQ_REQUIRE_TERMINAL=1`, `AQ_REQUIRE_ANALYTICS=1`, `AQ_REQUIRE_INTELLIGENCE=1`, `AQ_REQUIRE_CANDIDATES=1` dan `AQ_REQUIRE_BROWSER=1`. Jalur fixture regresi historis tersedia di [Mission 26](MISSION_26_RUNBOOK.md). Gunakan `AQ_M27_EVIDENCE` dan `AQ_M27_SCREENSHOTS` untuk menyimpan keluaran Mission 27 di luar checkout. Untuk menjalankan tes Mission 27 saja, gunakan `python -m unittest discover -s tests -p "test_v6_mission27.py" -v`. Transport sintetis aktif melalui injeksi tes atau server fixture loopback.
 
-## Windows dan 9Router setelah otorisasi terpisah
+## Regresi Windows dan Microsoft Edge tanpa gateway
 
-1. Instal wheel dari `requirements-v6-terminal.txt` dengan `--only-binary=:all: --no-deps --require-hashes` pada interpreter Terminal. Di Windows, daftar ini memasang `tzdata` yang dipin untuk kalender BLS. Jalankan `.\tools\launch_terminal.ps1` dari root checkout PowerShell. Buka URL loopback dengan token bootstrap launcher. Jaga token dan API key tetap privat.
-2. Di **AI Gateway**, masukkan base URL 9Router lokal yang sudah terpasang, misalnya `http://127.0.0.1:20128/v1`, dan API key sesi. Di **Advanced Settings**, pilih combo `azworxquant` sebagai route dan masukkan ID respons upstream yang telah disetujui untuk combo itu. Verifikasi ulang tarif pool dan model pemilih. Gunakan headroom 1.024, biaya nol, dan **Gateway timeout (seconds)** sebesar 60 untuk pengujian berikutnya. Field menerima bilangan bulat 1–60. Profil lokal baru memakai 60 detik jika field dikosongkan. Profil lama mempertahankan nilai yang tersimpan sampai operator menyimpan perubahan.
-3. Jalankan **Test Connection** dan periksa combo muncul di katalog. Klik **Save & Connect**. Catat discovery sebagai pemeriksaan awal.
-4. Di **Research Orchestrator**, pilih **Aligned market, macro and forecasts** dan **Authorized external AI**. Jalankan satu siklus dengan satu eksperimen, tujuh permintaan, 16.384 token, batas biaya nol, dan waktu sesi 120 detik setelah otorisasi mencakup route serta fallback internalnya. Pilih hanya data sintetis.
-5. Periksa tujuh peran, status validasi proposal, eksperimen dan refleksi, lalu buka kembali sesi dari **Research session history**. Catat route, model yang dikembalikan, token estimasi/reservasi/pelaporan/pembebanan, ketersediaan biaya, latensi, dan stop reason. Untuk audit, cocokkan dengan log penggunaan 9Router dan simpan hanya ringkasan tanpa kredensial.
-6. Broker memakai nilai terkecil antara timeout profil dan waktu yang tersisa pada sesi. Bila terjadi timeout atau pembatalan, simpan diagnostik dan cocokkan seluruh pemakaian dengan ledger 9Router. Jika respons lengkap sudah mencapai broker, penggunaan valid tetap dibukukan walaupun Council tidak menerima hasil terlambat. Jika transport tidak menerima usage, ledger Terminal menahan reservasi. Cocokkan catatan upstream terlambat secara terpisah. Lakukan hal yang sama pada autentikasi gagal, rate limit, schema atau identitas model yang invalid, atau overage. Penerimaan memerlukan seluruh tahap dan eksperimen selesai. Sesi baru memerlukan otorisasi baru.
+Gunakan PowerShell di root checkout, Python 3.13 x64, dan Microsoft Edge terpasang. Pindah ke branch perbaikan dan verifikasi SHA terhadap commit review di PR #2.
 
-## Regresi Windows dan Microsoft Edge
+```powershell
+git fetch origin refs/heads/feature/v6-integration-mvp:refs/remotes/origin/feature/v6-integration-mvp
+git switch feature/v6-integration-mvp
+git merge --ff-only origin/feature/v6-integration-mvp
+git rev-parse HEAD
 
-Di venv Windows dengan dependensi hash-pinned pada bagian Cloud dan bundle chart terverifikasi, set `AQ_PLAYWRIGHT_CHANNEL=msedge` bersama `AQ_REQUIRE_BROWSER=1` dan flag `AQ_REQUIRE_*` di atas. Jalankan `python -m unittest discover -s tests -v`. Fixture timeout mengikat HTTP hanya pada port loopback sementara, mensimulasikan respons lambat dan terlambat, serta menjalankan sesi mock dengan deadline dan pembatalan. Regresi ini tidak memerlukan kunci atau 9Router.
+$aqRoot = Join-Path $env:LOCALAPPDATA "AzworxQuant"
+$aqVenv = Join-Path $aqRoot "m27b-repair-venv"
+py -3.13 -m venv $aqVenv
+$env:AQ_TERMINAL_PYTHON = Join-Path $aqVenv "Scripts\python.exe"
+& $env:AQ_TERMINAL_PYTHON -m pip install --only-binary=:all: --no-deps --require-hashes -r requirements-v6-terminal.txt -r requirements-v6-browser.txt -r requirements-v6-analytics.txt -r requirements-v6-intelligence.txt -r requirements-phase02-candidate.txt
+if ($LASTEXITCODE -ne 0) { throw "Dependency installation failed" }
+& $env:AQ_TERMINAL_PYTHON -m pip check
+if ($LASTEXITCODE -ne 0) { throw "Dependency check failed" }
+& $env:AQ_TERMINAL_PYTHON -c 'from zoneinfo import ZoneInfo; print(ZoneInfo("America/New_York"))'
+if ($LASTEXITCODE -ne 0) { throw "tzdata check failed" }
+
+$aqAssets = Join-Path $aqRoot "v6_operator"
+$env:AQ_LIGHTWEIGHT_BUNDLE = Join-Path $aqAssets "lightweight-charts.standalone.production.js"
+$env:AQ_LIGHTWEIGHT_LICENSE = Join-Path $aqAssets "lightweight-charts.LICENSE"
+if ((Get-FileHash $env:AQ_LIGHTWEIGHT_BUNDLE -Algorithm SHA256).Hash -ne "338a625ece52c5b85fb026e222dad5d0f365f745060afbfae96bda91636142e9") { throw "Chart bundle digest mismatch" }
+if ((Get-FileHash $env:AQ_LIGHTWEIGHT_LICENSE -Algorithm SHA256).Hash -ne "70c9d5382506dd184465425c08a99ad9bd6d9ac1313c252968ba0b585e5ef823") { throw "Chart license digest mismatch" }
+
+$env:AQ_PLAYWRIGHT_CHANNEL = "msedge"
+$env:AQ_REQUIRE_BROWSER = "1"
+$env:AQ_REQUIRE_TERMINAL = "1"
+$env:AQ_REQUIRE_ANALYTICS = "1"
+$env:AQ_REQUIRE_INTELLIGENCE = "1"
+$env:AQ_REQUIRE_CANDIDATES = "1"
+$env:AQ_M27_EVIDENCE = Join-Path $aqRoot ("m27b-evidence-" + [guid]::NewGuid())
+$env:AQ_M27_SCREENSHOTS = Join-Path $env:AQ_M27_EVIDENCE "screenshots"
+& $env:AQ_TERMINAL_PYTHON -m unittest discover -s tests -v
+if ($LASTEXITCODE -ne 0) { throw "Windows regression failed" }
+```
+
+Jika aset belum tersedia, buat direktori `$aqAssets` dan unduh kedua file sebelum menjalankan perintah verifikasi hash di atas.
+
+```powershell
+New-Item -ItemType Directory -Force -Path $aqAssets | Out-Null
+Invoke-WebRequest "https://unpkg.com/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.production.js" -OutFile $env:AQ_LIGHTWEIGHT_BUNDLE
+Invoke-WebRequest "https://unpkg.com/lightweight-charts@5.3.0/LICENSE" -OutFile $env:AQ_LIGHTWEIGHT_LICENSE
+```
+
+Untuk checkout yang belum memiliki branch lokal, gunakan `git switch --track origin/feature/v6-integration-mvp`. Regresi wajib mencakup siklus mock di Edge, output limit lama yang memotong JSON, dan alur timeout serta pembatalan. Catat jumlah lulus dan skip beserta alasannya.
+
+## Penerimaan Windows dan 9Router setelah otorisasi terpisah
+
+1. Setelah regresi lulus dan ada otorisasi baru untuk satu siklus sintetis, jalankan launcher dalam workspace baru. Gunakan Edge pada mesin Windows yang sama dan buka URL bootstrap yang dicetak launcher secara privat.
+
+   ```powershell
+   $aqWorkspace = Join-Path $aqRoot ("terminal-m27b-repair-" + [guid]::NewGuid())
+   .\tools\launch_terminal.ps1 -Workspace $aqWorkspace -Port 8788 -AllowExternal -NoBrowser
+   ```
+
+2. Buka **AI Gateway → Advanced Settings**. Masukkan base URL loopback router yang sudah terpasang, misalnya `http://127.0.0.1:20128/v1`, dan gunakan kredensial yang sudah dimiliki operator hanya pada kolom sesi lokal. Pilih combo `azworxquant` sebagai route. Masukkan ID respons upstream yang sudah disetujui untuk combo tersebut dan verifikasi tarif nol untuk pool, selector, dan fallback. Biarkan routing internal combo dikelola 9Router.
+3. Isi **Council output tokens** `1024`, **Proposal output tokens** `2048`, **Gateway output limit parameter** `max_tokens`, **Additional token capacity per request** `1024`, **Gateway timeout (seconds)** `60`, tier **Free**, dan biaya `0`. Pilih **Test Connection**, verifikasi route `azworxquant`, lalu pilih **Save & Connect**. Buka kembali panel untuk memeriksa bahwa nilai tersimpan.
+4. Di **Research Orchestrator**, pilih **Evidence dataset → Aligned market, macro and forecasts** dan **Council mode → Authorized external AI**. Isi **Maximum cycles** `1`, **Experiment budget** `1`, **Request budget** `7`, **Token budget** `16384`, **Cost budget (nano-USD)** `0`, dan **Runtime limit (seconds)** `120`. Profil yang disimpan membatasi provider ke tujuh permintaan. Klik **Start synthetic session** sekali.
+5. Penerimaan lulus jika ketujuh peran selesai, proposal tervalidasi, eksperimen dan refleksi selesai, histori menunjukkan satu siklus selesai setelah reload, dan jumlah pemakaian serta biaya direkonsiliasi dengan ledger 9Router. Simpan ringkasan tersanitasi per peran dengan route, model yang diizinkan, kategori diagnostik, latensi, estimasi, reservasi, usage termasuk reasoning, dan token dibebankan. Catat biaya router dan apakah biaya dilaporkan oleh respons. Jika sesi berhenti, abadikan kategori, status dan ledger yang tersedia, termasuk catatan upstream yang datang terlambat. Sesi tambahan memerlukan otorisasi baru.
