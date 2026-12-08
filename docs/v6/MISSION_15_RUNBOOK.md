@@ -53,3 +53,38 @@ Demo umum menjalankan dua siklus. Batasi `limits.requests` sesi ke 7 untuk satu 
 Konfigurasi embedding memakai `openai-compatible`, origin `https://opencode.ai/inference/go/openai/v1`, kapabilitas `["embedding"]`, path `/embeddings`, ID model Go yang telah ditinjau, dan dimensi yang didukung. Decision memakai `opencode-go-system-one`, origin `https://opencode.ai/inference/go/systemone/v1`, kapabilitas `["decision"]`, `chat_path: "/systemone"`, dan `jev-1.14`. Gateway memverifikasi respons `jev-1.14.0` sesuai contoh kontrak TypeSafe. Dua kemampuan ini diakses lewat metode `embed` dan `decide` dalam sesi runtime tepercaya. Profil tugas yang sama memakai referensi key terpisah bila origin atau profil berbeda.
 
 Cek pemakaian akun di Console dan matikan Extra Usage sebelum menandai layanan sebagai subscription. Penghitung lokal hanya mencatat percobaan sesi. Dokumentasi Go menjelaskan `/v1/models`, `/v1/usage` dan batas pemakaian bulanan. Gateway tidak mengimpor kuota Go dari API tersebut. Chat Go untuk traffic coding-agent ditolak pada origin resmi. [Dokumentasi OpenCode Go](https://opencode.ai/docs/console/go/) · [Kontrak TypeSafe Choice](https://docs.typesafe.ai/primitives/choice.md)
+
+## Mission 15B — identitas respons, key bersama, dan kuota
+
+Tambahkan `model_aliases` hanya setelah memverifikasi identitas respons. Alias berlaku untuk satu profil dan satu ID permintaan. Contoh dari sesi 9Router Mission 14:
+
+```json
+{
+  "model_aliases": {
+    "oc/deepseek-v4.1-flash-free": "deepseek-v4.1-flash-free"
+  }
+}
+```
+
+Masukkan ID permintaan di `models` dan `routes`. Discovery dapat menemukan ID permintaan atau alias yang telah disetujui. Gateway selalu mengirim ID permintaan dan menyimpan model yang benar-benar dikembalikan jika identitasnya lolos validasi.
+
+Profil yang harus menggunakan satu key, misalnya embedding dan Decision OpenCode Go, memakai `api_key_env_var` dan `credential_boundary` yang sama. Skema, hostname, port efektif dan autentikasi harus sama. Path inference tetap terbatas pada path yang disetujui dalam profil. Pakai referensi environment terpisah untuk origin berbeda.
+
+Untuk Go subscription, matikan **Extra Usage** pada akun provider, lalu set `subscription_overages_disabled: true` di profil yang sudah diperiksa. Lihat kuota akun dari laptop setelah mengotorisasi GET ke origin yang dikonfigurasi:
+
+```sh
+python -m azworxquant.v6.runtime --provider-config /path/to/gateway.json --provider-usage go_embed
+```
+
+Laporan akun menampilkan persentase terpakai, persentase tersisa dan waktu reset untuk rolling, weekly, dan monthly. Status habis, tak tersedia atau snapshot yang lebih dari lima menit memblokir inference subscription Go. Snapshot persentase bukan jaminan kuota per request dan API ini tidak mengembalikan status Extra Usage. Counter lokal memakai plafon terendah dari semua model subscription pada origin yang sama. Dengan demikian, mengganti model, profil, atau key pada origin itu tidak menambah kuota sesi. Akun terpisah pada origin yang sama ikut berbagi plafon lokal secara konservatif.
+
+## Mission 15B — satu percobaan inference lokal
+
+Setelah memeriksa endpoint, identitas model dan biaya, jalankan perintah berikut di laptop dengan konfigurasi yang disimpan di luar repo:
+
+```sh
+python -m tools.run_mission15b_smoke --config /path/to/gateway.json \
+  --provider my_gateway --model vendor/model-id --authorize-endpoint --authorize-cost --prompt-key
+```
+
+Hilangkan `--prompt-key` jika environment telah diisi. Launcher memverifikasi fixture sintetis, lalu memilih satu profil dan satu model. Discovery dan akun Go dapat menambah GET metadata untuk profil itu. Inference hanya memiliki satu percobaan, tanpa retry atau fallback, dan tetap tunduk pada batas sesi/provider. Kode keluar 0 berarti respons lolos kontrak. Kode 1 berarti inference gagal atau diblokir oleh kebijakan. Kode 2 menunjukkan argumen atau konfigurasi awal tidak valid. Hasil memuat model diminta dan dikembalikan, latensi, finish reason jika tersedia, token, biaya perkiraan dan mode eksekusi.

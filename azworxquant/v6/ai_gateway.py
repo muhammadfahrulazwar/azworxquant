@@ -2,7 +2,10 @@
 
 from collections.abc import Mapping
 from concurrent.futures import Future
-from dataclasses import dataclass
+from copy import deepcopy
+from dataclasses import dataclass, field
+from datetime import datetime
+from decimal import Decimal
 import http.client
 import ipaddress
 import json
@@ -13,7 +16,7 @@ import re
 import socket
 import threading
 from time import perf_counter
-from types import MappingProxyType
+from types import MappingProxyType, SimpleNamespace
 from typing import Protocol
 from urllib.parse import urlsplit
 
@@ -26,6 +29,7 @@ ROLES = (
 )
 CAPABILITIES = frozenset({"chat", "structured_output", "embedding", "decision"})
 MODES = ("offline", "free-only", "subscription-allowed", "budget-controlled")
+GO_USAGE_PATH = "/inference/go/v1/usage"
 SYSTEM_ONE_ORIGIN = "https://opencode.ai/inference/go/systemone/v1"
 SYSTEM_ONE_MODELS = {"jev-1.14": "jev-1.14.0"}
 DECISIONS = ("needs_review", "abstain")
@@ -166,6 +170,25 @@ class ProviderProfile:
     max_response_bytes: int = 65536
     json_response_format: bool = False
     model_identity_policy: str = "adapter-verified"
+    model_aliases: Mapping = field(default_factory=dict)
+    credential_boundary: str | None = None
+    subscription_overages_disabled: bool = False
+
+    @property
+    def origin(self):
+        parts = urlsplit(self.api_base_url)
+        return (parts.scheme, parts.hostname, parts.port or (443 if parts.scheme == "https" else 80))
+
+    @property
+    def is_go(self):
+        parts = urlsplit(self.api_base_url)
+        return parts.hostname == "opencode.ai" and parts.path.startswith("/inference/go")
+
+    def shares_credentials_with(self, other):
+        return (self.credential_boundary is not None
+                and self.credential_boundary == other.credential_boundary
+                and self.origin == other.origin
+                and self.authentication == other.authentication)
 
     def __post_init__(self):
         identifier(self.id)
@@ -180,6 +203,9 @@ class ProviderProfile:
             raise ValueError("unsupported execution mode")
         for value in (self.enabled, self.non_loopback_approved, self.json_response_format):
             boolean(value)
+        boolean(self.subscription_overages_disabled)
+        if self.credential_boundary is not None:
+            identifier(self.credential_boundary)
         origin = endpoint(self.api_base_url, self.execution == "local", self.non_loopback_approved)
         if not isinstance(self.api_key_env_var, str) or not re.fullmatch(
             r"[A-Z_][A-Z0-9_]{0,79}", self.api_key_env_var
@@ -199,7 +225,7 @@ class ProviderProfile:
                     or self.chat_path != "/systemone" or self.models_path or self.json_response_format):
                 raise ValueError("unsupported System One profile")
         elif origin.hostname == "opencode.ai" and origin.path.startswith("/inference/go"):
-            if (capabilities != ("embedding",) or origin.path.rstrip("/") != "/inference/go/openai/v1"
+            if (origin.port not in (None, 443) or capabilities != ("embedding",) or origin.path.rstrip("/") != "/inference/go/openai/v1"
                     or self.embedding_path != "/embeddings"):
                 raise ValueError("OpenCode Go application traffic requires a supported decision or embedding contract")
         if "structured_output" in capabilities and "chat" not in capabilities:
@@ -217,6 +243,15 @@ class ProviderProfile:
                 raise ValueError("invalid model pricing")
         if self.protocol == "opencode-go-system-one" and set(models) - SYSTEM_ONE_MODELS.keys():
             raise ValueError("System One model revision has no verified identity policy")
+        aliases = dict(self.model_aliases)
+        if aliases and self.protocol != "openai-compatible":
+            raise ValueError("model aliases require the OpenAI-compatible contract")
+        for requested, returned in aliases.items():
+            if requested not in models or identifier(returned) in models:
+                raise ValueError("model alias must map an allowlisted request to a distinct response ID")
+        if len(set(aliases.values())) != len(aliases):
+            raise ValueError("response model aliases must be unique within a profile")
+        object.__setattr__(self, "model_aliases", MappingProxyType(aliases))
         integer(self.timeout_seconds, 1, 60)
         integer(self.max_retries, 0, 3)
         integer(self.max_context_tokens, 256, 262144)
@@ -256,6 +291,8 @@ class Registry:
                 "id": p.id, "name": p.display_name, "capabilities": list(p.capabilities),
                 "enabled": p.enabled, "execution": p.execution,
                 "models": {model: price.tier for model, price in p.models.items()},
+                "model_aliases": dict(p.model_aliases),
+                "usage_reporting": "opencode-go" if p.is_go else "unsupported",
                 "availability": "unverified" if p.models_path else "manual-allowlist",
                 "credential_configured": bool(os.environ.get(p.api_key_env_var, "").strip()),
             } for p in self.providers.values()],
@@ -269,7 +306,7 @@ def parse_registry(raw):
     if not isinstance(raw["providers"], list) or not 1 <= len(raw["providers"]) <= 32:
         raise ValueError("invalid provider registry size")
     providers = {}
-    key_references = set()
+    key_references = {}
     for item in raw["providers"]:
         if not isinstance(item, dict) or not isinstance(item.get("models"), dict):
             raise ValueError("invalid provider profile")
@@ -277,10 +314,13 @@ def parse_registry(raw):
             **item, "limits": Limits(**item["limits"]),
             "models": {k: Pricing(**v) for k, v in item["models"].items()},
         })
-        if profile.id in providers or profile.api_key_env_var in key_references:
-            raise ValueError("duplicate provider ID or credential reference")
+        if profile.id in providers:
+            raise ValueError("duplicate provider ID")
+        previous = key_references.get(profile.api_key_env_var)
+        if previous is not None and not profile.shares_credentials_with(previous):
+            raise ValueError("shared credential reference requires the same origin and explicit trust boundary")
         providers[profile.id] = profile
-        key_references.add(profile.api_key_env_var)
+        key_references[profile.api_key_env_var] = profile
     fields(raw["routes"], ROLES)
     routes = {}
     for role, chain in raw["routes"].items():
@@ -371,11 +411,74 @@ class ResearchInput:
     fills_count: int
     orders_denied_count: int
 
-    def body(self):
-        return {
-            "bars_count": self.bars_count, "structures_count": self.structures_count,
-            "fills_count": self.fills_count, "orders_denied_count": self.orders_denied_count,
-        }
+    first_close_cents: int | None = None
+    last_close_cents: int | None = None
+    structure_kinds: tuple = ()
+    structure_directions: tuple = ()
+    closed_trades: int = 0
+    rejections: int = 0
+    drawdown_cents: int | None = None
+    previous_close_cents: int | None = None
+
+    def body(self, role):
+        bars = {"development_bars": self.bars_count}
+        prices = {"first_close_cents": self.first_close_cents, "last_close_cents": self.last_close_cents}
+        structure = {"structure_events": self.structures_count}
+        risk = {"risk_rejections": self.rejections, "drawdown_cents": self.drawdown_cents,
+                "orders_denied": self.orders_denied_count}
+        if role == "MacroAnalyst":
+            return {**bars, **prices}
+        if role == "PredictionAnalyst":
+            return {**bars, "previous_close_cents": self.previous_close_cents,
+                    "last_close_baseline_cents": self.last_close_cents}
+        if role == "StructureAnalyst":
+            return {**bars, **structure, "by_kind": dict(self.structure_kinds),
+                    "by_direction": dict(self.structure_directions)}
+        if role == "RiskReviewer":
+            return risk
+        if role == "ChallengerProposer":
+            return {**bars, **structure, "closed_trades": self.closed_trades, "fills": self.fills_count}
+        if role == "Evaluator":
+            return {**bars, **risk, "closed_trades": self.closed_trades}
+        return {**bars, **structure, "risk_rejections": self.rejections, "fills": self.fills_count}
+
+
+def synthetic_cents(value):
+    if value is None:
+        return None
+    if not isinstance(value, str) or not re.fullmatch(r"-?[0-9]{1,8}(?:\.[0-9]{1,8})?", value):
+        raise ValueError("invalid synthetic monetary evidence")
+    return int(Decimal(value) * 100)
+
+
+def selected_counts(values, names):
+    return tuple((name, integer(values.get(name, 0))) for name in names)
+
+
+class OpenCodeGoUsage:
+    """The account-level meters documented by OpenCode Go."""
+
+    @staticmethod
+    def decode(payload):
+        meters = payload["usage"]
+        result = {}
+        for name in ("rolling", "weekly", "monthly"):
+            value = meters[name]
+            status = value["status"]
+            if status not in ("ok", "rate-limited"):
+                raise ValueError("invalid usage meter status")
+            percent = integer(value["percent"], 0, 100)
+            if (status == "rate-limited") != (percent == 100):
+                raise ValueError("inconsistent usage meter")
+            reset = value["resetsAt"]
+            if not isinstance(reset, str) or len(reset) > 35:
+                raise ValueError("invalid usage reset")
+            timestamp = datetime.fromisoformat(reset.replace("Z", "+00:00"))
+            if timestamp.tzinfo is None:
+                raise ValueError("usage reset timezone missing")
+            result[name] = {"status": status, "used_percent": percent,
+                            "remaining_percent": 100 - percent, "resets_at": timestamp.isoformat()}
+        return result
 
 
 @dataclass(frozen=True)
@@ -401,7 +504,7 @@ class OpenAICompatibleAdapter:
         self.profile = profile
 
     def request(self, capability, target, role, evidence):
-        data = json.dumps(evidence.body(), separators=(",", ":"))
+        data = json.dumps(evidence.body(role), separators=(",", ":"))
         if capability == "embedding":
             return self.profile.embedding_path, {
                 "input": [data], "model": target.model, "dimensions": self.profile.embedding_dimensions,
@@ -427,7 +530,7 @@ class OpenAICompatibleAdapter:
         return None
 
     def decode(self, capability, model, response):
-        if response["model"] != model:
+        if response["model"] not in (model, self.profile.model_aliases.get(model, model)):
             raise ValueError("model identity mismatch")
         if capability == "embedding":
             item, = response["data"]
@@ -465,7 +568,7 @@ class SystemOneAdapter:
             raise AttemptError("capability_unsupported")
         return self.profile.chat_path, {
             "model": target.model,
-            "state": json.dumps(evidence.body(), separators=(",", ":")),
+            "state": json.dumps(evidence.body(role), separators=(",", ":")),
             "questions": {"research_review": {
                 "type": "choice",
                 "instructions": "Choose a research review status for this synthetic observation.",
@@ -542,6 +645,14 @@ class AIGateway:
         self._available = {}
         self._evidence = {}
         self._subscription = {}
+        self._subscription_caps = {}
+        self._provider_usage = {}
+        for profile in registry.providers.values():
+            for price in profile.models.values():
+                if price.tier == "subscription":
+                    origin = profile.origin
+                    old_cap = self._subscription_caps.get(origin, price.subscription_requests)
+                    self._subscription_caps[origin] = min(old_cap, price.subscription_requests)
         self._inflight = {}
         self._completed = {}
         self._events = []
@@ -565,10 +676,18 @@ class AIGateway:
             return
         if not re.fullmatch(r"[0-9a-f]{64}", experiment_id):
             raise ValueError("invalid experiment identity")
-        item = ResearchInput(experiment_id, dataset_sha256,
-                             integer(evidence["bars_count"]),
-                             integer(evidence["structure_summary"]["total"]),
-                             integer(evidence["fills_count"]), integer(evidence["orders_denied_count"]))
+        structure = evidence["structure_summary"]
+        prices = evidence.get("price_range", {})
+        metrics = evidence.get("dev_metrics", {})
+        item = ResearchInput(
+            experiment_id, dataset_sha256, integer(evidence["bars_count"]),
+            integer(structure["total"]), integer(evidence["fills_count"]), integer(evidence["orders_denied_count"]),
+            synthetic_cents(prices.get("first_close")), synthetic_cents(prices.get("last_close")),
+            selected_counts(structure.get("by_kind", {}), ("pivot", "bos", "choch", "sweep", "fvg", "order_block")),
+            selected_counts(structure.get("by_direction", {}), ("up", "down")),
+            integer(metrics.get("closed_trades", 0)), integer(metrics.get("rejections", 0)),
+            synthetic_cents(metrics.get("drawdown_usd")), synthetic_cents(prices.get("previous_close")),
+        )
         with self._lock:
             previous = self._evidence.setdefault(experiment_id, item)
             if previous != item:
@@ -578,13 +697,14 @@ class AIGateway:
         secret = self._keys[profile.id]
         if not secret or len(secret) > 4096 or any(not 33 <= ord(c) <= 126 for c in secret):
             raise AttemptError("credential_unavailable")
-        if any(secret == key for name, key in self._keys.items() if name != profile.id):
+        if any(secret == key and not profile.shares_credentials_with(self.config.providers[name])
+               for name, key in self._keys.items() if name != profile.id):
             raise AttemptError("credential_reused_across_providers")
         return secret
 
-    def _exchange(self, profile, path, payload):
+    def _exchange(self, profile, path, payload, *, destination=None):
         secret = self._key(profile)
-        raw = self._transport(profile, path, secret, payload)
+        raw = self._transport(profile if destination is None else destination, path, secret, payload)
         if len(raw) > profile.max_response_bytes:
             raise AttemptError("response_too_large")
         if any(key.encode() in raw for key in self._keys.values() if key and len(key) >= 4):
@@ -594,9 +714,33 @@ class AIGateway:
             raise ValueError("expected response object")
         return response
 
-    def discover_models(self):
+    def fetch_provider_usage(self, provider_id):
+        profile = self.config.providers[provider_id]
+        if not profile.enabled or self.config.mode == "offline":
+            return {"status": "disabled", "meters": None}
+        if not profile.is_go:
+            return {"status": "unsupported", "meters": None}
+        destination = SimpleNamespace(
+            id=profile.id, api_base_url="https://opencode.ai", execution="remote",
+            non_loopback_approved=True, chat_path=None, embedding_path=None, models_path=GO_USAGE_PATH,
+            timeout_seconds=profile.timeout_seconds, max_response_bytes=profile.max_response_bytes,
+        )
+        if profile.origin != ("https", "opencode.ai", 443):
+            raise AttemptError("usage_origin_mismatch")
+        try:
+            meters = OpenCodeGoUsage.decode(self._exchange(profile, GO_USAGE_PATH, None, destination=destination))
+            report = {"status": "available", "meters": meters}
+        except Exception:
+            report = {"status": "unavailable", "meters": None}
+        with self._lock:
+            self._provider_usage[(profile.origin, profile.api_key_env_var)] = (perf_counter(), report)
+        return {"status": report["status"], "meters": None if report["meters"] is None else
+                {name: dict(meter) for name, meter in report["meters"].items()}}
+
+    def discover_models(self, provider_id=None):
         result = {}
-        for p in self.config.providers.values():
+        profiles = self.config.providers.values() if provider_id is None else (self.config.providers[provider_id],)
+        for p in profiles:
             if not p.enabled or self.config.mode == "offline":
                 result[p.id] = {"status": "disabled", "models": []}
                 continue
@@ -607,7 +751,9 @@ class AIGateway:
                 data = self._exchange(p, p.models_path, None)["data"]
                 if not isinstance(data, list):
                     raise ValueError("invalid model list")
-                available = frozenset(identifier(m["id"]) for m in data) & p.models.keys()
+                listed = frozenset(identifier(m["id"]) for m in data)
+                available = frozenset(model for model in p.models
+                                      if model in listed or p.model_aliases.get(model) in listed)
                 status = "verified-allowlist"
             except Exception:
                 available, status = frozenset(), "discovery_failed"
@@ -636,10 +782,19 @@ class AIGateway:
             raise AttemptError("paid_usage_blocked")
         if price.tier == "subscription" and self.config.mode == "free-only":
             raise AttemptError("subscription_usage_blocked")
-        subscription_key = (p.id, model)
+        subscription_key = p.origin
         used = self._subscription.get(subscription_key, 0)
-        if price.tier == "subscription" and used >= price.subscription_requests:
-            raise AttemptError("subscription_exhausted")
+        if price.tier == "subscription":
+            if used >= self._subscription_caps[subscription_key]:
+                raise AttemptError("subscription_exhausted")
+            if p.is_go:
+                if not p.subscription_overages_disabled:
+                    raise AttemptError("subscription_overages_not_disabled")
+                checked_at, report = self._provider_usage.get((p.origin, p.api_key_env_var), (0, {}))
+                if report.get("status") != "available" or perf_counter() - checked_at > 300:
+                    raise AttemptError("provider_allowance_unavailable")
+                if any(m["remaining_percent"] == 0 for m in report["meters"].values()):
+                    raise AttemptError("provider_allowance_exhausted")
         cost = price.estimate(tokens)
         budgets = ((self._session, self.config.limits), (self._provider[p.id], p.limits))
         for usage, limit in budgets:
@@ -655,7 +810,7 @@ class AIGateway:
         if price.tier == "subscription":
             self._subscription[subscription_key] = used + 1
 
-    def _execute(self, route, capability, role, evidence, fallback=False):
+    def _execute(self, route, capability, role, evidence, fallback=False, *, single_attempt=False):
         profile = self.config.providers[route.provider]
         if capability not in profile.capabilities:
             raise AttemptError("capability_unsupported")
@@ -668,7 +823,7 @@ class AIGateway:
             raise AttemptError("context_limit_exceeded")
         tokens = input_tokens + (0 if capability == "embedding" else profile.max_output_tokens)
         self._key(profile)
-        for attempt in range(profile.max_retries + 1):
+        for attempt in range(1 if single_attempt else profile.max_retries + 1):
             with self._lock:
                 self._reserve(profile, route.model, capability, tokens)
             start = perf_counter()
@@ -683,7 +838,8 @@ class AIGateway:
                     invalid_usage = True
                     raise
                 value = adapter.decode(capability, route.model, response)
-                if isinstance(value, str) and any(key and key in value for key in self._keys.values()):
+                displayed = (response["model"], value) if isinstance(value, str) else (response["model"],)
+                if any(key and key in text for key in self._keys.values() for text in displayed):
                     raise AttemptError("credential_in_response")
             except AttemptError as exc:
                 label = str(exc)
@@ -706,7 +862,8 @@ class AIGateway:
                             unit_price = profile.models[route.model].max_nano_usd_per_token
                             usage.estimated_nano_usd += unit_price * (reported - tokens)
                     usage.overage |= invalid_usage or (reported is not None and reported > tokens)
-                self._events.append({
+                price = profile.models[route.model]
+                meta = {
                     "provider": profile.id, "requested_model": route.model,
                     "returned_model": response["model"] if failure is None else None,
                     "model_revision": (response["model"] if failure is None
@@ -714,9 +871,16 @@ class AIGateway:
                     "latency_ms": latency, "result": failure or "success",
                     "transport": "mock" if self._mock else profile.execution,
                     "retry": bool(attempt), "fallback": fallback,
-                })
+                    "finish_reason": ("stop" if failure is None and profile.protocol == "openai-compatible"
+                                      and capability != "embedding" else None),
+                    "reported_tokens": reported, "reserved_tokens": tokens,
+                    "estimated_nano_usd": price.estimate(max(tokens, reported or 0)),
+                    "billing_tier": price.tier,
+                    "execution_mode": ("mock-ai" if self._mock else "external-ai") if failure is None else "failed",
+                }
+                self._events.append(meta)
             if failure is None:
-                return value, latency
+                return value, latency, dict(meta)
             if failure not in TRANSIENT:
                 break
         raise AttemptError(failure)
@@ -738,10 +902,11 @@ class AIGateway:
                 reason = "fallback_billing_tier_mismatch"
                 break
             try:
-                summary, latency = self._execute(route, "structured_output", role, evidence, bool(index))
+                summary, latency, meta = self._execute(route, "structured_output", role, evidence, bool(index))
                 return {
                     "role": role, "provider": f"{route.provider}:{route.model}", "summary": summary,
-                    "returned_model": route.model, "latency_ms": latency, "limits_mutable": False,
+                    "requested_model": route.model, "returned_model": meta["returned_model"],
+                    "latency_ms": latency, "limits_mutable": False,
                     "prior_episode_count": len(context.get("prior_episodes", [])),
                     "execution_mode": "mock-ai" if self._mock else "external-ai",
                 }
@@ -792,6 +957,24 @@ class AIGateway:
             with self._lock:
                 del self._inflight[key]
 
+    def smoke(self, provider_id, model, context, *, endpoint_authorized, cost_authorized):
+        if endpoint_authorized is not True or cost_authorized is not True:
+            raise AttemptError("endpoint_and_cost_authorization_required")
+        profile = self.config.providers[provider_id]
+        if model not in profile.models:
+            raise AttemptError("model_not_allowlisted")
+        evidence = self._approved_input(context)
+        capability, role = next(((cap, role) for cap, role in (
+            ("structured_output", "MacroAnalyst"), ("decision", "ResearchDecision"),
+            ("embedding", "SemanticMemory"), ("chat", "MacroAnalyst")) if cap in profile.capabilities), (None, None))
+        if capability is None:
+            raise AttemptError("capability_unsupported")
+        if profile.models_path:
+            self.discover_models(provider_id)
+        if profile.is_go and profile.models[model].tier == "subscription":
+            self.fetch_provider_usage(provider_id)
+        return self._execute(Route(provider_id, model), capability, role, evidence, single_attempt=True)[2]
+
     def embed(self, provider_id: str, context: dict) -> EmbeddingResult:
         profile = self.config.providers[provider_id]
         return self._execute(Route(provider_id, profile.default_model), "embedding",
@@ -807,7 +990,20 @@ class AIGateway:
             return {
                 "session": self._session.snapshot(self.config.limits),
                 "providers": {p: u.snapshot(self.config.providers[p].limits) for p, u in self._provider.items()},
-                "subscription_attempts": {f"{p}/{m}": n for (p, m), n in self._subscription.items()},
+                "subscription_attempts": {
+                    p.id: self._subscription.get(p.origin, 0) for p in self.config.providers.values()
+                    if p.origin in self._subscription_caps
+                },
+                "subscriptions": {
+                    p.id: {
+                        "local_attempts": self._subscription.get(p.origin, 0),
+                        "local_remaining_requests": self._subscription_caps[p.origin] - self._subscription.get(p.origin, 0),
+                        "provider_report": deepcopy(self._provider_usage.get(
+                            (p.origin, p.api_key_env_var), (0, {"status": "not-checked", "meters": None})
+                        )[1]),
+                        "automatic_paid_overages": False,
+                    } for p in self.config.providers.values() if p.origin in self._subscription_caps
+                },
                 "events": [dict(event) for event in self._events],
                 "availability": {p: sorted(models) for p, models in self._available.items()},
             }

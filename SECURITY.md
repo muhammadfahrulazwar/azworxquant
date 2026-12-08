@@ -31,3 +31,9 @@ No trading secrets or wallet integration. Do not give external code shell/networ
 AI Gateway v2 memakai konfigurasi lokal tervalidasi dan referensi variabel lingkungan. Transport HTTPS memeriksa origin dan tujuan IP publik, menonaktifkan redirect dan menggunakan koneksi langsung. HTTP tersedia untuk loopback eksplisit. Data keluar dibatasi pada jumlah agregat dari observasi development sintetis yang disetujui. Kredensial, isi memori, holdout dan file lokal tidak menjadi input adapter. Keputusan model hanya bisa dicatat sebagai hasil riset.
 
 Mode budget-controlled memerlukan konfigurasi tarif batas atas dan izin runtime. Reservasi yang mungkin sudah dipakai dipertahankan setelah timeout. Penggunaan yang melebihi reservasi direkonsiliasi dan menghentikan percobaan berikutnya dalam sesi. Estimasi lokal bergantung pada kontrak biaya yang ditinjau operator dan tidak menggantikan tagihan provider. Bukti pengujian Mission 15 memakai transport mock, termasuk pengujian authorization, isolasi key, dan respons gagal. [Runbook Mission 15](docs/v6/MISSION_15_RUNBOOK.md)
+
+### Mission 15B
+
+Alias model dipetakan secara eksplisit dari ID request yang diizinkan ke ID respons. Kredensial bersama memerlukan trust boundary eksplisit dan origin yang sama, termasuk skema serta port efektif. Lookup kuota Go memakai path dokumentasi pada origin HTTPS yang sama dan menyimpan snapshot menurut referensi key. Anggaran subscription dikunci lintas model dan profil pada origin yang sama. Mode subscription Go memerlukan Extra Usage dimatikan oleh operator dan snapshot kuota terbaru.
+
+Payload council hanya memakai field numerik dari observasi development sintetis yang telah diverifikasi. Data holdout, key, teks arbitrer, path dan data memori tidak menjadi bagian dari payload. Smoke lokal memerlukan izin endpoint dan biaya serta membatasi inference ke satu percobaan.

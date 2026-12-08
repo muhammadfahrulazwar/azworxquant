@@ -82,3 +82,9 @@
 - Registry provider v2, adapter OpenAI-compatible dan System One Choice, rute per peran, reservasi session/provider dan izin biaya runtime.
 - Demo council mock tanpa jaringan, validasi konfigurasi CLI, tabel AI Gateway di dashboard, dan regresi browser.
 - Validasi hasil forecast numerik sebelum penyegelan jurnal.
+
+## Unreleased — V6.1 Mission 15B
+
+- Menambah alias ID model per profil, isolasi key bersama pada origin yang sama, anggaran subscription lintas profil, dan pembacaan meter OpenCode Go.
+- Mengembalikan bukti development sintetis khusus peran dengan field numerik terbatas.
+- Menambah launcher smoke lokal satu percobaan, metadata hasil dan regresi keamanan.

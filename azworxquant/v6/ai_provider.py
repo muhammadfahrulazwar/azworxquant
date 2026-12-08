@@ -425,6 +425,7 @@ class UniversalAIProvider:
                 comp_details = usage.get("completion_tokens_details") or {}
                 meta = {
                     "role": role,
+                    "requested_model": model,
                     "returned_model": resp.get("model"),
                     "finish_reason": choice.get("finish_reason"),
                     "latency_ms": latency_ms,
@@ -448,6 +449,7 @@ class UniversalAIProvider:
                 opinion = {
                     "role": role,
                     "provider": f"{self.provider_id}:{model}",
+                    "requested_model": model,
                     "returned_model": resp.get("model"),
                     "latency_ms": latency_ms,
                     "execution_mode": "external-ai",

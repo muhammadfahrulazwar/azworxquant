@@ -84,3 +84,7 @@ Mission 14 integration fixes (2026-12-07): native parity evidence now covers exa
 ### V6.1 Mission 15
 
 AI Gateway v2 tersedia melalui `--provider-config` dan konfigurasi schema v2. Dua gateway OpenAI-compatible, tujuh peran, budget atomik dan tampilan AI Gateway diuji dengan transport mock. Decision System One dan kontrak embedding diuji terpisah secara mock. Forecast tetap melalui antarmuka numerik lokal dan jurnal bersegel. Validasi provider nyata dan kontrak forecast hosted tercatat di [laporan Mission 15](docs/reports/AZWORXQUANT_V6_1_MISSION_15_IMPLEMENTATION_REPORT.md). Tiga gate admisi historis tetap terpisah.
+
+### V6.1 Mission 15B
+
+Gateway mendukung alias respons terverifikasi, key bersama dalam satu trust boundary dan origin, serta kuota subscription lokal bersama. Usage OpenCode Go dan smoke satu percobaan telah diuji dengan mock. Bukti live menunggu verifikasi operator lokal. [Laporan Mission 15B](docs/reports/AZWORXQUANT_V6_1_MISSION_15B_IMPLEMENTATION_REPORT.md)

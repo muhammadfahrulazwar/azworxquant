@@ -297,10 +297,17 @@ if (operator) {
             const available = usage.availability?.[profile.id];
             const models = Object.entries(profile.models).map(([model, tier]) =>
                 `${model} (${tier}${available ? (available.includes(model) ? ', tersedia' : ', tidak terverifikasi') : ''})`);
+            const subscription = usage.subscriptions?.[profile.id];
+            const meters = subscription?.provider_report?.meters;
+            const allowance = subscription ? [
+                `sisa request lokal ${subscription.local_remaining_requests}`,
+                meters ? Object.entries(meters).map(([name, meter]) =>
+                    `${name}: ${meter.remaining_percent}% tersisa`).join(', ') : 'kuota akun belum tersedia'
+            ].join(' · ') : '';
             cellRow('#gateway-providers', [`${profile.name} (${profile.id})`, profile.capabilities.join(', '),
                 `${profile.enabled ? profile.availability : 'nonaktif'} · ${models.join(', ')}`,
                 profile.credential_configured ? 'TERPASANG_DI_ENV' : 'KOSONG',
-                formatUsage(usage.providers?.[profile.id])]);
+                [formatUsage(usage.providers?.[profile.id]), allowance].filter(Boolean).join(' · ')]);
         }
         for (const event of usage.events || []) {
             const result = [event.result, event.retry && 'retry', event.fallback && 'fallback'].filter(Boolean).join(' · ');

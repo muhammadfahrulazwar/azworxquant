@@ -286,11 +286,15 @@ class GatewayTests(unittest.TestCase):
             **self.raw["providers"][0], "id": "go_decisions", "display_name": "Go Decisions",
             "api_key_env_var": "AQ_TEST_GO_KEY", "protocol": "opencode-go-system-one",
             "capabilities": ["decision"], "api_base_url": "https://opencode.ai/inference/go/systemone/v1",
+            "subscription_overages_disabled": True,
             "chat_path": "/systemone", "default_model": "jev-1.14",
             "models": {"jev-1.14": {"tier": "subscription", "subscription_requests": 2}},
         })
         self.raw["mode"] = "subscription-allowed"
         def transport(profile, path, key, body):
+            if path == "/inference/go/v1/usage":
+                return json.dumps({"usage": {name: {"status": "ok", "percent": 10,
+                    "resetsAt": "2099-12-01T00:00:00Z"} for name in ("rolling", "weekly", "monthly")}}).encode()
             self.assertEqual(profile.id, "go_decisions")
             self.assertEqual(path, "/systemone")
             self.assertEqual(key, "fake-go-decision-key")
@@ -307,12 +311,19 @@ class GatewayTests(unittest.TestCase):
         with patch.dict(os.environ, {"AQ_TEST_GO_KEY": "fake-go-decision-key"}):
             gateway = self.gateway(transport)
             context = self.context(gateway)
+            self.assertEqual(gateway.fetch_provider_usage("go_decisions")["status"], "available")
             self.assertEqual(gateway.decide("go_decisions", context), DecisionResult("jev-1.14.0", "abstain"))
             self.assertEqual(gateway.usage_report()["session"]["reported_tokens"], 244)
             response = transport(gateway.config.providers["go_decisions"], "/systemone",
                                  "fake-go-decision-key",
                                  b'{"model":"jev-1.14","questions":{"research_review":{"type":"choice"}}}')
-            bad_gateway = self.gateway(lambda *args: response.replace(b"jev-1.14.0", b"unknown-model"))
+            def wrong_identity(profile, path, key, body):
+                if body is None:
+                    return transport(profile, path, key, body)
+                return response.replace(b"jev-1.14.0", b"unknown-model")
+
+            bad_gateway = self.gateway(wrong_identity)
+            bad_gateway.fetch_provider_usage("go_decisions")
             with self.assertRaisesRegex(AttemptError, "invalid_response"):
                 bad_gateway.decide("go_decisions", self.context(bad_gateway))
 

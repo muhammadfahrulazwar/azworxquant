@@ -135,3 +135,13 @@
 | Hosted Chronos/TimesFM/Kronos | BLOCKED | Belum ada kontrak deployment target yang diverifikasi. |
 | Forecast Chronos lokal dan last-close | COMPLETE — regresi | Antarmuka numerik, identitas dan jurnal tersimpan. Model lokal historis diverifikasi di Mission 14. |
 | OpenAI Responses / Anthropic Messages / Gemini GenerateContent | NOT STARTED | Registry menolak protokol yang belum diimplementasi. |
+
+## Mission 15B
+
+| Komponen | Status | Verifikasi |
+| --- | --- | --- |
+| Alias 9Router dan custom gateway | COMPLETE — mock | ID permintaan dan respons terpisah, dengan allowlist immutable per profil. Alias 9Router bersumber dari bukti live Mission 14. |
+| Key bersama dan kuota sesi | COMPLETE — mock | Origin serta trust boundary eksplisit. Plafon subscription bersama di origin yang sama. |
+| Usage OpenCode Go | COMPLETE — mock | Rolling, weekly, monthly. Inference subscription gagal tertutup jika meter habis atau tidak tersedia. |
+| Bukti sintetis per peran dan smoke satu percobaan | COMPLETE — mock | Field numerik allowlisted dan launcher lokal memakai fixture yang disetujui. |
+| Validasi live Mission 15B | PENDING | Dijalankan operator secara lokal dengan key, endpoint dan biaya yang telah disetujui. |

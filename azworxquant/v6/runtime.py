@@ -355,7 +355,8 @@ def _extract_dev_evidence(ledger_path: Path, observation_id: str) -> dict:
         kind_counts[kind] = kind_counts.get(kind, 0) + 1
         direction_counts[direction] = direction_counts.get(direction, 0) + 1
     price_range = (
-        {"first_close": bars[0]["close"], "last_close": bars[-1]["close"]}
+        {"first_close": bars[0]["close"], "last_close": bars[-1]["close"],
+         "previous_close": bars[-2]["close"] if len(bars) > 1 else None}
         if bars
         else {}
     )
@@ -568,6 +569,7 @@ def main() -> None:
     parser.add_argument("--discover-models", action="store_true", help="Discover models from provider")
     parser.add_argument("--validate-provider-config", action="store_true", help="Validate locally without network")
     parser.add_argument("--authorize-paid-inference", action="store_true", help="Authorize configured paid budget for this session")
+    parser.add_argument("--provider-usage", metavar="PROFILE_ID", help="Read supported account allowance")
     parser.add_argument("--verify-provider-models", action="store_true", help="Run configured model discovery before demo")
     args = parser.parse_args()
 
@@ -578,9 +580,20 @@ def main() -> None:
     if args.validate_provider_config:
         print(json.dumps(provider.config.public_summary(), indent=2))
         return
+    if args.provider_usage:
+        if not isinstance(provider, AIGateway) or args.provider_usage not in provider.config.providers:
+            parser.error("provider-usage requires a configured v2 profile ID")
+        report = provider.fetch_provider_usage(args.provider_usage)
+        print(json.dumps(report, indent=2))
+        if report["status"] != "available":
+            raise SystemExit(1)
+        return
     if args.verify_provider_models:
         if not isinstance(provider, AIGateway) or not provider.discover_models()["ok"]:
             parser.error("gateway model discovery failed")
+        for profile in provider.config.providers.values():
+            if profile.is_go and profile.enabled:
+                provider.fetch_provider_usage(profile.id)
     if args.discover_models:
         disc = provider.discover_models()
         print(json.dumps(disc, indent=2))
