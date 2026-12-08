@@ -148,6 +148,34 @@ def mount_macro(app, ledger, profiles, public_path):
             return JSONResponse({"error": "artifact_integrity_failed"}, status_code=409)
 
 
+    @app.get("/api/v1/macro/events")
+    def events(query: Annotated[PublicMacroQuery, Query()]):
+        from azworxquant.v6.economic_events import calendar
+        from azworxquant.v6.macro_bls import public_snapshot
+
+        try:
+            view = public_snapshot(public_path, query.as_of)
+            return {"as_of": view["as_of"], "next": view["next_scheduled"], "events": calendar(view),
+                    "freshness": view["freshness"],
+                    "historical_analysis": "unavailable"}
+        except (ValueError, OSError, sqlite3.Error, LookupError, TypeError):
+            return JSONResponse({"error": "artifact_integrity_failed"}, status_code=409)
+
+    @app.get("/api/v1/macro/event-research")
+    def research(windows: Annotated[list[int] | None, Query(max_length=6)] = None):
+        from azworxquant.v6 import research_evidence as aligned, strategy_lab
+        from azworxquant.v6.economic_events import WINDOWS, synthetic_evidence
+
+        _, sessions = strategy_lab.fixture()
+        session = sessions[0]
+        identity = aligned.Identity("economic-event-view", aligned.FINGERPRINT, "event-windows-v1",
+                                    session.descriptor()["sha256"], session.end.isoformat())
+        try:
+            return synthetic_evidence(session, aligned.macro_report(identity)["payload"],
+                                      identity.cutoff, WINDOWS if windows is None else tuple(windows))
+        except ValueError:
+            return JSONResponse({"error": "invalid_event_windows"}, status_code=422)
+
     @app.get("/api/v1/macro/capabilities")
     def capabilities() -> Capabilities:
         from azworxquant.v6.macro_bls import PROVIDER

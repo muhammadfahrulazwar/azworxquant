@@ -148,3 +148,9 @@
 - Menambahkan akuisisi CPI BLS dan jadwal rilis melalui CLI terbatas dengan capture SQLite tersegel.
 - Menambahkan snapshot CPI deskriptif dan kalender UTC/Asia/Jakarta ke Terminal Macro Intelligence.
 - Mempertahankan cutoff akuisisi, riwayat revisi dan isolasi dari bukti sintetis serta inferensi eksternal.
+
+## V6.1 Mission 24 — Economic events and release vintage evidence
+
+- Menambahkan capture workbook revisi CPI BLS yang dipin dan pencocokan persis terhadap snapshot API.
+- Menambahkan kalender, filter state dan provenance, serta chart window event sintetis pada Terminal.
+- Menambahkan konteks event kausal ke MacroAnalyst deterministik dan mock.

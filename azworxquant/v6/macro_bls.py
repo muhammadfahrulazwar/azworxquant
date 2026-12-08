@@ -12,6 +12,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from azworxquant.market_data.core import checksum
 from azworxquant.v6.ai_gateway import strict_json
+from azworxquant.v6 import bls_vintage
 from azworxquant.v6.ledger import encode
 from azworxquant.v6.macro import Release, number, utc
 from azworxquant.v6.macro_providers import BLS_ENDPOINT, BLS_RIGHTS, BLS_SERIES, ProviderProfile
@@ -36,16 +37,19 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 def fetch(url):
-    if url not in (BLS_ENDPOINT, CALENDAR):
+    formats = {BLS_ENDPOINT: "application/json", CALENDAR: "text/html",
+               bls_vintage.URL: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
+    if url not in formats:
         raise AcquisitionError("unapproved_source")
     request = Request(url, headers={"User-Agent": "AzworxQuant research (bounded public macro acquisition)",
-                                    "Accept": "application/json" if url == BLS_ENDPOINT else "text/html"})
+                                    "Accept": formats[url]})
+    limit = bls_vintage.MAX_BYTES if url == bls_vintage.URL else MAX_CAPTURE
     try:
         with build_opener(NoRedirect()).open(request, timeout=10) as response:
-            expected = "application/json" if url == BLS_ENDPOINT else "text/html"
+            expected = formats[url]
             if response.status != 200 or response.headers.get_content_type() != expected:
                 raise AcquisitionError("unexpected_response")
-            body = response.read(MAX_CAPTURE + 1)
+            body = response.read(limit + 1)
     except HTTPError as exc:
         code = exc.code
         exc.close()
@@ -54,7 +58,7 @@ def fetch(url):
         raise AcquisitionError("timeout" if isinstance(exc.reason, TimeoutError) else "source_unreachable") from None
     except TimeoutError:
         raise AcquisitionError("timeout") from None
-    if len(body) > MAX_CAPTURE:
+    if len(body) > limit:
         raise AcquisitionError("response_too_large")
     return body
 
@@ -170,10 +174,19 @@ def capture(path, *, next_fetch=fetch, clock=lambda: datetime.now(timezone.utc))
             "calendar_status": calendar_status}
 
 
+def capture_revision(path, *, next_fetch=fetch, clock=lambda: datetime.now(timezone.utc)):
+    raw = next_fetch(bls_vintage.URL)
+    acquired = utc(clock())
+    values = bls_vintage.revised_values(raw)
+    save_capture(path, bls_vintage.URL, acquired, raw)
+    return {"rows": len(values), "acquired": acquired.isoformat(), "sha256": checksum(raw)}
+
+
 def save_capture(path, source, acquired, raw):
     if (path.is_symlink() or any(path.with_name(path.name + s).is_symlink() for s in ("-journal", "-wal", "-shm"))
             or (path.exists() and path.stat().st_size >= MAX_DATABASE)
-            or source not in (BLS_ENDPOINT, CALENDAR) or len(raw) > MAX_CAPTURE):
+            or source not in (BLS_ENDPOINT, CALENDAR, bls_vintage.URL)
+            or len(raw) > (bls_vintage.MAX_BYTES if source == bls_vintage.URL else MAX_CAPTURE)):
         raise AcquisitionError("invalid_capture_storage")
     acquired = utc(acquired).isoformat(timespec="microseconds")
     digest = checksum(raw)
@@ -189,6 +202,7 @@ def public_snapshot(path: Path | None, as_of):
     """Descriptive snapshots are available only from their observed acquisition time."""
     as_of = utc(as_of)
     seen, history, calendar = {}, [], []
+    revision = None
     if path is not None and (path.exists() or path.is_symlink()):
         from azworxquant.v6.terminal_jobs import safe_file
 
@@ -202,8 +216,12 @@ def public_snapshot(path: Path | None, as_of):
             at = utc(acquired)
             if at > as_of:
                 continue
+            if source == bls_vintage.URL:
+                if revision is None:
+                    revision = (at, bls_vintage.revised_values(raw))
+                continue
             if source == CALENDAR:
-                calendar = calendar_entries(raw)
+                calendar = [{**entry, "acquired": at.isoformat()} for entry in calendar_entries(raw)]
                 continue
             if source != BLS_ENDPOINT:
                 raise ValueError("unknown capture origin")
@@ -219,6 +237,18 @@ def public_snapshot(path: Path | None, as_of):
                         "last_checked": at.isoformat(), "historical_eligible": False}
                 seen[row.period] = data
                 history.append(data)
+    if revision:
+        from azworxquant.v6.economic_events import match_vintage
+
+        archive_time, revised = revision
+        for row in history:
+            value = revised.get(row["period"])
+            if value is not None and row["actual"] is not None and number(value) == number(row["actual"]):
+                archived = {"series": BLS_SERIES, "period": row["period"], "unit": UNIT, "value": value,
+                            "vintage": "annual-seasonal-revision-2026", "acquired": archive_time.isoformat()}
+                match = match_vintage({**row, "value": row["actual"]}, archived, as_of)
+                row["revision_match"] = {**match, "value": value, "publication_date": bls_vintage.REVISION_DATE,
+                                         "source": bls_vintage.URL, "source_sha256": bls_vintage.SOURCE_SHA256}
     scheduled = {entry["period"]: entry for entry in calendar}
     latest = sorted((r for r in seen.values() if r["actual"] is not None), key=lambda r: r["period"], reverse=True)
     current = latest[0] if latest else None
@@ -237,7 +267,7 @@ def public_snapshot(path: Path | None, as_of):
         "series": BLS_SERIES, "title": TITLE, "unit": UNIT, "source": BLS_ENDPOINT, "catalog": CATALOG,
         "rights": BLS_RIGHTS, "as_of": as_of.isoformat(), "latest": current, "previous": previous,
         "change": str(Decimal(current["actual"]) - Decimal(previous["actual"])) if previous else None,
-        "next_scheduled": upcoming, "history": history, "historical_eligible": 0,
+        "next_scheduled": upcoming, "schedule": calendar, "history": history, "historical_eligible": 0,
         "freshness": ("unavailable" if not current else "stale" if
                       as_of.date().toordinal() - datetime.fromisoformat(current["period"]).date().toordinal() > 75
                       else "recent-reference-period"),

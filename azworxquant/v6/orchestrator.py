@@ -596,6 +596,13 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
         if "macro" not in cfg.enabled_evidence:
             return {"available": False, "mode": "unavailable", "reason": "source_disabled"}
         report = aligned.macro_report(identity)
+        if cfg.mode != "configured-external":
+            from azworxquant.v6.economic_events import synthetic_evidence
+
+            metrics = synthetic_evidence(sessions[0], report["payload"], identity.cutoff)
+            report = aligned.envelope(identity, "macro", {**report["payload"], "economic_event": metrics},
+                                      observed_at=identity.cutoff, available_at=identity.cutoff,
+                                      artifact_sha256=aligned.FINGERPRINT)
         if cfg.mode != "configured-external" and (public := sources.get("public_macro")):
             from azworxquant.v6.macro_bls import analyst_context, public_snapshot
 
@@ -654,6 +661,8 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
             "Evaluator": {"development_experiments": len(causal_memory), "independent_evaluation": False},
             "ReflectionArchivist": {"prior_episodes": [item["episode"] for item in memory]},
         }
+        if cfg.mode != "configured-external" and "economic_event" in macro:
+            scoped["MacroAnalyst"]["economic_event"] = macro["economic_event"]
         if cfg.mode != "configured-external" and "public_bls" in macro:
             scoped["MacroAnalyst"]["public_bls"] = macro["public_bls"]
         if cfg.mode == "configured-external":

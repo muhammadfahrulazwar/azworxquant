@@ -243,3 +243,13 @@
 | MacroAnalyst dan Orchestrator | Terintegrasi terbatas | Preview lokal deskriptif dan evaluasi eligibilitas pada cutoff sesi sintetis. Jalur eksternal tidak menerima data BLS. |
 
 [Inventaris](MISSION_23_MACRO_DATA_INVENTORY.md) · [Runbook](MISSION_23_RUNBOOK.md)
+
+## Mission 24
+
+| Komponen | Status | Batas |
+| --- | --- | --- |
+| Workbook revisi CPI BLS | Terverifikasi | 23 kecocokan numerik, tanggal vintage 13 Februari 2026. Timestamp rilis nilai awal dan kelayakan historis tetap belum tersedia. |
+| Economic Calendar | Terintegrasi | Jenis bukti, state, cutoff, filter, zona dan provenance. |
+| Event Research dan MacroAnalyst | Terintegrasi untuk fixture | Window midpoint sintetis. Mode eksternal tidak diberi event baru. |
+
+[Provenance](MISSION_24_RELEASE_PROVENANCE.md) · [Runbook](MISSION_24_RUNBOOK.md)

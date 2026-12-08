@@ -2,7 +2,7 @@
 const pages = [
   ['overview', 'Overview', '◫'], ['workspace', 'Research Workspace', '◇'],
   ['orchestrator', 'Research Orchestrator', '◉'], ['strategy-lab', 'Strategy Research Lab', '◩'], ['backtesting', 'Backtesting Terminal', '↗'], ['council', 'AI Research Council', '◎'],
-  ['macro', 'Macro Intelligence', '◈'], ['forecasting', 'Forecasting Lab', '∿'], ['data-engine', 'Data Engine Lab', '▤'],
+  ['macro', 'Macro Intelligence', '◈'], ['economic-events', 'Economic Calendar & Event Research', '◷'], ['forecasting', 'Forecasting Lab', '∿'], ['data-engine', 'Data Engine Lab', '▤'],
   ['history', 'Experiment History', '◷'], ['providers', 'Provider Settings', '⚙'],
   ['security', 'Security & Admission', '⬡'],
 ];
@@ -13,6 +13,7 @@ const descriptions = {
   'strategy-lab': 'Run bounded synthetic strategy comparisons with chronological validation.',
   backtesting: 'Compare sealed development simulations and inspect simulated fills.',
   council: 'Inspect verified opinions from the seven research roles.',
+  'economic-events': 'Inspect official release timing and synthetic event research.',
   macro: 'Inspect release timing, revisions, and macro evidence available at a research timestamp.',
   forecasting: 'Compare matched development outcomes and forecast errors.',
   'data-engine': 'Compare the verified reference, Polars, and DuckDB benchmarks.',
@@ -693,6 +694,83 @@ const views = {
       [s.id, s.name, s.features.join(', '), stateLabel(s.status)]));
     table(catalog, ['Feature', 'Inputs', 'Window', 'Warm-up', 'Missing', 'Units'],
       registry.features.map(f => [f.id, f.inputs, f.window, f.warmup, f.missing, f.unit]));
+  },
+  async 'economic-events'(parent) {
+    const data = await api('/macro/events');
+    if (!parent.isConnected) return;
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const zones = [...new Set(['UTC', 'Asia/Jakarta', zone])];
+    const display = (at, tz) => new Intl.DateTimeFormat('en-GB', {
+      dateStyle: 'medium', timeStyle: 'short', timeZone: tz,
+    }).format(new Date(at));
+    const upcoming = panel(parent, 'Upcoming releases');
+    if (data.next) {
+      const event = data.next;
+      const countdown = el('p');
+      upcoming.append(countdown);
+      const refresh = () => {
+        if (!parent.isConnected) return;
+        const minutes = Math.ceil((Date.parse(event.scheduled) - Date.now()) / 60000);
+        countdown.textContent = minutes <= 0 ? 'Scheduled time reached. Refresh the calendar for updated evidence.' :
+          'Scheduled in ' + Math.floor(minutes / 60) + ' h ' + minutes % 60 + ' min';
+        if (minutes > 0) setTimeout(refresh, 30000);
+      };
+      refresh();
+      table(upcoming, ['CPI reference month', ...zones, 'Acquired UTC', 'Source hash'],
+        [[event.period, ...zones.map(tz => display(event.scheduled, tz)), display(event.acquired, 'UTC'), short(event.source_sha256)]]);
+    } else notice(upcoming, 'No upcoming release in the local BLS capture.');
+    const timeline = panel(parent, 'Economic event timeline');
+    notice(timeline, 'Observed CPI freshness: ' + data.freshness);
+    const filter = options('Filter by state', [['all', 'All states'], ...[
+      'scheduled', 'published', 'revised', 'delayed', 'cancelled', 'unavailable'].map(s => [s, s])]);
+    const scope = options('Filter by evidence', [['all', 'All evidence'], ['observed', 'Observed CPI'],
+      ['schedule', 'Official schedule']]);
+    const timelineRows = el('div');
+    timeline.append(filter.wrapper, scope.wrapper, timelineRows);
+    const renderTimeline = () => {
+      timelineRows.replaceChildren();
+      const matches = data.events.filter(row => (filter.select.value === 'all' || row.state === filter.select.value)
+        && (scope.select.value === 'all' || row.type === scope.select.value));
+      if (!matches.length) notice(timelineRows, 'No events match the selected filters.');
+      else table(timelineRows, ['Type', 'Period', 'State', ...zones, 'Actual', 'Previous month', 'Prior vintage', 'Official revised vintage', 'Source hash', 'Historical eligibility'],
+        matches.map(row => [row.type, row.period, stateLabel(row.state), ...zones.map(tz => display(row.at, tz)),
+          row.actual, row.previous, row.previous_vintage, row.revision_match?.publication_date, short(row.sha256), 'Ineligible']));
+    };
+    filter.select.addEventListener('change', renderTimeline);
+    scope.select.addEventListener('change', renderTimeline);
+    renderTimeline();
+    const lab = panel(parent, 'Synthetic event research');
+    notice(lab, 'Real historical market-event analysis is unavailable. Surprise unavailable without independent consensus.');
+    const windows = [-5, 0, 5, 15, 30, 60];
+    const selection = options('Research windows', [['all', 'All windows'], ...windows.map(w => [String(w), w + ' minutes'])]);
+    const research = el('div');
+    lab.append(selection.wrapper, research);
+    let active = 0;
+    let eventPlot;
+    const renderResearch = async () => {
+      const id = ++active;
+      const value = selection.select.value;
+      const report = await api('/macro/event-research' + (value === 'all' ? '' : '?windows=' + value));
+      if (!parent.isConnected || id !== active) return;
+      if (eventPlot) {
+        eventPlot.remove();
+        chartHandles = chartHandles.filter(handle => handle !== eventPlot);
+      }
+      research.replaceChildren();
+      notice(research, report.indicator + ' · ' + report.classification + ' · ' + report.event +
+        ' · Vintage history: ' + (report.vintages || []).join(', '));
+      const metrics = report.windows;
+      table(research, ['Window (min)', 'Status', 'Coverage', 'Return (%)', 'Volatility (%)',
+        'Positive excursion (USD)', 'Negative excursion (USD)', 'Spread change (USD)'],
+        metrics.map(r => [r.minutes, r.status, r.samples + '/' + r.expected, r.return_pct, r.volatility_pct,
+          r.favorable_usd, r.adverse_usd, r.spread_change_usd]));
+      chart(research, [{label: 'Synthetic midpoint return (%)', color: '#55d4c4',
+        points: metrics.flatMap((r, i) => r.return_pct == null ? [] : [{x: i + 1, y: r.return_pct}])}],
+        metrics.map(r => r.minutes + ' min'));
+      eventPlot = research.querySelector('.chart') ? chartHandles.at(-1) : undefined;
+    };
+    selection.select.addEventListener('change', () => withNotice(lab, renderResearch));
+    await renderResearch();
   },
   async macro(parent) {
     const [cap, registry] = await Promise.all([api('/macro/capabilities'), api('/macro/indicators')]);

@@ -136,3 +136,7 @@ Setelah fallback upstream diotorisasi dan combo dibatasi ke model gratis terveri
 Macro Intelligence mengakuisisi CPI-U All Items SA BLS `CUSR0000SA0` dan kalender publik dengan dua GET terbatas. SQLite menyegel byte resmi per capture. Data muncul sebagai observasi deskriptif di Terminal, terpisah dari fixture dan eksperimen sintetis. Tidak ada vintage API yang dinyatakan eligible untuk evaluasi historis. [Runbook](docs/v6/MISSION_23_RUNBOOK.md)
 
 Backlog independen Mission 22B tetap terbuka. Provider melaporkan 1.480 token terhadap reservasi 1.132 token dan workflow berhenti pada `provider_usage_overage`. Penerimaan provider nyata belum selesai. [Laporan penerimaan](docs/reports/AZWORXQUANT_V6_1_MISSION_22B_LOCAL_ACCEPTANCE.md)
+
+### V6.1 Mission 24
+
+Kalender ekonomi dan Event Research tersedia di Terminal. Workbook revisi BLS tahunan cocok dengan 23 nilai CPI SA API 2024–2025. Vintage awal dan timestamp ketersediaan historis tetap belum dibuktikan. Metrik quote sintetis memakai cutoff dan hanya tersedia untuk window lengkap. MacroAnalyst menerima konteks event sintetis dalam mode deterministik atau mock. [Runbook](docs/v6/MISSION_24_RUNBOOK.md)
