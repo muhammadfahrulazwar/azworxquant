@@ -219,22 +219,16 @@ def validate_proposal(raw, cfg, refs, cycle):
 
 
 def numerical_evaluation(batch):
-    comparison = []
-    for scenario in lab.SCENARIOS:
-        for strategy in (*lab.BASELINES, "S3"):
-            rows = [r for r in batch["evidence"]["rows"] if r["spec"]["partition"] == "validation"
-                    and r["spec"]["scenario"] == scenario and r["spec"]["strategy"] == strategy]
-            metrics = [r["outcome"]["metrics"] for r in rows]
-            comparison.append({"strategy": strategy, "scenario": scenario, "runs": [r["id"] for r in rows],
-                               "net_pnl_usd": str(sum(Decimal(m["net_pnl_usd"]) for m in metrics)),
-                               "drawdown_usd": str(max(Decimal(m["drawdown_usd"]) for m in metrics)),
-                               "closed_trades": sum(m["closed_trades"] for m in metrics)})
+    from azworxquant.v6.quantitative_benchmark import strategy_comparison
+
+    quantitative = strategy_comparison(batch)
+    comparison = quantitative["comparison"]
     base = {item["strategy"]: item for item in comparison if item["scenario"] == "base"}
     challenger = base["S3"]
     accepted = challenger["closed_trades"] > 0 and all(
         Decimal(challenger["net_pnl_usd"]) > Decimal(base[key]["net_pnl_usd"]) for key in ("S0", "S1"))
     return {"batch": batch["id"], "comparison": comparison, "challenger": challenger,
-            "criteria_met": accepted, "status": "synthetic-only"}
+            "criteria_met": accepted, "status": "synthetic-only", "quantitative": quantitative}
 
 
 def publish_memory(root, evaluation, evidence, critique, dataset_sha256=lab.FIXTURE_SHA):

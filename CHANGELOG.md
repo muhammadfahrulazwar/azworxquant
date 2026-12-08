@@ -160,3 +160,9 @@
 - Menambahkan indeks candle dan receipt BTC/USDT di SQLite serta tampilan Market Data terautentikasi.
 - Memakai kembali normalisasi dan gate koleksi Binance Vision tanpa mengubah admisi historis.
 - Menambahkan CLI polling CPI prospektif dengan baseline, cooldown, batas request dan waktu pertama teramati.
+
+## V6.1 Mission 26 — Quantitative benchmark and readiness
+
+- Menambahkan proyeksi perbandingan strategi walk-forward pada batch yang sudah disegel.
+- Menambahkan perbandingan forecast matched-origin dan chart forecast terhadap aktual pada Forecasting Lab.
+- Menambahkan backup SQLite capture CPI untuk transfer baseline dan reservasi.

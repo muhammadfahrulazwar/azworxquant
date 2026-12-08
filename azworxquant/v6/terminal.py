@@ -515,6 +515,18 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
 
     mount_market(app, workspace)
     mount_macro(app, macro_ledger, macro_profiles, bls_path)
+    @app.get("/api/v1/forecasts/aligned-comparison")
+    def aligned_comparison():
+        from azworxquant.v6.orchestrator import prepare_market
+        from azworxquant.v6.quantitative_benchmark import aligned_forecast_comparison
+        from azworxquant.v6.strategy_lab import fixture
+
+        try:
+            _, sessions = fixture()
+            return aligned_forecast_comparison(prepare_market(sessions[0]), research_sources.get("chronos"))
+        except (ValueError, OSError, TypeError, KeyError):
+            return error(409, "artifact_integrity_failed")
+
     mount_strategy_lab(app, workspace, JobSubmission, JobStatus)
     mount_orchestrator(app, workspace)
     return app

@@ -302,6 +302,20 @@ const views = {
   },
   async forecasting(parent) {
     jobForm(parent, 'forecast');
+    const aligned = await withNotice(parent, () => api('/forecasts/aligned-comparison'));
+    if (!parent.isConnected) return;
+    if (aligned) {
+      const view = panel(parent, 'Matched-origin CPU forecast comparison');
+      notice(view, `Synthetic aligned development · ${aligned.matched_origins} origins · ${aligned.horizon_minutes} minute horizon`);
+      table(view, ['Model', 'Status', 'MAE', 'RMSE', 'Direction', 'Forecast coverage', 'Interval coverage', 'Mean latency (ms)'],
+        aligned.models.map(m => [m.model, m.status, m.scores?.mae, m.scores?.rmse,
+          m.scores?.direction_accuracy, m.coverage, m.interval_coverage, m.mean_latency_ms]));
+      const available = aligned.models.filter(m => m.rows.length);
+      const target = available[0]?.rows || [];
+      chart(view, [{label: 'Actual', color: '#d6e4f5', points: target.map(r => ({x: r.resolved_at, y: r.actual}))},
+        ...available.map((m, i) => ({label: m.model, color: ['#55d4c4', '#f5b971', '#a5a9ff'][i],
+          points: m.rows.map(r => ({x: r.resolved_at, y: r.prediction}))}))]);
+    }
     const data = await evidence('forecasts', parent, selectedJob);
     if (!data?.length) { if (data) notice(parent, 'No verified forecast benchmark yet.'); return; }
     for (const record of data.slice(0, 5)) {
@@ -1030,6 +1044,33 @@ function drawStrategyBatch(parent, data) {
   const comparison = panel(parent, 'Verified baseline comparison');
   cards(comparison, [['Batch', short(id)], ['Trials', evidence.rows.length],
     ['Validation folds', evidence.folds.length], ['Holdout trials', evidence.holdout_runs]]);
+  const benchmark = data.quantitative;
+  if (benchmark) {
+    const ranking = panel(parent, 'Walk-forward strategy rankings');
+    const control = options('Ranking metric', [['net_pnl_usd', 'Net simulated PnL'],
+      ['drawdown_usd', 'Worst fold drawdown'], ['closed_trades', 'Trade frequency']]);
+    const results = el('div');
+    ranking.append(control.wrapper, results);
+    const renderRanking = () => {
+      results.replaceChildren();
+      table(results, ['Rank', 'Strategy', 'Net PnL (USD)', 'Drawdown (USD)', 'Trades', 'Quote exposure',
+        'Turnover (USD)', 'Inactive folds'], benchmark.rankings[control.select.value].map(r =>
+        [r.rank, r.strategy, r.net_pnl_usd, r.drawdown_usd, r.closed_trades,
+          (Number(r.quote_exposure_fraction) * 100).toFixed(2) + '%', r.turnover_usd, r.inactive_folds]));
+    };
+    renderRanking();
+    control.select.addEventListener('change', renderRanking);
+    notice(ranking, 'Synthetic exploratory folds. Inactive strategies can rank highly on drawdown.');
+    const stability = panel(parent, 'Frozen parameter stability');
+    table(stability, ['Lookback', 'Dip (cents)', 'Selected folds'],
+      benchmark.stability.map(r => [r.lookback, r.dip_cents, r.frozen_folds]));
+    notice(stability, 'Changes between folds: ' + benchmark.frozen_parameter_changes);
+    const slippage = panel(parent, 'Fixed-fill slippage sensitivity');
+    notice(slippage, 'Accounting sensitivity at an additional $' + benchmark.fixed_fill_slippage_per_side_usd +
+      ' per side. Assumes the same fills and position path.');
+    table(slippage, ['Strategy', 'Base PnL (USD)', 'Adjusted PnL (USD)'],
+      benchmark.rankings.net_pnl_usd.map(r => [r.strategy, r.net_pnl_usd, r.extra_slippage_fixed_fills_usd]));
+  }
   const validation = evidence.rows.filter(r => r.spec.partition === 'validation');
   const base = validation.filter(r => r.spec.scenario === 'base');
   table(comparison, ['Fold', 'Strategy', 'Net PnL (USD)', 'Gross closed PnL (USD)', 'Drawdown (USD)',

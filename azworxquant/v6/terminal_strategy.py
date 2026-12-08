@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, StrictInt
 
 from azworxquant.v6.strategy_critique import verified_review
+from azworxquant.v6.quantitative_benchmark import strategy_comparison
 from azworxquant.v6.strategy_features import registry
 from azworxquant.v6.strategy_lab import DEFAULT_CONFIG, read_experiment
 from azworxquant.v6.terminal_jobs import JobError, open_readonly, safe_file
@@ -89,6 +90,7 @@ class ResearchResult(BaseModel):
     evidence: ResearchEvidence
     telemetry: dict[str, JsonValue]
     review: dict[str, JsonValue]
+    quantitative: dict[str, JsonValue]
     memory_limit_enforced: bool
 
 
@@ -107,7 +109,7 @@ def load_result(workspace, job):
     if configuration(job["spec"]["research"]) != configuration(batch["evidence"]["manifest"]["configuration"]):
         raise ValueError("research job does not match the batch")
     memory = safe_file(root, "memory.sqlite")
-    return {**batch, "review": verified_review(batch, memory),
+    return {**batch, "review": verified_review(batch, memory), "quantitative": strategy_comparison(batch),
             "memory_limit_enforced": receipt["memory_limit_enforced"]}
 
 

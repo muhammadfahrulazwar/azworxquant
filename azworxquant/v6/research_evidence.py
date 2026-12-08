@@ -124,9 +124,7 @@ def chronos_payload(market, predictor, clock):
             "runtime": predictor.runtime, "rows": rows}
 
 
-def chronos_report(path, market):
-    if path is None:
-        return {"available": False, "reason": "verified_chronos_artifact_unavailable"}
+def verified_chronos_rows(path, market):
     from azworxquant.v6.terminal_jobs import safe_file
 
     path = safe_file(path.parent, path.name, limit=256 * 1024)
@@ -150,6 +148,15 @@ def chronos_report(path, market):
                 or row["inference_seconds"] >= (actual.available_at - window[-1].available_at).total_seconds()):
             raise ValueError("incompatible or future Chronos outcome")
 
+    return stored
+
+
+def chronos_report(path, market):
+    if path is None:
+        return {"available": False, "reason": "verified_chronos_artifact_unavailable"}
+    stored = verified_chronos_rows(path, market)
+    payload = stored["payload"]
+    rows = payload["rows"]
     scores = metrics([(row, row["actual"]) for row in rows])
     scores["interval_coverage"] = fmean(row["low"] <= row["actual"] <= row["high"] for row in rows)
     scores["mean_interval_width"] = fmean(row["high"] - row["low"] for row in rows)

@@ -144,3 +144,7 @@ Kalender ekonomi dan Event Research tersedia di Terminal. Workbook revisi BLS ta
 ### V6.1 Mission 25
 
 Market Data Terminal memproyeksikan candle BTC/USDT 1h dan raw receipt yang diverifikasi melalui SQLite. Koleksi eksternal Cloud berhenti pada gate konfigurasi Phase 02 sebelum HTTP, sehingga hanya fixture yang ditampilkan. BLS baseline dan jadwal resmi diverifikasi serta polling CPI prospektif siap diuji pada waktu rilis yang sebenarnya. Status historis tetap tertutup. [Runbook](docs/v6/MISSION_25_RUNBOOK.md)
+
+### V6.1 Mission 26
+
+Strategy Research Lab kini menampilkan ranking base scenario, trade frequency, exposure, turnover, stabilitas parameter, dan sensitivity slippage fixed-fill pada batch walk-forward existing. Forecasting Lab membandingkan baseline dan Chronos-Bolt Tiny hasil CPU pada 57 origin yang sama. Verified memory dapat menghindari eksperimen sintetis yang sudah gagal. Backup SQLite menyiapkan workspace CPI untuk operator Windows. Akuisisi market, admisi historis dan isu token accounting Mission 22B tetap terpisah. [Runbook](docs/v6/MISSION_26_RUNBOOK.md)
