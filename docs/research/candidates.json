@@ -17,13 +17,13 @@
     "reproducibility": null,
     "integration_effort": null,
     "score": null,
-    "decision": "SELECT",
+    "decision": "DEFER",
     "audit_status": "desk-review",
     "evidence": [
       "https://github.com/btcid/indodax-official-api-docs/blob/master/Public-RestAPI.md"
     ],
     "evidence_origin": "reopened public documentation",
-    "open_questions": "Public GET history_v2; verify actual units, coverage, volume, terms and fees; no private access."
+    "open_questions": "Owner 02E amendment: not required for G02; no live integration."
   },
   {
     "project_id": "RES-002",
@@ -43,13 +43,13 @@
     "reproducibility": null,
     "integration_effort": null,
     "score": 90,
-    "decision": "SELECT",
+    "decision": "DEFER",
     "audit_status": "desk-review",
     "evidence": [
       "https://github.com/ccxt/ccxt"
     ],
     "evidence_origin": "prior report / PRD / research lead; not reverified this batch",
-    "open_questions": "Public only via narrow adapter; check version and data rights."
+    "open_questions": "Owner 02E amendment: not required for G02; no live integration."
   },
   {
     "project_id": "RES-003",
@@ -57,7 +57,7 @@
     "canonical_source": "https://github.com/nautechsystems/nautilus_trader",
     "category": "engine",
     "last_verified_at": "2026-12-07",
-    "code_license": "LGPL-3.0",
+    "code_license": "LGPL-3.0-or-later",
     "model_license": null,
     "data_license": null,
     "maintenance_state": null,
@@ -69,13 +69,15 @@
     "reproducibility": null,
     "integration_effort": null,
     "score": 86,
-    "decision": "SELECT",
-    "audit_status": "desk-review",
+    "decision": "CANDIDATE",
+    "audit_status": "v6-source-review; runtime not approved",
     "evidence": [
-      "https://github.com/nautechsystems/nautilus_trader"
+      "https://github.com/nautechsystems/nautilus_trader",
+      "https://github.com/nautechsystems/nautilus_trader/tree/27a8e54e7ac3c57d6cbf8891f0283dfbaee97317",
+      "https://pypi.org/project/nautilus-trader/1.231.0/"
     ],
     "evidence_origin": "reopened public documentation",
-    "open_questions": "Stable version spike; wrap dependency; audit API and license obligations."
+    "open_questions": "V6 candidate 1.231.0, commit 27a8e54e7ac3c57d6cbf8891f0283dfbaee97317; test/audit gates pending. V5 history preserved."
   },
   {
     "project_id": "RES-004",
@@ -1072,5 +1074,48 @@
     "evidence": [],
     "evidence_origin": "prior report / PRD / research lead; not reverified this batch",
     "open_questions": "Later microstructure research; exact release/license pending."
+  },
+  {
+    "project_id": "RES-043",
+    "name": "Binance Vision",
+    "canonical_source": "https://github.com/binance/binance-public-data",
+    "category": "data",
+    "last_verified_at": "2026-12-07",
+    "code_license": "MIT",
+    "model_license": null,
+    "data_license": "CC BY-NC-SA 4.0 subject to dataset and general terms",
+    "decision": "SELECT",
+    "audit_status": "fixture verified; real access pending",
+    "evidence": [
+      "https://github.com/binance/binance-public-data/blob/master/TERMS_AND_CONDITIONS.md",
+      "https://github.com/muhammadfahrulazwar/azworxquant/actions/runs/47783073693"
+    ],
+    "open_questions": "Owner and execution environment eligibility, terms acceptance, actual acquisition and independent security approval."
+  },
+  {
+    "project_id": "RES-044",
+    "name": "LEAN",
+    "canonical_source": "https://github.com/QuantConnect/Lean",
+    "category": "engine",
+    "last_verified_at": "2026-12-07",
+    "code_license": null,
+    "model_license": null,
+    "data_license": null,
+    "maintenance_state": null,
+    "paper_live_scope": "isolated offline fallback only; no runtime adoption",
+    "credentials_required": null,
+    "test_ci_evidence": null,
+    "security_surface": null,
+    "dependency_risk": null,
+    "reproducibility": null,
+    "integration_effort": null,
+    "score": null,
+    "decision": "DEFER",
+    "audit_status": "desk-review",
+    "evidence": [
+      "https://github.com/QuantConnect/Lean"
+    ],
+    "evidence_origin": "public README",
+    "open_questions": "Fallback if Nautilus fails. Requires Docker or .NET 10; both absent in sandbox. Exact revision/license and runtime review not completed."
   }
 ]

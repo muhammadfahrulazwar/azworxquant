@@ -10,9 +10,9 @@ Research methodology links: [Deflated Sharpe Ratio](https://papers.ssrn.com/sol3
 
 | ID | Candidate | Score | Decision |
 |---|---|---:|---|
-| RES-001 | Indodax | — | SELECT |
-| RES-002 | CCXT | 90 | SELECT |
-| RES-003 | NautilusTrader | 86 | SELECT |
+| RES-001 | Indodax | — | DEFER / inactive |
+| RES-002 | CCXT | 90 | DEFER |
+| RES-003 | NautilusTrader | 86 | DEFER |
 | RES-004 | Lightweight Charts | 84 | SELECT |
 | RES-005 | Freqtrade | 82 | FALLBACK |
 | RES-006 | Qlib | 78 | PHASE LATER |
@@ -52,3 +52,9 @@ Research methodology links: [Deflated Sharpe Ratio](https://papers.ssrn.com/sol3
 | RES-040 | Obsidian | — | REFERENCE |
 | RES-041 | SQLite | — | SELECT |
 | RES-042 | HftBacktest | — | DEFER |
+
+
+02E owner amendment (2026-12-07): Binance Vision BTC/USDT spot hourly is the selected historical research candidate; no IDR conversion or equivalence. Indodax inactive; live WebSocket, CCXT, NautilusTrader formally deferred and not G02 prerequisites. G02-A requires engineering, regression and security evidence; G02-B requires permitted real data, verified semantics, manifests and replay. Neither gate is approved merely by this amendment. See ADR 0005 and 02E report. No live execution, paid service, private credentials or Phase 03.
+
+
+02F (2026-12-07): historical monthly resume journal, fixture archive-to-Parquet/restart tests, OSV package scan and CycloneDX candidate inventory added. OSV job 146506497703 returned zero findings for DuckDB 1.4.4 and websockets 16.0; PyPI digest matches verified for Linux CPython 3.13 wheels. No native binary or attestation clearance. Real acquisition remains gated on owner terms/eligibility and independent security approval; do not use hosted runners to circumvent restrictions. No Phase 03. See 02F report for exact evidence.

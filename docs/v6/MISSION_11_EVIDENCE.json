@@ -1,0 +1,47 @@
+{
+  "mission": "11",
+  "date_utc": "2026-12-07",
+  "branch": "feature/v6-integration-mvp",
+  "starting_commit": "795505f0fc5b67c559a2e4a0c4d4170618950cc9",
+  "status": {
+    "final_security_corrections": "COMPLETE",
+    "local_operator_application": "COMPLETE",
+    "nine_router_preparation": "COMPLETE",
+    "engine_and_data_readiness": "COMPLETE",
+    "pyrefly_playwright_diagnostic": "COMPLETE",
+    "live_9router_inference": "BLOCKED"
+  },
+  "approved_synthetic_fixture_hashes": [
+    "38f995701906226b7ce8ae9872f62787797324473f53ba908c99ebaf671160fc"
+  ],
+  "local_launcher": {
+    "script": "tools/launch_operator.ps1",
+    "demo_verified": true,
+    "dashboard_generated": true,
+    "cycles": 2,
+    "strategy": "S1",
+    "execution_mode": "deterministic-fallback"
+  },
+  "private_xauusd_dataset": {
+    "present_on_local_laptop": false,
+    "review_draft": "docs/v6/MISSION_07B_DATASET_REVIEW_DRAFT.json",
+    "status": "pending-human-review"
+  },
+  "tests": {
+    "full_suite_total": 137,
+    "passed": 123,
+    "failed": 0,
+    "skipped": 14,
+    "mission08_09_10_11_suite": {
+      "total": 21,
+      "passed": 21,
+      "failed": 0,
+      "aq_require_intelligence": "1",
+      "aq_require_browser": "1"
+    }
+  },
+  "native_engine_gate": {
+    "blocked_until_wib": "2026-12-10T10:08:15.108030+07:00",
+    "bypassed": false
+  }
+}

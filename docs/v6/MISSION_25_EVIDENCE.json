@@ -1,0 +1,142 @@
+{
+  "schema": 1,
+  "mission": 25,
+  "baseline_commit": "7f59dea953a82ef7b6ed6a74612db527d93dccda",
+  "environment": {
+    "platform": "Cloud Linux x86_64",
+    "python": "3.13.5",
+    "browser": "Chromium",
+    "browser_timezone": "Asia/Jakarta",
+    "windows_verified": false
+  },
+  "acquisition": {
+    "instrument": "BTC/USDT Binance Spot 1h",
+    "status": "blocked_before_http",
+    "reason": "GateBlocked: Explicit noncommercial research purpose required",
+    "market_http_requests": 0,
+    "real_market_observations": 0,
+    "synthetic_fixture_candles": 1416
+  },
+  "cpi": {
+    "baseline": {
+      "observations": 34,
+      "acquired": "2026-12-08T21:55:46.848054+00:00",
+      "source_sha256": "c5277f2bff3adfcddd32ede819cbaff50c2daa93f69fd0a8ccf77d85ba10e0d9",
+      "calendar_status": "available"
+    },
+    "pre_release": {
+      "status": "before_release",
+      "scheduled": "2026-12-10T13:30:00+00:00",
+      "requests": 0
+    },
+    "exact_future_release_observed": false,
+    "historical_eligible": false
+  },
+  "tests": {
+    "baseline": {
+      "total": 321,
+      "passed": 308,
+      "skipped": 13,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 108.861,
+      "skip_reasons": {
+        "isolated NautilusTrader candidate not installed": 5,
+        "isolated RC10 environment required": 5,
+        "Microsoft Edge browser test requires Windows and playwright": 1,
+        "Windows PowerShell launcher test requires Windows": 1,
+        "optional engine unavailable": 1
+      }
+    },
+    "mission25": {
+      "total": 327,
+      "passed": 314,
+      "skipped": 13,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 113.213,
+      "skip_reasons": {
+        "isolated NautilusTrader candidate not installed": 5,
+        "isolated RC10 environment required": 5,
+        "Microsoft Edge browser test requires Windows and playwright": 1,
+        "Windows PowerShell launcher test requires Windows": 1,
+        "optional engine unavailable": 1
+      }
+    }
+  },
+  "performance": {
+    "fixture_capture_seconds": 0.050756357006321196,
+    "fixture_candles": 744,
+    "fixture_ingestion_candles_per_second": 14658.262410506377,
+    "query_median_ms": 40.13680999923963,
+    "query_runs": 21,
+    "sqlite_bytes": 577536,
+    "external_market_acquisition_latency_ms": null
+  },
+  "historical_admission": {
+    "status": "closed",
+    "rc10_built": false,
+    "histdata_accessed": false,
+    "historical_replay": false,
+    "orders": 0,
+    "external_inference_requests": 0
+  },
+  "artifacts": {
+    "screenshots/market-desktop.png": {
+      "size": 129540,
+      "sha256": "93cb1b10d51a56706cd152f633a25c1a7eea7dc487aa23c501ea46173a4d7b2a"
+    },
+    "screenshots/market-mobile.png": {
+      "size": 79200,
+      "sha256": "8a6db8479eecd1ef52138ad54fe6542d4ed8d73407d1233a0a37b7c94db1def8"
+    },
+    "baseline-tests.log": {
+      "size": 53956,
+      "sha256": "dfb79de7de140f2ce220115205d844338ae67ff644260a218b01c0967936c125"
+    },
+    "regression-tests.log": {
+      "size": 54786,
+      "sha256": "cd13e2899a2f3d62e7906ace9c83040dd979f04aad4e6b0a4fe93cd16b4305e1"
+    },
+    "cpi-baseline.json": {
+      "size": 196,
+      "sha256": "e34c7115929979339afdf107107085005c0008bca8e9532d952a5e5e730d1f71"
+    },
+    "pre-release.json": {
+      "size": 94,
+      "sha256": "ed939edb70b8ce768da91e612f5d6262dc9f3ed33c22d13c4705aa3451dd863a"
+    },
+    "schedule.html": {
+      "size": 55415,
+      "sha256": "03d8ae706002d30efe72ab92b71902a4a58d3f5b17a7fcc5b06eafc2a1ee752f"
+    },
+    "measurements.json": {
+      "size": 278,
+      "sha256": "79941abf7a6d941f975be8ec856155f5cb891b33ac0bc1b8f837b5543d009390"
+    },
+    "market-view.json": {
+      "size": 1388,
+      "sha256": "09f7183d497a1c05820a8ab8e839e0364310001e6e2326f96db4b342653d1a3a"
+    },
+    "market/market-candles.sqlite": {
+      "size": 577536,
+      "sha256": "fdab4cedc48539e2411bde85ff1a2047ec3a236012c4d332257895dff238d740"
+    },
+    "cpi/macro-bls.sqlite": {
+      "size": 73728,
+      "sha256": "365ff2e94a3179a1fa341932951b759e08a2ebe118d344cba43904155ad84c47"
+    },
+    "provider-gate.log": {
+      "size": 62,
+      "sha256": "8ef909f8b6b3529ff999ec6125b6b667280416244c18448a9f7dd6223c6a6f17"
+    },
+    "market/market-receipts/raw/4044f6eb3447f39d14e877d095984eb8b9503eafc64f456a2de378b07fc8935c.json": {
+      "size": 77252,
+      "sha256": "4044f6eb3447f39d14e877d095984eb8b9503eafc64f456a2de378b07fc8935c"
+    },
+    "market/market-receipts/raw/61731c06529216c5ab1b973226a23b68cd9f562486b7a4b5b9b41c5bab8c01f2.json": {
+      "size": 69876,
+      "sha256": "61731c06529216c5ab1b973226a23b68cd9f562486b7a4b5b9b41c5bab8c01f2"
+    }
+  }
+}

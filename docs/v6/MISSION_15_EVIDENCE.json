@@ -1,0 +1,81 @@
+{
+  "mission": 15,
+  "branch": "feature/v6-integration-mvp",
+  "baseline_commit": "7fa8a4c7bb1edd7d188680fce42c2460c3646a10",
+  "implementation_commit": "commit introducing this evidence file",
+  "cloud": {
+    "python": "3.12.14",
+    "baseline": {
+      "total": 183,
+      "passed": 166,
+      "skipped": 17,
+      "failed": 0
+    },
+    "default_suite": {
+      "total": 201,
+      "passed": 186,
+      "skipped": 15,
+      "failed": 0
+    },
+    "mandatory_suite": {
+      "total": 201,
+      "passed": 188,
+      "skipped": 13,
+      "failed": 0,
+      "AQ_REQUIRE_INTELLIGENCE": true,
+      "AQ_REQUIRE_BROWSER": true,
+      "skip_reasons": {
+        "DuckDB candidate not installed": 2,
+        "isolated NautilusTrader candidate not installed": 5,
+        "isolated RC10 environment required": 5,
+        "optional engine unavailable": 1
+      }
+    },
+    "mission15_new_tests": {
+      "total": 18,
+      "passed": 18
+    },
+    "provider_live_requests": 0,
+    "provider_billable_requests": 0
+  },
+  "offline_demo": {
+    "roles": 7,
+    "providers": 2,
+    "mode": "mock-ai",
+    "successful_mock_requests": 7,
+    "reported_mock_tokens": 875,
+    "external_inference_succeeded": false
+  },
+  "browser": {
+    "test": "tests.test_v6_mission15.GatewayBrowserTests.test_gateway_dashboard",
+    "playwright": "1.62.0",
+    "chromium": "151.0.7922.34",
+    "provider_rows": 2,
+    "role_rows": 7,
+    "attempt_rows": 7,
+    "javascript_errors": 0,
+    "screenshot_sha256": "dc9e20477b53bbed2a495a3efe4f416e6669f84921b5bf51eedece0d852230f3"
+  },
+  "status": {
+    "registry_chat_completions": "COMPLETE",
+    "council_routing_and_budget": "COMPLETE",
+    "embedding_contract": "COMPLETE",
+    "system_one_choice_mock": "COMPLETE",
+    "provider_reported_cost_and_quota_sync": "NOT STARTED",
+    "operator_dashboard": "COMPLETE",
+    "openai_responses_anthropic_gemini_protocols": "NOT STARTED",
+    "remote_forecasting": "BLOCKED",
+    "new_live_provider_validation": "BLOCKED",
+    "historical_admission": "BLOCKED"
+  },
+  "historical": {
+    "native_rc10_publication_age_deadline_utc": "2026-12-10T03:08:15.108030Z",
+    "admission_pin_generated": false,
+    "native_build_run": false,
+    "historical_replay_run": false
+  },
+  "github": {
+    "draft_pull_request": "https://github.com/muhammadfahrulazwar/azworxquant/pull/2",
+    "actions": "https://github.com/muhammadfahrulazwar/azworxquant/actions?query=branch%3Afeature%2Fv6-integration-mvp"
+  }
+}

@@ -1,0 +1,263 @@
+{
+  "mission": "14",
+  "date_utc": "2026-12-07",
+  "branch": "feature/v6-integration-mvp",
+  "starting_commit": "1536527609bf7233bd86d98de161e8d1e2a4986f",
+  "audit_followup_base_commit": "fe5d3c49af28293a2af38be07ba717231883e5ad",
+  "status": {
+    "async_seven_role_council": "COMPLETE",
+    "learning_cycle_and_vault_integration": "COMPLETE",
+    "execution_isolation_and_telemetry": "COMPLETE",
+    "operator_per_role_dashboard": "COMPLETE",
+    "live_seven_role_9router_cycle": "COMPLETE",
+    "historical_xauusd_archive_recovery": "RECOVERED_PENDING_HUMAN_REVIEW"
+  },
+  "live_seven_role_cycle_config": {
+    "script": "tools/run_mission14_council.py",
+    "model": "oc/deepseek-v4.1-flash-free",
+    "returned_model": "deepseek-v4.1-flash-free",
+    "execution_mode": "sequential (max_workers=1 default)",
+    "request_budget": 7,
+    "max_output_tokens": 2048,
+    "max_total_tokens": 32768,
+    "max_retries": 0,
+    "paid_usage_permitted": false,
+    "atomic_reservations": true,
+    "per_role_dev_evidence": true,
+    "cache_deduplication": true,
+    "generates_and_opens_dashboard": true,
+    "end_to_end_mock_verified": true,
+    "live_session_evidence": {
+      "council_run_id": "98fb74712549c3ca2b15fd6dea14bdc9f8e0abf627d834a47df7142e0a4465bd",
+      "experiment_id": "dc1384bf43e98ef838e20fe36c500ef5dcf5a2f896fb06ab008ca324ab4fc757",
+      "provider": "universal:9router:oc/deepseek-v4.1-flash-free:db4b430a54bf",
+      "created_utc": "2026-12-07T14:13:01.499918Z",
+      "aggregate_execution_mode": "external-ai",
+      "execution_mode_counts": {
+        "external-ai": 7,
+        "deterministic-fallback": 0,
+        "cached": 0
+      },
+      "per_role_latency_ms": {
+        "MacroAnalyst": 5679.179,
+        "StructureAnalyst": 6445.741,
+        "PredictionAnalyst": 6504.707,
+        "RiskReviewer": 8381.361,
+        "ChallengerProposer": 7645.008,
+        "Evaluator": 6169.573,
+        "ReflectionArchivist": 7339.411
+      }
+    }
+  },
+  "historical_data_recovery": {
+    "checked_downloads_for_xauusd_zip": true,
+    "present_on_local_laptop": true,
+    "zip_filename": "HISTDATA_COM_ASCII_XAUUSD_T202611.zip",
+    "source_zip_sha256": "34cfc9f2412e88ba345692077e952b4c34f17a011af0eb7b2fbac34165ec075f",
+    "source_zip_sha256_match": true,
+    "source_csv_sha256": "cfe21e5e20070d99d611d55db87a581a0747ee1b1273601676484f86c1d7f758",
+    "source_csv_sha256_match": true,
+    "normalized_sha256": "b0c40818a9267369172fca452197aca1fe0f0fc1b69dd5d59ea7c18bdfee4d72",
+    "normalized_sha256_match": true,
+    "source_ordinals_sha256": "063f855409fce8d4329aa6fba862f9cf58bf5a051a3fe0d59779e9e1a8df8429",
+    "source_ordinals_sha256_match": true,
+    "quality_json_sha256": "4f6892423a0bde6acd3c6240d41ab17e4a1fa7a06c971ab0fdf649fcbb465928",
+    "expected_normalization_manifest_sha256": "e3dc4f0eb1cda9cef9ebcbb57d7cb51b7271c5af1acbb52b11f0aa6816e3c48d",
+    "quality_json_sha256_match": false,
+    "normalized_rows": 32375,
+    "total_archive_rows": 5142425,
+    "invalid_rows": 0,
+    "crossed_rows": 0,
+    "late_rows": 38406,
+    "max_displacement_ms": 1000,
+    "gaps_count": 9,
+    "exact_duplicate_rows": 396702,
+    "session_utc": [
+      "2026-11-02T14:00:00Z",
+      "2026-11-02T15:00:00Z"
+    ],
+    "kept_outside_github": true,
+    "human_review_status": "pending-human-review",
+    "blocker": "Awaiting genuine human review/approval in MISSION_07B_DATASET_REVIEW_DRAFT.json and Dec 10, 2026 RC10 publication-age gate.",
+    "quality_json_discrepancy_resolution": {
+      "status": "RESOLVED",
+      "cause": "First normalization run omitted --status-member; 9 gaps were unclassified. Draft manifest hash e3dc4f0e... was produced with --status-member DAT_ASCII_XAUUSD_T_202611.txt (8 vendor-reported, 1 unclassified).",
+      "reproduced_sha256": "e3dc4f0eb1cda9cef9ebcbb57d7cb51b7271c5af1acbb52b11f0aa6816e3c48d",
+      "reproduced_match": true,
+      "normalized_and_ordinals_identical_in_both_runs": true,
+      "canonical_private_dir": "202611_normalized_with_status",
+      "original_files_modified": false
+    },
+    "unsigned_artifacts": {
+      "location": "%LOCALAPPDATA%\\AzworxQuant\\private_histdata\\202611_normalized_with_status\\pilot",
+      "files": [
+        "APPROVAL_UNSIGNED.json",
+        "MANIFEST_TEMPLATE.json",
+        "OWNER_REVIEW_RECEIPT_V2.json"
+      ],
+      "approved_by": null,
+      "fabricated_approval": false
+    }
+  },
+  "tests": {
+    "full_suite_total": 183,
+    "passed": 169,
+    "failed": 0,
+    "skipped": 14,
+    "mission08_to_14_suite": {
+      "total": 35,
+      "passed": 35,
+      "failed": 0,
+      "aq_require_intelligence": "1",
+      "aq_require_browser": "1"
+    },
+    "note": "Windows full suite; Linux (WSL) 183 total, 165 passed, 18 skipped"
+  },
+  "native_engine_gate": {
+    "blocked_until_wib": "2026-12-10T10:08:15.108030+07:00",
+    "bypassed": false
+  },
+  "pilot": {
+    "tool": "tools/mission14_pilot.py",
+    "command": "python -m tools.mission14_pilot run --approval <signed.json> --native-evidence <evidence.json> --workdir <outside-repo> --instrument-spec-ref <ref> --rc10-python <py> --ai-python <py> --chronos-src <dir> --chronos-model <dir>",
+    "stages": "tick_import; S0/S1/S2 development + holdout; Chronos-Bolt Tiny on baseline runs",
+    "executed": false,
+    "note": "Deadline alone never admits historical data. Admission logic tested with synthetic evidence only; the real gate was not opened.",
+    "admission_requirements": [
+      "publication-age deadline",
+      "hash-pinned reviewed evidence (docs/v6/NATIVE_ADMISSION_PIN.json, absent)",
+      "verified native build",
+      "dependency security review (0 OSV findings, 0 unresolved licenses)",
+      "installed-wheel RECORD integrity",
+      "S0/S1/S2 fixture parity baseline==RC10",
+      "native wheel target match: installed WHEEL tag == evidence tag == host CPython tag/ABI/OS/CPU; native binaries (.so/.pyd/.dylib) listed in RECORD and re-hashed"
+    ],
+    "gates": [
+      {
+        "gate": "human-owner-approval",
+        "status": "CLOSED"
+      },
+      {
+        "gate": "native-rc10-publication-age",
+        "status": "CLOSED until 2026-12-10T10:08:15.108030+07:00"
+      },
+      {
+        "gate": "native-rc10-admission-evidence",
+        "status": "CLOSED (no pin in repository)"
+      }
+    ],
+    "required_arguments_include": "--native-evidence"
+  },
+  "preflight": {
+    "date_utc": "2026-12-07",
+    "base_commit": "2528d7867916dcef1b99348d5bc9e822a9ca0a34",
+    "execution_environment": {
+      "windows": "Windows 11 Home (primary OS unchanged)",
+      "wsl": "WSL 3.0.5.0, kernel 6.18.58.1-1",
+      "distribution": "Ubuntu-24.04 (24.04.5 LTS), user aq, glibc 2.39, x86_64",
+      "default_distro_unchanged": "docker-desktop",
+      "installed": true,
+      "admin_required": false,
+      "python": {
+        "version": "3.13.18",
+        "source": "astral-sh/python-build-standalone 20261201",
+        "tarball_sha256": "74476ed07c13f985dec8d55715c71154c1b2e88c9bcd0ef3c3ed39e8e14fef0c",
+        "matches_release_SHA256SUMS": true,
+        "gil_disabled": false
+      },
+      "venvs": {
+        "venv-rc10": "empty until audited wheel",
+        "venv-v1": "empty",
+        "venv-chronos": "installed, pip check clean"
+      },
+      "linux_tests": {
+        "total": 183,
+        "passed": 165,
+        "failed": 0,
+        "skipped": 18,
+        "note": "stdlib CPython 3.13 on Linux, no nautilus/browser deps"
+      }
+    },
+    "chronos": {
+      "code_checkout_present": true,
+      "code_commit_verified": "e92ce1f306e69c4a2f734057178dc33b7d11e218",
+      "code_tree_clean": true,
+      "model_revision": "a0e552de83495b5c28c14c71c374f3e33280b340",
+      "model_artifacts": {
+        "config.json": "278f0086733031635fb1c861cb01c1bad6477420c7fcb19381a2993e335785e0",
+        "model.safetensors": "75068728d376d2bec670379eeef4bfb4d24c0cfe24d957451f8d19b447030a32"
+      },
+      "model_hashes_match_prediction_py": true,
+      "dependencies": {
+        "count": 46,
+        "torch": "2.15.0+cpu (download.pytorch.org, sha256 0f6f69701b2d38ddc412364dfb92e2e13e74960d33fa3573b4930ced626e81c7)",
+        "verified_against_index_digests": true,
+        "lock_file": "requirements-v6-prediction.lock.txt",
+        "lock_file_sha256": "c2c2d7b2c56d0bf6a655637acbf8947bb37d80e3f913358bda8fc2736ca3b97e",
+        "correction": "a cp313t (free-threaded) psutil wheel was selected by mistake and replaced by the abi3 wheel before install"
+      },
+      "synthetic_smoke": "deterministic forecast on a synthetic series; no external AI inference"
+    },
+    "native_evidence_tool": "tools/native_evidence.py (v2: --build-evidence-dir)",
+    "procedure": "docs/v6/MISSION_14_NATIVE_EVIDENCE_PROCEDURE.md",
+    "owner_review_packet": "docs/v6/MISSION_14_OWNER_REVIEW_PACKET.md",
+    "ci_browser_verification_includes": "tests/test_v6_mission14_pilot.py (3 gate rows with names and statuses)",
+    "rc10_built": false,
+    "history_replayed": false,
+    "ai_inference_repeated": false,
+    "approval_fabricated": false,
+    "pin_created": false,
+    "rc10_wheels": {
+      "reference_pypi_wheel_sha256": "95a69f10da998add261980d0d9e4555c1c2529561f8b06b9a97eab4ad4273df6",
+      "reference_admitted": false,
+      "audited_rebuild_required": true,
+      "audited_rebuild_source_rev": "09d9233f940a52eeba235063367dc3338cd15313",
+      "evidence_binds": [
+        "wheel_sha256 (in build artifact wheel-sha256.txt, != reference)",
+        "source_patch_sha256",
+        "cargo_lock_sha256",
+        "sbom_sha256",
+        "record_sha256",
+        "wheel_tag vs host",
+        "native binaries == reviewed wheel members"
+      ]
+    },
+    "risk_limits_changed": false,
+    "integration_review": {
+      "parity": {
+        "expected_scenarios": {
+          "control": "S0",
+          "round_trip": "S1",
+          "kill_switch": "S1",
+          "wide_spread": "S1",
+          "expired": "S1",
+          "gap_stop": "S1",
+          "duplicate_time": "S0"
+        },
+        "strategies_covered": [
+          "S0",
+          "S1"
+        ],
+        "s2_parity": "not-covered-research-only",
+        "reason": "V1 engine runs only S0 and S1",
+        "previous_defect": "evidence claimed S0/S1/S2 coverage; fixed"
+      },
+      "pilot_config": {
+        "forwarded": "assumptions.json via --config",
+        "settlement": "native-exact",
+        "quantity": "1",
+        "quantity_step": "1",
+        "fee": "0.25",
+        "risk_limits_unchanged": true,
+        "previous_defect": "no config forwarded; default exact-cent rejects 6-decimal prices; fixed"
+      },
+      "installed_binding": [
+        "wheel contents (content_manifest_sha256 vs installed RECORD and on-disk hashes)",
+        "native binary hashes == wheel members",
+        "RECORD integrity",
+        "build provenance (14 artifact files, workflow run id and commit)"
+      ],
+      "provenance_verifiable_offline": false
+    }
+  }
+}

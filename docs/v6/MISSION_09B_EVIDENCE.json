@@ -1,0 +1,73 @@
+{
+  "mission": "09B",
+  "date_utc": "2026-12-07",
+  "branch": "feature/v6-integration-mvp",
+  "starting_commit": "74f81bd9270e4417f7b7d56f52bdb708570e0ee4",
+  "status": {
+    "antigravity_python_environment": "COMPLETE",
+    "mandatory_browser_verification": "COMPLETE",
+    "fixture_backed_runtime_and_persistent_cli": "COMPLETE",
+    "dev_only_proposal_isolation_and_multi_cycle": "COMPLETE",
+    "real_local_llm_inference": "BLOCKED"
+  },
+  "python_environment": {
+    "target_version": "3.13",
+    "pyrefly_python_version": "3.13.0",
+    "config_files": [".python-version", "pyproject.toml"],
+    "playwright_verified": true
+  },
+  "browser_verification": {
+    "manifest": "requirements-v6-browser.txt",
+    "packages": [
+      {"name": "playwright", "version": "1.65.3", "license": "Apache-2.0"},
+      {"name": "pyee", "version": "16.1.0", "license": "MIT"},
+      {"name": "greenlet", "version": "3.5.6", "license": "MIT AND PSF-2.0"},
+      {"name": "typing-extensions", "version": "4.16.0", "license": "PSF-2.0"}
+    ],
+    "lightweight_charts_5_3_0": {
+      "bundle_sha256": "338a625ece52c5b85fb026e222dad5d0f365f745060afbfae96bda91636142e9",
+      "license_sha256": "70c9d5382506dd184465425c08a99ad9bd6d9ac1313c252968ba0b585e5ef823"
+    }
+  },
+  "fixture_demo_execution": {
+    "command": "python -m azworxquant.v6.runtime --demo",
+    "persistent_command": "python -m azworxquant.v6.runtime --output-dir <external-dir> --bundle <lwc-bundle.js> --license <lwc-LICENSE>",
+    "ticks": 128,
+    "bars_m1": 31,
+    "structures": 24,
+    "cycle_1_prior_retrieved": 0,
+    "cycle_2_prior_retrieved": 1,
+    "retrieval_25_iterations": {
+      "kg_total_ms": 0.391,
+      "sqlite_total_ms": 6.658
+    }
+  },
+  "candidate_llm_artifact": {
+    "model": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+    "revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+    "filename": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "size_bytes": 491400032,
+    "sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+    "license": "Apache-2.0",
+    "expected_rss_mb": 1100,
+    "approval_required": true,
+    "blocker": "Owner approval required to download 468.6 MB GGUF artifact; llama-cpp-python 0.3.38 lacks cp313 binary wheels on PyPI."
+  },
+  "tests": {
+    "full_suite_total": 128,
+    "passed": 114,
+    "failed": 0,
+    "skipped": 14,
+    "mission08_09_browser_intelligence_suite": {
+      "total": 12,
+      "passed": 12,
+      "failed": 0,
+      "aq_require_intelligence": "1",
+      "aq_require_browser": "1"
+    }
+  },
+  "native_engine_gate": {
+    "blocked_until_wib": "2026-12-10T10:08:15.108030+07:00",
+    "bypassed": false
+  }
+}

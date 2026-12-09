@@ -1,0 +1,17 @@
+# ADR 0004 — Macro Intelligence offline
+
+**Status** · Diadopsi untuk fixture sintetis dan normalisasi ekspor lokal terbatas.
+
+SQLite menyimpan record per partisi, identitas rilis, dan vintage. Transaksi tunggal menerbitkan satu batch. Retry dengan payload sama idempoten. Konflik vintage menggagalkan seluruh batch. SHA-256 mengikat payload kanonik dan pembacaan memeriksa kolom indeks terhadap payload. Digest mendeteksi perubahan record dan bukan tanda tangan yang melindungi dari penulis lokal yang berwenang. Terminal mencocokkan himpunan hasil dengan fixture yang hash-nya dipin untuk mendeteksi penghapusan dan penyisipan. SQLite cukup untuk 36 record. Polars dan DuckDB tetap berguna pada benchmark tick yang sudah ada. Proyeksi macro tambahan ditunda sampai volume atau kebutuhan lintas dataset terukur.
+
+Provider data memakai kontrak profil dan `MacroProvider.observations` terpisah dari AI Gateway. Daftar adapter dan endpoint dibatasi di server. Kuota jaringan nol, ekspor dibatasi 256 KiB dan 1.000 record, dan profil lokal membutuhkan persetujuan retensi eksplisit sebelum file dibuka. API hanya menyajikan fixture yang dipin dan status profil yang disanitasi. Browser menggunakan guard loopback, sesi, Host, Origin dan CSP Mission 18.
+
+## Keputusan OpenBB
+
+Review kode resmi di commit `97d575ea360144bafb71e986040f27f9df5d6cef`. `openbb-core` menemukan provider dan router melalui entry point. `openbb-fred` adalah ekstensi minimum untuk FRED. `openbb-economy` menyediakan router ekonomi standar dan bisa dihilangkan jika memakai router provider. Kandidat minimum masih menarik `openbb-core[pandas]`, diskcache dan lxml. Resolver Python 3.13 Linux untuk Core 2.0.1, FRED 2.0.0 dan Economy 2.0.0 memilih 44 wheel dengan total 52.402.088 byte terkompresi dari metadata HTTP. Itu ukuran distribusi kandidat, sedangkan ukuran terpasang, cold start dan peak RSS OpenBB belum diukur.
+
+Fetcher FRED Series memerlukan key, meminta metadata di samping observasi, membuang batas realtime, memakai float dan menghapus nilai hilang. Kalender FRED mengurai HTML dan menggunakan pandas. Field kalender atau tanggal vintage tidak membuktikan kapan angka tersedia. Ekstensi BLS menambah parser HTML, lxml dan openpyxl. Ekstensi Federal Reserve menambah platform API, parser dokumen dan cache. Komponen tersebut tidak dipasang karena kontrak penelitian membutuhkan presisi Decimal, preservasi vintage dan timing yang tidak dipenuhi wrapper yang ditinjau. [Kode resmi](https://github.com/OpenBB-finance/OpenBB/tree/97d575ea360144bafb71e986040f27f9df5d6cef/openbb_platform)
+
+Lisensi repo dan metadata paket menyatakan Apache-2.0. Endpoint GitHub repository security advisories mengembalikan daftar kosong saat ditinjau. Temuan ini terbatas pada daftar publik repo, bukan audit transitive. Tidak ada artefak OpenBB yang diadopsi, dimuat, disalin, atau didistribusikan, sehingga audit hash wheel dan attestation publisher OpenBB belum dilakukan. Adopsi berikutnya memerlukan audit artefak dan transitive serta benchmark host. Lisensi software tidak memberi hak atas data dari provider. [Lisensi](https://github.com/OpenBB-finance/OpenBB/blob/97d575ea360144bafb71e986040f27f9df5d6cef/LICENSE) · [Advisories](https://github.com/OpenBB-finance/OpenBB/security/advisories)
+
+Macro core menambah nol paket pihak ketiga. Lock macro kosong. Terminal memakai wheel dan notice yang sudah ditinjau Mission 18, termasuk aset grafik Lightweight Charts 5.3.0 yang diperiksa digest sebelum disajikan. [ADR terminal](ADR-0003-loopback-research-terminal.md)

@@ -1,0 +1,977 @@
+{
+  "schema": 1,
+  "mission": 26,
+  "baseline_commit": "0c05bce113df21de4d78d7e0e6d96f4eb708f44b",
+  "platform": {
+    "environment": "Cloud Linux x86_64",
+    "python": "3.13.5",
+    "browser": "Chromium",
+    "windows_executed": false
+  },
+  "tests": {
+    "baseline": {
+      "total": 327,
+      "passed": 314,
+      "skipped": 13,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 113.213,
+      "skip_reasons": {
+        "isolated NautilusTrader candidate not installed": 5,
+        "isolated RC10 environment required": 5,
+        "Microsoft Edge browser test requires Windows and playwright": 1,
+        "Windows PowerShell launcher test requires Windows": 1,
+        "optional engine unavailable": 1
+      }
+    },
+    "mission26": {
+      "total": 332,
+      "passed": 319,
+      "skipped": 13,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 115.35,
+      "skip_reasons": {
+        "isolated NautilusTrader candidate not installed": 5,
+        "isolated RC10 environment required": 5,
+        "Microsoft Edge browser test requires Windows and playwright": 1,
+        "Windows PowerShell launcher test requires Windows": 1,
+        "optional engine unavailable": 1
+      }
+    }
+  },
+  "quantitative": {
+    "batch": "738c81e9e971b9eac363aaad981545e98b9c913f1833816e396c2368e728a1f3",
+    "comparison": [
+      {
+        "closed_trades": 0,
+        "delta_vs_base_usd": "0",
+        "drawdown_usd": "0",
+        "entries": 0,
+        "extra_slippage_fixed_fills_usd": "0.00",
+        "inactive_folds": 3,
+        "net_pnl_usd": "0",
+        "quote_exposure_fraction": "0",
+        "runs": [
+          "d4111f03f909c4d16748e8ad1406287b9c199d91085285a07bec7c16a78a6618",
+          "7dc9223cf6f64b78ba1bba6a8690b380bbbff9d355120a503b3ca5e785299351",
+          "9c91ff4d6c39c2bb5b39a163b16346d33fee7d262fd9c8d60ec1e748b037ac31"
+        ],
+        "scenario": "base",
+        "strategy": "S0",
+        "turnover_usd": "0"
+      },
+      {
+        "closed_trades": 2,
+        "delta_vs_base_usd": "0.00",
+        "drawdown_usd": "1.74",
+        "entries": 3,
+        "extra_slippage_fixed_fills_usd": "-1.71",
+        "inactive_folds": 2,
+        "net_pnl_usd": "-1.41",
+        "quote_exposure_fraction": "0.0625",
+        "runs": [
+          "f89cc06b7c4983938d2866740d3dc13e0b16de33b027a0bba402e90aeee9b13e",
+          "7d5c6cc6ab70b6c96f7ed26654f958fb6343c9b2084c5424e084507e9214457a",
+          "0ee94f890d5c56c409e907d1b287d5977c703cf05c43846c5c9b75106c33ef9b"
+        ],
+        "scenario": "base",
+        "strategy": "S1",
+        "turnover_usd": "10020.08"
+      },
+      {
+        "closed_trades": 6,
+        "delta_vs_base_usd": "0.00",
+        "drawdown_usd": "3.28",
+        "entries": 6,
+        "extra_slippage_fixed_fills_usd": "-6.64",
+        "inactive_folds": 1,
+        "net_pnl_usd": "-6.04",
+        "quote_exposure_fraction": "0.109375",
+        "runs": [
+          "98b82660c119a385e72ee7a95e3f961262c69eb89a2ad32efa801994eb8a63a7",
+          "106c9cfc7d7f902557c67f0f25f1ad59a3ca027b6d72b52ee0eb6f034d5af3f5",
+          "0952edea16a277f7ea0bc182bbf11f67e3298a69fcbcbadc499f7acb0f3df005"
+        ],
+        "scenario": "base",
+        "strategy": "S2",
+        "turnover_usd": "24055.80"
+      },
+      {
+        "closed_trades": 8,
+        "delta_vs_base_usd": "0.00",
+        "drawdown_usd": "4.17",
+        "entries": 8,
+        "extra_slippage_fixed_fills_usd": "-7.65",
+        "inactive_folds": 1,
+        "net_pnl_usd": "-6.85",
+        "quote_exposure_fraction": "0.1341145833333333333333333333",
+        "runs": [
+          "36687ba1a2056dbd1405752a337b2f24edff5748d5c2a60a535f4b2eaca8e207",
+          "988d5e8e23fb11a4e249ad6b81a2dcd694843528c5d3997dfea3cbc388d75df5",
+          "0e90ff68ceb11d1ebb0824521e73e8fd944cbf84fbe138bf30d6a9cfb466f5b5"
+        ],
+        "scenario": "base",
+        "strategy": "S3",
+        "turnover_usd": "32114.81"
+      },
+      {
+        "closed_trades": 0,
+        "delta_vs_base_usd": "0",
+        "drawdown_usd": "0",
+        "entries": 0,
+        "extra_slippage_fixed_fills_usd": "0.00",
+        "inactive_folds": 3,
+        "net_pnl_usd": "0",
+        "quote_exposure_fraction": "0",
+        "runs": [
+          "6da723ce826efc9718321b7232f3ab61c51324a91e789e469fd85bcd828c494e",
+          "4522e7c5591de215458ab2d90abd0d671f38c7613f700454ac43de53d3ad14eb",
+          "32658f174d8ad10fc494266b44bc68052ebc5c8eb4f9668a8b66365794671c8e"
+        ],
+        "scenario": "wide-spread",
+        "strategy": "S0",
+        "turnover_usd": "0"
+      },
+      {
+        "closed_trades": 0,
+        "delta_vs_base_usd": "1.41",
+        "drawdown_usd": "0",
+        "entries": 0,
+        "extra_slippage_fixed_fills_usd": "0.00",
+        "inactive_folds": 3,
+        "net_pnl_usd": "0",
+        "quote_exposure_fraction": "0",
+        "runs": [
+          "22de030e76a837a98630e20c1231f157909b8dda7e405f39d2bc053286ae122b",
+          "3b34608140d63334b9cf1715b07582a19d63f358d7e3f1887e87f216c2a89c59",
+          "9071795e6cb3327d9cae74b09f5def60d9543609b43fb7e2d3b744a21748867c"
+        ],
+        "scenario": "wide-spread",
+        "strategy": "S1",
+        "turnover_usd": "0"
+      },
+      {
+        "closed_trades": 0,
+        "delta_vs_base_usd": "6.04",
+        "drawdown_usd": "0",
+        "entries": 0,
+        "extra_slippage_fixed_fills_usd": "0.00",
+        "inactive_folds": 3,
+        "net_pnl_usd": "0",
+        "quote_exposure_fraction": "0",
+        "runs": [
+          "f1a9623bab28ccf7a9328252ee494c31e2312fc01b31f911c03e9486db790ce7",
+          "9daa7d19894e9e6b34784ecd022aeed21af7282d5d0b50878ed87107c73b7704",
+          "9217e9d1f38f70d55035ed65cc148caff0984c2e40740bb9328221941be72a46"
+        ],
+        "scenario": "wide-spread",
+        "strategy": "S2",
+        "turnover_usd": "0"
+      },
+      {
+        "closed_trades": 0,
+        "delta_vs_base_usd": "6.85",
+        "drawdown_usd": "0",
+        "entries": 0,
+        "extra_slippage_fixed_fills_usd": "0.00",
+        "inactive_folds": 3,
+        "net_pnl_usd": "0",
+        "quote_exposure_fraction": "0",
+        "runs": [
+          "a90643cf772086ec9b215420237194e54d10fb2bf899dc57a306ff9b9b9e9d0a",
+          "546ac81b9d576311dab33b66b4f6e93f4f322060eb3cec356d1e83d1ac8880b7",
+          "f8768c391d1d6eeaf70c2a77e6154844349ba5d55de5a02db1e533397d720da5"
+        ],
+        "scenario": "wide-spread",
+        "strategy": "S3",
+        "turnover_usd": "0"
+      },
+      {
+        "closed_trades": 0,
+        "delta_vs_base_usd": "0",
+        "drawdown_usd": "0",
+        "entries": 0,
+        "extra_slippage_fixed_fills_usd": "0.00",
+        "inactive_folds": 3,
+        "net_pnl_usd": "0",
+        "quote_exposure_fraction": "0",
+        "runs": [
+          "7d11fedbfa8f105f84e637b7595394aa8f720d02d824f43baff32a59ed5cc007",
+          "0cea4e9efc2b1fc6ac923286fb0a0b40821bb7659a262789a56c6b2c97b867eb",
+          "42fa326d4506a36cc996f03c8d018debfd629c20698abb44c534c4c29c7b1954"
+        ],
+        "scenario": "high-fees",
+        "strategy": "S0",
+        "turnover_usd": "0"
+      },
+      {
+        "closed_trades": 0,
+        "delta_vs_base_usd": "1.41",
+        "drawdown_usd": "0",
+        "entries": 0,
+        "extra_slippage_fixed_fills_usd": "0.00",
+        "inactive_folds": 3,
+        "net_pnl_usd": "0",
+        "quote_exposure_fraction": "0",
+        "runs": [
+          "145d7ae5a74a9ed2ca5516acf742dc88b4b89a1ba9652ea9fd183a2687001df0",
+          "5d2270b942b992f8c07063851ad69d136f39f648e35a6ee3b0f7d9a832271ae6",
+          "24a8cd6621448f1d5de250caccca63668c6234cfec2ae2b6b204f6263533a8e1"
+        ],
+        "scenario": "high-fees",
+        "strategy": "S1",
+        "turnover_usd": "0"
+      },
+      {
+        "closed_trades": 0,
+        "delta_vs_base_usd": "6.04",
+        "drawdown_usd": "0",
+        "entries": 0,
+        "extra_slippage_fixed_fills_usd": "0.00",
+        "inactive_folds": 3,
+        "net_pnl_usd": "0",
+        "quote_exposure_fraction": "0",
+        "runs": [
+          "2e4eeb9a92c0affc0299f9357006fac1c28809ab589b00356e5b8d48402f0a0f",
+          "ba72db3834e7cdb9ff4051270c37bf52a8f3346b5185fea5f670e7c5fd4d28fc",
+          "2ff4c546d944fd74d2bbf5bf588955adf5936ddf679f0b3041f06a7cc4c51b07"
+        ],
+        "scenario": "high-fees",
+        "strategy": "S2",
+        "turnover_usd": "0"
+      },
+      {
+        "closed_trades": 0,
+        "delta_vs_base_usd": "6.85",
+        "drawdown_usd": "0",
+        "entries": 0,
+        "extra_slippage_fixed_fills_usd": "0.00",
+        "inactive_folds": 3,
+        "net_pnl_usd": "0",
+        "quote_exposure_fraction": "0",
+        "runs": [
+          "fe32cc91d5bac6f2633d75c43c5567227d7271398767a07c842369a3c3851113",
+          "2a1c4a0030bfe626acc97e10f851033cc2e8a9d178a90c0c29042d51ca148c7e",
+          "bab6cb42894eeaad1ddb8296abcefc9b9e1ec6af2c34582da69e8100133803a9"
+        ],
+        "scenario": "high-fees",
+        "strategy": "S3",
+        "turnover_usd": "0"
+      },
+      {
+        "closed_trades": 0,
+        "delta_vs_base_usd": "0",
+        "drawdown_usd": "0",
+        "entries": 0,
+        "extra_slippage_fixed_fills_usd": "0.00",
+        "inactive_folds": 3,
+        "net_pnl_usd": "0",
+        "quote_exposure_fraction": "0",
+        "runs": [
+          "553ead26c4841c10c75152a81d5d8c7475710e6eec2858b3cf36385d25024469",
+          "adfc3331b6247505f02d54f97e123abeb90cd1a73fec028be6d4572129821d08",
+          "095c90f83ccf49d44eff8267f88b19eabe519243d97e14a4ca45edddfa965143"
+        ],
+        "scenario": "latency",
+        "strategy": "S0",
+        "turnover_usd": "0"
+      },
+      {
+        "closed_trades": 2,
+        "delta_vs_base_usd": "0.18",
+        "drawdown_usd": "1.56",
+        "entries": 3,
+        "extra_slippage_fixed_fills_usd": "-1.53",
+        "inactive_folds": 2,
+        "net_pnl_usd": "-1.23",
+        "quote_exposure_fraction": "0.06119791666666666666666666667",
+        "runs": [
+          "923fedbf434a874deb8a9e8844f02997683fed833f508c315b64d2acb5d6801e",
+          "4fd0e8696b1c08b541316d183cef9a63a70c36996bb7b31cd3f51edfeb6f746f",
+          "0559c2be86f6084ed1d2751381a077ae79c4a9f52573c292a52eebc1b062250a"
+        ],
+        "scenario": "latency",
+        "strategy": "S1",
+        "turnover_usd": "10020.02"
+      },
+      {
+        "closed_trades": 6,
+        "delta_vs_base_usd": "0.28",
+        "drawdown_usd": "3.03",
+        "entries": 6,
+        "extra_slippage_fixed_fills_usd": "-6.36",
+        "inactive_folds": 1,
+        "net_pnl_usd": "-5.76",
+        "quote_exposure_fraction": "0.109375",
+        "runs": [
+          "b0b489301def67d1310a5cfbf4dd5af38e87a60de9abd36db37cf7511f9513e2",
+          "51ac4eba2889522d877000812bf35358a9e8e0aed5368eb00d625f72aa865f7b",
+          "22239a0d42a75ed08c2374ecd04203bc612e5db25db52833603fb8314a1df4e9"
+        ],
+        "scenario": "latency",
+        "strategy": "S2",
+        "turnover_usd": "24055.60"
+      },
+      {
+        "closed_trades": 8,
+        "delta_vs_base_usd": "0.21",
+        "drawdown_usd": "4.16",
+        "entries": 8,
+        "extra_slippage_fixed_fills_usd": "-7.44",
+        "inactive_folds": 1,
+        "net_pnl_usd": "-6.64",
+        "quote_exposure_fraction": "0.1341145833333333333333333333",
+        "runs": [
+          "70455361f142bbdb35bd4ecfdc19c9af00bb0e218fe58e6e9e972a7e815eab2e",
+          "c23600b9f9cb627ff332f29fc54bc44f8b375aa3fba25524b72a4e6ff265c35a",
+          "c2d21adb86359198d50fdbe199255a6971f5b94798f7c624150d11313dffae5e"
+        ],
+        "scenario": "latency",
+        "strategy": "S3",
+        "turnover_usd": "32114.38"
+      },
+      {
+        "closed_trades": 0,
+        "delta_vs_base_usd": "0",
+        "drawdown_usd": "0",
+        "entries": 0,
+        "extra_slippage_fixed_fills_usd": "0.00",
+        "inactive_folds": 3,
+        "net_pnl_usd": "0",
+        "quote_exposure_fraction": "0",
+        "runs": [
+          "7d13afee988b04844de0119b8cb57d01e8c8b2abd85b611c05a23ecebe919a28",
+          "f5e27ab8d5c4fcc2e10d0710b76f06cec875327840961cd4144d82ec23842425",
+          "a697e3c387bd3c3be1ef3f85b4d1ca091080ef1200e275864b5baa109886edbd"
+        ],
+        "scenario": "missing-quotes",
+        "strategy": "S0",
+        "turnover_usd": "0"
+      },
+      {
+        "closed_trades": 0,
+        "delta_vs_base_usd": "1.00",
+        "drawdown_usd": "0.74",
+        "entries": 1,
+        "extra_slippage_fixed_fills_usd": "-0.51",
+        "inactive_folds": 2,
+        "net_pnl_usd": "-0.41",
+        "quote_exposure_fraction": "0.01912568306010928961748633880",
+        "runs": [
+          "2eaaabbfb15d205be97085934f226518fd6d0eb6b335b8147a12b8b097d32ff5",
+          "5eade551d0e36e64bddd0c817622f8dbaab73b4292bfd449014d60ba6f6a110b",
+          "a1af3ede5fdf153235cd319ea44517207bcd9f1340d9d4d5cc5b8936e018a0a0"
+        ],
+        "scenario": "missing-quotes",
+        "strategy": "S1",
+        "turnover_usd": "2004.40"
+      },
+      {
+        "closed_trades": 4,
+        "delta_vs_base_usd": "0.95",
+        "drawdown_usd": "2.77",
+        "entries": 5,
+        "extra_slippage_fixed_fills_usd": "-5.59",
+        "inactive_folds": 1,
+        "net_pnl_usd": "-5.09",
+        "quote_exposure_fraction": "0.07513661202185792349726775955",
+        "runs": [
+          "f545b442141a6e45f3f2332e56c9bec997e0166d86a24e38abc03bcb1d269a82",
+          "3899d9e96d0231250ef7faff3ecbc3ee1a83c988bab7ca24e8f49a5ffdd0baed",
+          "9f2e3b5cd5bd201a24888815bb8e38b91c9dc7acf6465a217f508659e9efaaf6"
+        ],
+        "scenario": "missing-quotes",
+        "strategy": "S2",
+        "turnover_usd": "18044.48"
+      },
+      {
+        "closed_trades": 8,
+        "delta_vs_base_usd": "0.00",
+        "drawdown_usd": "4.54",
+        "entries": 8,
+        "extra_slippage_fixed_fills_usd": "-7.65",
+        "inactive_folds": 1,
+        "net_pnl_usd": "-6.85",
+        "quote_exposure_fraction": "0.1188524590163934426229508197",
+        "runs": [
+          "9cccd55c9b93600bbeccef42fac2035fac01ec73201fae0a6cf9d6c1b1e0045b",
+          "6124a1760a151e8e10282e805c19ef47bf16cc00c095e85f47508ebabf93d700",
+          "74f114cdf1c8146fde7b7679d855f5a00d4e084656a46c6cc92b9912b8cf2729"
+        ],
+        "scenario": "missing-quotes",
+        "strategy": "S3",
+        "turnover_usd": "32114.81"
+      },
+      {
+        "closed_trades": 0,
+        "delta_vs_base_usd": "0",
+        "drawdown_usd": "0",
+        "entries": 0,
+        "extra_slippage_fixed_fills_usd": "0.00",
+        "inactive_folds": 3,
+        "net_pnl_usd": "0",
+        "quote_exposure_fraction": "0",
+        "runs": [
+          "f87cc02b5b04086c02dee98b24ac9f9107aad16ac07e4353f03ad65aec8d86bf",
+          "837ee06f9ac2dad5dc01a1924c3e3b573f6cfef3ccbe4e1ed98584cc30252110",
+          "7264badfeb1e24528ac2bc45f244eaed08a87c94f2bf6e4b27330a5f1f13e282"
+        ],
+        "scenario": "adverse",
+        "strategy": "S0",
+        "turnover_usd": "0"
+      },
+      {
+        "closed_trades": 0,
+        "delta_vs_base_usd": "0.32",
+        "drawdown_usd": "1.39",
+        "entries": 1,
+        "extra_slippage_fixed_fills_usd": "-1.19",
+        "inactive_folds": 2,
+        "net_pnl_usd": "-1.09",
+        "quote_exposure_fraction": "0.01822916666666666666666666667",
+        "runs": [
+          "a45dabdcf0e60121858c7cfd8fdf8443208e0378c3f8e311e279a2f863d7af59",
+          "20d555f1c7ed2496b61da7e98b15f6baa9382622f6f1bc912ce56581633fa834",
+          "feb40bb3d9806552849ac88906389e26f08dc42291c0e16691abee147092bed8"
+        ],
+        "scenario": "adverse",
+        "strategy": "S1",
+        "turnover_usd": "2004.74"
+      },
+      {
+        "closed_trades": 0,
+        "delta_vs_base_usd": "6.04",
+        "drawdown_usd": "0",
+        "entries": 0,
+        "extra_slippage_fixed_fills_usd": "0.00",
+        "inactive_folds": 3,
+        "net_pnl_usd": "0",
+        "quote_exposure_fraction": "0",
+        "runs": [
+          "f94b158c4eee5ed30dbf235611cbd1b31c2fd9dc05206f3d0d405f66524eff16",
+          "d7e1ee3dfe9ffc2a274e71cc515198a6b966655b71970ec40f3c855eccbd392d",
+          "608d63158dc1e72a5b13d25e9ef02a49ce6d3077f101befc41afcbcfe6012044"
+        ],
+        "scenario": "adverse",
+        "strategy": "S2",
+        "turnover_usd": "0"
+      },
+      {
+        "closed_trades": 8,
+        "delta_vs_base_usd": "-0.78",
+        "drawdown_usd": "4.53",
+        "entries": 8,
+        "extra_slippage_fixed_fills_usd": "-8.43",
+        "inactive_folds": 1,
+        "net_pnl_usd": "-7.63",
+        "quote_exposure_fraction": "0.08723958333333333333333333333",
+        "runs": [
+          "e961e63ca0336f4e580035ce0adf47d57ada8f429a1a5d4d50bd05bf369deb25",
+          "21d84544b438cd4fb89e39d51e2c09512890f98d3133171ff6827c0bc70cdcb8",
+          "df2fc472dabc62367fb03a9316399a25d01dceadf448d8e843870e6f86660f75"
+        ],
+        "scenario": "adverse",
+        "strategy": "S3",
+        "turnover_usd": "32119.21"
+      },
+      {
+        "closed_trades": 0,
+        "delta_vs_base_usd": "0",
+        "drawdown_usd": "0",
+        "entries": 0,
+        "extra_slippage_fixed_fills_usd": "0.00",
+        "inactive_folds": 3,
+        "net_pnl_usd": "0",
+        "quote_exposure_fraction": "0",
+        "runs": [
+          "1578f4e0ec86140e7b3f04b87d0b96abaee8f25ee1b1a84814a05d2087b71644",
+          "3b5bcd0a3a7ce69f5c955c8396aacb6c3d5d49e2b2882022e68a85beeeb15e2b",
+          "54ee2e64d3c9e18d1aa552e9495303ad087e96c5ca29afd86c697f81eb08c07d"
+        ],
+        "scenario": "risk-stop",
+        "strategy": "S0",
+        "turnover_usd": "0"
+      },
+      {
+        "closed_trades": 0,
+        "delta_vs_base_usd": "1.41",
+        "drawdown_usd": "0",
+        "entries": 0,
+        "extra_slippage_fixed_fills_usd": "0.00",
+        "inactive_folds": 3,
+        "net_pnl_usd": "0",
+        "quote_exposure_fraction": "0",
+        "runs": [
+          "f92ff30022ddd68df628ede5328fcee7f5a01535742b1ae0e2444150dbc49d0a",
+          "23822d0094dbfd4a4348096cf9a9f6885bbc08c24b1f1143719807fd6191a456",
+          "8e6e7c9f275508fecb1fb6729e4c6894d7760af1970da8cc44b56a92be8c98a5"
+        ],
+        "scenario": "risk-stop",
+        "strategy": "S1",
+        "turnover_usd": "0"
+      },
+      {
+        "closed_trades": 0,
+        "delta_vs_base_usd": "6.04",
+        "drawdown_usd": "0",
+        "entries": 0,
+        "extra_slippage_fixed_fills_usd": "0.00",
+        "inactive_folds": 3,
+        "net_pnl_usd": "0",
+        "quote_exposure_fraction": "0",
+        "runs": [
+          "bacb378f078d47ee75d05ae0f69e33f4c1fe993572c91d2d4a6b38446602cda3",
+          "96b5d5c93c5fbe61cf15ce409f2ae09592497b0a82f63e415eb12bac9b750437",
+          "b1f0e95d190c83e225af3b49c46700e3381bf03d8dba9522a5bb2b16b757bead"
+        ],
+        "scenario": "risk-stop",
+        "strategy": "S2",
+        "turnover_usd": "0"
+      },
+      {
+        "closed_trades": 0,
+        "delta_vs_base_usd": "6.85",
+        "drawdown_usd": "0",
+        "entries": 0,
+        "extra_slippage_fixed_fills_usd": "0.00",
+        "inactive_folds": 3,
+        "net_pnl_usd": "0",
+        "quote_exposure_fraction": "0",
+        "runs": [
+          "1ef50410791403eefa7032f7fb22aa08634f1ecc5fc8723339a91ad72b249e0b",
+          "c2e54ba7d753ca187ed252e5c3114369c6399067dffbba2d58e501b40f582ede",
+          "c05990dd2da2159e0cb107282e2e6aeae6f1a7343cad53727ee414d5115b51a2"
+        ],
+        "scenario": "risk-stop",
+        "strategy": "S3",
+        "turnover_usd": "0"
+      }
+    ],
+    "fixed_fill_slippage_per_side_usd": "0.05",
+    "frozen_parameter_changes": 1,
+    "rankings": {
+      "closed_trades": [
+        {
+          "closed_trades": 8,
+          "delta_vs_base_usd": "0.00",
+          "drawdown_usd": "4.17",
+          "entries": 8,
+          "extra_slippage_fixed_fills_usd": "-7.65",
+          "inactive_folds": 1,
+          "net_pnl_usd": "-6.85",
+          "quote_exposure_fraction": "0.1341145833333333333333333333",
+          "rank": 1,
+          "runs": [
+            "36687ba1a2056dbd1405752a337b2f24edff5748d5c2a60a535f4b2eaca8e207",
+            "988d5e8e23fb11a4e249ad6b81a2dcd694843528c5d3997dfea3cbc388d75df5",
+            "0e90ff68ceb11d1ebb0824521e73e8fd944cbf84fbe138bf30d6a9cfb466f5b5"
+          ],
+          "scenario": "base",
+          "strategy": "S3",
+          "turnover_usd": "32114.81"
+        },
+        {
+          "closed_trades": 6,
+          "delta_vs_base_usd": "0.00",
+          "drawdown_usd": "3.28",
+          "entries": 6,
+          "extra_slippage_fixed_fills_usd": "-6.64",
+          "inactive_folds": 1,
+          "net_pnl_usd": "-6.04",
+          "quote_exposure_fraction": "0.109375",
+          "rank": 2,
+          "runs": [
+            "98b82660c119a385e72ee7a95e3f961262c69eb89a2ad32efa801994eb8a63a7",
+            "106c9cfc7d7f902557c67f0f25f1ad59a3ca027b6d72b52ee0eb6f034d5af3f5",
+            "0952edea16a277f7ea0bc182bbf11f67e3298a69fcbcbadc499f7acb0f3df005"
+          ],
+          "scenario": "base",
+          "strategy": "S2",
+          "turnover_usd": "24055.80"
+        },
+        {
+          "closed_trades": 2,
+          "delta_vs_base_usd": "0.00",
+          "drawdown_usd": "1.74",
+          "entries": 3,
+          "extra_slippage_fixed_fills_usd": "-1.71",
+          "inactive_folds": 2,
+          "net_pnl_usd": "-1.41",
+          "quote_exposure_fraction": "0.0625",
+          "rank": 3,
+          "runs": [
+            "f89cc06b7c4983938d2866740d3dc13e0b16de33b027a0bba402e90aeee9b13e",
+            "7d5c6cc6ab70b6c96f7ed26654f958fb6343c9b2084c5424e084507e9214457a",
+            "0ee94f890d5c56c409e907d1b287d5977c703cf05c43846c5c9b75106c33ef9b"
+          ],
+          "scenario": "base",
+          "strategy": "S1",
+          "turnover_usd": "10020.08"
+        },
+        {
+          "closed_trades": 0,
+          "delta_vs_base_usd": "0",
+          "drawdown_usd": "0",
+          "entries": 0,
+          "extra_slippage_fixed_fills_usd": "0.00",
+          "inactive_folds": 3,
+          "net_pnl_usd": "0",
+          "quote_exposure_fraction": "0",
+          "rank": 4,
+          "runs": [
+            "d4111f03f909c4d16748e8ad1406287b9c199d91085285a07bec7c16a78a6618",
+            "7dc9223cf6f64b78ba1bba6a8690b380bbbff9d355120a503b3ca5e785299351",
+            "9c91ff4d6c39c2bb5b39a163b16346d33fee7d262fd9c8d60ec1e748b037ac31"
+          ],
+          "scenario": "base",
+          "strategy": "S0",
+          "turnover_usd": "0"
+        }
+      ],
+      "drawdown_usd": [
+        {
+          "closed_trades": 0,
+          "delta_vs_base_usd": "0",
+          "drawdown_usd": "0",
+          "entries": 0,
+          "extra_slippage_fixed_fills_usd": "0.00",
+          "inactive_folds": 3,
+          "net_pnl_usd": "0",
+          "quote_exposure_fraction": "0",
+          "rank": 1,
+          "runs": [
+            "d4111f03f909c4d16748e8ad1406287b9c199d91085285a07bec7c16a78a6618",
+            "7dc9223cf6f64b78ba1bba6a8690b380bbbff9d355120a503b3ca5e785299351",
+            "9c91ff4d6c39c2bb5b39a163b16346d33fee7d262fd9c8d60ec1e748b037ac31"
+          ],
+          "scenario": "base",
+          "strategy": "S0",
+          "turnover_usd": "0"
+        },
+        {
+          "closed_trades": 2,
+          "delta_vs_base_usd": "0.00",
+          "drawdown_usd": "1.74",
+          "entries": 3,
+          "extra_slippage_fixed_fills_usd": "-1.71",
+          "inactive_folds": 2,
+          "net_pnl_usd": "-1.41",
+          "quote_exposure_fraction": "0.0625",
+          "rank": 2,
+          "runs": [
+            "f89cc06b7c4983938d2866740d3dc13e0b16de33b027a0bba402e90aeee9b13e",
+            "7d5c6cc6ab70b6c96f7ed26654f958fb6343c9b2084c5424e084507e9214457a",
+            "0ee94f890d5c56c409e907d1b287d5977c703cf05c43846c5c9b75106c33ef9b"
+          ],
+          "scenario": "base",
+          "strategy": "S1",
+          "turnover_usd": "10020.08"
+        },
+        {
+          "closed_trades": 6,
+          "delta_vs_base_usd": "0.00",
+          "drawdown_usd": "3.28",
+          "entries": 6,
+          "extra_slippage_fixed_fills_usd": "-6.64",
+          "inactive_folds": 1,
+          "net_pnl_usd": "-6.04",
+          "quote_exposure_fraction": "0.109375",
+          "rank": 3,
+          "runs": [
+            "98b82660c119a385e72ee7a95e3f961262c69eb89a2ad32efa801994eb8a63a7",
+            "106c9cfc7d7f902557c67f0f25f1ad59a3ca027b6d72b52ee0eb6f034d5af3f5",
+            "0952edea16a277f7ea0bc182bbf11f67e3298a69fcbcbadc499f7acb0f3df005"
+          ],
+          "scenario": "base",
+          "strategy": "S2",
+          "turnover_usd": "24055.80"
+        },
+        {
+          "closed_trades": 8,
+          "delta_vs_base_usd": "0.00",
+          "drawdown_usd": "4.17",
+          "entries": 8,
+          "extra_slippage_fixed_fills_usd": "-7.65",
+          "inactive_folds": 1,
+          "net_pnl_usd": "-6.85",
+          "quote_exposure_fraction": "0.1341145833333333333333333333",
+          "rank": 4,
+          "runs": [
+            "36687ba1a2056dbd1405752a337b2f24edff5748d5c2a60a535f4b2eaca8e207",
+            "988d5e8e23fb11a4e249ad6b81a2dcd694843528c5d3997dfea3cbc388d75df5",
+            "0e90ff68ceb11d1ebb0824521e73e8fd944cbf84fbe138bf30d6a9cfb466f5b5"
+          ],
+          "scenario": "base",
+          "strategy": "S3",
+          "turnover_usd": "32114.81"
+        }
+      ],
+      "net_pnl_usd": [
+        {
+          "closed_trades": 0,
+          "delta_vs_base_usd": "0",
+          "drawdown_usd": "0",
+          "entries": 0,
+          "extra_slippage_fixed_fills_usd": "0.00",
+          "inactive_folds": 3,
+          "net_pnl_usd": "0",
+          "quote_exposure_fraction": "0",
+          "rank": 1,
+          "runs": [
+            "d4111f03f909c4d16748e8ad1406287b9c199d91085285a07bec7c16a78a6618",
+            "7dc9223cf6f64b78ba1bba6a8690b380bbbff9d355120a503b3ca5e785299351",
+            "9c91ff4d6c39c2bb5b39a163b16346d33fee7d262fd9c8d60ec1e748b037ac31"
+          ],
+          "scenario": "base",
+          "strategy": "S0",
+          "turnover_usd": "0"
+        },
+        {
+          "closed_trades": 2,
+          "delta_vs_base_usd": "0.00",
+          "drawdown_usd": "1.74",
+          "entries": 3,
+          "extra_slippage_fixed_fills_usd": "-1.71",
+          "inactive_folds": 2,
+          "net_pnl_usd": "-1.41",
+          "quote_exposure_fraction": "0.0625",
+          "rank": 2,
+          "runs": [
+            "f89cc06b7c4983938d2866740d3dc13e0b16de33b027a0bba402e90aeee9b13e",
+            "7d5c6cc6ab70b6c96f7ed26654f958fb6343c9b2084c5424e084507e9214457a",
+            "0ee94f890d5c56c409e907d1b287d5977c703cf05c43846c5c9b75106c33ef9b"
+          ],
+          "scenario": "base",
+          "strategy": "S1",
+          "turnover_usd": "10020.08"
+        },
+        {
+          "closed_trades": 6,
+          "delta_vs_base_usd": "0.00",
+          "drawdown_usd": "3.28",
+          "entries": 6,
+          "extra_slippage_fixed_fills_usd": "-6.64",
+          "inactive_folds": 1,
+          "net_pnl_usd": "-6.04",
+          "quote_exposure_fraction": "0.109375",
+          "rank": 3,
+          "runs": [
+            "98b82660c119a385e72ee7a95e3f961262c69eb89a2ad32efa801994eb8a63a7",
+            "106c9cfc7d7f902557c67f0f25f1ad59a3ca027b6d72b52ee0eb6f034d5af3f5",
+            "0952edea16a277f7ea0bc182bbf11f67e3298a69fcbcbadc499f7acb0f3df005"
+          ],
+          "scenario": "base",
+          "strategy": "S2",
+          "turnover_usd": "24055.80"
+        },
+        {
+          "closed_trades": 8,
+          "delta_vs_base_usd": "0.00",
+          "drawdown_usd": "4.17",
+          "entries": 8,
+          "extra_slippage_fixed_fills_usd": "-7.65",
+          "inactive_folds": 1,
+          "net_pnl_usd": "-6.85",
+          "quote_exposure_fraction": "0.1341145833333333333333333333",
+          "rank": 4,
+          "runs": [
+            "36687ba1a2056dbd1405752a337b2f24edff5748d5c2a60a535f4b2eaca8e207",
+            "988d5e8e23fb11a4e249ad6b81a2dcd694843528c5d3997dfea3cbc388d75df5",
+            "0e90ff68ceb11d1ebb0824521e73e8fd944cbf84fbe138bf30d6a9cfb466f5b5"
+          ],
+          "scenario": "base",
+          "strategy": "S3",
+          "turnover_usd": "32114.81"
+        }
+      ]
+    },
+    "schema": 1,
+    "scope": "synthetic exploratory walk-forward",
+    "stability": [
+      {
+        "dip_cents": 20,
+        "frozen_folds": 2,
+        "lookback": 3
+      },
+      {
+        "dip_cents": 20,
+        "frozen_folds": 1,
+        "lookback": 8
+      }
+    ]
+  },
+  "forecasts": {
+    "context_bars": 6,
+    "horizon_minutes": 1,
+    "matched_origins": 57,
+    "models": [
+      {
+        "coverage": 1.0,
+        "mean_latency_ms": 0.003217281533707456,
+        "model": "last-close",
+        "scores": {
+          "direction_accuracy": 0.0,
+          "mae": 0.15000000000001515,
+          "rmse": 0.15000000000001518
+        },
+        "status": "available"
+      },
+      {
+        "coverage": 1.0,
+        "mean_latency_ms": 0.007416192889458647,
+        "model": "moving-average",
+        "scores": {
+          "direction_accuracy": 0.3333333333333333,
+          "mae": 0.303070175438622,
+          "rmse": 0.34756357489893225
+        },
+        "status": "available"
+      },
+      {
+        "archive_sha256": "bdc2386f3bd3c335227194f33bf77064c521a3e23b1e1a850f4db1eaf8bc2c2e",
+        "cold_start_seconds": 7.058969050995074,
+        "coverage": 1.0,
+        "interval_coverage": 1.0,
+        "mean_interval_width": 0.8886568839089912,
+        "mean_latency_ms": 11.080740385519324,
+        "model": "amazon/chronos-bolt-tiny",
+        "nominal_interval_coverage": 0.8,
+        "peak_rss_bytes": 439742464,
+        "revision": "a0e552de83495b5c28c14c71c374f3e33280b340",
+        "scores": {
+          "direction_accuracy": 0.5789473684210527,
+          "mae": 0.12612561677632297,
+          "rmse": 0.14565631338211613
+        },
+        "status": "available"
+      }
+    ],
+    "schema": 1,
+    "scope": "synthetic aligned development",
+    "source_sha256": "944801ab0fdd71e0d8abf6e2ccc60aa981b15f7b0a1facdd56f6d958995b3709"
+  },
+  "performance": {
+    "trials": 93,
+    "strategy_seconds": 0.7228223429992795,
+    "strategy_peak_rss_bytes": 27918336,
+    "sqlite_bytes": 618496,
+    "throughput_trials_per_second": 128.662320555983
+  },
+  "memory": {
+    "source_session": "5300ba24cd134ef69e40536e156eee4d",
+    "reuse_session": "c698db63fc624d2280277153e01466aa",
+    "source_proposal": {
+      "dip_cents": 20,
+      "lookback": 3
+    },
+    "reuse_proposal": {
+      "dip_cents": 20,
+      "lookback": 5
+    },
+    "museum_episode": "d01a0ba970f7f3f8044ca58d5deda0cb564e189426e988189aa1c7ed19c13f3b"
+  },
+  "cpi_portability": {
+    "transfer": {
+      "sha256": "16846cb0edae79405dd9cd287fafd7a8e81104d4ed13c4037ff4cfa3f8c85d6d",
+      "bytes": 73728,
+      "observations": 34
+    },
+    "readback": {
+      "status": "before_release",
+      "scheduled": "2026-12-10T13:30:00+00:00",
+      "requests": 0
+    },
+    "new_release_captured": false
+  },
+  "external_market": {
+    "status": "approval_and_eligibility_unverified",
+    "endpoint_requests": 0,
+    "terms_blob": "d47bf55acfd83456d6fe57b31f400b42bda83c19"
+  },
+  "restrictions": {
+    "historical_admission": "closed",
+    "holdout_trials": 0,
+    "rc10_rebuilt": false,
+    "external_llm_requests": 0,
+    "real_orders": 0
+  },
+  "artifacts": {
+    "screenshots/forecast-desktop.png": {
+      "sha256": "fc2ddc2c23eeaa859672fe6f94c25430cc0985ee484cdbabfef79a0c0cf7cca6",
+      "bytes": 184392
+    },
+    "screenshots/forecast-mobile.png": {
+      "sha256": "5f702117a334b9e39c4f4e7df4b83058ea5965b8bd7260064bbf50abc9cc74c0",
+      "bytes": 92201
+    },
+    "screenshots/strategy-desktop.png": {
+      "sha256": "c4e02e59c0a336d2155bf414d8c2de8522e0f71d4e36165c94cfb94725b39d79",
+      "bytes": 639268
+    },
+    "screenshots/strategy-mobile.png": {
+      "sha256": "c51c99ac6d29817cfec97f137dce3ef3b07ccaa2c52edba79a3a9cd123cad75f",
+      "bytes": 416449
+    },
+    "baseline-tests.log": {
+      "sha256": "cd13e2899a2f3d62e7906ace9c83040dd979f04aad4e6b0a4fe93cd16b4305e1",
+      "bytes": 54786
+    },
+    "regression-tests.log": {
+      "sha256": "9c38cb87c531e498b78f00b459401e96902132f6616c6022862dfe8447d7548c",
+      "bytes": 55553
+    },
+    "chronos-run.log": {
+      "sha256": "ec8150491a081cc9bc0270242695b48a9997bfd441bf240b42276a62c67e523b",
+      "bytes": 897
+    },
+    "chronos.json": {
+      "sha256": "ca2666afb23368f99112f7c0963266928613a7ae1d6b52bbc73549a3b20f7430",
+      "bytes": 19119
+    },
+    "benchmark/benchmark.json": {
+      "sha256": "43c38d69b2bbc5c4dd6910638c062dc39daaff0ab330529d0082683b3d203013",
+      "bytes": 77475
+    },
+    "benchmark/experiments.sqlite": {
+      "sha256": "19c34b0cbe8682cc91cd2903fc7d86bd1bb872513affc0c6ebaaba5795af789b",
+      "bytes": 581632
+    },
+    "benchmark/memory.sqlite": {
+      "sha256": "a26540a5c74d1aa12ed62b15b61e7bb7ee09edf545ae69c5595b0ad3cb0d6515",
+      "bytes": 36864
+    },
+    "windows-transfer.json": {
+      "sha256": "24965636c8fb71cf44e21f379a535c6cbc7d8716e0f7eb2cb99d3084e6557d51",
+      "bytes": 123
+    },
+    "windows-transfer/macro-bls.sqlite": {
+      "sha256": "16846cb0edae79405dd9cd287fafd7a8e81104d4ed13c4037ff4cfa3f8c85d6d",
+      "bytes": 73728
+    },
+    "cpi-pre-release.json": {
+      "sha256": "ed939edb70b8ce768da91e612f5d6262dc9f3ed33c22d13c4705aa3451dd863a",
+      "bytes": 94
+    },
+    "memory-source.json": {
+      "sha256": "96677461ab916dd18e9b9c2a34a6d47931999c37ffb7e4d077ee035be0439676",
+      "bytes": 88145
+    },
+    "memory-reuse.json": {
+      "sha256": "6350ee0f7f541d55f817e93181d94cb259661b67f989903fa2111c058fad5b2b",
+      "bytes": 91376
+    },
+    "timesfm.txt": {
+      "sha256": "4312675e2c65ce105cb9006e3caba3d3648fc9269b6bc297e3e94e37f76563d8",
+      "bytes": 11586
+    },
+    "kronos.txt": {
+      "sha256": "b815b608192afa4b805a11bcbb66268f3e3db55736218964944318da7865357e",
+      "bytes": 16657
+    },
+    "binance-terms.txt": {
+      "sha256": "99c4921dbe023cd68c1a447775707d621453cc78aec6ac0bfe2e6c06a5114ee0",
+      "bytes": 9807
+    }
+  }
+}

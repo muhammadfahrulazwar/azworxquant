@@ -14,3 +14,23 @@ __pycache__/
 /build/
 /dist/
 *.egg-info/
+
+# Local credentials, model weights, captures, and release products
+*.pem
+*.key
+*.p12
+*.pfx
+*.kdbx
+*.gguf
+*.safetensors
+*.pt
+*.pth
+*.onnx
+*.log
+/.credentials/
+/private/
+/captures/
+/models/
+/release-output/
+/playwright-report/
+/test-results/

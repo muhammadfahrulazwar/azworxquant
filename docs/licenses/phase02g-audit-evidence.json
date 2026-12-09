@@ -1,0 +1,210 @@
+{
+  "implementation": "aa80350222052fa59835bcd6bb2eb205d1680de1",
+  "run_id": 47784450332,
+  "job_id": 146511058324,
+  "audit": {
+    "scanner": "direct-osv-audit/2",
+    "database": "https://api.osv.dev/v1/query",
+    "wheel_count": 9,
+    "timestamp": "2026-12-07T08:53:15.494782+00:00",
+    "finding_count": 0
+  },
+  "wheels": [
+    {
+      "attestation_verified": true,
+      "installed_license_metadata": {
+        "classifiers": [
+          "License :: OSI Approved :: MIT License"
+        ],
+        "expression": null,
+        "legacy": null
+      },
+      "license_expected": "MIT",
+      "license_metadata": {
+        "classifiers": [
+          "License :: OSI Approved :: MIT License"
+        ],
+        "expression": null,
+        "legacy": null
+      },
+      "name": "duckdb",
+      "publisher_repository": "duckdb/duckdb-python",
+      "pypi_digest_match": true,
+      "sha256": "6fb1225a9ea5877421481d59a6c556a9532c32c16c7ae6ca8d127e2b878c9389",
+      "version": "1.4.4",
+      "wheel": "duckdb-1.4.4-cp313-cp313-win_amd64.whl"
+    },
+    {
+      "attestation_verified": true,
+      "installed_license_metadata": {
+        "classifiers": [
+          "License :: OSI Approved :: MIT License"
+        ],
+        "expression": null,
+        "legacy": null
+      },
+      "license_expected": "MIT",
+      "license_metadata": {
+        "classifiers": [
+          "License :: OSI Approved :: MIT License"
+        ],
+        "expression": null,
+        "legacy": null
+      },
+      "name": "duckdb",
+      "publisher_repository": "duckdb/duckdb-python",
+      "pypi_digest_match": true,
+      "sha256": "7df7351328ffb812a4a289732f500d621e7de9942a3a2c9b6d4afcf4c0e72526",
+      "version": "1.4.4",
+      "wheel": "duckdb-1.4.4-cp313-cp313-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl"
+    },
+    {
+      "attestation_verified": true,
+      "installed_license_metadata": {
+        "classifiers": [
+          "License :: OSI Approved :: MIT License"
+        ],
+        "expression": null,
+        "legacy": null
+      },
+      "license_expected": "MIT",
+      "license_metadata": {
+        "classifiers": [
+          "License :: OSI Approved :: MIT License"
+        ],
+        "expression": null,
+        "legacy": null
+      },
+      "name": "duckdb",
+      "publisher_repository": "duckdb/duckdb-python",
+      "pypi_digest_match": true,
+      "sha256": "b297eff642503fd435a9de5a9cb7db4eccb6f61d61a55b30d2636023f149855f",
+      "version": "1.4.4",
+      "wheel": "duckdb-1.4.4-cp312-cp312-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl"
+    },
+    {
+      "attestation_verified": true,
+      "installed_license_metadata": {
+        "classifiers": [
+          "License :: OSI Approved :: MIT License"
+        ],
+        "expression": null,
+        "legacy": null
+      },
+      "license_expected": "MIT",
+      "license_metadata": {
+        "classifiers": [
+          "License :: OSI Approved :: MIT License"
+        ],
+        "expression": null,
+        "legacy": null
+      },
+      "name": "duckdb",
+      "publisher_repository": "duckdb/duckdb-python",
+      "pypi_digest_match": true,
+      "sha256": "d525de5f282b03aa8be6db86b1abffdceae5f1055113a03d5b50cd2fb8cf2ef8",
+      "version": "1.4.4",
+      "wheel": "duckdb-1.4.4-cp312-cp312-win_amd64.whl"
+    },
+    {
+      "attestation_verified": true,
+      "installed_license_metadata": {
+        "classifiers": [],
+        "expression": "BSD-3-Clause",
+        "legacy": null
+      },
+      "license_expected": "BSD-3-Clause",
+      "license_metadata": {
+        "classifiers": [],
+        "expression": "BSD-3-Clause",
+        "legacy": null
+      },
+      "name": "websockets",
+      "publisher_repository": "python-websockets/websockets",
+      "pypi_digest_match": true,
+      "sha256": "1637db62fad1dc833276dded54215f2c7fa46912301a24bd94d45d46a011ceec",
+      "version": "16.0",
+      "wheel": "websockets-16.0-py3-none-any.whl"
+    },
+    {
+      "attestation_verified": true,
+      "installed_license_metadata": {
+        "classifiers": [],
+        "expression": "BSD-3-Clause",
+        "legacy": null
+      },
+      "license_expected": "BSD-3-Clause",
+      "license_metadata": {
+        "classifiers": [],
+        "expression": "BSD-3-Clause",
+        "legacy": null
+      },
+      "name": "websockets",
+      "publisher_repository": "python-websockets/websockets",
+      "pypi_digest_match": true,
+      "sha256": "3425ac5cf448801335d6fdc7ae1eb22072055417a96cc6b31b3861f455fbc156",
+      "version": "16.0",
+      "wheel": "websockets-16.0-cp313-cp313-win_amd64.whl"
+    },
+    {
+      "attestation_verified": true,
+      "installed_license_metadata": {
+        "classifiers": [],
+        "expression": "BSD-3-Clause",
+        "legacy": null
+      },
+      "license_expected": "BSD-3-Clause",
+      "license_metadata": {
+        "classifiers": [],
+        "expression": "BSD-3-Clause",
+        "legacy": null
+      },
+      "name": "websockets",
+      "publisher_repository": "python-websockets/websockets",
+      "pypi_digest_match": true,
+      "sha256": "5569417dc80977fc8c2d43a86f78e0a5a22fee17565d78621b6bb264a115d4ea",
+      "version": "16.0",
+      "wheel": "websockets-16.0-cp312-cp312-win_amd64.whl"
+    },
+    {
+      "attestation_verified": true,
+      "installed_license_metadata": {
+        "classifiers": [],
+        "expression": "BSD-3-Clause",
+        "legacy": null
+      },
+      "license_expected": "BSD-3-Clause",
+      "license_metadata": {
+        "classifiers": [],
+        "expression": "BSD-3-Clause",
+        "legacy": null
+      },
+      "name": "websockets",
+      "publisher_repository": "python-websockets/websockets",
+      "pypi_digest_match": true,
+      "sha256": "95724e638f0f9c350bb1c2b0a7ad0e83d9cc0c9259f3ea94e40d7b02a2179ae5",
+      "version": "16.0",
+      "wheel": "websockets-16.0-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl"
+    },
+    {
+      "attestation_verified": true,
+      "installed_license_metadata": {
+        "classifiers": [],
+        "expression": "BSD-3-Clause",
+        "legacy": null
+      },
+      "license_expected": "BSD-3-Clause",
+      "license_metadata": {
+        "classifiers": [],
+        "expression": "BSD-3-Clause",
+        "legacy": null
+      },
+      "name": "websockets",
+      "publisher_repository": "python-websockets/websockets",
+      "pypi_digest_match": true,
+      "sha256": "9b5aca38b67492ef518a8ab76851862488a478602229112c4b0d58d63a7a4d5c",
+      "version": "16.0",
+      "wheel": "websockets-16.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl"
+    }
+  ]
+}

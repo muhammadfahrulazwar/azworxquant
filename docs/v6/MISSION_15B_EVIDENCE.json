@@ -1,0 +1,29 @@
+{
+  "mission": "15B",
+  "baseline_commit": "0fcd0877571271560a447b04bdf8fe2dd3fb3714",
+  "branch": "feature/v6-integration-mvp",
+  "verification": {
+    "default": {"total": 211, "passed": 196, "skipped": 15, "failed": 0},
+    "mandatory_intelligence_and_browser": {"total": 211, "passed": 198, "skipped": 13, "failed": 0},
+    "new_mission15b": {"total": 10, "passed": 10, "skipped": 0, "failed": 0},
+    "provider_live_inference_attempts": 0,
+    "billable_provider_attempts": 0
+  },
+  "verified_9router_alias": {
+    "requested_model": "oc/deepseek-v4.1-flash-free",
+    "returned_model": "deepseek-v4.1-flash-free",
+    "live_provenance": "MISSION_14_EVIDENCE.json",
+    "mission15b_verification": "mock"
+  },
+  "status": {
+    "model_aliases_and_custom_gateway": "COMPLETE",
+    "credential_boundary": "COMPLETE",
+    "shared_subscription_and_go_meter_mock": "COMPLETE",
+    "role_specific_synthetic_evidence": "COMPLETE",
+    "one_attempt_smoke_mock": "COMPLETE",
+    "live_smoke_and_billing": "PENDING",
+    "historical_admission": "BLOCKED"
+  },
+  "native_publication_age_deadline_utc": "2026-12-10T03:08:15.108030Z",
+  "draft_pull_request": "https://github.com/muhammadfahrulazwar/azworxquant/pull/2"
+}

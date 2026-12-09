@@ -1,0 +1,65 @@
+name: Self-hosted AzworxQuant verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: azworxquant-self-hosted
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'muhammadfahrulazwar/azworxquant' &&
+      github.ref == 'refs/heads/feature/v6-integration-mvp' &&
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - os: Windows
+            label: aq-windows-x64
+            timeout: 45
+          - os: Linux
+            label: aq-ubuntu-x64
+            timeout: 90
+    runs-on: [self-hosted, X64, "${{ matrix.os }}", "${{ matrix.label }}"]
+    timeout-minutes: ${{ matrix.timeout }}
+    steps:
+      - name: Check out the authorized dispatch commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: CPython 3.12 foundation regression
+        run: python -m tools.self_hosted_ci foundation
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        id: python313
+        if: ${{ !cancelled() }}
+        with:
+          python-version: '3.13'
+          architecture: x64
+      - name: CPython 3.13 foundation regression
+        if: ${{ !cancelled() && steps.python313.outcome == 'success' }}
+        run: python -m tools.self_hosted_ci foundation
+      - name: Mandatory browser and terminal regression
+        if: ${{ !cancelled() && steps.python313.outcome == 'success' }}
+        run: python -m tools.self_hosted_ci browser
+      - name: Dependency security, licenses, OSV and publisher attestations
+        if: ${{ !cancelled() && matrix.os == 'Linux' && steps.python313.outcome == 'success' }}
+        run: python -m tools.self_hosted_ci audit
+      - name: NautilusTrader candidate smoke and synthetic fixture parity
+        if: ${{ !cancelled() && matrix.os == 'Linux' && steps.python313.outcome == 'success' }}
+        run: python -m tools.self_hosted_ci engine

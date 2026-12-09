@@ -1,0 +1,238 @@
+{
+  "code_revision": "e92ce1f306e69c4a2f734057178dc33b7d11e218",
+  "model_revision": "a0e552de83495b5c28c14c71c374f3e33280b340",
+  "code_license": "Apache-2.0",
+  "weights_license_model_card": "Apache-2.0",
+  "installed": [
+    {
+      "name": "accelerate",
+      "version": "1.16.0",
+      "osv": []
+    },
+    {
+      "name": "annotated-doc",
+      "version": "0.0.7",
+      "osv": []
+    },
+    {
+      "name": "annotated-types",
+      "version": "0.8.0",
+      "osv": []
+    },
+    {
+      "name": "anyio",
+      "version": "4.16.0",
+      "osv": []
+    },
+    {
+      "name": "click",
+      "version": "8.5.1",
+      "osv": []
+    },
+    {
+      "name": "einops",
+      "version": "0.8.2",
+      "osv": []
+    },
+    {
+      "name": "filelock",
+      "version": "4.3.3",
+      "osv": []
+    },
+    {
+      "name": "fsspec",
+      "version": "2026.9.0",
+      "osv": []
+    },
+    {
+      "name": "h11",
+      "version": "0.16.0",
+      "osv": []
+    },
+    {
+      "name": "hf-xet",
+      "version": "1.8.0",
+      "osv": []
+    },
+    {
+      "name": "httpcore2",
+      "version": "2.18.0",
+      "osv": []
+    },
+    {
+      "name": "httpx2",
+      "version": "2.18.0",
+      "osv": []
+    },
+    {
+      "name": "huggingface_hub",
+      "version": "2.6.0",
+      "osv": []
+    },
+    {
+      "name": "idna",
+      "version": "3.21",
+      "osv": []
+    },
+    {
+      "name": "Jinja2",
+      "version": "3.1.6",
+      "osv": []
+    },
+    {
+      "name": "kernels",
+      "version": "0.19.1",
+      "osv": []
+    },
+    {
+      "name": "markdown-it-py",
+      "version": "4.3.0",
+      "osv": []
+    },
+    {
+      "name": "MarkupSafe",
+      "version": "3.0.3",
+      "osv": []
+    },
+    {
+      "name": "mdurl",
+      "version": "0.1.2",
+      "osv": []
+    },
+    {
+      "name": "mpmath",
+      "version": "1.3.0",
+      "osv": []
+    },
+    {
+      "name": "networkx",
+      "version": "3.7",
+      "osv": []
+    },
+    {
+      "name": "numpy",
+      "version": "2.5.5",
+      "osv": []
+    },
+    {
+      "name": "packaging",
+      "version": "26.4",
+      "osv": []
+    },
+    {
+      "name": "pandas",
+      "version": "3.1.2",
+      "osv": []
+    },
+    {
+      "name": "psutil",
+      "version": "7.2.2",
+      "osv": []
+    },
+    {
+      "name": "pydantic",
+      "version": "2.14.4",
+      "osv": []
+    },
+    {
+      "name": "pydantic_core",
+      "version": "2.50.5",
+      "osv": []
+    },
+    {
+      "name": "Pygments",
+      "version": "2.21.0",
+      "osv": []
+    },
+    {
+      "name": "python-dateutil",
+      "version": "4.0.0",
+      "osv": []
+    },
+    {
+      "name": "PyYAML",
+      "version": "6.0.4",
+      "osv": []
+    },
+    {
+      "name": "regex",
+      "version": "2026.12.6",
+      "osv": []
+    },
+    {
+      "name": "rich",
+      "version": "15.0.0",
+      "osv": []
+    },
+    {
+      "name": "safetensors",
+      "version": "0.8.0",
+      "osv": []
+    },
+    {
+      "name": "setuptools",
+      "version": "84.2.1",
+      "osv": []
+    },
+    {
+      "name": "shellingham",
+      "version": "1.5.4",
+      "osv": []
+    },
+    {
+      "name": "sympy",
+      "version": "1.14.0",
+      "osv": []
+    },
+    {
+      "name": "tokenizers",
+      "version": "0.23.3",
+      "osv": []
+    },
+    {
+      "name": "tomlkit",
+      "version": "0.15.3",
+      "osv": []
+    },
+    {
+      "name": "torch",
+      "version": "2.15.0+cpu",
+      "osv": []
+    },
+    {
+      "name": "tqdm",
+      "version": "4.70.1",
+      "osv": []
+    },
+    {
+      "name": "transformers",
+      "version": "5.26.0",
+      "osv": []
+    },
+    {
+      "name": "truststore",
+      "version": "0.10.5",
+      "osv": []
+    },
+    {
+      "name": "typer",
+      "version": "0.29.3",
+      "osv": []
+    },
+    {
+      "name": "typing-inspection",
+      "version": "0.4.5",
+      "osv": []
+    },
+    {
+      "name": "typing_extensions",
+      "version": "4.16.0",
+      "osv": []
+    },
+    {
+      "name": "tzdata",
+      "version": "2026.6",
+      "osv": []
+    }
+  ]
+}

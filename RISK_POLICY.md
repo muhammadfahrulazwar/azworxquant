@@ -1,7 +1,10 @@
 # Risk policy draft | paper-only
 
-Current release: strict allowlist BTC_IDR, mode paper, leverage 1, no short, no paid services, no LLM execution, no order implementation. The config checker rejects unsupported fields/values; it does not implement portfolio risk.
+Current release: strict allowlist BTC_USDT (legacy BTC_IDR replay fixtures retained), mode paper, leverage 1, no short, no paid services, no LLM execution, no order implementation. The config checker rejects unsupported fields/values; it does not implement portfolio risk.
 
 Phase 04 policy: single position, no pyramiding, bounded notional, no borrowing, no negative balance; configurable caps with paper-only values preregistered before tests. Values are deliberately unset until accounting, fee and sizing assumptions are verified. Reject if missing config, stale or incomplete data, symbol mismatch, invalid/expired signal, pending unresolved order, insufficient cash, exposure/daily loss/drawdown violation, kill switch or unresolved reconciliation. Risk decision references intent, policy version, reasons and approved max quantity. Reject never emits an execution event.
 
 States BOOT -> SYNCING -> READY -> OBSERVING -> SIGNAL_PENDING -> RISK_CHECK -> PAPER_PENDING -> RECONCILE -> READY; safety incidents -> HALTED. HALTED persists across restart. Stop new risk immediately. Close/drain is a separate operator action with simulated fills and valid data; cannot invent an exit. Reconcile before explicit rearm. Idempotent client order IDs, immutable fill IDs, exact Decimal or integer-unit ledger, atomic state updates. No private key/wallet/API in MVP. No AI policy edits, no auto-promotion. Future live work needs a separate spec and owner authorization.
+
+
+02E owner amendment (2026-12-07): Binance Vision BTC/USDT spot hourly is the selected historical research candidate; no IDR conversion or equivalence. Indodax inactive; live WebSocket, CCXT, NautilusTrader formally deferred and not G02 prerequisites. G02-A requires engineering, regression and security evidence; G02-B requires permitted real data, verified semantics, manifests and replay. Neither gate is approved merely by this amendment. See ADR 0005 and 02E report. No live execution, paid service, private credentials or Phase 03.
