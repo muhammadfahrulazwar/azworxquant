@@ -7,7 +7,7 @@ const pages = [
   ['security', 'Security & Admission', '⬡'],
 ];
 const descriptions = {
-  overview: 'Local readiness and recent synthetic research.',
+  overview: 'Run quantitative research and inspect verified results from one workspace.',
   workspace: 'Inspect the approved fixture and choose an offline research workflow.',
   orchestrator: 'Run bounded research cycles on the verified synthetic Strategy Lab fixture.',
   'strategy-lab': 'Run bounded synthetic strategy comparisons with chronological validation.',
@@ -239,15 +239,179 @@ function track(id, parent) {
   }
   tick();
 }
+// One entry point for the existing orchestrator; no separate simulator or external calls.
+async function researchOverview(parent, jobs, security, refreshJobs) {
+  const control = panel(parent, 'Research dashboard');
+  notice(control, 'Research preview · Paper only · Synthetic runs are not evidence of real-market performance.');
+  const actions = el('div', null, 'controls');
+  const result = el('div');
+  let activeSession = null;
+  let busy = false;
+  let resultCharts = [];
+  const start = button('Run complete research preview', async () => {
+    if (busy) return;
+    busy = true;
+    start.disabled = true;
+    for (const handle of resultCharts) handle.remove();
+    chartHandles = chartHandles.filter(handle => !resultCharts.includes(handle));
+    resultCharts = [];
+    result.replaceChildren();
+    notice(result, 'Submitting one bounded offline research cycle…');
+    try {
+      const job = await api('/orchestrator', {
+        dataset: 'strategy-lab-aligned-v2', mode: 'deterministic', max_cycles: 1,
+        experiment_budget: 1, request_budget: 7, token_budget: 16384, cost_budget: 0,
+        required_evidence: ['market', 'structure'],
+        enabled_evidence: ['market', 'structure', 'macro', 'forecast', 'memory', 'chronos'],
+        wall_seconds: 30, memory_mib: 256,
+      });
+      if (parent.isConnected) await follow(job.id);
+    } catch (err) {
+      result.replaceChildren();
+      notice(result, message(err), true);
+      busy = false;
+      start.disabled = false;
+    }
+  }, 'primary');
+  actions.append(start, button('AI provider settings', () => go('providers')),
+    button('Advanced research', () => go('orchestrator')));
+  control.append(actions, result);
+
+  async function follow(id) {
+    activeSession = id;
+    try {
+      const {job, trace, latest_validation: validation} = await api('/orchestrator/' + id);
+      if (!parent.isConnected || activeSession !== id) return;
+      busy = ['queued', 'running'].includes(job.state);
+      start.disabled = busy;
+      // Charts here only render once the session finishes.
+      result.replaceChildren();
+      const terminal = trace.find(row => row.stage === 'terminal')?.output;
+      const count = terminal?.completed_cycles ?? trace.filter(
+        row => row.stage === 'reflection' && row.status === 'completed').length;
+      cards(result, [['Session status', job.state], ['Stage', job.stage],
+        ['Completed cycles', count], ['Mode', job.spec.session.mode]]);
+      if (terminal?.stop || job.error) notice(result, 'Stop reason: ' + (terminal?.stop || job.error));
+      const evaluated = trace.filter(row => row.stage === 'evaluation' && row.status === 'completed').at(-1);
+      if (evaluated && !busy) {
+        const compare = panel(result, 'Simulated strategy results');
+        notice(compare, 'Synthetic exploratory folds · Net simulated P&L after modeled costs · Not a trading recommendation.');
+        table(compare, ['Strategy', 'Net P&L (USD)', 'Worst fold drawdown (USD)', 'Closed trades'],
+          evaluated.output.comparison.filter(row => row.scenario === 'base').map(row =>
+            [row.strategy, row.net_pnl_usd, row.drawdown_usd, row.closed_trades]));
+        const critique = trace.filter(row => row.stage === 'critique' && row.status === 'completed').at(-1);
+        if (critique) notice(compare, critique.output.lesson);
+      }
+      const f = trace.find(row => row.stage === 'forecast')?.output?.payload;
+      if (f?.scores) {
+        const forecasts = panel(result, 'Matched forecast results');
+        table(forecasts, ['Model', 'MAE (USD)'], [
+          ...Object.entries(f.scores).map(([name, score]) => [name, score.mae]),
+          ['Chronos-Bolt Tiny', f.chronos?.scores?.mae ?? 'Unavailable'],
+        ]);
+      }
+      if (validation?.trials?.length && job.state === 'completed') {
+        const view = panel(result, 'Simulated trades and equity');
+        notice(view, 'Cycle ' + validation.cycle + ' · Sealed batch ' + short(validation.batch) +
+          ' · Base scenario validation fold. Synthetic XAU/USD only.');
+        const preferred = validation.trials.find(trial => trial.spec.strategy === 'S3' && trial.outcome.metrics.closed_trades > 0);
+        const picker = options('Inspect strategy and fold', validation.trials.map(trial =>
+          [trial.id, trial.spec.strategy + ' · Fold ' + trial.spec.fold, trial.id === preferred?.id]));
+        const detail = el('div');
+        view.append(picker.wrapper, detail);
+        let localCharts = [];
+        function drawTrial() {
+          for (const handle of localCharts) {
+            handle.remove();
+            chartHandles = chartHandles.filter(h => h !== handle);
+          }
+          detail.replaceChildren();
+          const trial = validation.trials.find(row => row.id === picker.select.value);
+          const m = trial.outcome.metrics;
+          cards(detail, [['Net P&L (USD)', fmt(m.net_pnl_usd)], ['Drawdown (USD)', fmt(m.drawdown_usd)],
+            ['Closed trades', m.closed_trades], ['Win rate', m.win_rate == null ? 'No closed trades' :
+              (Number(m.win_rate) * 100).toFixed(1) + '%']]);
+          const before = chartHandles.length;
+          chart(detail, [{label: 'Equity (USD)', color: '#6ce2ca',
+            points: trial.outcome.equity.map(p => ({x: p.utc, y: p.equity}))}]);
+          localCharts = chartHandles.slice(before);
+          resultCharts = localCharts;
+          if (trial.outcome.fills.length) table(detail, ['Fill UTC', 'Side', 'Price (USD)', 'Fee (USD)'],
+            trial.outcome.fills.map(fill => [fill.utc, fill.side, fill.price, fill.fee]));
+          else notice(detail, 'No simulated fills for this fold.');
+        }
+        picker.select.addEventListener('change', drawTrial);
+        drawTrial();
+      }
+      const council = trace.filter(row => row.stage === 'council').at(-1)?.output;
+      if (council?.opinions?.length) {
+        const roles = panel(result, 'Research Council');
+        notice(roles, council.mode === 'deterministic' ? 'Offline deterministic Council · No external AI requests.' :
+          'Council execution mode: ' + council.mode);
+        table(roles, ['Role', 'Mode', 'Observation'], council.opinions.map(o => {
+          const detail = el('details', null, 'summary');
+          detail.append(el('summary', o.error ? 'View error' : 'View observation'), el('pre', o.summary || o.error || '—'));
+          return [o.role, o.mode, detail];
+        }));
+      }
+      if (busy) {
+        result.append(button('Cancel research cycle', () => withNotice(result, () => api('/jobs/' + id + '/cancel', {}))));
+        refreshTimer = setTimeout(() => follow(id), 450);
+      } else {
+        result.append(button('Inspect complete session', () => { selectedJob = id; go('orchestrator', true); }));
+        await refreshJobs();
+      }
+    } catch (err) {
+      if (parent.isConnected && activeSession === id) {
+        notice(result, message(err), true);
+        busy = false;
+        start.disabled = false;
+      }
+    }
+  }
+
+  const latest = jobs.find(job => job.spec.kind === 'orchestrator');
+  if (latest) await follow(latest.id);
+  else notice(result, 'Start a research cycle to see strategy results, forecasts, Council observations and simulated trades.');
+
+  const market = panel(parent, 'Observed market data');
+  const observed = await withNotice(market, () => api('/market/captures?source=binance_vision'));
+  if (!parent.isConnected) return;
+  if (observed?.latest) {
+    cards(market, [['Instrument', observed.instrument], ['Last archived close', observed.latest.close],
+      ['Closed UTC', observed.latest.close_time], ['Captured candles', observed.candles.length]]);
+    chart(market, [{label: 'Historical close (USDT)', color: '#6c9cff',
+      points: observed.candles.map(c => ({x: c.open_time, y: c.close}))}]);
+    notice(market, 'Historical archive · Not a live quote · ' + observed.venue);
+  } else if (observed) notice(market, 'No authorized BTC/USDT archive has been captured in this workspace. No real market price is shown.');
+  notice(market, security.historical_execution ? 'Check the separate historical admission evidence.' :
+    'Historical backtesting and forward paper trading are not admitted. Observe imported data separately from synthetic runs.');
+  market.append(button('Open Market Data', () => go('market-data')));
+}
+
 const views = {
   async overview(parent) {
     const [health, jobs, sec] = await Promise.all([api('/health'), api('/jobs'), api('/security')]);
-    cards(parent, [['Application', health.status], ['Research engines', health.engines.nautilus ? '2 available' : '1 available'],
-      ['Completed jobs', jobs.filter(j => j.state === 'completed').length],
-      ['Historical access', sec.data.historical_execution ? 'Enabled' : 'Closed']]);
+    const stats = el('div');
+    const recent = el('div');
+    parent.append(stats);
+    function displayJobs(rows) {
+      stats.replaceChildren();
+      cards(stats, [['Application', health.status], ['Research engines', health.engines.nautilus ? '2 available' : '1 available'],
+        ['Completed jobs', rows.filter(j => j.state === 'completed').length],
+        ['Historical access', sec.data.historical_execution ? 'Enabled' : 'Closed']]);
+      recent.replaceChildren();
+      jobTable(panel(recent, 'Recent jobs'), rows.slice(0, 6));
+    }
+    displayJobs(jobs);
+    await researchOverview(parent, jobs, sec.data, async () => {
+      const latest = await api('/jobs');
+      if (parent.isConnected) displayJobs(latest);
+    });
+    if (!parent.isConnected) return;
     const readiness = panel(parent, 'System readiness');
     table(readiness, ['Dependency', 'Installed version'], Object.entries(health.dependencies));
-    jobTable(panel(parent, 'Recent jobs'), jobs.slice(0, 6));
+    parent.append(recent);
     const gate = panel(parent, 'Historical admission');
     table(gate, ['Gate', 'State'], sec.data.gates.map(g => [g.gate, stateLabel(g.status)]));
   },

@@ -1,5 +1,13 @@
 # Changelog
 
+## V6.1 Mission 29 — Working Product (2026-12-09)
+
+- Added a one-click offline research preview to the Terminal overview using the existing Orchestrator.
+- Show verified base-case validation fold equity, fills, win rate, drawdown, compared strategy results, forecast metrics and Council provenance without publishing holdout data.
+- Restore the latest saved research job on reload; display the absence of authorized market data honestly.
+- Added API and real-browser tests for the complete preview flow. No admission, provider, spend, or execution policy changed.
+- Fixed ambiguous provider navigation selectors in the legacy browser test; Overview now tests both navigation entry points on desktop.
+
 ## V6.1 Mission 28 (2026-12-09)
 
 - Added opt-in verification of provider cost receipts, including exact USD `usage.cost` accounting.
