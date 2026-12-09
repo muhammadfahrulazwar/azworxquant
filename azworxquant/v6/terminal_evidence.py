@@ -204,6 +204,7 @@ def providers(config_path, *, session_secrets=None):
             "max_output_tokens": p.max_output_tokens,
             "proposal_max_output_tokens": p.proposal_max_output_tokens or p.max_output_tokens,
             "output_token_parameter": p.output_token_parameter,
+            "reasoning_effort": p.reasoning_effort,
             "limits": vars(p.limits), "fallback": "configured eligible routes or deterministic",
         } for p in registry.providers.values()],
         "routes": {role: [vars(route) for route in chain] for role, chain in registry.routes.items()},

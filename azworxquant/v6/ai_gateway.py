@@ -188,6 +188,7 @@ class ProviderProfile:
     reservation_headroom_tokens: int = 0
     max_response_bytes: int = 65536
     json_response_format: bool = False
+    reasoning_effort: str | None = None
     model_identity_policy: str = "adapter-verified"
     model_aliases: Mapping = field(default_factory=dict)
     credential_boundary: str | None = None
@@ -309,6 +310,10 @@ class ProviderProfile:
         integer(self.max_output_tokens, 1, 16384)
         if self.proposal_max_output_tokens is not None:
             integer(self.proposal_max_output_tokens, self.max_output_tokens, 16384)
+        if self.reasoning_effort is not None and (
+            self.protocol != "openai-compatible" or self.reasoning_effort not in ("low", "medium", "high")
+        ):
+            raise ValueError("invalid reasoning effort")
         if self.output_token_parameter not in ("max_tokens", "max_completion_tokens"):
             raise ValueError("invalid output token parameter")
         integer(self.reservation_headroom_tokens, 0, 16384)
@@ -671,6 +676,8 @@ class OpenAICompatibleAdapter:
             "messages": [{"role": "system", "content": f"Research only. Role: {role}. {instruction}"},
                          {"role": "user", "content": data}],
         }
+        if self.profile.reasoning_effort is not None:
+            body["reasoning_effort"] = self.profile.reasoning_effort
         if self.profile.json_response_format:
             body["response_format"] = {"type": "json_object"}
         return self.profile.chat_path, body

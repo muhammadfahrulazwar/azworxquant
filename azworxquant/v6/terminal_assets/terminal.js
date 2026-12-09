@@ -466,8 +466,11 @@ const views = {
     const outputParameter = options('Gateway output limit parameter', [
       ['max_tokens', 'max_tokens'], ['max_completion_tokens', 'max_completion_tokens'],
     ]);
+    const reasoningEffort = options('Gateway reasoning effort', [
+      ['', 'Gateway default'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'],
+    ]);
     adv.append(tierSelect.wrapper, budgetWrap, modelWrap, aliasesWrap, headroomWrap, timeoutWrap,
-      councilOutput.wrapper, proposalOutput.wrapper, outputParameter.wrapper);
+      councilOutput.wrapper, proposalOutput.wrapper, outputParameter.wrapper, reasoningEffort.wrapper);
 
     const statusBox = el('div');
     const btnRow = el('div', null, 'controls');
@@ -502,6 +505,7 @@ const views = {
       max_output_tokens: Number(councilOutput.input.value),
       proposal_max_output_tokens: Number(proposalOutput.input.value),
       output_token_parameter: outputParameter.select.value,
+      reasoning_effort: reasoningEffort.select.value || null,
       model: modelInput.value.trim(),
       response_models: aliasesInput.value.split(',').map(value => value.trim()).filter(Boolean),
     }, (result) => {
@@ -548,6 +552,7 @@ const views = {
         councilOutput.input.value = String(profile.max_output_tokens);
         proposalOutput.input.value = String(profile.proposal_max_output_tokens);
         outputParameter.select.value = profile.output_token_parameter;
+        reasoningEffort.select.value = profile.reasoning_effort || "";
       }
     }
   },

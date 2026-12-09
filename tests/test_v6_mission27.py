@@ -234,7 +234,7 @@ class BrokerTests(unittest.TestCase):
         for outputs in (
             {"max_output_tokens": 0}, {"max_output_tokens": 16385},
             {"max_output_tokens": True}, {"proposal_max_output_tokens": 512},
-            {"output_token_parameter": "temperature"},
+            {"output_token_parameter": "temperature"}, {"reasoning_effort": "unsupported"},
         ):
             with self.subTest(outputs=outputs), self.assertRaises(ValueError):
                 build_gateway_config(base, "auto", **outputs)
@@ -243,7 +243,7 @@ class BrokerTests(unittest.TestCase):
             path = profile(root, 1024)
             cfg = json.loads(path.read_bytes())
             cfg["providers"][0].update(output_token_parameter="max_completion_tokens",
-                                       proposal_max_output_tokens=1024)
+                                       proposal_max_output_tokens=1024, reasoning_effort="low")
             path.write_text(json.dumps(cfg))
             broker = TerminalBroker(path, {"mock-a": "fixture-secret"}, transport=response)
             registry = broker.registry
@@ -253,6 +253,10 @@ class BrokerTests(unittest.TestCase):
             def exchange(provider, path, _secret, body):
                 sent = json.loads(body)
                 self.assertEqual(sent["max_completion_tokens"], 512)
+                self.assertEqual(sent["reasoning_effort"], "low")
+                with self.assertRaisesRegex(AttemptError, "^invalid_request_payload$"):
+                    broker(provider.id, path, json.dumps({**sent, "reasoning_effort": "high"}).encode(),
+                           session_cfg=SPEC, work=root / "wrong-effort", cycle=1)
                 self.assertNotIn("max_tokens", sent)
                 return broker(provider.id, path, body, session_cfg=SPEC, work=root / "new-field", cycle=1)
 
@@ -260,9 +264,10 @@ class BrokerTests(unittest.TestCase):
             with patch.dict(gateway._keys, {"mock-a": "fixture-secret"}):
                 _, _, meta = gateway._execute(route, "structured_output", "MacroAnalyst", evidence, single_attempt=True)
             self.assertEqual(meta["charged_tokens"], 1480)
+            self.assertEqual(accounting_history(root / "jobs.sqlite", "wrong-effort"), [])
             invalid = json.loads(exact_body())
             invalid.pop("max_tokens")
-            invalid["max_completion_tokens"] = 1024
+            invalid.update(max_completion_tokens=1024, reasoning_effort="low")
             with self.assertRaisesRegex(AttemptError, "^invalid_request_payload$"):
                 broker("mock-a", "/chat/completions", json.dumps(invalid).encode(),
                        session_cfg=SPEC, work=root / "wrong-stage", cycle=1)
@@ -640,6 +645,7 @@ class BrowserTests(unittest.TestCase):
             expect(page.get_by_label("Council output tokens")).to_have_value("1024")
             expect(page.get_by_label("Proposal output tokens")).to_have_value("2048")
             expect(page.get_by_label("Gateway output limit parameter")).to_have_value("max_tokens")
+            expect(page.get_by_label("Gateway reasoning effort")).to_have_value("")
             page.get_by_role("link", name="Research Orchestrator").click()
             page.get_by_label("Evidence dataset").select_option(research_evidence.DATASET)
             page.get_by_label("Council mode").select_option("configured-external")
