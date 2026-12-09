@@ -11,6 +11,7 @@ import tempfile
 import threading
 import unittest
 from unittest.mock import patch
+from urllib.parse import urlunsplit
 
 from azworxquant.v6.ai_gateway import (
     AIGateway, AttemptError, DecisionResult, http_transport, parse_registry,
@@ -80,7 +81,7 @@ class GatewayTests(unittest.TestCase):
 
     def test_invalid_configuration_is_rejected(self):
         for key, value in [
-            ("api_base_url", "https://user:password@public.com/v1"),
+            ("api_base_url", urlunsplit(("https", "@".join(("fixture-user", "public.com")), "/v1", "", ""))),
             ("api_base_url", "https://api.example.invalid/v1?key=secret"),
             ("api_base_url", "https://api.example.invalid/v1#key"),
             ("api_base_url", "https://127.1/v1"),

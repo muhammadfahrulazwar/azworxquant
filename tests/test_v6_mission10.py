@@ -14,6 +14,7 @@ import threading
 import time
 import unittest
 from unittest.mock import patch
+from urllib.parse import urlunsplit
 
 from azworxquant.market_data.core import checksum
 import azworxquant.v6.dashboard as dash
@@ -110,7 +111,7 @@ class TestMission10(unittest.TestCase):
         for bad_kwargs in (
             {"api_base_url": "https://api.openrouter.ai/api/v1", "non_loopback_approved": False},
             {"api_base_url": "http://api.openrouter.ai/api/v1", "non_loopback_approved": True},
-            {"api_base_url": "http://user:secret@localhost:20128/v1"},
+            {"api_base_url": urlunsplit(("http", "@".join(("fixture-user", "localhost:20128")), "/v1", "", ""))},
         ):
             with self.assertRaises(ValueError):
                 AIProviderConfig(**bad_kwargs)

@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
+from secrets import token_urlsafe
 import sqlite3
 from pathlib import Path
 import tempfile
@@ -579,7 +580,7 @@ class Mission22BTests(unittest.TestCase):
                     s.bind(("127.0.0.1", 0))
                     port = s.getsockname()[1]
                 origin = f"http://127.0.0.1:{port}"
-                token = "tok-edge-ui-01234567890123456789"
+                token = token_urlsafe(24)
                 app = create_app(root, port=port, bootstrap_token=token)
                 server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
                 thread = threading.Thread(target=server.run, daemon=True)
@@ -678,7 +679,7 @@ class Mission22BTests(unittest.TestCase):
                 s.bind(("127.0.0.1", 0))
                 port = s.getsockname()[1]
             origin = f"http://127.0.0.1:{port}"
-            token = "tok-fresh-connect-0123456789012345"
+            token = token_urlsafe(24)
             app = create_app(root, port=port, bootstrap_token=token)
             server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
             thread = threading.Thread(target=server.run, daemon=True)
@@ -865,7 +866,7 @@ class Mission22BTests(unittest.TestCase):
                     s.bind(("127.0.0.1", 0))
                     port = s.getsockname()[1]
                 origin = f"http://127.0.0.1:{port}"
-                token = "tok-edge-ui-01234567890123456789"
+                token = token_urlsafe(24)
                 app = create_app(root, port=port, bootstrap_token=token)
                 server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
                 thread = threading.Thread(target=server.run, daemon=True)
@@ -968,7 +969,7 @@ class Mission22BTests(unittest.TestCase):
                 s.bind(("127.0.0.1", 0))
                 port = s.getsockname()[1]
             origin = f"http://127.0.0.1:{port}"
-            token = "tok-fresh-connect-0123456789012345"
+            token = token_urlsafe(24)
             app = create_app(root, port=port, bootstrap_token=token)
             server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
             thread = threading.Thread(target=server.run, daemon=True)

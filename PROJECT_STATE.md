@@ -186,3 +186,7 @@ Penerimaan 9Router dari `18f2cf0` **FAIL** pada permintaan pertama. MacroAnalyst
 ### Mission 27C — Privasi dan kesiapan rilis
 
 Kandidat tinjauan terpisah berisi source code dan fixture sintetis. Riwayat Git, bukti operasional privat, lampiran gambar, kredensial, model, dan data historis berada di luar kandidat. Putusan publikasi **NO-GO** sampai pemilik mengotorisasi arsip, memilih lisensi, menyelesaikan pemeriksaan hak dan notice, serta memverifikasi CI hosted Linux dan Windows. Status penerimaan real-provider Mission 27B **PENDING**. Percobaan sebelumnya tetap tercatat sebagai bukti historis. Gate admisi tetap tertutup. [Laporan Mission 27C](docs/reports/AZWORXQUANT_V6_1_MISSION_27C_IMPLEMENTATION_REPORT.md) · [Daftar periksa](release/PUBLIC_RELEASE_CHECKLIST.md)
+
+### Mission 27D — Snapshot CI terpisah
+
+`azworxquant-ci` disiapkan sebagai snapshot sintetis untuk runner GitHub-hosted standar. Manifest SHA-256 membatasi file berdasarkan tinjauan. Tidak ada lisensi proyek baru. Publikasi **NO-GO** sampai pemilik mengonfirmasi hak distribusi, atribusi, dan SHA-256 arsip final. Verifikasi aktual GitHub-hosted masih menunggu tahap terpisah. Penerimaan real-provider Mission 27B **PENDING**. [Laporan](docs/reports/AZWORXQUANT_V6_1_MISSION_27D_IMPLEMENTATION_REPORT.md) · [Prosedur pembaruan](docs/v6/MISSION_27D_PUBLIC_CI_UPDATE.md)

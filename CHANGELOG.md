@@ -1,5 +1,10 @@
 # Changelog
 
+## V6.1 Mission 27D
+
+- Prepared a separate, reviewed synthetic CI snapshot for standard Linux and Windows runners without adding a project-wide license.
+- Added Python 3.12 Linux and Windows greenlet wheel digests from published PyPI metadata.
+
 ## V6.1 Mission 27C
 
 - Added staged and CI privacy checks, a source-only review export, portable fixtures, and a public-hosted synthetic CI template. Publication and Mission 27B real-provider acceptance remain pending.
