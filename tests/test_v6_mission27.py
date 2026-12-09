@@ -443,6 +443,24 @@ class BrokerTests(unittest.TestCase):
                 row, = accounting_history(root / "jobs.sqlite", name)
                 self.assertEqual(row["reported_cost_nano_usd"], expected)
 
+    def test_optional_cost_receipt_still_enforces_free_budget(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            path = profile(root, 512)
+
+            def exchange(*args):
+                reply = json.loads(response(*args))
+                reply.pop("reported_cost_nano_usd", None)
+                reply["usage"]["cost"] = "fixture-cost"
+                return json.dumps(reply).replace('"fixture-cost"', "1e-400").encode()
+
+            broker = TerminalBroker(path, {"mock-a": "fixture-secret"}, transport=exchange)
+            with self.assertRaisesRegex(AttemptError, "provider_usage_overage"):
+                broker("mock-a", "/chat/completions", exact_body(), session_cfg=SPEC, work=root / "job", cycle=1)
+            row, = accounting_history(root / "jobs.sqlite", "job")
+            self.assertEqual(row["reported_cost_nano_usd"], 1)
+            self.assertEqual(row["usage_state"], "overage")
+
     def test_missing_usage_is_not_zero_and_invalid_reasoning_latches(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)

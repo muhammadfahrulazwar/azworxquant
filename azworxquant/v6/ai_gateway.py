@@ -446,11 +446,9 @@ def reasoning_tokens(response):
 
 def reported_chat_cost(response, *, required=False):
     nano = integer(response["reported_cost_nano_usd"]) if "reported_cost_nano_usd" in response else None
-    if not required:
-        return nano
     usage = response.get("usage")
     if not isinstance(usage, dict) or "cost" not in usage:
-        if nano is None:
+        if required and nano is None:
             raise ValueError("required cost receipt missing")
         return nano
     usd = usage["cost"]
@@ -999,7 +997,7 @@ class AIGateway:
             raise AttemptError("credential_in_response")
         chat = profile.protocol == "openai-compatible" and path == profile.chat_path
         try:
-            response = strict_json(raw, parse_float=Decimal if chat and profile.require_cost_receipt else float)
+            response = strict_json(raw, parse_float=Decimal if chat else float)
         except (ValueError, TypeError, RecursionError):
             if chat:
                 raise AttemptError("response_malformed_json") from None
@@ -1138,9 +1136,8 @@ class AIGateway:
                 committed = True
                 try:
                     reported = adapter.usage_tokens(response)
-                    cost = reported_chat_cost(response, required=(
-                        capability != "embedding" and profile.require_cost_receipt
-                    ))
+                    cost = (reported_chat_cost(response, required=profile.require_cost_receipt)
+                            if capability != "embedding" else None)
                     reasoning = reasoning_tokens(response) if isinstance(adapter, OpenAICompatibleAdapter) else None
                     accounting = reconcile_usage(estimated, tokens, price, reported, cost, reasoning)
                 except (KeyError, TypeError, ValueError):
@@ -1149,6 +1146,7 @@ class AIGateway:
                     raise
                 if accounting["usage_state"] == "overage" and (
                     self._strict_usage or profile.reservation_headroom_tokens or profile.require_cost_receipt
+                    or (cost is not None and cost > accounting["reserved_cost_nano_usd"])
                 ):
                     raise AttemptError("provider_usage_overage", metadata=accounting)
                 value = adapter.decode(capability, route.model, response, evidence)

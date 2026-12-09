@@ -151,7 +151,7 @@ class TerminalBroker:
             if any(key.encode() in raw for key in secrets.values() if len(key) >= 4):
                 raise AttemptError("credential_in_response")
             try:
-                response = strict_json(raw, parse_float=Decimal if profile.require_cost_receipt else float)
+                response = strict_json(raw, parse_float=Decimal)
             except (ValueError, TypeError, RecursionError):
                 raise AttemptError("response_malformed_json") from None
             if not isinstance(response, dict):
