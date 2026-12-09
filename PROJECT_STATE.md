@@ -190,3 +190,7 @@ Kandidat tinjauan terpisah berisi source code dan fixture sintetis. Riwayat Git,
 ### Mission 27D — Snapshot CI terpisah
 
 `azworxquant-ci` disiapkan sebagai snapshot sintetis untuk runner GitHub-hosted standar. Manifest SHA-256 membatasi file berdasarkan tinjauan. Tidak ada lisensi proyek baru. Publikasi **NO-GO** sampai pemilik mengonfirmasi hak distribusi, atribusi, dan SHA-256 arsip final. Verifikasi aktual GitHub-hosted masih menunggu tahap terpisah. Penerimaan real-provider Mission 27B **PENDING**. [Laporan](docs/reports/AZWORXQUANT_V6_1_MISSION_27D_IMPLEMENTATION_REPORT.md) · [Prosedur pembaruan](docs/v6/MISSION_27D_PUBLIC_CI_UPDATE.md)
+
+### Mission 27E — Aktivasi CI publik
+
+Pemilik menyetujui SHA-256 arsip Mission 27D dan mengonfirmasi hak publikasi snapshot tersebut. Arsip diverifikasi dan root commit terpisah disiapkan dengan atribusi yang disetujui. Aktivasi terblokir karena integrasi GitHub tidak memiliki izin membuat repository publik baru. Belum ada run hosted atau status tagihan yang dapat diverifikasi. Repositori pengembangan tetap privat, PR #2 tetap draft, dan penerimaan real-provider Mission 27B **PENDING**. [Laporan Mission 27E](docs/reports/AZWORXQUANT_V6_1_MISSION_27E_IMPLEMENTATION_REPORT.md)
