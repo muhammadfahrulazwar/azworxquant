@@ -1,5 +1,9 @@
 # Changelog
 
+## Mission 27B verification from 18f2cf0
+
+- Passed 332 Windows tests with mandatory Edge and 14 skips after scoping the forecast browser assertion to its benchmark panel. Recorded the real-provider stop on MacroAnalyst truncation with 2,113 reconciled tokens and USD 0 in the 9Router ledger.
+
 ## V6.1 Mission 27B (2026-12-09)
 
 - Replaced provider-authored technical proposal fields with an approved candidate ID, scoped evidence IDs, and bounded research reasoning. The Terminal now reports sanitized field-level rejections, and the Orchestrator constructs and validates the technical proposal before running an experiment.

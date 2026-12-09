@@ -178,3 +178,7 @@ Penerimaan 9Router dari `e22139c` **FAIL**. Empat peran Council selesai. Permint
 #### Reliabilitas proposal terstruktur 27B
 
 ChallengerProposer memilih kandidat yang diizinkan dengan alasan riset serta sitasi yang divalidasi. Orchestrator membentuk dan memverifikasi proposal teknis sebelum eksperimen. Respons gagal menampilkan pasangan field dan kategori tersanitasi. Regresi Cloud dengan browser wajib mencatat 331 lulus, 15 skip, dan nol gagal. Penerimaan Windows dan 9Router pada revisi ini masih terbuka. [Laporan](docs/reports/AZWORXQUANT_V6_1_MISSION_27B_GATEWAY_REPAIR.md) · [Runbook](docs/v6/MISSION_27_RUNBOOK.md)
+
+Regresi Windows dari `18f2cf0` dengan Edge wajib **PASS**. Dari 346 tes, 332 lulus dan 14 dilewati. Koreksi test-only membatasi locator model forecast pada panel benchmark. Mock Edge memverifikasi pemilihan `c2`, pemetaan parameter dan sitasi, diagnostik field, serta penggunaan dalam anggaran. [Laporan perbaikan Gateway](docs/reports/AZWORXQUANT_V6_1_MISSION_27B_GATEWAY_REPAIR.md)
+
+Penerimaan 9Router dari `18f2cf0` **FAIL** pada permintaan pertama. MacroAnalyst berhenti pada `response_truncated` (Field `finish_reason`, Issue `length`). Broker merekonsiliasi 2.113 token dengan ledger 9Router, termasuk 1.024 token reasoning dan biaya tercatat USD 0. Histori setelah reload mencatat nol siklus selesai. AzworxQuant tidak mengulang permintaan. [Bukti mesin](docs/v6/MISSION_27B_EVIDENCE.json)

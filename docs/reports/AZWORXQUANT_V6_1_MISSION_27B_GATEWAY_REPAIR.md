@@ -70,4 +70,20 @@ Panggilan historis kelima mengembalikan 784 token completion dari batas 2.048, t
 
 Regresi Cloud mencatat 331 lulus dan 15 skip dari 346 tes dalam 171,953 detik, dengan browser wajib lulus pada Chromium 156.0.8078.79. Jalur broker dengan completion berat reasoning menyelesaikan tujuh peran, memilih kandidat kedua, dan menyelesaikan satu siklus hingga refleksi. Totalnya 12.026 token dibebankan dengan puncak reservasi dan pembebanan sebelumnya 12.699 dari 16.384 token. Jalur penolakan browser berhenti pada permintaan kelima saat sitasi tidak dikenal, sebelum proposal, validasi, dan eksperimen. Tes loopback juga memverifikasi `max_completion_tokens` dan route combo otomatis. [Bukti mesin](../v6/MISSION_27B_EVIDENCE.json)
 
-Windows dan 9Router masih memerlukan penerimaan pada revisi ini. Lakukan regresi Edge tanpa gateway terlebih dahulu. Prosedur satu sesi sintetis pada 9Router berlaku setelah otorisasi terpisah. [Runbook Windows](../v6/MISSION_27_RUNBOOK.md) · [Kontrak dan diagnostik](../v6/PROVIDER_COMPATIBILITY_AND_ACCOUNTING.md)
+### Regresi Windows pada 18f2cf0
+
+Suite penuh Windows dengan Microsoft Edge wajib **lulus**. Dari 346 tes, 332 lulus, 14 dilewati, dan nol gagal atau error dalam 303,826 detik. Dependensi yang dipin, zona `America/New_York`, serta digest bundle dan lisensi chart terverifikasi. Pada percobaan awal, locator Playwright `moving-average` cocok dengan dua sel di dua tabel yang sah. Assertion kini dibatasi pada panel benchmark forecast. Kode aplikasi tetap pada `18f2cf0`.
+
+Artefak mock menunjukkan ChallengerProposer memilih `c2` dan parameter yang dijalankan sesuai dengan kandidat kedua. Alasan, referensi bukti yang dipetakan, provider, dan model cocok dengan proposal tersimpan. Validasi, eksperimen, evaluasi, kritik, dan refleksi selesai. Skenario penolakan berhenti pada `response_invalid_schema` dengan Field `evidence_ids` dan Issue `unknown_reference`. Eksperimen tidak dimulai pada skenario penolakan. Siklus mock yang berhasil membebankan 12.026 token dengan puncak pemeriksaan 12.699 dari anggaran 16.384. [Runbook Windows](../v6/MISSION_27_RUNBOOK.md) · [Kontrak dan diagnostik](../v6/PROVIDER_COMPATIBILITY_AND_ACCOUNTING.md)
+
+### Penerimaan provider nyata pada 18f2cf0 — FAIL
+
+Pada 9 Desember 2026 WIB, operator menyambungkan Terminal Edge dengan kunci sesi lokal. Combo `azworxquant` pada 9Router 0.5.128 tetap memakai Smart Router dan fallback bawaan. Katalog lokal dan harga OpenCode mengonfirmasi 11 anggota pool berbiaya nol serta selector `oc/jev-1.13-free`. Pengaturan 9Router dipertahankan. [Harga OpenCode](https://opencode.ai/docs/console/models/#pricing)
+
+Satu sesi pengembangan sintetis memakai `max_tokens` dengan batas output 1.024 untuk Council dan 2.048 untuk proposal. Headroom per permintaan 1.024, timeout Gateway 60 detik, deadline sesi 120 detik, batas tujuh permintaan, 16.384 token, USD 0, satu siklus, dan satu eksperimen. Sesi `889d966e71354e119f9dbe82f51678ea` berhenti setelah 12,324 detik pada MacroAnalyst. Kategori tersanitasi adalah `response_truncated`. Field `finish_reason` dan Issue `length` berasal dari pemetaan langsung pada adapter. Diagnostik schema proposal tidak berlaku karena ChallengerProposer belum dipanggil.
+
+Permintaan tunggal memilih `subq-savant-1.4-free` secara otomatis. Broker mencatat estimasi 1.628, reservasi 2.652, penggunaan dan pembebanan 2.113 token, serta latensi 10.927,619 ms. Baris 242 di ledger 9Router cocok dengan 1.089 token prompt dan 1.024 token completion, seluruh completion dilaporkan sebagai reasoning. 9Router mencatat biaya USD 0. Respons tidak menyertakan biaya.
+
+Initialization, provenance, observations, features, macro, dan forecast selesai. Nol dari tujuh peran Council selesai. Pemilihan kandidat nyata, pemetaan sitasi, validasi proposal, eksperimen, evaluasi, kritik, dan refleksi belum tercapai. Setelah reload di Edge, histori memuat satu job dengan alasan berhenti `response_truncated` dan nol siklus selesai, sesuai SQLite yang dibuka ulang secara read-only. Tidak ada percobaan ulang otomatis. Terminal sementara ditutup setelah verifikasi.
+
+[Bukti lengkap](../v6/MISSION_27B_EVIDENCE.json)
