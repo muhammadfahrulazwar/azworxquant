@@ -13,7 +13,7 @@ Status ini mengikuti jalur kode yang dapat dijalankan. Entri revisi di bawah mem
 | DuckDB, Polars, SQLite, NetworkX | Integrasi executable | Analitik sidecar, arsip dan recovery, serta graf memori terverifikasi. |
 | Smart Money Concepts | Adaptasi | Observasi struktur kausal dengan konfirmasi bar tertutup dan pengujian prefix. |
 | Lightweight Charts, FastAPI | Integrasi executable | Terminal loopback dan grafik dengan bundle dan lisensi yang diverifikasi. |
-| RD-Agent | Referensi | Siklus proposal dan umpan balik relevan. Orchestrator lokal sudah punya evaluator deterministik dan memori tervalidasi. Runtime upstream belum dijalankan. |
+| RD-Agent | Adaptasi pola | Orchestrator lokal memakai umpan balik trial development yang terverifikasi untuk proposal berikutnya. Runtime upstream belum dijalankan. |
 | TradingAgents, Vibe-Trading | Referensi | Pola spesialisasi peran dan penilaian lintas agen relevan. Council sudah memakai peran yang dibatasi. Runtime upstream belum dijalankan. |
 | Kronos | Kandidat riset terisolasi | Perlu pin bobot dan definisi input OHLCV yang sepadan. Tick sintetis XAU/USD tidak memberikan volume pasar OTC. Benchmark belum dijalankan. |
 | TimesFM 2.5 | Kandidat riset terisolasi | Interface univariat cocok untuk penutupan candle. Runtime dan bobot belum diverifikasi pada lingkungan Mission 28. |
