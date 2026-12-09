@@ -6,6 +6,7 @@
 - Expanded mandatory browser verification to four Linux/Windows Python 3.12/3.13 lanes with sanitized diagnostics, audited dependencies and synthetic parity.
 - Stabilized the slow loopback timeout fixture without changing production deadlines or limits. Final hosted matrix acceptance remains pending.
 - Aligned browser result waits with the synthetic worker deadline and used a bodyless POST to verify unauthenticated orchestrator rejection on Windows.
+- Allowed worker startup headroom in the supervisor deadline and cancellation fixture while keeping the mock response blocked until the terminal state is verified.
 
 ## V6.1 Mission 27F
 

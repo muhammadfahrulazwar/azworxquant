@@ -535,7 +535,7 @@ class SupervisorTests(unittest.TestCase):
         def delayed(*args):
             requests.append(args[1])
             entered.set()
-            if not release.wait(16):
+            if not release.wait(35):
                 raise AssertionError("test did not release provider")
             return response(*args)
 
@@ -550,16 +550,17 @@ class SupervisorTests(unittest.TestCase):
                     try:
                         status, job = client.call("/orchestrator", {
                             **SPEC, "dataset": research_evidence.DATASET,
-                            "wall_seconds": 12 if operator_cancel else 6,
+                            # The worker must spawn and load its evidence before it reaches the mock.
+                            "wall_seconds": 25 if operator_cancel else 15,
                             "max_cycles": 1, "experiment_budget": 1,
                         })
                         self.assertEqual(status, 202)
-                        self.assertTrue(entered.wait(5))
+                        self.assertTrue(entered.wait(12), "worker did not reach the mock provider")
                         if operator_cancel:
                             self.assertEqual(client.call("/jobs/" + job["id"] + "/cancel", {})[0], 200)
                         route = "/orchestrator/" + job["id"]
                         result = poll(lambda: client.call(route)[1],
-                                      lambda r: r["job"]["state"] in ("completed", "cancelled"), timeout=10)
+                                      lambda r: r["job"]["state"] in ("completed", "cancelled"), timeout=20)
                         self.assertEqual(result["job"]["state"], "cancelled" if operator_cancel else "completed")
                         self.assertEqual(result["trace"][-1]["output"]["stop"],
                                          "operator_cancelled" if operator_cancel else "runtime_limit_exceeded")
