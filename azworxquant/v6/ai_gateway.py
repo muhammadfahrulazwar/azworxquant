@@ -1130,14 +1130,17 @@ class AIGateway:
             invalid_usage = False
             failure = None
             diagnostic = None
+            chat = isinstance(adapter, OpenAICompatibleAdapter) and capability != "embedding"
             committed = not self._broker_managed
             try:
                 response = self._exchange(profile, path, body)
                 committed = True
                 try:
                     reported = adapter.usage_tokens(response)
-                    cost = (reported_chat_cost(response, required=profile.require_cost_receipt)
-                            if capability != "embedding" else None)
+                    if chat:
+                        cost = reported_chat_cost(response, required=profile.require_cost_receipt)
+                    else:
+                        cost = integer(response["reported_cost_nano_usd"]) if "reported_cost_nano_usd" in response else None
                     reasoning = reasoning_tokens(response) if isinstance(adapter, OpenAICompatibleAdapter) else None
                     accounting = reconcile_usage(estimated, tokens, price, reported, cost, reasoning)
                 except (KeyError, TypeError, ValueError):
@@ -1146,7 +1149,7 @@ class AIGateway:
                     raise
                 if accounting["usage_state"] == "overage" and (
                     self._strict_usage or profile.reservation_headroom_tokens or profile.require_cost_receipt
-                    or (cost is not None and cost > accounting["reserved_cost_nano_usd"])
+                    or (chat and cost is not None and cost > accounting["reserved_cost_nano_usd"])
                 ):
                     raise AttemptError("provider_usage_overage", metadata=accounting)
                 value = adapter.decode(capability, route.model, response, evidence)
