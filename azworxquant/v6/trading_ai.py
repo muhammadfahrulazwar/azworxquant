@@ -1,7 +1,8 @@
 """Bounded, capability-aware AI strategy & trading decision advisor.
 
-Integrates with the existing TerminalBroker / 9Router gateway configuration
-without duplicating provider sessions or leaking credentials.
+All inference is routed exclusively through the authorized TerminalBroker,
+preserving provider-bound credentials, automatic routing, token limits, and
+cost accounting. Direct unverified HTTP calls are never made.
 """
 
 from __future__ import annotations
@@ -10,8 +11,6 @@ import json
 import re
 import time
 from typing import Any, Literal
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -32,7 +31,6 @@ def _extract_json_block(text: str) -> dict[str, Any] | None:
     if not text or not isinstance(text, str):
         return None
     cleaned = text.strip()
-    # Strip markdown code fences if present
     fence_match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", cleaned, re.DOTALL)
     if fence_match:
         cleaned = fence_match.group(1)
@@ -50,28 +48,38 @@ def _extract_json_block(text: str) -> dict[str, Any] | None:
 
 def request_ai_trading_decision(
     *,
-    base_url: str,
-    api_key: str,
-    model: str,
+    broker: Any,
     symbol: str,
     price: str,
     market_summary: dict[str, Any],
-    timeout: float = 10.0,
-    max_tokens: int = 512,
-    transport: Any = None,
+    provider_id: str | None = None,
+    model: str | None = None,
+    session_cfg: dict[str, Any] | None = None,
+    work: str = "trading_advisor",
+    cycle: int = 1,
 ) -> dict[str, Any]:
-    """Request a bounded structured trading decision from the configured OpenAI-compatible gateway.
+    """Request a bounded structured trading decision via the authorized TerminalBroker.
 
     Never includes credentials, account balances, or private keys in the prompt.
-    Handles rate limits, unavailable routes, truncated responses, reasoning-heavy outputs,
-    malformed JSON, and schema validation failures.
+    Never falls back to direct urlopen; fails closed if broker is unavailable.
     """
-    if not api_key:
-        return {"status": "unavailable", "error": "missing_gateway_secret"}
-    if not base_url:
-        return {"status": "unavailable", "error": "missing_gateway_url"}
+    if broker is None:
+        return {"status": "unavailable", "error": "broker_not_configured"}
 
-    endpoint = base_url.rstrip("/") + "/chat/completions"
+    registry = getattr(broker, "registry", None)
+    providers = getattr(registry, "providers", {}) if registry else {}
+    if not providers:
+        return {"status": "unavailable", "error": "no_authorized_providers"}
+
+    pid = provider_id or next(iter(providers.keys()))
+    profile = providers.get(pid)
+    if profile is None or not getattr(profile, "enabled", False):
+        return {"status": "unavailable", "error": "provider_not_authorized"}
+
+    chosen_model = model or next(iter(getattr(profile, "models", {}).keys()), "azworxquant")
+    output_param = getattr(profile, "output_token_parameter", "max_tokens")
+    max_tokens = min(512, getattr(profile, "max_output_tokens", 512))
+
     safe_summary = {
         "symbol": symbol,
         "price": price,
@@ -79,8 +87,8 @@ def request_ai_trading_decision(
         "volatility": market_summary.get("volatility", "normal"),
         "source": market_summary.get("source", "unknown"),
     }
-    payload = {
-        "model": model or "azworxquant",
+    payload: dict[str, Any] = {
+        "model": chosen_model,
         "messages": [
             {
                 "role": "system",
@@ -95,35 +103,33 @@ def request_ai_trading_decision(
                 "content": f"Analyze market observation: {json.dumps(safe_summary)}",
             },
         ],
-        "max_tokens": max_tokens,
-        "temperature": 0.1,
+        output_param: max_tokens,
+    }
+    if getattr(profile, "json_response_format", False):
+        payload["response_format"] = {"type": "json_object"}
+    if getattr(profile, "reasoning_effort", None) is not None:
+        payload["reasoning_effort"] = profile.reasoning_effort
+
+    cfg = session_cfg if session_cfg is not None else {
+        "mode": "configured-external",
+        "external_authorized": True,
+        "paid_authorized": bool(getattr(broker, "paid_authorized", False)),
     }
 
     t0 = time.monotonic()
     try:
-        if transport is not None:
-            raw_resp = transport(endpoint, payload, api_key, timeout)
-        else:
-            req = Request(
-                endpoint,
-                data=json.dumps(payload).encode("utf-8"),
-                headers={
-                    "Content-Type": "application/json",
-                    "Authorization": f"Bearer {api_key}",
-                },
-                method="POST",
-            )
-            with urlopen(req, timeout=timeout) as resp:
-                raw_resp = json.loads(resp.read().decode("utf-8"))
-    except HTTPError as exc:
-        code = getattr(exc, "code", 500)
-        if code == 429:
-            return {"status": "rate_limited", "error": "rate_limit_exceeded", "http_status": 429}
-        return {"status": "error", "error": f"gateway_http_{code}", "http_status": code}
-    except (URLError, TimeoutError, OSError) as exc:
-        return {"status": "unavailable", "error": f"gateway_unreachable: {exc}"}
+        raw_resp = broker(
+            pid,
+            profile.chat_path,
+            json.dumps(payload),
+            session_cfg=cfg,
+            work=work,
+            cycle=cycle,
+        )
     except Exception as exc:
-        return {"status": "error", "error": f"gateway_error: {exc}"}
+        err_msg = str(exc)
+        status = "rate_limited" if "rate_limit" in err_msg or "429" in err_msg else "error"
+        return {"status": status, "error": err_msg}
 
     latency_ms = round((time.monotonic() - t0) * 1000, 1)
     choices = raw_resp.get("choices") if isinstance(raw_resp, dict) else None
@@ -144,7 +150,8 @@ def request_ai_trading_decision(
     return {
         "status": "ok",
         "proposal": proposal.model_dump(),
-        "model": raw_resp.get("model", model or "azworxquant"),
+        "provider_id": pid,
+        "model": raw_resp.get("model", chosen_model),
         "usage": raw_resp.get("usage", {}),
         "latency_ms": latency_ms,
     }

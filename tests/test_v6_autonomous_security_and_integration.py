@@ -226,9 +226,41 @@ class PaperEngineRiskAndAccountingTests(unittest.TestCase):
 
 class AIGatewayAndRunnerTests(unittest.TestCase):
     def test_ai_decision_handles_reasoning_json_and_errors(self):
+        # Fail-closed when broker is None
+        res_none = request_ai_trading_decision(
+            broker=None,
+            symbol="XAU/USD",
+            price="2650.00",
+            market_summary={"trend": "up"},
+        )
+        self.assertEqual(res_none["status"], "unavailable")
+        self.assertEqual(res_none["error"], "broker_not_configured")
+
+        class _FakeProfile:
+            enabled = True
+            chat_path = "/chat/completions"
+            output_token_parameter = "max_tokens"
+            max_output_tokens = 512
+            json_response_format = True
+            reasoning_effort = None
+            models = {"azworxquant": object()}
+
+        class _FakeRegistry:
+            providers = {"gateway": _FakeProfile()}
+
+        class _FakeBroker:
+            registry = _FakeRegistry()
+            paid_authorized = False
+
+            def __init__(self, fn):
+                self._fn = fn
+
+            def __call__(self, provider_id, path, body, *, session_cfg, work, cycle):
+                return self._fn(provider_id, path, body)
+
         # Reasoning-heavy output with fenced JSON
-        def mock_ok(endpoint, payload, api_key, timeout):
-            return {
+        broker_ok = _FakeBroker(
+            lambda pid, path, body: {
                 "model": "azworxquant",
                 "usage": {"total_tokens": 120},
                 "choices": [{
@@ -237,31 +269,25 @@ class AIGatewayAndRunnerTests(unittest.TestCase):
                     }
                 }],
             }
-
+        )
         res = request_ai_trading_decision(
-            base_url="http://localhost:20128/v1",
-            api_key="sk-test",
-            model="azworxquant",
+            broker=broker_ok,
             symbol="XAU/USD",
             price="2650.00",
             market_summary={"trend": "up"},
-            transport=mock_ok,
         )
         self.assertEqual(res["status"], "ok")
         self.assertEqual(res["proposal"]["decision"], "BUY")
 
-        # Rate limit 429
-        def mock_429(endpoint, payload, api_key, timeout):
-            raise HTTPError(endpoint, 429, "Too Many Requests", {}, None)
+        # Rate limit from broker
+        def _raise_429(pid, path, body):
+            raise RuntimeError("rate_limit_exceeded")
 
         res_429 = request_ai_trading_decision(
-            base_url="http://localhost:20128/v1",
-            api_key="sk-test",
-            model="azworxquant",
+            broker=_FakeBroker(_raise_429),
             symbol="XAU/USD",
             price="2650.00",
             market_summary={},
-            transport=mock_429,
         )
         self.assertEqual(res_429["status"], "rate_limited")
 

@@ -288,15 +288,15 @@ def mount_trading(
 
     @app.post("/api/trading/ai-analyze")
     async def ai_analyze(request: Request, body: AIAnalyzeRequest) -> JSONResponse:
-        s = _load_settings(settings_path)
-        api_key = secrets.get("gateway") or secrets.get("ai_api_key") or ""
         ext_auth = bool(getattr(request.app.state, "external_authorized", False))
         if not ext_auth:
             return JSONResponse({"status": "unavailable", "error": "external_not_authorized"})
+        jobs = getattr(request.app.state, "jobs", None)
+        broker = getattr(jobs, "external_broker", None) if jobs is not None else None
+        if broker is None:
+            return JSONResponse({"status": "unavailable", "error": "broker_not_configured"})
         res = request_ai_trading_decision(
-            base_url=s.get("ai_base_url", "http://localhost:20128/v1"),
-            api_key=api_key,
-            model=s.get("ai_combo", "azworxquant"),
+            broker=broker,
             symbol=body.symbol,
             price=body.price,
             market_summary={
