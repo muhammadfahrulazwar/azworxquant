@@ -50,6 +50,25 @@ class ResetRequest(_StrictModel):
     starting_balance: str = Field(default="10000.00", min_length=1, max_length=32)
 
 
+class TickRequest(_StrictModel):
+    symbol: str = Field(default="XAU/USD", min_length=1, max_length=32)
+    price: str = Field(min_length=1, max_length=32)
+
+
+class AIAnalyzeRequest(_StrictModel):
+    symbol: str = Field(default="XAU/USD", min_length=1, max_length=32)
+    price: str = Field(min_length=1, max_length=32)
+    trend: str = Field(default="neutral", max_length=32)
+    volatility: str = Field(default="normal", max_length=32)
+    source: str = Field(default="synthetic-fixture", max_length=64)
+
+
+class RunnerStartRequest(_StrictModel):
+    symbol: str = Field(default="XAU/USD", min_length=1, max_length=32)
+    strategy: str = Field(default="S2", min_length=1, max_length=32)
+    qty: str = Field(default="0.5", min_length=1, max_length=32)
+
+
 class SettingsUpdate(_StrictModel):
     ai_base_url: str = Field(default="http://localhost:20128/v1", max_length=256)
     ai_api_key: str = Field(default="", max_length=256)
@@ -246,10 +265,6 @@ def mount_trading(
     async def clear_emergency_stop() -> JSONResponse:
         return JSONResponse(engine.clear_emergency_stop())
 
-    class TickRequest(_StrictModel):
-        symbol: str = Field(default="XAU/USD", min_length=1, max_length=32)
-        price: str = Field(min_length=1, max_length=32)
-
     @app.post("/api/trading/tick")
     async def market_tick(body: TickRequest) -> JSONResponse:
         p = Decimal(body.price)
@@ -270,13 +285,6 @@ def mount_trading(
             "combo": s.get("ai_combo", "azworxquant"),
             "storage_mode": "session-memory-only",
         })
-
-    class AIAnalyzeRequest(_StrictModel):
-        symbol: str = Field(default="XAU/USD", min_length=1, max_length=32)
-        price: str = Field(min_length=1, max_length=32)
-        trend: str = Field(default="neutral", max_length=32)
-        volatility: str = Field(default="normal", max_length=32)
-        source: str = Field(default="synthetic-fixture", max_length=64)
 
     @app.post("/api/trading/ai-analyze")
     async def ai_analyze(request: Request, body: AIAnalyzeRequest) -> JSONResponse:
@@ -315,11 +323,6 @@ def mount_trading(
         }
 
     runner = AutonomousStrategyRunner(engine, _default_price_provider, config=RunnerConfig())
-
-    class RunnerStartRequest(_StrictModel):
-        symbol: str = Field(default="XAU/USD", min_length=1, max_length=32)
-        strategy: str = Field(default="S2", min_length=1, max_length=32)
-        qty: str = Field(default="0.5", min_length=1, max_length=32)
 
     @app.get("/api/trading/autonomous/status")
     async def autonomous_status() -> JSONResponse:

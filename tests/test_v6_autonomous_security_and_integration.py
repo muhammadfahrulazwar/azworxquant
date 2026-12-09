@@ -13,8 +13,12 @@ import socket
 import threading
 import time
 
-from fastapi import FastAPI
-import uvicorn
+try:
+    from fastapi import FastAPI
+    import uvicorn
+except ModuleNotFoundError:
+    FastAPI = None
+    uvicorn = None
 
 from azworxquant.v6.autonomous_runner import AutonomousStrategyRunner, RunnerConfig
 from azworxquant.v6.paper_engine import EngineConfig, PaperTradingEngine
@@ -22,6 +26,7 @@ from azworxquant.v6.terminal_trading import mount_trading
 from azworxquant.v6.trading_ai import request_ai_trading_decision
 
 
+@unittest.skipIf(FastAPI is None or uvicorn is None, "optional terminal dependencies not installed")
 class CredentialSecurityTests(unittest.TestCase):
     def test_secrets_never_persisted_and_legacy_plaintext_stripped(self):
         with tempfile.TemporaryDirectory() as tmp:
