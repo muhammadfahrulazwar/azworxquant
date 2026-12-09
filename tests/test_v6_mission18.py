@@ -22,7 +22,7 @@ import urllib.request
 
 from azworxquant.v6.admission import require_research_source
 from azworxquant.v6.runtime import DEFAULT_FIXTURE
-from azworxquant.v6.terminal_jobs import Jobs, controlled_root, open_readonly, safe_file
+from azworxquant.v6.terminal_jobs import WALL_LIMIT, Jobs, controlled_root, open_readonly, safe_file
 from azworxquant.v6.terminal_evidence import dataset
 
 REPO = Path(__file__).resolve().parents[1]
@@ -93,7 +93,7 @@ class Client:
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
 
     def call(self, path, body=None, headers=None):
-        data = None if body is None else json.dumps(body).encode()
+        data = body if body is None or isinstance(body, bytes) else json.dumps(body).encode()
         base = {} if data is None else {
             "Origin": self.origin, "X-AQ-Local": "1", "Content-Type": "application/json",
         }
@@ -305,6 +305,8 @@ class TerminalBrowserTests(unittest.TestCase):
             self.skipTest("Playwright and verified chart assets required")
         from playwright.sync_api import expect, sync_playwright
 
+        # Wait through the worker's deadline plus time for the UI to poll its final state.
+        result_timeout = (WALL_LIMIT + 5) * 1000
         with tempfile.TemporaryDirectory() as tmp, live(Path(tmp), ("--bundle", bundle, "--license", license_file)) as (
             origin, token
         ), sync_playwright() as p, p.chromium.launch(**({"channel": os.environ["AQ_PLAYWRIGHT_CHANNEL"]} if os.environ.get("AQ_PLAYWRIGHT_CHANNEL") else {})) as browser:
@@ -325,12 +327,12 @@ class TerminalBrowserTests(unittest.TestCase):
             page.get_by_label("Engine").select_option("stdlib-reference")
             page.get_by_label("Strategy").select_option("S1")
             page.get_by_role("button", name="Start synthetic job").click()
-            page.get_by_role("button", name="Load verified result").click(timeout=16000)
+            page.get_by_role("button", name="Load verified result").click(timeout=result_timeout)
             expect(page.get_by_role("heading", name="Development strategy comparison")).to_be_visible()
             expect(page.locator(".chart canvas").first).to_be_visible()
             page.get_by_role("link", name="Forecasting Lab").click()
             page.get_by_role("button", name="Start synthetic job").click()
-            page.get_by_role("button", name="Load verified result").click(timeout=16000)
+            page.get_by_role("button", name="Load verified result").click(timeout=result_timeout)
             forecast_benchmark = page.locator("section").filter(
                 has=page.get_by_role("heading", name=re.compile(r"^Benchmark "))
             )
@@ -338,7 +340,7 @@ class TerminalBrowserTests(unittest.TestCase):
             expect(moving_average).to_be_visible()
             page.get_by_role("link", name="AI Research Council").click()
             page.get_by_role("button", name="Start synthetic job").click()
-            page.get_by_role("button", name="Load verified result").click(timeout=16000)
+            page.get_by_role("button", name="Load verified result").click(timeout=result_timeout)
             expect(page.get_by_text("PredictionAnalyst", exact=True)).to_be_visible()
             page.get_by_role("link", name="Experiment History").click()
             page.get_by_label("Search jobs").fill("forecast")

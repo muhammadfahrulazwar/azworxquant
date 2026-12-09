@@ -625,7 +625,10 @@ class BrowserTests(unittest.TestCase):
             page = browser.new_page(viewport={"width": 1440, "height": 1000})
             client = Client(origin)
             client.login(token)
-            self.assertEqual(Client(origin).call("/orchestrator", {})[0], 401)
+            # Authentication precedes JSON parsing. An empty POST tests that rejection
+            # without closing a Windows loopback connection with unread payload bytes.
+            self.assertEqual(Client(origin).call("/orchestrator", b""),
+                             (401, {"error": "authentication_required"}))
             # Login tokens rotate on first use; use the authenticated cookie for this browser context.
             cookie, = [cookie for handler in client.opener.handlers if hasattr(handler, "cookiejar")
                        for cookie in handler.cookiejar]

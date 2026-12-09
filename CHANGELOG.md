@@ -5,6 +5,7 @@
 - Consolidated active CI in the owner-selected public AzworxQuant repository; separate snapshot updates are discontinued.
 - Expanded mandatory browser verification to four Linux/Windows Python 3.12/3.13 lanes with sanitized diagnostics, audited dependencies and synthetic parity.
 - Stabilized the slow loopback timeout fixture without changing production deadlines or limits. Final hosted matrix acceptance remains pending.
+- Aligned browser result waits with the synthetic worker deadline and used a bodyless POST to verify unauthenticated orchestrator rejection on Windows.
 
 ## V6.1 Mission 27F
 
