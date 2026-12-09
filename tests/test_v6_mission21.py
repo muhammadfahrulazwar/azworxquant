@@ -230,9 +230,37 @@ class TerminalTests(unittest.TestCase):
             page.goto(origin + "/#" + token)
             page.get_by_role("link", name="Research Orchestrator", exact=True).click()
             launch = page.get_by_role("button", name="Start synthetic session")
+            # Reproduce the transient 409 independently of Windows checkpoint timing.
+            # The polling request is read-only and the real session must still finish.
+            transient = {"job": None, "status_reads": 0}
+
+            def checkpoint_route(route):
+                response = route.fetch()
+                if transient["job"] is None and response.ok:
+                    data = response.json()
+                    if data["job"]["state"] in ("queued", "running"):
+                        transient["job"] = data["job"]
+                        route.fulfill(status=409, json={"error": "artifact_integrity_failed"})
+                        return
+                route.fulfill(response=response)
+
+            def status_route(route):
+                job = transient["job"]
+                if job and route.request.url.endswith("/jobs/" + job["id"]) and not transient["status_reads"]:
+                    transient["status_reads"] += 1
+                    route.fulfill(json=job)
+                else:
+                    route.continue_()
+
+            page.route("**/api/v1/orchestrator/*", checkpoint_route)
+            page.route("**/api/v1/jobs/*", status_route)
             launch.click()
             # Allow the configured 25-second session plus supervisor startup and polling.
             expect(page.get_by_text("maximum_cycle_count", exact=True)).to_be_visible(timeout=35000)
+            self.assertIsNotNone(transient["job"], "transient checkpoint conflict was not exercised")
+            self.assertEqual(transient["status_reads"], 1)
+            page.unroute("**/api/v1/orchestrator/*", checkpoint_route)
+            page.unroute("**/api/v1/jobs/*", status_route)
             expect(page.get_by_role("heading", name="Verified strategy comparisons")).to_be_visible()
             expect(page.locator(".chart canvas").first).to_be_visible()
             self.capture(page, "completed")

@@ -2,6 +2,7 @@
 import base64
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from copy import deepcopy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.util import find_spec
 import json
@@ -19,6 +20,7 @@ from unittest.mock import patch
 from azworxquant.v6 import forecast_lab, orchestrator, research_evidence, terminal_worker
 from azworxquant.v6.ai_gateway import AIGateway, AttemptError, OpenAICompatibleAdapter, ResearchInput, load_registry
 from azworxquant.v6.prediction import verified_predictions
+from azworxquant.v6.learning import verified_episodes
 from azworxquant.v6.terminal_broker import TerminalBroker, accounting_history, build_gateway_config
 from test_v6_mission18 import Client, poll, require_terminal
 from test_v6_mission22b import _fake_external_transport, _write_gateway_config
@@ -443,6 +445,24 @@ class BrokerTests(unittest.TestCase):
                 row, = accounting_history(root / "jobs.sqlite", name)
                 self.assertEqual(row["reported_cost_nano_usd"], expected)
 
+    def test_optional_cost_receipt_still_enforces_free_budget(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            path = profile(root, 512)
+
+            def exchange(*args):
+                reply = json.loads(response(*args))
+                reply.pop("reported_cost_nano_usd", None)
+                reply["usage"]["cost"] = "fixture-cost"
+                return json.dumps(reply).replace('"fixture-cost"', "1e-400").encode()
+
+            broker = TerminalBroker(path, {"mock-a": "fixture-secret"}, transport=exchange)
+            with self.assertRaisesRegex(AttemptError, "provider_usage_overage"):
+                broker("mock-a", "/chat/completions", exact_body(), session_cfg=SPEC, work=root / "job", cycle=1)
+            row, = accounting_history(root / "jobs.sqlite", "job")
+            self.assertEqual(row["reported_cost_nano_usd"], 1)
+            self.assertEqual(row["usage_state"], "overage")
+
     def test_missing_usage_is_not_zero_and_invalid_reasoning_latches(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)
@@ -511,7 +531,7 @@ class BrokerTests(unittest.TestCase):
 
 
 @contextmanager
-def terminal(root, bundle=None, license_path=None, *, transport=response, output_limits=None):
+def terminal(root, bundle=None, license_path=None, *, transport=response, output_limits=None, evaluator_output=None):
     import uvicorn
     from azworxquant.v6.terminal import create_app
 
@@ -525,6 +545,13 @@ def terminal(root, bundle=None, license_path=None, *, transport=response, output
     cfg["providers"][0]["api_key_env_var"] = "AQ_M27_TEST_SECRET"
     if output_limits:
         cfg["providers"][0].update(zip(("max_output_tokens", "proposal_max_output_tokens"), output_limits))
+    if evaluator_output is not None:
+        base = cfg["providers"][0]
+        base["credential_boundary"] = "loopback-council"
+        evaluator = deepcopy(base)
+        evaluator.update(id="mock-evaluator", max_output_tokens=evaluator_output, proposal_max_output_tokens=None)
+        cfg["providers"].append(evaluator)
+        cfg["routes"]["Evaluator"] = [{"provider": evaluator["id"], "model": "test-model"}]
     path.write_text(json.dumps(cfg))
     app = create_app(root / "jobs", port=port, bootstrap_token=token, provider_config=path,
                      bundle=Path(bundle) if bundle else None, license_path=Path(license_path) if license_path else None,
@@ -651,6 +678,10 @@ class BrowserTests(unittest.TestCase):
         reject_proposal = threading.Event()
 
         def transport(provider, path, secret, body):
+            request = json.loads(body)
+            if request["messages"][0]["content"].startswith("Research only. Role: Evaluator."):
+                self.assertEqual(provider.id, "mock-evaluator")
+                self.assertEqual(request["max_tokens"], 2048)
             raw = reasoning_response(provider, path, secret, body)
             scoped = json.loads(json.loads(body)["messages"][1]["content"])
             if not reject_proposal.is_set() or "candidate_grid" not in scoped:
@@ -663,7 +694,7 @@ class BrowserTests(unittest.TestCase):
             return json.dumps(reply).encode()
 
         with TemporaryDirectory() as temp, terminal(
-                Path(temp), bundle, license_path, transport=transport, output_limits=(1024, 2048)
+                Path(temp), bundle, license_path, transport=transport, output_limits=(1024, 2048), evaluator_output=2048
         ) as (origin, token), \
                 sync_playwright() as playwright, playwright.chromium.launch(**options) as browser:
             page = browser.new_page(viewport={"width": 1440, "height": 1000})
@@ -729,6 +760,12 @@ class BrowserTests(unittest.TestCase):
             self.assertEqual(phases["validation"]["status"], "completed")
             self.assertEqual(phases["experiment"]["status"], "completed")
             self.assertEqual(phases["reflection"]["status"], "completed")
+            self.assertEqual(data["broker_accounting"][5]["provider"], "mock-evaluator")
+            self.assertTrue(all(row["provider"] == "mock-a"
+                                for index, row in enumerate(data["broker_accounting"]) if index != 5))
+            memory = Path(temp) / "jobs" / job["id"] / "memory.sqlite"
+            self.assertIn(phases["reflection"]["output"]["episode_id"],
+                          {episode["episode_id"] for episode in verified_episodes(memory)})
             save_evidence("complete-cycle", data)
             for label, width, height in (("desktop", 1440, 1000), ("mobile", 390, 844)):
                 page.set_viewport_size({"width": width, "height": height})
