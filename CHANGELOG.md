@@ -2,6 +2,9 @@
 
 ## V6.1 Mission 28 (2026-12-09)
 
+- Included verified development outcomes from earlier cycles in the next Council proposal's evidence.
+- Aligned the Strategy Research Lab browser test with the existing batch runtime budget.
+
 - Added optional profile-bound reasoning effort to the OpenAI-compatible Council gateway.
 - Added import of operator-reviewed BLS schedule HTML with digest validation and a local acquisition timestamp.
 - Included matched-horizon statistical forecasts and their SQLite journal in the synthetic benchmark command.

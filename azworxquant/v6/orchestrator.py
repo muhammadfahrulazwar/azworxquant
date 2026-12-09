@@ -646,7 +646,17 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
             raise Stop("required_evidence_unavailable")
         causal_memory = [{"episode": item["episode"], "session": item["source_session"],
                           **item["development"]} for item in memory]
-        citations = refs + [item["id"] for item in memory]
+        feedback = []
+        if cfg.mode in ("configured-external", "configured-mock") and "memory" in cfg.enabled_evidence:
+            for prior in history:
+                if prior["stage"] != "reflection" or prior["status"] != "completed":
+                    continue
+                batch = read_batch(root, record("experiment", prior["cycle"])["output"]["batch"])
+                trial = intel.development_trial(batch, market)
+                if trial != prior["output"]["development"]:
+                    raise Stop("integrity_validation_failed")
+                feedback.append((prior["id"], trial))
+        citations = refs + [item["id"] for item in memory] + [ref for ref, _ in feedback]
         citation_sources = [{"source": "features", "bars": market["bars"],
                              "structure_events": len(market["structure"])}]
         if "id" in macro_record:
@@ -654,6 +664,10 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
         if "id" in forecast_record:
             citation_sources.append({"source": "forecast", "resolved": forecast.get("resolved", 0)})
         citation_sources.extend({"source": "development memory", "episode": item["episode"]} for item in memory)
+        citation_sources.extend({
+            "source": "prior cycle development", "parameters": trial["parameters"],
+            "net_pnl_usd": trial["net_pnl_usd"], "closed_trades": trial["closed_trades"],
+        } for _, trial in feedback)
         proposal_evidence = {
             key: {**source, "reference": ref}
             for (key, ref), source in zip(evidence_ids(citations).items(), citation_sources, strict=True)
