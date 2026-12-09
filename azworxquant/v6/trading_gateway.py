@@ -181,16 +181,17 @@ class MT5Connector(BaseConnector):
                     )
             info = mt5.account_info()
             summary = {}
-            is_demo = True
-            if info is not None:
-                is_demo = getattr(info, "trade_mode", 0) == 0  # ACCOUNT_TRADE_MODE_DEMO == 0
+            is_demo = (info is not None and getattr(info, "trade_mode", None) == 0
+                       and str(getattr(info, "login", "")) == self.login
+                       and getattr(info, "server", None) == self.server)
+            if is_demo:
                 summary = {
                     "login": getattr(info, "login", self.login),
                     "server": getattr(info, "server", self.server),
                     "balance": str(getattr(info, "balance", "0")),
                     "equity": str(getattr(info, "equity", "0")),
                     "currency": getattr(info, "currency", "USD"),
-                    "trade_mode": "DEMO" if is_demo else "LIVE_BLOCKED",
+                    "trade_mode": "DEMO",
                 }
             mt5.shutdown()
             if not is_demo:
@@ -200,7 +201,7 @@ class MT5Connector(BaseConnector):
                     kind=self.kind,
                     connected=False,
                     mode="unavailable",
-                    status_text="Live MT5 account blocked (fail-closed)",
+                    status_text="Configured demo account could not be verified",
                     capabilities=caps,
                     account_summary=summary,
                     error="Only MT5 Demo accounts are permitted in V6 MVP.",
@@ -430,8 +431,7 @@ class SyntheticMarketAdapter:
         }
 
 
-def fetch_ccxt_public_quote(exchange_id: str, symbol: str, *, testnet: bool = True) -> dict[str, Any]:
-    """Fetch authorized public ticker from CCXT exchange with explicit provenance."""
+def _ccxt_public_exchange(exchange_id: str, testnet: bool):
     import ccxt  # type: ignore
 
     cls = getattr(ccxt, exchange_id.lower().strip())
@@ -440,23 +440,54 @@ def fetch_ccxt_public_quote(exchange_id: str, symbol: str, *, testnet: bool = Tr
         "options": {"defaultType": "spot", "fetchMarkets": {"types": ["spot"]}},
     })
     exchange.has["fetchCurrencies"] = False
-    if testnet and hasattr(exchange, "set_sandbox_mode"):
+    if testnet:
         exchange.set_sandbox_mode(True)
+    return exchange
+
+
+def fetch_ccxt_public_quote(exchange_id: str, symbol: str, *, testnet: bool = True) -> dict[str, Any]:
+    """Fetch authorized public ticker from CCXT exchange with explicit provenance."""
+    exchange = _ccxt_public_exchange(exchange_id, testnet)
     ticker = exchange.fetch_ticker(symbol)
     last = ticker.get("last") or ticker.get("close") or ticker.get("bid")
-    if last is None:
-        raise ValueError(f"No price returned by {exchange_id} for {symbol}")
-    bid = ticker.get("bid") or last
-    ask = ticker.get("ask") or last
+    bid = ticker.get("bid")
+    ask = ticker.get("ask")
+    for number in (last, bid, ask):
+        if number is not None and (not Decimal(str(number)).is_finite() or Decimal(str(number)) <= 0):
+            raise ValueError("invalid public quote")
+    if last is None or (bid is not None and ask is not None and Decimal(str(bid)) > Decimal(str(ask))):
+        raise ValueError("missing or crossed public quote")
     return {
         "symbol": symbol,
         "price": str(last),
-        "bid": str(bid),
-        "ask": str(ask),
+        "bid": str(bid) if bid is not None else None,
+        "ask": str(ask) if ask is not None else None,
         "timestamp_utc": _utc_now(),
         "source": f"ccxt:{exchange_id}:{'testnet' if testnet else 'public-readonly'}",
         "provenance": "ccxt-public-ticker",
         "synthetic": False,
+    }
+
+
+def fetch_binance_last_closed_bar() -> dict[str, Any]:
+    """Read only the latest closed one-minute BTC/USDT bar from Binance spot."""
+    exchange = _ccxt_public_exchange("binance", False)
+    rows = exchange.fetch_ohlcv("BTC/USDT", "1m", limit=2)
+    now = datetime.now(timezone.utc)
+    closed = [row for row in rows if row[0] + 60_000 <= int(now.timestamp() * 1000)]
+    if not closed:
+        raise ValueError("no closed public bar")
+    timestamp, *values = max(closed, key=lambda row: row[0])
+    opening, high, low, close, volume = (Decimal(str(value)) for value in values)
+    if (timestamp % 60_000 or not all(value.is_finite() for value in (opening, high, low, close, volume))
+            or not 0 < low <= min(opening, close) <= max(opening, close) <= high or volume < 0):
+        raise ValueError("invalid public bar")
+    return {
+        "symbol": "BTC/USDT", "timeframe": "1m",
+        "start_utc": datetime.fromtimestamp(timestamp / 1000, timezone.utc).isoformat(),
+        "observed_utc": now.isoformat(),
+        "open": str(opening), "high": str(high), "low": str(low), "close": str(close), "volume": str(volume),
+        "source": "ccxt:binance:public-readonly", "provenance": "ccxt-public-ohlcv",
     }
 
 
@@ -472,7 +503,9 @@ def fetch_mt5_demo_quote(connector: MT5Connector, symbol: str) -> dict[str, Any]
         raise RuntimeError(f"MT5 initialize failed: {mt5.last_error()}")
     try:
         info = mt5.account_info()
-        if info is None or getattr(info, "trade_mode", 1) != 0:
+        if (info is None or getattr(info, "trade_mode", None) != 0
+                or str(getattr(info, "login", "")) != connector.login
+                or getattr(info, "server", None) != connector.server):
             raise RuntimeError("MT5 account is not a verified DEMO account")
         mt5_sym = symbol.replace("/", "")
         tick = mt5.symbol_info_tick(mt5_sym)

@@ -232,8 +232,6 @@
 
       const feedSelect = el("select", { id: "aq-feed-select" }, [
         el("option", { value: "synthetic", text: "Synthetic Deterministic Fixture" }),
-        el("option", { value: "ccxt", text: "CCXT Public/Testnet Ticker" }),
-        el("option", { value: "mt5", text: "MT5 Local Demo Tick" }),
       ]);
       feedSelect.value = autoStatus.feed_source || "synthetic";
 
@@ -253,6 +251,18 @@
             quoteStatus.textContent = `${q.symbol} @ ${q.price} (${q.source}, ${q.timestamp_utc})`;
           } catch {
             quoteStatus.textContent = "Binance public ticker unavailable";
+          }
+        },
+      });
+      const barButton = el("button", {
+        text: "Read Binance 1m Closed Bar",
+        onclick: async () => {
+          quoteStatus.textContent = "Reading latest closed spot bar…";
+          try {
+            const b = await api("/api/trading/market-bar/binance");
+            quoteStatus.textContent = `${b.symbol} ${b.start_utc} · O ${b.open} H ${b.high} L ${b.low} C ${b.close} V ${b.volume}`;
+          } catch {
+            quoteStatus.textContent = "Binance closed bar unavailable";
           }
         },
       });
@@ -353,17 +363,8 @@
             el("button", {
               text: "Close Position",
               onclick: async () => {
-                const closeSide = p.side === "BUY" ? "SELL" : "BUY";
-                await api("/api/trading/signal", {
-                  method: "POST",
-                  body: JSON.stringify({
-                    symbol: p.symbol,
-                    decision: closeSide,
-                    price: p.current_price,
-                    qty: p.qty,
-                    strategy: p.strategy || "S2",
-                    reason: "Operator close position",
-                  }),
+                await api(`/api/trading/positions/${encodeURIComponent(p.position_id)}/close`, {
+                  method: "POST", body: "{}",
                 });
                 renderTradingTerminal(container);
               },
@@ -407,6 +408,7 @@
           posTable,
           el("h3", { text: "Broker & Exchange Connectors" }),
           quoteButton,
+          barButton,
           quoteStatus,
           connTable,
           el("h3", { text: "Recent Orders & Intents" }),

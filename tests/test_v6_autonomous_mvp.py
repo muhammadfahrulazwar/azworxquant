@@ -41,6 +41,67 @@ class TradingGatewayTests(unittest.TestCase):
 
 
 class PaperTradingEngineTests(unittest.TestCase):
+    def test_retries_and_protective_exits_preserve_the_right_lot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "paper.sqlite3"
+            engine = PaperTradingEngine(path, EngineConfig(allow_short=False))
+            engine.set_operating_mode("semi-auto")
+            first = engine.submit_signal(
+                symbol="XAU/USD", decision="BUY", price=Decimal("2000"), qty=Decimal("0.5"),
+                client_order_id="pending-1",
+            )
+            order_id = first["order_id"]
+            self.assertEqual(engine.approve_order(order_id, Decimal("NaN"))["status"], "rejected")
+            self.assertEqual(engine.get_summary()["orders"][0]["status"], "PENDING_APPROVAL")
+            self.assertEqual(engine.approve_order(order_id)["order_id"], order_id)
+            self.assertEqual(engine.approve_order(order_id)["status"], "not_found")
+
+            engine.set_operating_mode("autonomous")
+            signal = dict(symbol="XAU/USD", decision="BUY", price=Decimal("2000"), qty=Decimal("0.4"),
+                          stop_loss=Decimal("1950"), client_order_id="protected-1")
+            engine.submit_signal(**signal)
+            self.assertEqual(engine.submit_signal(**signal)["status"], "duplicate_ignored")
+            positions = engine.get_summary()["open_positions"]
+            protected = next(p for p in positions if p["stop_loss"])
+            unprotected = next(p for p in positions if not p["stop_loss"])
+            exit_item, = engine.check_protective_exits("XAU/USD", Decimal("1940"))
+            self.assertEqual(exit_item["position_id"], protected["position_id"])
+            self.assertEqual(exit_item["result"]["status"], "filled")
+            self.assertEqual(engine.check_protective_exits("XAU/USD", Decimal("1940")), [])
+
+            sell = engine.submit_signal(
+                symbol="XAU/USD", decision="SELL", price=Decimal("2000"), qty=Decimal("1"),
+                client_order_id="oversized-close",
+            )
+            self.assertEqual(sell["status"], "filled")
+            summary = PaperTradingEngine(path).get_summary()
+            recorded = next(o for o in summary["orders"] if o["client_order_id"] == "oversized-close")
+            self.assertEqual(recorded["qty"], "0.5")
+            self.assertEqual(recorded["fee"], "0.4999")
+            self.assertEqual(summary["open_positions"], [])
+            self.assertIn(unprotected["position_id"], {p["position_id"] for p in summary["closed_positions"]})
+            engine.emergency_stop()
+            reset = engine.reset_account()
+            self.assertTrue(reset["emergency_stopped"])
+            self.assertEqual(reset["operating_mode"], "manual")
+
+    def test_drawdown_blocks_new_exposure_and_allows_exit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = PaperTradingEngine(Path(tmp) / "paper.sqlite3", EngineConfig(allow_short=False))
+            engine.set_operating_mode("autonomous")
+            initial = engine.submit_signal(
+                symbol="XAU/USD", decision="BUY", price=Decimal("2000"), qty=Decimal("1"),
+            )
+            self.assertEqual(initial["status"], "filled")
+            engine.mark_to_market("XAU/USD", Decimal("400"))
+            self.assertGreaterEqual(Decimal(engine.get_summary()["drawdown_pct"]), Decimal("15"))
+            rejected = engine.submit_signal(
+                symbol="XAU/USD", decision="BUY", price=Decimal("400"), qty=Decimal("1"),
+            )
+            self.assertEqual(rejected["reason"], "Maximum drawdown limit reached")
+            position, = engine.get_summary()["open_positions"]
+            self.assertEqual(engine.close_position(position["position_id"])["status"], "filled")
+
     def test_manual_semi_auto_autonomous_lifecycle_and_restart(self):
         with tempfile.TemporaryDirectory() as tmp:
             db_path = Path(tmp) / "paper.sqlite3"

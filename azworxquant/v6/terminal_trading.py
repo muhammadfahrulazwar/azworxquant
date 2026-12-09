@@ -23,6 +23,7 @@ from azworxquant.v6.trading_gateway import (
     PaperConnector,
     SolanaRPCConnector,
     SyntheticMarketAdapter,
+    fetch_binance_last_closed_bar,
     fetch_ccxt_public_quote,
     fetch_mt5_demo_quote,
 )
@@ -181,11 +182,17 @@ def mount_trading(
 
     @app.post("/api/trading/signal")
     async def submit_signal(body: SignalRequest) -> JSONResponse:
+        try:
+            price, qty = Decimal(body.price), Decimal(body.qty)
+            if not all(value.is_finite() and value > 0 for value in (price, qty)):
+                raise ValueError()
+        except (InvalidOperation, ValueError):
+            return JSONResponse({"error": "invalid_price_or_quantity"}, status_code=400)
         res = engine.submit_signal(
             symbol=body.symbol,
             decision=body.decision,
-            price=Decimal(body.price),
-            qty=Decimal(body.qty),
+            price=price,
+            qty=qty,
             strategy=body.strategy,
             reason=body.reason,
             client_order_id=body.client_order_id,
@@ -194,9 +201,19 @@ def mount_trading(
 
     @app.post("/api/trading/approve")
     async def approve_order(body: ApproveRequest) -> JSONResponse:
-        price = Decimal(body.current_price) if body.current_price else None
+        try:
+            price = Decimal(body.current_price) if body.current_price else None
+            if price is not None and (not price.is_finite() or price <= 0):
+                raise ValueError()
+        except (InvalidOperation, ValueError):
+            return JSONResponse({"error": "invalid_market_price"}, status_code=400)
         res = engine.approve_order(body.order_id, current_price=price)
         return JSONResponse({"result": res, "summary": engine.get_summary()})
+
+    @app.post("/api/trading/positions/{position_id}/close")
+    async def close_position(position_id: str) -> JSONResponse:
+        result = engine.close_position(position_id)
+        return JSONResponse({"result": result, "summary": engine.get_summary()})
 
     @app.post("/api/trading/emergency-stop")
     async def emergency_stop() -> JSONResponse:
@@ -206,12 +223,15 @@ def mount_trading(
 
     @app.post("/api/trading/reset")
     async def reset_account(body: ResetRequest) -> JSONResponse:
-        if step_lock.locked():
-            return JSONResponse({"error": "ai_step_in_progress"}, status_code=409)
-        return JSONResponse(engine.reset_account(Decimal(body.starting_balance)))
+        if step_lock.locked() or runner.status()["state"] != "stopped":
+            return JSONResponse({"error": "runner_busy"}, status_code=409)
+        try:
+            return JSONResponse(engine.reset_account(Decimal(body.starting_balance)))
+        except (InvalidOperation, ValueError):
+            return JSONResponse({"error": "invalid_starting_balance"}, status_code=400)
 
     @app.get("/api/trading/connectors")
-    async def list_connectors() -> JSONResponse:
+    def list_connectors() -> JSONResponse:
         s = _load_settings(settings_path)
         connectors = [
             PaperConnector(starting_balance=Decimal(s.get("starting_balance", "10000.00"))).status().to_dict(),
@@ -287,8 +307,11 @@ def mount_trading(
 
     @app.post("/api/trading/tick")
     async def market_tick(body: TickRequest) -> JSONResponse:
-        p = Decimal(body.price)
-        engine.mark_to_market(body.symbol, p)
+        try:
+            p = Decimal(body.price)
+            engine.mark_to_market(body.symbol, p)
+        except (InvalidOperation, ValueError):
+            return JSONResponse({"error": "invalid_market_price"}, status_code=400)
         exits = engine.check_protective_exits(body.symbol, p)
         return JSONResponse({"status": "ok", "protective_exits": exits, "summary": engine.get_summary()})
 
@@ -341,40 +364,35 @@ def mount_trading(
             return JSONResponse(await to_thread(advise, body.symbol, body.price, body.source))
 
     @app.get("/api/trading/market-quote/binance")
-    def binance_quote():
+    def binance_quote(testnet: bool = False):
         try:
-            return fetch_ccxt_public_quote("binance", "BTC/USDT", testnet=False)
+            return fetch_ccxt_public_quote("binance", "BTC/USDT", testnet=testnet)
         except Exception:
             return JSONResponse({"error": "binance_public_quote_unavailable"}, status_code=503)
 
-    synthetic_adapter = SyntheticMarketAdapter()
-    selected_feed = {"source": "synthetic"}
+    @app.get("/api/trading/market-bar/binance")
+    def binance_bar():
+        try:
+            return fetch_binance_last_closed_bar()
+        except Exception:
+            return JSONResponse({"error": "binance_public_bar_unavailable"}, status_code=503)
 
-    def _selectable_price_provider(symbol: str) -> dict[str, Any]:
-        src = selected_feed["source"]
+    @app.get("/api/trading/market-quote/mt5")
+    def mt5_quote():
         s = _load_settings(settings_path)
-        if src == "ccxt":
-            return fetch_ccxt_public_quote(
-                s.get("ccxt_exchange", "binance"),
-                symbol,
-                testnet=bool(s.get("ccxt_testnet", True)),
-            )
-        if src == "mt5":
-            mt5_conn = MT5Connector(
-                login=s.get("mt5_login", ""),
-                server=s.get("mt5_server", ""),
-                password=secrets.get("mt5_password", ""),
-            )
-            return fetch_mt5_demo_quote(mt5_conn, symbol)
-        return synthetic_adapter.fetch_quote(symbol)
+        connector = MT5Connector(login=s.get("mt5_login", ""), server=s.get("mt5_server", ""),
+                                 password=secrets.get("mt5_password", ""))
+        try:
+            return fetch_mt5_demo_quote(connector, "XAU/USD")
+        except Exception:
+            return JSONResponse({"error": "mt5_demo_quote_unavailable"}, status_code=503)
 
-    runner = AutonomousStrategyRunner(engine, _selectable_price_provider, config=RunnerConfig())
+    synthetic_adapter = SyntheticMarketAdapter()
+    runner = AutonomousStrategyRunner(engine, synthetic_adapter.fetch_quote, config=RunnerConfig())
 
     @app.get("/api/trading/autonomous/status")
     async def autonomous_status() -> JSONResponse:
-        st = runner.status()
-        st["feed_source"] = selected_feed["source"]
-        return JSONResponse(st)
+        return JSONResponse({**runner.status(), "feed_source": "synthetic"})
 
     @app.post("/api/trading/autonomous/start")
     async def autonomous_start(body: RunnerStartRequest) -> JSONResponse:
@@ -397,7 +415,6 @@ def mount_trading(
                 status, _, _ = gateway_state()
                 if not status["connected"] or not status["free_only"]:
                     return JSONResponse({"error": "free_gateway_not_ready"}, status_code=409)
-                selected_feed["source"] = "synthetic"
                 prior_mode = engine.get_summary()["operating_mode"]
                 engine.set_operating_mode("autonomous")
                 try:
@@ -410,7 +427,8 @@ def mount_trading(
                     if not summary["emergency_stopped"] and summary["operating_mode"] == "autonomous":
                         engine.set_operating_mode(prior_mode)
                 return JSONResponse({"step": step, "runner": runner.status()})
-        selected_feed["source"] = body.feed_source
+        if body.feed_source != "synthetic":
+            return JSONResponse({"error": "forward_paper_not_admitted"}, status_code=409)
         return JSONResponse(runner.start(symbol=body.symbol, strategy=body.strategy, qty=qty))
 
     @app.post("/api/trading/autonomous/pause")
