@@ -64,7 +64,7 @@ class GatewayTests(unittest.TestCase):
         return {"experiment_id": exp, "dataset": DATASET, "synthetic_authorized": True,
                 "provenance_source": "approved-synthetic-fixture", "prior_episodes": [],
                 "strategy": "S1", "status": "unvalidated",
-                "record": {"observe": {}, "evaluate": {"private": "/home/owner/holdout.csv"}}}
+                "record": {"observe": {}, "evaluate": {"private": "/fixture-only/holdout.csv"}}}
 
     def test_registry_is_immutable_and_legacy_config_loads(self):
         legacy = ROOT / "configs" / "ai_provider.example.json"
@@ -123,7 +123,7 @@ class GatewayTests(unittest.TestCase):
             self.assertEqual(secret, KEYS[f"AZWORX_CUSTOM_{letter.upper()}_API_KEY"])
             self.assertEqual(json.loads(body)["model"], f"example/model-{letter}")
             self.assertNotIn(b"holdout", body)
-            self.assertNotIn(b"/home/owner", body)
+            self.assertNotIn(b"/fixture-only", body)
             self.assertNotIn(secret.encode(), body)
 
     def test_fabricated_flags_without_verified_runtime_evidence_are_blocked(self):

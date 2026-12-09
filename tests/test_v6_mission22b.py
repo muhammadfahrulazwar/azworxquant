@@ -598,7 +598,7 @@ class Mission22BTests(unittest.TestCase):
                         page.locator("form button").first.click()
                         page.get_by_text("Provider Settings").click()
                         page.get_by_label("API Base URL").fill(gw_url)
-                        page.get_by_label("API Key (session-only)").fill("sk-edge-session-secret")
+                        page.get_by_label("API Key (session-only)").fill("fixture-credential-for-edge")
                         page.get_by_role("button", name="Test Connection").click()
                         page.get_by_text("Connection OK (route: auto)").wait_for(timeout=5000)
                         page.get_by_role("button", name="Save & Connect").click()
@@ -611,7 +611,7 @@ class Mission22BTests(unittest.TestCase):
                         page.locator(".session-progress").get_by_text("completed").wait_for(timeout=15000)
                         browser.close()
                     saved_cfg = (root / "gateway_provider.json").read_text(encoding="utf-8")
-                    self.assertNotIn("sk-edge-session-secret", saved_cfg)
+                    self.assertNotIn("fixture-credential-for-edge", saved_cfg)
                 finally:
                     server.should_exit = True
                     thread.join(timeout=5)
@@ -697,7 +697,7 @@ class Mission22BTests(unittest.TestCase):
                     f"{origin}/api/v1/providers/connect",
                     origin,
                     method="POST",
-                    payload={"base_url": gw_url, "secret": "sk-fresh-connect-secret", "tier": "free"},
+                    payload={"base_url": gw_url, "secret": "fixture-credential-for-connect", "tier": "free"},
                 )
                 self.assertEqual(conn_status, 200)
                 self.assertEqual(app.state.jobs.research_sources.get("provider"), str((root / "gateway_provider.json").resolve()))
@@ -884,7 +884,7 @@ class Mission22BTests(unittest.TestCase):
                         page.locator("form button").first.click()
                         page.get_by_text("Provider Settings").click()
                         page.get_by_label("API Base URL").fill(gw_url)
-                        page.get_by_label("API Key (session-only)").fill("sk-edge-session-secret")
+                        page.get_by_label("API Key (session-only)").fill("fixture-credential-for-edge")
                         page.get_by_role("button", name="Test Connection").click()
                         page.get_by_text("Connection OK (route: auto)").wait_for(timeout=5000)
                         page.get_by_text("Advanced Settings", exact=True).click()
@@ -899,7 +899,7 @@ class Mission22BTests(unittest.TestCase):
                         page.locator(".session-progress").get_by_text("completed").wait_for(timeout=15000)
                         browser.close()
                     saved_cfg = (root / "gateway_provider.json").read_text(encoding="utf-8")
-                    self.assertNotIn("sk-edge-session-secret", saved_cfg)
+                    self.assertNotIn("fixture-credential-for-edge", saved_cfg)
                     self.assertEqual(json.loads(saved_cfg)["providers"][0]["timeout_seconds"], 45)
                 finally:
                     server.should_exit = True
@@ -987,7 +987,7 @@ class Mission22BTests(unittest.TestCase):
                     f"{origin}/api/v1/providers/connect",
                     origin,
                     method="POST",
-                    payload={"base_url": gw_url, "secret": "sk-fresh-connect-secret", "tier": "free",
+                    payload={"base_url": gw_url, "secret": "fixture-credential-for-connect", "tier": "free",
                              "model": "azworxquant", "response_models": ["tinsel-alpha-free", "fallback-model"],
                              "max_output_tokens": 900, "proposal_max_output_tokens": 1800,
                              "output_token_parameter": "max_completion_tokens"},
@@ -1030,7 +1030,7 @@ class Mission22BTests(unittest.TestCase):
                 self.assertIsNotNone(council["suggestion"])
                 self.assertTrue(any(row["stage"] == "experiment" and row["status"] == "completed"
                                     for row in trace_resp["trace"]))
-                self.assertNotIn("sk-fresh-connect-secret", (root / "gateway_provider.json").read_text())
+                self.assertNotIn("fixture-credential-for-connect", (root / "gateway_provider.json").read_text())
             finally:
                 server.should_exit = True
                 thread.join(timeout=5)

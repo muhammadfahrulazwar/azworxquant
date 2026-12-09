@@ -87,3 +87,7 @@ Permintaan tunggal memilih `subq-savant-1.4-free` secara otomatis. Broker mencat
 Initialization, provenance, observations, features, macro, dan forecast selesai. Nol dari tujuh peran Council selesai. Pemilihan kandidat nyata, pemetaan sitasi, validasi proposal, eksperimen, evaluasi, kritik, dan refleksi belum tercapai. Setelah reload di Edge, histori memuat satu job dengan alasan berhenti `response_truncated` dan nol siklus selesai, sesuai SQLite yang dibuka ulang secara read-only. Tidak ada percobaan ulang otomatis. Terminal sementara ditutup setelah verifikasi.
 
 [Bukti lengkap](../v6/MISSION_27B_EVIDENCE.json)
+
+## Status penerimaan setelah Mission 27C
+
+Penerimaan real-provider Mission 27B tetap **PENDING**. Hasil percobaan di atas merupakan bukti historis. Mission 27C hanya menjalankan audit lokal, regresi sintetis, dan pemeriksaan browser dengan mock. [Laporan Mission 27C](AZWORXQUANT_V6_1_MISSION_27C_IMPLEMENTATION_REPORT.md)

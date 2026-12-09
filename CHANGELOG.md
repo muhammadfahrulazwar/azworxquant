@@ -1,5 +1,9 @@
 # Changelog
 
+## V6.1 Mission 27C
+
+- Added staged and CI privacy checks, a source-only review export, portable fixtures, and a public-hosted synthetic CI template. Publication and Mission 27B real-provider acceptance remain pending.
+
 ## Mission 27B verification from 18f2cf0
 
 - Passed 332 Windows tests with mandatory Edge and 14 skips after scoping the forecast browser assertion to its benchmark panel. Recorded the real-provider stop on MacroAnalyst truncation with 2,113 reconciled tokens and USD 0 in the 9Router ledger.
