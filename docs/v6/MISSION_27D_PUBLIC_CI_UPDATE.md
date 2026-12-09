@@ -1,5 +1,7 @@
 # Mission 27D — Pembaruan snapshot CI dari cabang privat
 
+> **Historis / tidak aktif sejak 9 Desember 2026.** Pemilik memilih repository `azworxquant` sebagai satu-satunya repository pengembangan dan CI aktif. Jangan menerapkan prosedur ini untuk pembaruan rutin CI, jangan menyinkronkan snapshot lama atau mengubah lisensi. Gunakan `.github/workflows/ci.yml` di repository utama. Prosedur di bawah dipertahankan untuk audit historis.
+
 Cabang pengembangan privat adalah sumber kerja. Snapshot CI publik hanya menampung file yang masuk manifest tinjauan. Hasil CI snapshot berlaku untuk digest itu. Penerimaan real-provider Mission 27B tetap pending.
 
 ## Buat dan verifikasi snapshot

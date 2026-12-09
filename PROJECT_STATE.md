@@ -1,4 +1,4 @@
-# Project state — 7 December 2026
+# Project state — 9 December 2026
 
 **Current gate (02H): G02-A PASS (restricted scope, management approved); G02-B BLOCKED; overall G02 BLOCKED.**
 
@@ -198,3 +198,14 @@ Pemilik menyetujui SHA-256 arsip Mission 27D dan mengonfirmasi hak publikasi sna
 ### Mission 27F — Perbaikan CI hosted lintas platform
 
 Foundation tetap minimal dengan pemeriksaan dependensi sebelum tes integrasi Terminal. Resolver artefak memakai root kanonis dan menolak link serta titik reparse yang tidak aman. Regresi Cloud Linux pada Python 3.12 dan 3.13 lulus di Foundation dan Chromium wajib, dengan parity sintetis serta OSV lulus. Kandidat snapshot terverifikasi dan menunggu persetujuan SHA-256 `e2ce16a449e1faf8c4a4b354f3be094e8e0398508574b79bcdf7ce60c3076399`. Penerimaan delapan job GitHub-hosted, termasuk Windows dan Edge, masih **PENDING**. PR #2 tetap draft. Penerimaan real-provider Mission 27B tetap **PENDING**. [Laporan Mission 27F](docs/reports/AZWORXQUANT_V6_1_MISSION_27F_CI_REPAIR_REPORT.md) · [Bukti terstruktur](docs/v6/MISSION_27F_CI_EVIDENCE.json)
+
+## Konsolidasi CI repository utama — 9 Desember 2026
+
+Pemilik memilih `muhammadfahrulazwar/azworxquant` sebagai satu-satunya repositori pengembangan dan CI aktif serta mengubah visibilitasnya menjadi publik. Tidak ada lisensi proyek baru. Persetujuan dan prosedur snapshot pada bagian historis tidak lagi menjadi prasyarat CI utama; repo snapshot lama dipertahankan tanpa sinkronisasi lanjutan. Ini bukan audit ulang privasi seluruh riwayat publik atau persetujuan redistribusi baru.
+
+- Commit `711bcac` memperluas browser wajib menjadi empat kombinasi Linux/Chromium dan Windows/Edge pada Python 3.12 dan 3.13, dengan hash dependensi, OSV, parity sintetis, ringkasan skip, dan artefak diagnostik tersanitasi. Foundation minimal, kandidat, intelligence, security, serta isolated engine dipertahankan.
+- Run [48230154756](https://github.com/muhammadfahrulazwar/azworxquant/actions/runs/48230154756) pada saat pencatatan: 15 lulus, 1 gagal, 1 belum selesai dari 17 job. Chromium kedua versi dan Edge Python 3.13 lulus. Candidate Windows 3.12 gagal pada fixture `test_loopback_gateway_slow_success_and_session_bounded_timeout`: `sent.wait(5)` false.
+- Commit `faad760` memisahkan event fixture untuk respons lambat dan permintaan kedua, memberi waktu setup Windows untuk deadline tes, serta tetap memeriksa durasi timeout dan reservasi. Tidak mengubah timeout produksi, budget, atau aturan keamanan.
+- Run perbaikan [48230735746](https://github.com/muhammadfahrulazwar/azworxquant/actions/runs/48230735746) dan [isolated engine 48230735757](https://github.com/muhammadfahrulazwar/azworxquant/actions/runs/48230735757) adalah bukti penerimaan langsung; matriks pada saat pencatatan masih berjalan (2/17 job lulus). Isolated engine pada commit workflow sebelumnya lulus [48230154610](https://github.com/muhammadfahrulazwar/azworxquant/actions/runs/48230154610). Status penerimaan CI utama **PENDING** sampai seluruh 17 job utama dan satu isolated engine lulus pada revisi yang relevan.
+- Mission 27B real-provider tetap **PENDING**; tidak ada inferensi nyata, perubahan gate historis, merge atau Mission 28. PR #2 tetap draft.
+

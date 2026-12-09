@@ -1623,10 +1623,252 @@
     ]
   },
   "acceptance": {
-    "snapshot_owner_approval": "pending",
-    "candidate_publication": "pending",
+    "snapshot_owner_approval": "superseded_for_ongoing_ci",
+    "candidate_publication": "superseded_for_ongoing_ci",
     "repaired_hosted_matrix": "pending",
     "real_windows_and_edge": "pending",
-    "mission_27b_real_provider": "pending"
+    "mission_27b_real_provider": "pending",
+    "direct_repository_hosted_matrix": "pending"
+  },
+  "direct_repository_ci": {
+    "repository": "muhammadfahrulazwar/azworxquant",
+    "visibility": "public (owner changed)",
+    "snapshot_updates": "discontinued; historical evidence retained",
+    "workflow_commit": "711bcacbb52bc4b161a8f442ce101d236f51e8ea",
+    "fixture_repair_commit": "faad7600e7e10e9e38c00491d86b8eb836d869d3",
+    "workflow_run": {
+      "id": 48230154756,
+      "total": 17,
+      "success": 15,
+      "failure": 1,
+      "pending": 1,
+      "jobs": [
+        {
+          "name": "dependency-security",
+          "id": 148051682680,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "candidate-fixtures (3.12, ubuntu-latest)",
+          "id": 148051682932,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "offline-core (3.12, ubuntu-latest)",
+          "id": 148051682955,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "candidate-fixtures (3.13, ubuntu-latest)",
+          "id": 148051682970,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "offline-core (3.12, windows-latest)",
+          "id": 148051682975,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "browser-verification (windows-latest, 3.13)",
+          "id": 148051682987,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "candidate-fixtures (3.13, windows-latest)",
+          "id": 148051682990,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "browser-verification (ubuntu-latest, 3.12)",
+          "id": 148051682995,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "candidate-fixtures (3.12, windows-latest)",
+          "id": 148051682996,
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "name": "offline-core (3.13, ubuntu-latest)",
+          "id": 148051682997,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "intelligence (3.13, windows-latest)",
+          "id": 148051683022,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "intelligence (3.12, ubuntu-latest)",
+          "id": 148051683033,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "intelligence (3.12, windows-latest)",
+          "id": 148051683062,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "intelligence (3.13, ubuntu-latest)",
+          "id": 148051683076,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "browser-verification (ubuntu-latest, 3.13)",
+          "id": 148051683077,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "browser-verification (windows-latest, 3.12)",
+          "id": 148051683170,
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "name": "offline-core (3.13, windows-latest)",
+          "id": 148051683194,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "repair_run": {
+      "id": 48230735746,
+      "total": 17,
+      "success": 2,
+      "failure": 0,
+      "pending": 15,
+      "jobs": [
+        {
+          "name": "intelligence (3.12, ubuntu-latest)",
+          "id": 148053608320,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "browser-verification (windows-latest, 3.13)",
+          "id": 148053608438,
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "name": "browser-verification (ubuntu-latest, 3.13)",
+          "id": 148053608441,
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "name": "candidate-fixtures (3.12, ubuntu-latest)",
+          "id": 148053608460,
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "name": "intelligence (3.13, ubuntu-latest)",
+          "id": 148053608478,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "candidate-fixtures (3.13, ubuntu-latest)",
+          "id": 148053608493,
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "name": "offline-core (3.13, ubuntu-latest)",
+          "id": 148053608495,
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "name": "intelligence (3.12, windows-latest)",
+          "id": 148053608504,
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "name": "offline-core (3.12, windows-latest)",
+          "id": 148053608536,
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "name": "candidate-fixtures (3.12, windows-latest)",
+          "id": 148053608537,
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "name": "offline-core (3.12, ubuntu-latest)",
+          "id": 148053608561,
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "name": "candidate-fixtures (3.13, windows-latest)",
+          "id": 148053608595,
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "name": "browser-verification (ubuntu-latest, 3.12)",
+          "id": 148053608600,
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "name": "browser-verification (windows-latest, 3.12)",
+          "id": 148053608643,
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "name": "intelligence (3.13, windows-latest)",
+          "id": 148053608691,
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "name": "dependency-security",
+          "id": 148053608698,
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "name": "offline-core (3.13, windows-latest)",
+          "id": 148053608861,
+          "status": "queued",
+          "conclusion": null
+        }
+      ]
+    },
+    "isolated_engine_previous": {
+      "id": 48230154610,
+      "conclusion": "success"
+    },
+    "isolated_engine_repair": {
+      "id": 48230735757,
+      "status": "pending"
+    },
+    "acceptance": "pending",
+    "mission_27b_real_provider": "pending",
+    "production_limits_changed": false,
+    "live_inference": false
   }
 }

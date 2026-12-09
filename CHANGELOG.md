@@ -1,5 +1,11 @@
 # Changelog
 
+## V6.1 Mission 27F — Direct repository CI
+
+- Consolidated active CI in the owner-selected public AzworxQuant repository; separate snapshot updates are discontinued.
+- Expanded mandatory browser verification to four Linux/Windows Python 3.12/3.13 lanes with sanitized diagnostics, audited dependencies and synthetic parity.
+- Stabilized the slow loopback timeout fixture without changing production deadlines or limits. Final hosted matrix acceptance remains pending.
+
 ## V6.1 Mission 27F
 
 - Kept Foundation dependency-free and made the selected browser mandatory in Browser and Parity lanes.
