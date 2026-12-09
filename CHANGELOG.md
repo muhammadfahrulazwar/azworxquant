@@ -1,5 +1,12 @@
 # Changelog
 
+## V6.1 Research Preview — main promotion preparation (2026-12-09)
+
+- Integrated V6 into `develop` through PR #2 (`90fd62a`); 36/36 pre-merge checks and 17/17 post-merge integration checks passed.
+- Updated current documentation and branch policy for the owner-authorized research-preview promotion to `main`; retained prior mission reports and package version `0.1.0`.
+- Include `main` in the isolated engine candidate pull-request workflow so the promotion also receives the engine check. No application code or runtime policy changed.
+- Mission 27B real-provider acceptance remains pending; all historical gates remain closed. No new license, live trading or deployment.
+
 ## V6.1 Mission 27F — Direct repository CI
 
 - Consolidated active CI in the owner-selected public AzworxQuant repository; separate snapshot updates are discontinued.

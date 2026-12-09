@@ -1,4 +1,8 @@
-# V6 kickoff (candidate, not approved)
+# V6.1 Research Preview — documentation
+
+The integrated V6.1 platform is described in the [root README](../../README.md) and [current project state](../../PROJECT_STATE.md). The current full verification procedure is [Mission 27](MISSION_27_RUNBOOK.md); [Mission 22B](MISSION_22B_RUNBOOK.md) describes the external gateway. Real-provider acceptance and historical admission remain open/blocked respectively. The kickoff material below is historical, not the current application readiness status.
+
+## Historical kickoff (candidate, not approved)
 
 Python 3.13 Linux x86_64; separate engine evaluation venv. Run offline importer tests with python -m unittest discover -s tests -p test_v6_quotes.py -v. Candidate CI downloads the stable wheel with published SHA-256, records resolved transitive wheel hashes and pip check, then exercises Nautilus offline. The engine is not a default V5 dependency. Do not treat an untested adapter or a fixture as a working backtest. Real data remains blocked: HistData FAQ lists XAU/USD, Generic ASCII ticks have timestamp,bid,ask,volume (fixed EST UTC-05 without DST); retention/rights, feed spec and access not independently approved. No data fetched. Owner must supply an authorized file and document terms/source/spec before any real import. Fixture only, no broker calendar or economic claims.
 

@@ -1,5 +1,19 @@
 # Project state — 9 December 2026
 
+## Current baseline — V6.1 Research Preview (9 December 2026)
+
+**Research-only preview; not production-ready.** PR [#2](https://github.com/muhammadfahrulazwar/azworxquant/pull/2) merged the V6 integration into `develop` at `90fd62ad15cbad1ad8a03fa5de055c88decb28d8`. The previous verified application head was `1d35638e207408189141b867ae3b847e4e532bac`.
+
+- Hosted CI on that application head: 36/36 successful checks across push and PR (primary matrices [48234960161](https://github.com/muhammadfahrulazwar/azworxquant/actions/runs/48234960161) and [48234967085](https://github.com/muhammadfahrulazwar/azworxquant/actions/runs/48234967085), isolated engine [48234960266](https://github.com/muhammadfahrulazwar/azworxquant/actions/runs/48234960266) and [48234967141](https://github.com/muhammadfahrulazwar/azworxquant/actions/runs/48234967141)).
+- Post-merge `develop` CI [48239059657](https://github.com/muhammadfahrulazwar/azworxquant/actions/runs/48239059657): 17/17 successful jobs. Mandatory Chromium and Edge, Python 3.12/3.13, Linux/Windows, dependency checks and synthetic parity are covered by the primary workflow.
+- The owner authorized promotion to `main` as a research preview, subject to passing PR CI. This entry records preparation, not an assertion that the new PR or post-merge `main` CI has passed. See the repository pull requests and Actions for current promotion evidence.
+- Mission 27B real-provider acceptance remains **PENDING** (last attempt stopped on `response_truncated`); the validated mock cycle is not acceptance of a live provider. Mission 28 has not started. All three historical admission gates remain closed; no real trades, production deployment, or economic validation.
+- `azworxquant` is the sole active repository and CI; it is public by owner decision, with no new project-wide open-source license. `develop` is the active integration branch and `main` the CI-verified research-preview baseline after promotion. Prior branches and evidence are retained.
+
+The mission entries below are historical records; claims such as draft PRs, pending CI, or branch-only scope describe their recorded dates, not current release status. Historical admission decisions remain binding unless explicitly superseded.
+
+## Historical project state
+
 **Current gate (02H): G02-A PASS (restricted scope, management approved); G02-B BLOCKED; overall G02 BLOCKED.**
 
 - Spec v5.0; software baseline v0.1.0. Phase 01 foundation published privately at 2c66087a9cb3e6daaa04ea0805f704a29c643340; main and develop verified at that commit before Phase 02B.

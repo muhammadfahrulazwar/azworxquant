@@ -6,7 +6,7 @@ Siapkan dependensi yang dipin, Chromium Playwright dan aset grafik terverifikasi
 
 ## Regresi Windows dan Microsoft Edge tanpa gateway
 
-Gunakan PowerShell di root checkout, Python 3.13 x64, dan Microsoft Edge terpasang. Pindah ke branch perbaikan dan verifikasi SHA terhadap commit review di PR #2.
+Gunakan PowerShell di root checkout, Python 3.13 x64, dan Microsoft Edge terpasang. Untuk baseline terintegrasi terbaru, gunakan `develop` (atau `main` setelah promosi) dan cocokkan SHA dengan commit yang hendak diuji. Blok Git di bawah ini adalah prosedur cabang historis Mission 27B; bila menguji `develop` atau `main`, ganti nama cabang secara konsisten. Jangan mengubah atau menghapus checkout lokal yang berisi perubahan belum disimpan.
 
 ```powershell
 git fetch origin refs/heads/feature/v6-integration-mvp:refs/remotes/origin/feature/v6-integration-mvp

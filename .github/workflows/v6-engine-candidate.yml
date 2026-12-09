@@ -4,7 +4,7 @@ on:
     branches: [feature/v6-integration-mvp]
     paths-ignore: ['docs/v6/reports/**']
   pull_request:
-    branches: [develop]
+    branches: [develop, main]
     paths: ['azworxquant/v6/**', 'tests/test_v6_*.py', 'fixtures/synthetic_xauusd*.csv', 'tools/v6_upstream_example.py', 'requirements-v6-engine-candidate.txt', 'requirements-v6-rc10.txt', 'tools/v6_compare_rc10.py', '.github/workflows/v6-engine-candidate.yml']
 permissions:
   contents: read
