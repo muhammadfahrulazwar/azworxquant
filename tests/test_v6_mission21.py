@@ -231,13 +231,14 @@ class TerminalTests(unittest.TestCase):
             page.get_by_role("link", name="Research Orchestrator", exact=True).click()
             launch = page.get_by_role("button", name="Start synthetic session")
             launch.click()
-            expect(page.get_by_text("maximum_cycle_count", exact=True)).to_be_visible(timeout=20000)
+            # Allow the configured 25-second session plus supervisor startup and polling.
+            expect(page.get_by_text("maximum_cycle_count", exact=True)).to_be_visible(timeout=35000)
             expect(page.get_by_role("heading", name="Verified strategy comparisons")).to_be_visible()
             expect(page.locator(".chart canvas").first).to_be_visible()
             self.capture(page, "completed")
             page.get_by_label("Required evidence").select_option("macro")
             launch.click()
-            expect(page.get_by_text("required_evidence_unavailable", exact=True).first).to_be_visible(timeout=12000)
+            expect(page.get_by_text("required_evidence_unavailable", exact=True).first).to_be_visible(timeout=35000)
             self.capture(page, "stopped")
             self.assertEqual(errors, [])
 
