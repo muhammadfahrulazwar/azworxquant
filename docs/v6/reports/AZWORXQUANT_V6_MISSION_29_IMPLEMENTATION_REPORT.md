@@ -34,3 +34,7 @@ Overview menyediakan grafik equity, daftar fill, win rate, pilihan strategi/fold
 - Council nyata tetap melalui gateway yang dipilih operator; tidak ada inferensi atau biaya pada increment ini. OpenRouter/9Router lokal tidak terhubung ke lingkungan ini.
 - Native RC10 publication-age check dan rilis CPI tetap mengikuti batas waktu yang telah didokumentasikan. Paper forward untuk feed nyata dan evaluasi out-of-sample belum dilakukan.
 - Tidak ada perdagangan real, deployment, perubahan risk limit atau pelonggaran gate. Windows/Edge hosted diverifikasi melalui CI branch ini, bukan diklaim dari pengujian Chromium lokal.
+
+## Perbaikan CI browser (9 Desember 2026)
+
+Pada head `fce2522`, 34 dari 35 job hosted lulus. [Windows Python 3.12/Edge](https://github.com/muhammadfahrulazwar/azworxquant/actions/runs/48274137842/job/148199337481) gagal di `test_provider_settings_edge_ui`: selector teks mencocokkan link Provider Settings serta tombol AI provider settings. Tes Mission 29 sendiri lulus. Selector diperbaiki menjadi role link dengan nama tepat, dan tes Overview memeriksa kedua jalur. Dua tes Mission 29 serta skenario provider mock yang dijalankan dengan Chromium di Linux lulus lokal (tiga tes, nol gagal). Tidak ada perubahan aplikasi atau pengurangan assertion; CI Edge ulang masih diperlukan.
