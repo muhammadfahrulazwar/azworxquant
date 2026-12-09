@@ -146,6 +146,20 @@ async function api(path, body) {
   }
   return value;
 }
+// During a live session, a read may collide with a checkpoint commit.
+// Recheck only the read-only trace; never accept unverifiable artifacts or retry execution.
+async function readOrchestrator(id) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await api('/orchestrator/' + id);
+    } catch (err) {
+      if (err.message !== 'artifact_integrity_failed' || attempt >= 3) throw err;
+      const job = await api('/jobs/' + id);
+      if (!['queued', 'running'].includes(job.state)) throw err;
+      await new Promise(resolve => setTimeout(resolve, 450));
+    }
+  }
+}
 const message = err => errors[err.message] || 'The terminal could not complete this operation.';
 async function evidence(section, parent, job) {
   try {
@@ -280,7 +294,7 @@ async function researchOverview(parent, jobs, security, refreshJobs) {
   async function follow(id) {
     activeSession = id;
     try {
-      const {job, trace, latest_validation: validation} = await api('/orchestrator/' + id);
+      const {job, trace, latest_validation: validation} = await readOrchestrator(id);
       if (!parent.isConnected || activeSession !== id) return;
       busy = ['queued', 'running'].includes(job.state);
       start.disabled = busy;
@@ -812,7 +826,7 @@ const views = {
     }
     async function follow(jobId) {
       if (!parent.isConnected) return;
-      const data = await withNotice(status, () => api('/orchestrator/' + jobId));
+      const data = await withNotice(status, () => readOrchestrator(jobId));
       if (!data || !parent.isConnected || selectedJob !== jobId) return;
       const {job, trace} = data;
       const terminal = trace.find(r => r.stage === 'terminal')?.output;
