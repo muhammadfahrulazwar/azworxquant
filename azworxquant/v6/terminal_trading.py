@@ -159,7 +159,7 @@ def mount_trading(
     settings_path = workspace / "trading_settings.json"
     secrets: dict[str, str] = session_secrets if session_secrets is not None else {}
     legacy_migrated = _strip_legacy_plaintext_secrets(settings_path)
-    engine = PaperTradingEngine(db_path=db_path, config=EngineConfig())
+    engine = PaperTradingEngine(db_path=db_path, config=EngineConfig(allow_short=False))
 
     @app.get("/api/trading/summary")
     async def trading_summary() -> JSONResponse:
@@ -190,7 +190,9 @@ def mount_trading(
 
     @app.post("/api/trading/emergency-stop")
     async def emergency_stop() -> JSONResponse:
-        return JSONResponse(engine.emergency_stop())
+        summary = engine.emergency_stop()
+        runner.stop()
+        return JSONResponse(summary)
 
     @app.post("/api/trading/reset")
     async def reset_account(body: ResetRequest) -> JSONResponse:

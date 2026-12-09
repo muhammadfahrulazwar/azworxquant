@@ -33,6 +33,12 @@ def _q(val: Decimal, places: str = "0.01") -> Decimal:
     return val.quantize(Decimal(places), rounding=ROUND_HALF_UP)
 
 
+def _position_pnl(position, price: Decimal) -> Decimal:
+    change = price - Decimal(position["entry_price"])
+    quantity = Decimal(position["qty"])
+    return change * quantity if position["side"] == "BUY" else -change * quantity
+
+
 @dataclass
 class EngineConfig:
     starting_balance: Decimal = Decimal("10000.00")
@@ -261,7 +267,10 @@ class PaperTradingEngine:
         order_id = uuid4().hex[:16]
 
         with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
             acct = conn.execute("SELECT * FROM account_state WHERE id=1").fetchone()
+            if acct["emergency_stopped"]:
+                return {"status": "blocked", "reason": "Emergency stop active"}
             cash = Decimal(acct["cash_balance"])
 
             # Check if we have an opposing open position to close first
@@ -348,12 +357,9 @@ class PaperTradingEngine:
             cash = Decimal(acct["cash_balance"])
             peak = Decimal(acct["peak_equity"])
             open_rows = conn.execute("SELECT * FROM positions WHERE status='OPEN'").fetchall()
-            unrealized = Decimal("0")
-            for p in open_rows:
-                q = Decimal(p["qty"])
-                e = Decimal(p["entry_price"])
-                c = Decimal(p["current_price"])
-                unrealized += (c - e) * q if p["side"] == "BUY" else (e - c) * q
+            unrealized = sum(
+                (_position_pnl(p, Decimal(p["current_price"])) for p in open_rows), Decimal("0")
+            )
             equity = _q(cash + unrealized)
             if equity > peak:
                 peak = equity
@@ -368,21 +374,29 @@ class PaperTradingEngine:
         now = _utc_now()
         prices = market_prices or {}
         with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
             open_rows = conn.execute("SELECT * FROM positions WHERE status='OPEN'").fetchall()
             for p in open_rows:
                 close_price = prices.get(p["symbol"], Decimal(p["current_price"]))
-                q = Decimal(p["qty"])
-                e = Decimal(p["entry_price"])
-                pnl = (close_price - e) * q if p["side"] == "BUY" else (e - close_price) * q
+                pnl = _position_pnl(p, close_price)
                 acct = conn.execute("SELECT cash_balance FROM account_state WHERE id=1").fetchone()
                 new_cash = _q(Decimal(acct["cash_balance"]) + pnl)
                 conn.execute("UPDATE account_state SET cash_balance=? WHERE id=1", (str(new_cash),))
                 conn.execute(
                     "UPDATE positions SET status='CLOSED', current_price=?, realized_pnl=?, closed_utc=? WHERE position_id=?",
-                    (str(close_price), str(_q(pnl)), now, p["position_id"]),
+                    (str(close_price), str(_q(Decimal(p["realized_pnl"]) + pnl)), now, p["position_id"]),
                 )
             conn.execute("UPDATE orders SET status='CANCELLED' WHERE status='PENDING_APPROVAL'")
             conn.execute("UPDATE account_state SET emergency_stopped=1, operating_mode='manual', updated_utc=? WHERE id=1", (now,))
+            acct = conn.execute("SELECT cash_balance, peak_equity FROM account_state WHERE id=1").fetchone()
+            cash = Decimal(acct["cash_balance"])
+            peak = max(cash, Decimal(acct["peak_equity"]))
+            drawdown = _q((peak - cash) / peak * 100) if peak > 0 else Decimal("0.00")
+            conn.execute("UPDATE account_state SET peak_equity=? WHERE id=1", (str(peak),))
+            conn.execute(
+                "INSERT INTO equity_curve (utc, equity, cash, unrealized_pnl, drawdown_pct) VALUES (?, ?, ?, '0.00', ?)",
+                (now, str(cash), str(cash), str(drawdown)),
+            )
         return self.get_summary()
 
     def clear_emergency_stop(self) -> dict[str, Any]:
@@ -431,6 +445,8 @@ class PaperTradingEngine:
         with self._connect() as conn:
             acct = dict(conn.execute("SELECT * FROM account_state WHERE id=1").fetchone())
             open_pos = [dict(r) for r in conn.execute("SELECT * FROM positions WHERE status='OPEN' ORDER BY opened_utc DESC").fetchall()]
+            for position in open_pos:
+                position["unrealized_pnl"] = str(_q(_position_pnl(position, Decimal(position["current_price"]))))
             closed_pos = [dict(r) for r in conn.execute("SELECT * FROM positions WHERE status='CLOSED' ORDER BY closed_utc DESC LIMIT 50").fetchall()]
             orders = [dict(r) for r in conn.execute("SELECT * FROM orders ORDER BY created_utc DESC LIMIT 50").fetchall()]
             curve = [dict(r) for r in conn.execute("SELECT * FROM equity_curve ORDER BY seq DESC LIMIT 100").fetchall()]

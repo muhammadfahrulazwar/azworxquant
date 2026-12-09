@@ -204,6 +204,7 @@ class PaperEngineRiskAndAccountingTests(unittest.TestCase):
             summary = engine.get_summary()
             self.assertEqual(len(summary["open_positions"]), 1)
             self.assertEqual(Decimal(summary["open_positions"][0]["qty"]), Decimal("0.3"))
+            self.assertGreater(Decimal(summary["open_positions"][0]["unrealized_pnl"]), Decimal("0"))
 
             # Trigger take_profit at 2105.00
             exits = engine.check_protective_exits("XAU/USD", Decimal("2105.00"))
@@ -228,9 +229,24 @@ class PaperEngineRiskAndAccountingTests(unittest.TestCase):
                 decision="BUY",
                 price=Decimal("2000.00"),
                 qty=Decimal("0.1"),
+                stop_loss=Decimal("1950.00"),
                 client_order_id="after-clear-1",
             )
             self.assertEqual(res_after["status"], "filled")
+            exits = engine.check_protective_exits("XAU/USD", Decimal("1945.00"))
+            self.assertEqual(len(exits), 1)
+            self.assertIn("Stop loss", exits[0]["reason"])
+            self.assertEqual(exits[0]["result"]["status"], "filled")
+            self.assertEqual(engine.get_summary()["open_positions"], [])
+
+            engine.submit_signal(
+                symbol="XAU/USD", decision="BUY", price=Decimal("2000.00"), qty=Decimal("0.1"),
+                client_order_id="before-second-stop",
+            )
+            engine.emergency_stop({"XAU/USD": Decimal("1945.00")})
+            stopped = engine.get_summary()
+            self.assertEqual(stopped["open_positions"], [])
+            self.assertEqual(stopped["equity"], stopped["cash_balance"])
 
 
 class AIGatewayAndRunnerTests(unittest.TestCase):
