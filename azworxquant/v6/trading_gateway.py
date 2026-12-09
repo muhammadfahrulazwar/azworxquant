@@ -375,7 +375,9 @@ class SolanaRPCConnector(BaseConnector):
                     capabilities=caps,
                     error=str(body["error"]),
                 )
-            lamports = body.get("result", {}).get("value", 0)
+            lamports = body.get("result", {}).get("value")
+            if type(lamports) is not int or lamports < 0:
+                raise ValueError("Invalid Solana balance response")
             sol_balance = Decimal(lamports) / Decimal("1000000000")
             return ConnectorStatus(
                 connector_id=self.connector_id,
@@ -433,7 +435,11 @@ def fetch_ccxt_public_quote(exchange_id: str, symbol: str, *, testnet: bool = Tr
     import ccxt  # type: ignore
 
     cls = getattr(ccxt, exchange_id.lower().strip())
-    exchange = cls({"enableRateLimit": True, "timeout": 5000})
+    exchange = cls({
+        "enableRateLimit": True, "timeout": 5000,
+        "options": {"defaultType": "spot", "fetchMarkets": {"types": ["spot"]}},
+    })
+    exchange.has["fetchCurrencies"] = False
     if testnet and hasattr(exchange, "set_sandbox_mode"):
         exchange.set_sandbox_mode(True)
     ticker = exchange.fetch_ticker(symbol)

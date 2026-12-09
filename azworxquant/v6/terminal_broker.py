@@ -40,6 +40,28 @@ class TerminalBroker:
                         price.subscription_requests,
                     )
 
+    def _credentials(self, provider_id):
+        secrets = {
+            other.id: self.secrets.get(other.id) or os.environ.get(other.api_key_env_var, "")
+            for other in self.registry.providers.values()
+        }
+        profile = self.registry.providers[provider_id]
+        secret = secrets[provider_id]
+        if not secret or len(secret) > 4096 or any(not 33 <= ord(char) <= 126 for char in secret):
+            raise AttemptError("credential_unavailable")
+        if any(secret == key and not profile.shares_credentials_with(self.registry.providers[other_id])
+               for other_id, key in secrets.items() if other_id != provider_id):
+            raise AttemptError("credential_reused_across_providers")
+
+        return secret, secrets
+
+    def has_authorized_credential(self, provider_id):
+        try:
+            self._credentials(provider_id)
+        except AttemptError:
+            return False
+        return True
+
     def __call__(self, provider_id, path, body, *, session_cfg, work, cycle,
                  deadline=None, cancelled=lambda: False):
         if session_cfg.get("mode") != "configured-external" or not session_cfg.get("external_authorized"):
@@ -110,16 +132,7 @@ class TerminalBroker:
             raise AttemptError("broker_legacy_usage")
         estimated, tokens = token_capacity(profile, body, output)
         pending = reconcile_usage(estimated, tokens, price, state="pending")
-        secrets = {
-            other.id: self.secrets.get(other.id) or os.environ.get(other.api_key_env_var, "")
-            for other in self.registry.providers.values()
-        }
-        secret = secrets[provider_id]
-        if not secret or len(secret) > 4096 or any(not 33 <= ord(char) <= 126 for char in secret):
-            raise AttemptError("credential_unavailable")
-        if any(secret == key and not profile.shares_credentials_with(self.registry.providers[other_id])
-               for other_id, key in secrets.items() if other_id != provider_id):
-            raise AttemptError("credential_reused_across_providers")
+        secret, secrets = self._credentials(provider_id)
 
         # Canonical request identity survives supervisor and worker restart.
         fingerprint = sha256(json.dumps([cycle, provider_id, path, payload], sort_keys=True).encode()).hexdigest()

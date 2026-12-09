@@ -441,6 +441,18 @@ class PaperTradingEngine:
                 triggered.append({"position_id": p["position_id"], "reason": exit_reason, "result": res})
         return triggered
 
+    def record_ai_step(self, step_id: str, record: dict[str, Any]) -> None:
+        with self._connect() as conn:
+            conn.execute("CREATE TABLE IF NOT EXISTS ai_steps (step_id TEXT PRIMARY KEY, record TEXT NOT NULL)")
+            conn.execute("INSERT INTO ai_steps VALUES (?, ?)", (step_id, json.dumps(record)))
+
+    def latest_ai_step(self) -> dict[str, Any] | None:
+        with self._connect() as conn:
+            if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='ai_steps'").fetchone():
+                return None
+            row = conn.execute("SELECT record FROM ai_steps ORDER BY rowid DESC LIMIT 1").fetchone()
+            return json.loads(row[0]) if row else None
+
     def get_summary(self) -> dict[str, Any]:
         with self._connect() as conn:
             acct = dict(conn.execute("SELECT * FROM account_state WHERE id=1").fetchone())

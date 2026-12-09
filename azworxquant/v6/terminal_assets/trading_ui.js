@@ -237,32 +237,65 @@
       ]);
       feedSelect.value = autoStatus.feed_source || "synthetic";
 
+      const decisionSelect = el("select", { "aria-label": "Decision mode" }, [
+        el("option", { value: "deterministic", text: "Deterministic S2" }),
+        el("option", { value: "ai", text: "AI proposal (one attempt)" }),
+      ]);
+      decisionSelect.options[1].disabled = !aiStatus.attempt_available;
+      const actionStatus = el("span", { role: "status" });
+      const quoteStatus = el("span", { role: "status" });
+      const quoteButton = el("button", {
+        text: "Read Binance BTC/USDT",
+        onclick: async () => {
+          quoteStatus.textContent = "Reading public spot ticker…";
+          try {
+            const q = await api("/api/trading/market-quote/binance");
+            quoteStatus.textContent = `${q.symbol} @ ${q.price} (${q.source}, ${q.timestamp_utc})`;
+          } catch {
+            quoteStatus.textContent = "Binance public ticker unavailable";
+          }
+        },
+      });
+      const lastAI = aiStatus.last_ai_step;
       const autoBar = el("div", {
         style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0;padding:12px;border:1px solid #334155;border-radius:8px;",
       }, [
         el("strong", { text: `Autonomous Runner (${autoStatus.state.toUpperCase()} | Ticks: ${autoStatus.ticks_processed}):` }),
         feedSelect,
+        decisionSelect,
         el("button", {
           id: "aq-auto-start",
           text: "Start Runner",
-          onclick: async () => {
-            await api("/api/trading/autonomous/start", {
-              method: "POST",
-              body: JSON.stringify({
-                symbol: symInput.value || "XAU/USD",
-                strategy: "S2",
-                qty: qtyInput.value || "0.5",
-                feed_source: feedSelect.value,
-              }),
-            });
-            renderTradingTerminal(container);
+          onclick: async (event) => {
+            const button = event.currentTarget;
+            button.disabled = true;
+            actionStatus.textContent = "Running…";
+            try {
+              await api("/api/trading/autonomous/start", {
+                method: "POST",
+                body: JSON.stringify({
+                  symbol: symInput.value || "XAU/USD",
+                  strategy: "S2",
+                  qty: qtyInput.value || "0.5",
+                  feed_source: feedSelect.value,
+                  decision_mode: decisionSelect.value,
+                }),
+              });
+              renderTradingTerminal(container);
+            } catch (error) {
+              actionStatus.textContent = error.message;
+            } finally {
+              button.disabled = false;
+            }
           },
         }),
         el("button", {
           id: "aq-auto-step",
-          text: "Step Once",
+          text: autoStatus.state === "stopped" ? "Deterministic Step" : "Refresh Runner",
           onclick: async () => {
-            await api("/api/trading/autonomous/step", { method: "POST", body: "{}" });
+            if (autoStatus.state === "stopped") {
+              await api("/api/trading/autonomous/step", { method: "POST", body: "{}" });
+            }
             renderTradingTerminal(container);
           },
         }),
@@ -290,11 +323,16 @@
             renderTradingTerminal(container);
           },
         }),
+        actionStatus,
         el("span", {
           class: "badge",
-          text: `AI Gateway: ${aiStatus.connected ? "Connected" : "Offline / Deterministic Fallback"}`,
+          text: `AI Gateway: ${aiStatus.connected ? "Configured / Credential Ready" : "Unavailable"}${aiStatus.combo ? ` · ${aiStatus.combo}` : ""}${lastAI && !aiStatus.attempt_available ? " · attempt used" : ""}`,
           style: "padding:4px 8px;border-radius:4px;background:#0f172a;color:#94a3b8;",
         }),
+        lastAI ? el("div", {
+          style: "width:100%;",
+          text: `Last AI: ${lastAI.decision} ${lastAI.symbol} @ ${lastAI.price} · ${lastAI.decision_source} · ${lastAI.model || "no model"} · Paper: ${lastAI.execution.status}${lastAI.execution.reason ? ` (${lastAI.execution.reason})` : ""}`,
+        }) : null,
         autoStatus.last_decision
           ? el("div", {
               style: "width:100%;font-size:0.85rem;color:#cbd5e1;margin-top:4px;",
@@ -368,13 +406,15 @@
           el("h3", { text: "Open Positions" }),
           posTable,
           el("h3", { text: "Broker & Exchange Connectors" }),
+          quoteButton,
+          quoteStatus,
           connTable,
           el("h3", { text: "Recent Orders & Intents" }),
           orderTable,
         ])
       );
     } catch (err) {
-      container.innerHTML = `<p class='message'>Trading Workstation error: ${err.message}</p>`;
+      container.replaceChildren(el("p", { class: "message", text: `Trading Workstation error: ${err.message}` }));
     }
   }
 

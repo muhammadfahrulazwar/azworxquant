@@ -186,6 +186,8 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
                              403: {"model": ErrorResponse}, 409: {"model": ErrorResponse},
                              422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}})
 
+    app.state.external_authorized = external_authorized
+
     @app.middleware("http")
     async def guard(request: Request, call_next):
         nonlocal bootstrap_token

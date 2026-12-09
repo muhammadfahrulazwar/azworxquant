@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from decimal import Decimal
+from asyncio import Lock, to_thread
+from decimal import Decimal, InvalidOperation
 import json
 from pathlib import Path
 from typing import Any, Literal
@@ -14,7 +15,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from azworxquant.v6.autonomous_runner import AutonomousStrategyRunner, RunnerConfig
 from azworxquant.v6.paper_engine import EngineConfig, OperatingMode, PaperTradingEngine
-from azworxquant.v6.trading_ai import request_ai_trading_decision
+from azworxquant.v6.terminal_broker import accounting_history
+from azworxquant.v6.trading_ai import _build_session_cfg, request_ai_trading_decision
 from azworxquant.v6.trading_gateway import (
     CCXTConnector,
     MT5Connector,
@@ -71,6 +73,7 @@ class RunnerStartRequest(_StrictModel):
     strategy: str = Field(default="S2", min_length=1, max_length=32)
     qty: str = Field(default="0.5", min_length=1, max_length=32)
     feed_source: Literal["synthetic", "ccxt", "mt5"] = "synthetic"
+    decision_mode: Literal["deterministic", "ai"] = "deterministic"
 
 
 class SettingsUpdate(_StrictModel):
@@ -161,6 +164,13 @@ def mount_trading(
     legacy_migrated = _strip_legacy_plaintext_secrets(settings_path)
     engine = PaperTradingEngine(db_path=db_path, config=EngineConfig(allow_short=False))
 
+    step_lock = Lock()
+    ai_work = workspace / "trading_ai_single_attempt"
+
+    def ai_budget_used() -> bool:
+        database = workspace / "jobs.sqlite"
+        return database.exists() and bool(accounting_history(database, ai_work.name))
+
     @app.get("/api/trading/summary")
     async def trading_summary() -> JSONResponse:
         return JSONResponse(engine.get_summary())
@@ -191,11 +201,13 @@ def mount_trading(
     @app.post("/api/trading/emergency-stop")
     async def emergency_stop() -> JSONResponse:
         summary = engine.emergency_stop()
-        runner.stop()
+        await to_thread(runner.stop)
         return JSONResponse(summary)
 
     @app.post("/api/trading/reset")
     async def reset_account(body: ResetRequest) -> JSONResponse:
+        if step_lock.locked():
+            return JSONResponse({"error": "ai_step_in_progress"}, status_code=409)
         return JSONResponse(engine.reset_account(Decimal(body.starting_balance)))
 
     @app.get("/api/trading/connectors")
@@ -269,6 +281,8 @@ def mount_trading(
 
     @app.post("/api/trading/emergency-stop/clear")
     async def clear_emergency_stop() -> JSONResponse:
+        if step_lock.locked():
+            return JSONResponse({"error": "ai_step_in_progress"}, status_code=409)
         return JSONResponse(engine.clear_emergency_stop())
 
     @app.post("/api/trading/tick")
@@ -278,41 +292,60 @@ def mount_trading(
         exits = engine.check_protective_exits(body.symbol, p)
         return JSONResponse({"status": "ok", "protective_exits": exits, "summary": engine.get_summary()})
 
-    @app.get("/api/trading/ai-status")
-    async def ai_status(request: Request) -> JSONResponse:
-        s = _load_settings(settings_path)
-        has_secret = bool(secrets.get("gateway") or secrets.get("ai_api_key"))
-        ext_auth = bool(getattr(request.app.state, "external_authorized", False))
-        return JSONResponse({
-            "connected": has_secret and ext_auth,
-            "external_authorized": ext_auth,
-            "has_gateway_secret": has_secret,
-            "gateway_url": s.get("ai_base_url", "http://localhost:20128/v1"),
-            "combo": s.get("ai_combo", "azworxquant"),
+    def gateway_state():
+        broker = getattr(app.state.jobs, "external_broker", None) if hasattr(app.state, "jobs") else None
+        external = bool(getattr(app.state, "external_authorized", False))
+        profile = next((p for p in broker.registry.providers.values() if p.enabled), None) if broker else None
+        model = profile.default_model if profile else None
+        has_credential = bool(profile and broker.has_authorized_credential(profile.id))
+        configured = bool(profile and (profile.id, model) in broker.routes and not profile.models_path)
+        price = profile.models.get(model) if configured else None
+        free = bool(price and price.tier == "free")
+        status = {
+            "connected": external and configured and has_credential,
+            "external_authorized": external,
+            "has_gateway_secret": has_credential,
+            "gateway_url": profile.api_base_url if profile else None,
+            "combo": model,
+            "free_only": free,
             "storage_mode": "session-memory-only",
-        })
+        }
+        return status, broker, profile
+
+    def advise(symbol: str, price: str, source: str):
+        status, broker, profile = gateway_state()
+        if not status["connected"] or not status["free_only"]:
+            return {"status": "unavailable", "error": "free_gateway_not_ready"}
+        cfg = _build_session_cfg(broker, profile)
+        cfg.update(request_budget=1, provider_request_budget=1, cost_budget=0, paid_authorized=False)
+        return request_ai_trading_decision(
+            broker=broker, provider_id=profile.id, model=profile.default_model,
+            work_dir=ai_work,
+            symbol=symbol, price=price, market_summary={"source": source}, session_cfg=cfg,
+        )
+
+    @app.get("/api/trading/ai-status")
+    async def ai_status() -> JSONResponse:
+        status, _, _ = gateway_state()
+        status["last_ai_step"] = engine.latest_ai_step()
+        status["attempt_available"] = status["connected"] and status["free_only"] and not ai_budget_used()
+        return JSONResponse(status)
 
     @app.post("/api/trading/ai-analyze")
-    async def ai_analyze(request: Request, body: AIAnalyzeRequest) -> JSONResponse:
-        ext_auth = bool(getattr(request.app.state, "external_authorized", False))
-        if not ext_auth:
-            return JSONResponse({"status": "unavailable", "error": "external_not_authorized"})
-        jobs = getattr(request.app.state, "jobs", None)
-        broker = getattr(jobs, "external_broker", None) if jobs is not None else None
-        if broker is None:
-            return JSONResponse({"status": "unavailable", "error": "broker_not_configured"})
-        res = request_ai_trading_decision(
-            broker=broker,
-            work_dir=workspace / "trading_ai_work",
-            symbol=body.symbol,
-            price=body.price,
-            market_summary={
-                "trend": body.trend,
-                "volatility": body.volatility,
-                "source": body.source,
-            },
-        )
-        return JSONResponse(res)
+    async def ai_analyze(body: AIAnalyzeRequest) -> JSONResponse:
+        if body.symbol != "XAU/USD" or body.source != "synthetic-fixture" or body.price not in {"2645.00", "2650.00", "2655.00"}:
+            return JSONResponse({"error": "synthetic_fixture_required"}, status_code=400)
+        async with step_lock:
+            if ai_budget_used():
+                return JSONResponse({"error": "request_budget_exhausted"}, status_code=409)
+            return JSONResponse(await to_thread(advise, body.symbol, body.price, body.source))
+
+    @app.get("/api/trading/market-quote/binance")
+    def binance_quote():
+        try:
+            return fetch_ccxt_public_quote("binance", "BTC/USDT", testnet=False)
+        except Exception:
+            return JSONResponse({"error": "binance_public_quote_unavailable"}, status_code=503)
 
     synthetic_adapter = SyntheticMarketAdapter()
     selected_feed = {"source": "synthetic"}
@@ -345,8 +378,40 @@ def mount_trading(
 
     @app.post("/api/trading/autonomous/start")
     async def autonomous_start(body: RunnerStartRequest) -> JSONResponse:
+        try:
+            qty = Decimal(body.qty)
+            if not qty.is_finite() or qty <= 0:
+                raise ValueError()
+        except (InvalidOperation, ValueError):
+            return JSONResponse({"error": "invalid_quantity"}, status_code=400)
+        if step_lock.locked() or runner.status()["state"] != "stopped":
+            return JSONResponse({"error": "runner_busy"}, status_code=409)
+        if engine.get_summary()["emergency_stopped"]:
+            return JSONResponse({"error": "emergency_stop_active"}, status_code=409)
+        if body.decision_mode == "ai":
+            if body.feed_source != "synthetic" or body.symbol != "XAU/USD" or body.strategy != "S2":
+                return JSONResponse({"error": "ai_requires_synthetic_xauusd"}, status_code=400)
+            async with step_lock:
+                if ai_budget_used():
+                    return JSONResponse({"error": "request_budget_exhausted"}, status_code=409)
+                status, _, _ = gateway_state()
+                if not status["connected"] or not status["free_only"]:
+                    return JSONResponse({"error": "free_gateway_not_ready"}, status_code=409)
+                selected_feed["source"] = "synthetic"
+                prior_mode = engine.get_summary()["operating_mode"]
+                engine.set_operating_mode("autonomous")
+                try:
+                    step = await to_thread(
+                        runner.step_once, symbol=body.symbol, qty=qty,
+                        advisor=lambda obs: advise(body.symbol, str(obs["price"]), str(obs["source"])),
+                    )
+                finally:
+                    summary = engine.get_summary()
+                    if not summary["emergency_stopped"] and summary["operating_mode"] == "autonomous":
+                        engine.set_operating_mode(prior_mode)
+                return JSONResponse({"step": step, "runner": runner.status()})
         selected_feed["source"] = body.feed_source
-        return JSONResponse(runner.start(symbol=body.symbol, strategy=body.strategy, qty=Decimal(body.qty)))
+        return JSONResponse(runner.start(symbol=body.symbol, strategy=body.strategy, qty=qty))
 
     @app.post("/api/trading/autonomous/pause")
     async def autonomous_pause() -> JSONResponse:
@@ -362,5 +427,8 @@ def mount_trading(
 
     @app.post("/api/trading/autonomous/step")
     async def autonomous_step() -> JSONResponse:
-        rec = runner.step_once()
+        if step_lock.locked() or runner.status()["state"] != "stopped":
+            return JSONResponse({"error": "runner_busy"}, status_code=409)
+        async with step_lock:
+            rec = await to_thread(runner.step_once)
         return JSONResponse({"step": rec, "runner": runner.status(), "summary": engine.get_summary()})

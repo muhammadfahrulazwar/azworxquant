@@ -1,7 +1,7 @@
 """Bounded background autonomous strategy runner for V6 Paper Trading.
 
 Pipeline:
-Market observation -> market analysis -> deterministic strategy -> BUY/SELL/HOLD
+Market observation -> deterministic strategy or validated AI proposal -> BUY/SELL/HOLD
 -> risk validation (PaperTradingEngine) -> simulated execution -> position & SL/TP management.
 """
 
@@ -47,7 +47,7 @@ class AutonomousStrategyRunner:
         self.engine = engine
         self.price_provider = price_provider
         self.config = config or RunnerConfig()
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._stop_event = threading.Event()
         self._pause_event = threading.Event()
         self._thread: threading.Thread | None = None
@@ -74,7 +74,7 @@ class AutonomousStrategyRunner:
 
     def start(self, *, symbol: str | None = None, strategy: str | None = None, qty: Decimal | None = None) -> dict[str, Any]:
         with self._lock:
-            if self._state == "running" and self._thread and self._thread.is_alive():
+            if self._thread and self._thread.is_alive():
                 return self.status()
             if symbol:
                 self.config.symbol = symbol
@@ -115,20 +115,40 @@ class AutonomousStrategyRunner:
             t.join(timeout=3.0)
         return self.status()
 
-    def step_once(self) -> dict[str, Any]:
-        """Execute a single deterministic observation -> analysis -> decision -> risk -> execution cycle."""
-        obs = self.price_provider(self.config.symbol)
+    def step_once(
+        self, *, advisor: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+        symbol: str | None = None, qty: Decimal | None = None,
+    ) -> dict[str, Any]:
+        """Evaluate one observation and send actionable proposals through the paper risk engine."""
+        symbol = symbol or self.config.symbol
+        qty = self.config.qty if qty is None else qty
+        obs = self.price_provider(symbol)
         price = Decimal(str(obs["price"]))
         source = str(obs.get("source", "unknown"))
         ts = str(obs.get("timestamp_utc", _utc_now()))
 
-        self._price_window.append(price)
-        self.engine.mark_to_market(self.config.symbol, price)
-        exits = self.engine.check_protective_exits(self.config.symbol, price)
+        if not price.is_finite() or price <= 0:
+            raise ValueError("invalid_market_price")
+        if advisor is None:
+            self._price_window.append(price)
+        self.engine.mark_to_market(symbol, price)
+        exits = self.engine.check_protective_exits(symbol, price)
 
         decision = "HOLD"
         reason = "Insufficient observations for signal"
-        if len(self._price_window) >= 3:
+        decision_source = "deterministic"
+        advisory_error = None
+        record_id = f"auto-{uuid4().hex}"
+        if advisor is not None:
+            result = advisor(obs)
+            decision_source = result.get("decision_source", "ai-unavailable")
+            if result["status"] == "ok":
+                decision = result["proposal"]["decision"]
+                reason = "Validated AI proposal"
+            else:
+                advisory_error = result.get("error", "proposal_unavailable")
+                reason = "AI proposal unavailable"
+        elif len(self._price_window) >= 3:
             avg = sum(self._price_window) / Decimal(len(self._price_window))
             prev = self._price_window[-2]
             if price > avg and price > prev:
@@ -145,29 +165,37 @@ class AutonomousStrategyRunner:
         tp = price * (Decimal("1") + self.config.take_profit_pct) if decision == "BUY" else price * (Decimal("1") - self.config.take_profit_pct)
 
         exec_result: dict[str, Any] = {"status": "hold"}
-        if decision in ("BUY", "SELL"):
+        if advisory_error:
+            exec_result = {"status": "blocked", "reason": advisory_error}
+        elif decision in ("BUY", "SELL"):
             exec_result = self.engine.submit_signal(
-                symbol=self.config.symbol,
+                symbol=symbol,
                 decision=decision,
                 price=price,
-                qty=self.config.qty,
-                strategy=self.config.strategy,
-                reason=f"[{source}] {reason}",
+                qty=qty,
+                strategy="S2" if advisor is not None else self.config.strategy,
+                reason=f"[{decision_source}][{source}] {reason}",
                 stop_loss=sl,
                 take_profit=tp,
-                client_order_id=f"auto-{uuid4().hex[:12]}",
+                client_order_id=record_id,
             )
 
         record = {
             "utc": ts,
-            "symbol": self.config.symbol,
+            "symbol": symbol,
             "price": str(price),
             "source": source,
             "decision": decision,
             "reason": reason,
             "execution": exec_result,
             "protective_exits": exits,
+            "decision_source": decision_source,
         }
+        if advisor is not None:
+            record["model"] = result.get("model")
+            record["confidence"] = result.get("proposal", {}).get("confidence")
+            record["accounting"] = result.get("accounting", {})
+            self.engine.record_ai_step(record_id, record)
         with self._lock:
             self._ticks_processed += 1
             self._last_decision = record
@@ -185,7 +213,9 @@ class AutonomousStrategyRunner:
                 continue
             try:
                 self.step_once()
-            except Exception as exc:
+            except Exception:
                 with self._lock:
-                    self._last_error = str(exc)
-            time.sleep(max(0.5, self.config.interval_seconds))
+                    self._last_error = "market_or_execution_error"
+                    self._state = "stopped"
+                break
+            self._stop_event.wait(max(0.5, self.config.interval_seconds))
