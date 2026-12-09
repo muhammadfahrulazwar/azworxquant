@@ -324,6 +324,14 @@ const views = {
       table(view, ['Model', 'Mode', 'Matched', 'MAE', 'RMSE', 'Direction', 'Interval coverage', 'Latency ms'],
         record.models.map(m => [m.model, m.unavailable ? 'Unavailable' : m.mode, m.matched,
           m.metrics.mae,m.metrics.rmse,m.metrics.direction_accuracy,m.coverage,m.latency_ms]));
+      const factorRows = record.models.flatMap(model => Object.entries(model.factor_diagnostics || {})
+        .map(([scenario, value]) => [model.model, scenario, value]));
+      if (factorRows.length) {
+        const diagnostics = el('details');
+        diagnostics.append(el('summary', 'Rank correlation by scenario'));
+        table(diagnostics, ['Model', 'Scenario', 'Rank correlation'], factorRows);
+        view.append(diagnostics);
+      }
       const grouped = new Map();
       for (const point of record.points) {
         const key = point.model + ' · ' + point.scenario;
@@ -469,8 +477,12 @@ const views = {
     const reasoningEffort = options('Gateway reasoning effort', [
       ['', 'Gateway default'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'],
     ]);
+    const costReceipt = el('label', 'Require provider cost receipt');
+    const costReceiptInput = el('input');
+    costReceiptInput.type = 'checkbox';
+    costReceipt.append(costReceiptInput);
     adv.append(tierSelect.wrapper, budgetWrap, modelWrap, aliasesWrap, headroomWrap, timeoutWrap,
-      councilOutput.wrapper, proposalOutput.wrapper, outputParameter.wrapper, reasoningEffort.wrapper);
+      councilOutput.wrapper, proposalOutput.wrapper, outputParameter.wrapper, reasoningEffort.wrapper, costReceipt);
 
     const statusBox = el('div');
     const btnRow = el('div', null, 'controls');
@@ -506,6 +518,7 @@ const views = {
       proposal_max_output_tokens: Number(proposalOutput.input.value),
       output_token_parameter: outputParameter.select.value,
       reasoning_effort: reasoningEffort.select.value || null,
+      require_cost_receipt: costReceiptInput.checked,
       model: modelInput.value.trim(),
       response_models: aliasesInput.value.split(',').map(value => value.trim()).filter(Boolean),
     }, (result) => {
@@ -553,6 +566,7 @@ const views = {
         proposalOutput.input.value = String(profile.proposal_max_output_tokens);
         outputParameter.select.value = profile.output_token_parameter;
         reasoningEffort.select.value = profile.reasoning_effort || "";
+        costReceiptInput.checked = profile.require_cost_receipt;
       }
     }
   },
@@ -771,6 +785,15 @@ const views = {
     const month = options('Fixture month', [['2025-01', 'January 2025'], ['2025-02', 'February 2025', true],
       ['2025-03', 'March 2025']]);
     const display = panel(parent, 'BTC/USDT hourly candles');
+    const metadataResult = await withNotice(parent, () => api('/market/spot-metadata'));
+    if (metadataResult?.spot_metadata) {
+      const meta = metadataResult.spot_metadata;
+      const details = panel(parent, 'Imported BTC/USDT spot metadata');
+      table(details, ['Price tick', 'Quantity step', 'Minimum quantity', 'Minimum notional (USDT)',
+        'Imported UTC', 'Snapshot SHA-256'],
+      [[meta.price_tick, meta.quantity_step, meta.minimum_quantity, meta.minimum_notional,
+        meta.imported_at, meta.source_sha256]]);
+    }
     let chartHandle;
     let request = 0;
     const refresh = async () => {

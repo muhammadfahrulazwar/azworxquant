@@ -298,3 +298,22 @@ def analyst_context(view, *, descriptive=False):
         result.update(status="descriptive-only", actual=latest["actual"], unit=latest["unit"],
                       known_since=latest["acquired"], source_sha256=latest["source_sha256"])
     return result
+
+
+
+def openbb_series(path, as_of):
+    """Export the observed BLS vintage visible at a UTC cutoff as OpenBB SeriesData."""
+    cutoff = utc(as_of)
+    snapshot = public_snapshot(path, cutoff)
+    latest = {row["period"]: row for row in snapshot["history"]}
+    rows = [{"date": period, "symbol": BLS_SERIES, "title": TITLE, "value": row["actual"]}
+            for period, row in sorted(latest.items())]
+    return {
+        "result": rows,
+        "metadata": {
+            "as_of_utc": cutoff.isoformat(), "unit": UNIT,
+            "historical_eligible": False,
+            "vintages": {period: {key: row[key] for key in ("vintage", "acquired", "source_sha256")}
+                         for period, row in sorted(latest.items())},
+        },
+    }

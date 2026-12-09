@@ -2,6 +2,12 @@
 
 ## V6.1 Mission 28 (2026-12-09)
 
+- Added opt-in verification of provider cost receipts, including exact USD `usage.cost` accounting.
+
+- Ran isolated TimesFM 2.5 and Kronos Mini forecasts on matched synthetic origins and added a sealed benchmark readback in Forecasting Lab.
+- Added Qlib-style rank diagnostics, read-only Binance Spot metadata import, and a vintage-aware OpenBB BLS export.
+- Bound Council context fingerprints to session, cycle, and role and included verified prior trials in the next Evaluator context.
+
 - Included verified development outcomes from earlier cycles in the next Council proposal's evidence.
 - Aligned the Strategy Research Lab browser test with the existing batch runtime budget.
 

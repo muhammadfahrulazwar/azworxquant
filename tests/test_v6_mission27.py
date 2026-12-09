@@ -414,6 +414,35 @@ class BrokerTests(unittest.TestCase):
             self.assertEqual(len(rows), 2)
             self.assertEqual(sum(row["charged_tokens"] for row in rows), 2960)
 
+    def test_cost_receipt_requires_explicit_zero_and_does_not_round_small_charges_to_zero(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            path = profile(root, 512)
+            config = json.loads(path.read_bytes())
+            config["providers"][0]["require_cost_receipt"] = True
+            path.write_text(json.dumps(config))
+
+            def exchange(*args):
+                reply = json.loads(response(*args))
+                reply.pop("reported_cost_nano_usd")
+                if cost is not None:
+                    reply["usage"]["cost"] = "fixture-cost"
+                return json.dumps(reply).replace('"fixture-cost"', cost or "null").encode()
+
+            broker = TerminalBroker(path, {"mock-a": "fixture-secret"}, transport=exchange)
+            for name, cost, reason, expected in (
+                ("zero", "0.0", None, 0), ("missing", None, "invalid_usage", None),
+                ("tiny", "1e-400", "provider_usage_overage", 1),
+            ):
+                kwargs = {"session_cfg": SPEC, "work": root / name, "cycle": 1}
+                if reason:
+                    with self.assertRaisesRegex(AttemptError, reason):
+                        broker("mock-a", "/chat/completions", exact_body(), **kwargs)
+                else:
+                    broker("mock-a", "/chat/completions", exact_body(), **kwargs)
+                row, = accounting_history(root / "jobs.sqlite", name)
+                self.assertEqual(row["reported_cost_nano_usd"], expected)
+
     def test_missing_usage_is_not_zero_and_invalid_reasoning_latches(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)
@@ -584,6 +613,15 @@ class SupervisorTests(unittest.TestCase):
 
 
 class ForecastTests(unittest.TestCase):
+    def test_rank_ic_is_tie_aware_and_constant_predictions_are_undefined(self):
+        rows = [({"scenario": "trend", "baseline": 100, "prediction": 100 + p}, 100 + a)
+                for p, a in zip((1, 1, 2, 3), (10, 10, 20, 30))]
+        rows += [({"scenario": "sideways", "baseline": 100, "prediction": 100}, 100 + a)
+                 for a in (1, 2, 3)]
+        output = forecast_lab.rank_ic_by_scenario(rows)
+        self.assertAlmostEqual(output["trend"]["rank_ic"], 1.0)
+        self.assertEqual(output["sideways"], {"rank_ic": None, "origins": 3})
+
     def test_matched_development_origins_across_horizons_and_regimes(self):
         with sqlite3.connect(":memory:") as db:
             reports = forecast_lab.run_matched_horizons(db)

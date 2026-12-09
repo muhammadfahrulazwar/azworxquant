@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
 from azworxquant.v6.market_captures import ingest, snapshot
+from azworxquant.v6.market_metadata import spot_metadata
 
 
 class CaptureRequest(BaseModel):
@@ -25,6 +26,13 @@ def mount_market(app, root: Path):
             return snapshot(root, source)
         except (ValueError, OSError, TypeError, KeyError, sqlite3.Error):
             return JSONResponse({"error": "market_integrity_or_access_unavailable"}, status_code=409)
+
+    @app.get("/api/v1/market/spot-metadata")
+    def metadata():
+        try:
+            return {"spot_metadata": spot_metadata(root)}
+        except (ValueError, OSError, TypeError, KeyError, AttributeError):
+            return JSONResponse({"error": "market_metadata_integrity_unavailable"}, status_code=409)
 
     @app.post("/api/v1/market/fixture-capture")
     def capture(body: CaptureRequest):

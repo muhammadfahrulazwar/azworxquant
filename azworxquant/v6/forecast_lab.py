@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from itertools import combinations
 import json
 import math
-from statistics import fmean
+from statistics import StatisticsError, correlation, fmean
 from time import perf_counter, process_time
 from typing import Callable
 
@@ -105,6 +105,25 @@ def metrics(rows):
     }
 
 
+def rank_ic_by_scenario(rows):
+    """Qlib-style rank correlation over forecast and observed changes within each scenario."""
+    changes = {}
+    for forecast, actual in rows:
+        baseline = forecast["baseline"]
+        changes.setdefault(forecast["scenario"], []).append(
+            (forecast["prediction"] - baseline, actual - baseline)
+        )
+    result = {}
+    for scenario, pairs in sorted(changes.items()):
+        deltas, outcomes = zip(*pairs)
+        try:
+            rank_ic = correlation(deltas, outcomes, method="ranked")
+        except StatisticsError:
+            rank_ic = None
+        result[scenario] = {"rank_ic": rank_ic, "origins": len(pairs)}
+    return result
+
+
 def summarize(records, candidates):
     groups = {}
     for f, latency, outcome in records:
@@ -146,7 +165,7 @@ def summarize(records, candidates):
             **c.identity(), "eligible": len(rows), "resolved": len(available),
             "matched": len(selected), "unresolved": sum(o is None and not f["failure"] for f, _, o in rows),
             "late": sum(bool(o and o["status"] == "late") for _, _, o in rows),
-            "failures": failures, "metrics": result,
+            "failures": failures, "metrics": result, "factor_diagnostics": rank_ic_by_scenario(selected),
             "mae_improvement": baseline["mae"] - result["mae"] if baseline and result else None,
             "quantile_loss": quantile_scores, "interval_coverage": coverage,
             "first_inference_ms": latencies[0] if latencies else None,
@@ -197,7 +216,7 @@ def run_benchmark(db, candidates=(), *, partition="development", window=6, horiz
                 prefix[-1].start + MINUTE * step in targets for step in range(1, matched_horizon + 1)))
         inputs[scenario] = dataset, targets, windows
     manifest = {
-        "schema": 1, "partition": partition, "window": window, "horizon_minutes": horizon,
+        "schema": 1, "factor_diagnostics": "rank-ic-v1", "partition": partition, "window": window, "horizon_minutes": horizon,
         "point_statistic": statistic, "datasets": {s: inputs[s][0] for s in inputs},
         "scenarios": list(scenarios), "models": [c.identity() for c in selected],
     }

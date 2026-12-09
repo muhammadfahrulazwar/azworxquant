@@ -124,6 +124,19 @@ class CaptureTests(unittest.TestCase):
             self.assertEqual(result, {"status": "before_release",
                                       "scheduled": "2026-12-10T13:30:00+00:00", "requests": 0})
 
+    def test_openbb_export_uses_only_vintage_visible_at_cutoff(self):
+        with TemporaryDirectory() as temp:
+            path = Path(temp) / "macro-bls.sqlite"
+            early = offline_capture(path)
+            offline_capture(path, fixture("337.500", "-"), LATER)
+            export = bls.openbb_series(path, ACQUIRED)
+            self.assertEqual([row["date"] for row in export["result"]], ["2026-09-01", "2026-10-01"])
+            self.assertEqual(export["result"][-1]["value"], "337.476")
+            self.assertEqual(export["metadata"]["vintages"]["2026-10-01"]["source_sha256"],
+                             early["source_sha256"])
+            self.assertIsNone(bls.openbb_series(path, LATER)["result"][0]["value"])
+            self.assertEqual(bls.openbb_series(path, LATER)["result"][-1]["value"], "337.500")
+
     def test_public_macro_preview_and_synthetic_council_isolation(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)

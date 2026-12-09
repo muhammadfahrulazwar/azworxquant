@@ -2,6 +2,7 @@
 
 from contextlib import closing
 from hashlib import sha256
+from decimal import Decimal
 import json
 import os
 import sqlite3
@@ -11,7 +12,7 @@ from urllib.parse import urlsplit
 
 from azworxquant.v6.ai_gateway import (
     AttemptError, LOOPBACK_HOSTS, OpenAICompatibleAdapter, http_transport, integer, strict_json,
-    reasoning_tokens, reconcile_usage, token_capacity,
+    reasoning_tokens, reconcile_usage, reported_chat_cost, token_capacity,
 )
 from azworxquant.v6.research_intelligence import external_profile_binding
 
@@ -150,14 +151,14 @@ class TerminalBroker:
             if any(key.encode() in raw for key in secrets.values() if len(key) >= 4):
                 raise AttemptError("credential_in_response")
             try:
-                response = strict_json(raw)
+                response = strict_json(raw, parse_float=Decimal if profile.require_cost_receipt else float)
             except (ValueError, TypeError, RecursionError):
                 raise AttemptError("response_malformed_json") from None
             if not isinstance(response, dict):
                 raise AttemptError("response_invalid_schema")
             try:
                 reported = OpenAICompatibleAdapter(profile).usage_tokens(response)
-                cost = (integer(response["reported_cost_nano_usd"]) if "reported_cost_nano_usd" in response else None)
+                cost = reported_chat_cost(response, required=profile.require_cost_receipt)
                 accounting = reconcile_usage(estimated, tokens, price, reported, cost, reasoning_tokens(response))
             except (ValueError, TypeError, KeyError):
                 accounting = {**pending, "usage_state": "invalid"}
@@ -320,6 +321,7 @@ def build_gateway_config(
     proposal_max_output_tokens=None,
     output_token_parameter="max_tokens",
     reasoning_effort=None,
+    require_cost_receipt=False,
     total_token_budget=4096,
     cost_nano_usd=0,
     fixed_nano_usd=0,
@@ -367,6 +369,7 @@ def build_gateway_config(
                 "proposal_max_output_tokens": proposal_max_output_tokens,
                 "output_token_parameter": output_token_parameter,
                 "reasoning_effort": reasoning_effort,
+                "require_cost_receipt": require_cost_receipt,
                 "reservation_headroom_tokens": reservation_headroom_tokens,
                 "max_context_tokens": total_token_budget,
                 "api_base_url": base_url.rstrip("/"),
