@@ -1,6 +1,13 @@
 # Project state — 9 December 2026
 
-## Current baseline — V6.1 Research Preview (9 December 2026)
+## Current baseline — V6 Autonomous Trading MVP (`feature/v6-autonomous-trading-mvp`)
+
+- **Trading Gateway (`azworxquant/v6/trading_gateway.py`)**: Modular connectors for Built-in Paper Account, MetaTrader 5 (Forex & XAU/USD demo, fail-closed if unavailable/live), CCXT (Binance/Bybit/OKX testnet & read-only), and Solana RPC (public wallet monitoring, no private keys). Live real-money execution remains disabled and fail-closed.
+- **Paper Trading & Execution Engine (`azworxquant/v6/paper_engine.py`)**: SQLite-persisted deterministic engine supporting `manual`, `semi-auto` (order intents with operator approval), and `autonomous` modes, BUY/SELL/HOLD, long/short, fees, slippage, duplicate-order prevention, emergency stop, restart recovery, realized/unrealized PnL, equity curve, drawdown, win rate, and profit factor.
+- **Trading Workstation (`azworxquant/v6/terminal_trading.py`, `azworxquant/v6/terminal_assets/trading_ui.js`)**: Integrated into the existing FastAPI Research Terminal (`azworxquant/v6/terminal.py`) with `/api/trading/*` endpoints and Trading Workstation UI.
+- **Verification**: `tests/test_v6_autonomous_mvp.py` (5/5 passed).
+
+## Previous baseline — V6.1 Research Preview (9 December 2026)
 
 **Research-only preview; not production-ready.** PR [#2](https://github.com/muhammadfahrulazwar/azworxquant/pull/2) merged the V6 integration into `develop` at `90fd62ad15cbad1ad8a03fa5de055c88decb28d8`. The previous verified application head was `1d35638e207408189141b867ae3b847e4e532bac`.
 
