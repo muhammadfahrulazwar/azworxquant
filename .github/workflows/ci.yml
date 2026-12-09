@@ -4,6 +4,8 @@ permissions:
   contents: read
 jobs:
   offline-core:
+    env:
+      AQ_MODE: paper
     strategy:
       fail-fast: false
       matrix:
@@ -27,7 +29,15 @@ jobs:
           python -m pip install --only-binary=:all: --no-deps --require-hashes -r $lock
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -c "from zoneinfo import ZoneInfo; ZoneInfo('America/New_York')"
-      - run: python -m unittest discover -s tests -v
+      - run: python -m tools.run_ci_tests
+      - name: Upload sanitized test outcomes
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: test-outcomes-${{ github.job }}-${{ matrix.os }}-${{ matrix.python }}
+          path: ci-test-outcomes.json
+          if-no-files-found: ignore
+          retention-days: 14
       - run: python -m azworxquant doctor
       - run: python -m azworxquant replay fixtures/synthetic_btc_idr_1h.jsonl
   candidate-fixtures:
@@ -63,7 +73,15 @@ jobs:
           python -m pip install --only-binary=:all: --no-deps --require-hashes -r $lock
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -c "from zoneinfo import ZoneInfo; ZoneInfo('America/New_York')"
-      - run: python -m unittest discover -s tests -v
+      - run: python -m tools.run_ci_tests
+      - name: Upload sanitized test outcomes
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: test-outcomes-${{ github.job }}-${{ matrix.os }}-${{ matrix.python }}
+          path: ci-test-outcomes.json
+          if-no-files-found: ignore
+          retention-days: 14
       - run: python -m azworxquant doctor
       - run: python -m azworxquant replay fixtures/synthetic_btc_idr_1h.jsonl
   dependency-security:
@@ -122,37 +140,68 @@ jobs:
       - run: python -m pip show networkx psutil
       - run: python -m unittest tests/test_v6_mission08.py tests/test_v6_mission09.py tests/test_v6_mission10.py tests/test_v6_mission11.py tests/test_v6_mission12.py tests/test_v6_mission13.py tests/test_v6_mission14.py tests.test_v6_mission15.GatewayTests tests.test_v6_mission15b tests.test_v6_mission16.ForecastTests tests.test_v6_mission17.TickSchemaTests tests.test_v6_mission17.OptionalAnalytics tests.test_v6_mission18.TerminalAPITests tests.test_v6_mission18.TerminalCoreTests -v
   browser-verification:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.12', '3.13']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     env:
-      AQ_REQUIRE_BROWSER: '1'
-      AQ_REQUIRE_INTELLIGENCE: '1'
-      AQ_REQUIRE_ANALYTICS: '1'
-      AQ_REQUIRE_TERMINAL: '1'
-      POLARS_MAX_THREADS: '2'
       AQ_MODE: paper
+      AQ_REQUIRE_TERMINAL: '1'
+      AQ_REQUIRE_ANALYTICS: '1'
+      AQ_REQUIRE_INTELLIGENCE: '1'
+      AQ_REQUIRE_CANDIDATES: '1'
+      AQ_REQUIRE_BROWSER: '1'
+      POLARS_MAX_THREADS: '2'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
-          python-version: '3.13'
-      - name: Install hash-pinned intelligence and browser dependencies
+          python-version: ${{ matrix.python }}
+      - run: python tools/check_release_privacy.py --tracked
+      - name: Install hash-pinned test dependencies
         run: >-
           python -m pip install --only-binary=:all: --no-deps --require-hashes
-          -r requirements-v6-intelligence.txt -r requirements-v6-browser.txt -r requirements-v6-analytics.txt -r requirements-v6-terminal.txt
+          -r requirements-v6-terminal.txt -r requirements-v6-browser.txt
+          -r requirements-v6-analytics.txt -r requirements-v6-intelligence.txt
+          -r requirements-phase02-candidate.txt
       - run: python -m pip check
-      - name: Install Chromium for Playwright
-        run: python -m playwright install chromium --with-deps
-      - name: Fetch verified Lightweight Charts 5.3.0 bundle
+      - name: Check installed application dependencies against OSV
+        run: python -c "from tools.check_ci_snapshot import verify_dependencies; verify_dependencies()"
+      - name: Verify synthetic analytics parity
+        run: python -m unittest discover -s tests -p test_v6_mission17.py -k parity
+      - name: Verify reference signal and cash parity
+        run: python -m unittest discover -s tests -p test_v6_mission20.py -k equivalence
+      - name: Install Chromium
+        if: runner.os == 'Linux'
+        run: python -m playwright install --with-deps chromium
+      - name: Select Microsoft Edge
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: '"AQ_PLAYWRIGHT_CHANNEL=msedge" >> $env:GITHUB_ENV'
+      - name: Fetch and verify charts
+        shell: pwsh
         run: |
-          mkdir -p "$RUNNER_TEMP/lwc"
-          curl --fail --location --max-time 30 'https://unpkg.com/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.production.js' -o "$RUNNER_TEMP/lwc/bundle.js"
-          curl --fail --location --max-time 30 'https://unpkg.com/lightweight-charts@5.3.0/LICENSE' -o "$RUNNER_TEMP/lwc/LICENSE"
-          echo "AQ_LIGHTWEIGHT_BUNDLE=$RUNNER_TEMP/lwc/bundle.js" >> "$GITHUB_ENV"
-          echo "AQ_LIGHTWEIGHT_LICENSE=$RUNNER_TEMP/lwc/LICENSE" >> "$GITHUB_ENV"
-      - run: python -m unittest tests/test_v6_mission09.py tests/test_v6_mission14_pilot.py tests.test_v6_mission15.GatewayBrowserTests tests.test_v6_mission16.ForecastBrowserTests tests.test_v6_mission17.AnalyticsBrowserTests tests.test_v6_mission18.TerminalBrowserTests -v
-      - run: python -m unittest discover -s tests -p "test_v6_mission19.py" -v
-      - run: python -m unittest discover -s tests -p "test_v6_mission20.py" -v
-      - run: python -m unittest discover -s tests -p "test_v6_mission27.py" -v
+          $assets = Join-Path $env:RUNNER_TEMP "aq-charts"
+          New-Item -ItemType Directory -Force -Path $assets | Out-Null
+          $bundle = Join-Path $assets "bundle.js"
+          $license = Join-Path $assets "LICENSE"
+          Invoke-WebRequest "https://unpkg.com/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.production.js" -TimeoutSec 60 -OutFile $bundle
+          Invoke-WebRequest "https://unpkg.com/lightweight-charts@5.3.0/LICENSE" -TimeoutSec 60 -OutFile $license
+          if ((Get-FileHash $bundle -Algorithm SHA256).Hash -ne "338a625ece52c5b85fb026e222dad5d0f365f745060afbfae96bda91636142e9") { throw "Chart digest mismatch" }
+          if ((Get-FileHash $license -Algorithm SHA256).Hash -ne "70c9d5382506dd184465425c08a99ad9bd6d9ac1313c252968ba0b585e5ef823") { throw "License digest mismatch" }
+          "AQ_LIGHTWEIGHT_BUNDLE=$bundle" >> $env:GITHUB_ENV
+          "AQ_LIGHTWEIGHT_LICENSE=$license" >> $env:GITHUB_ENV
+      - run: python -m tools.run_ci_tests
+      - name: Upload sanitized test outcomes
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: test-outcomes-${{ github.job }}-${{ matrix.os }}-${{ matrix.python }}
+          path: ci-test-outcomes.json
+          if-no-files-found: ignore
+          retention-days: 14
