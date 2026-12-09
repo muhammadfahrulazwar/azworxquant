@@ -376,6 +376,12 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
             output_parameter = body.get("output_token_parameter", "max_tokens")
             if output_parameter not in ("max_tokens", "max_completion_tokens"):
                 raise ValueError()
+            effort = body.get("reasoning_effort")
+            if effort not in (None, "low", "medium", "high"):
+                raise ValueError()
+            require_cost_receipt = body.get("require_cost_receipt", False)
+            if type(require_cost_receipt) is not bool:
+                raise ValueError()
             timeout = body.get("timeout_seconds")
             if timeout is not None:
                 timeout = integer(timeout, 1, 60)
@@ -401,6 +407,8 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
             max_output_tokens=output,
             proposal_max_output_tokens=proposal_output,
             output_token_parameter=output_parameter,
+            reasoning_effort=effort,
+            require_cost_receipt=require_cost_receipt,
             reservation_headroom_tokens=headroom,
             timeout_seconds=timeout,
             cost_nano_usd=cost_nano_usd,

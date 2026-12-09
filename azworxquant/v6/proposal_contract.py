@@ -31,12 +31,12 @@ def proposal_prompt(scope):
     example = {
         "candidate_id": next(iter(scope["candidate_grid"])),
         "evidence_ids": [next(iter(scope["evidence"]))],
-        "reasoning": "The cited development evidence motivates testing whether this window changes entry timing.",
+        "reasoning": "The cited evidence motivates testing this window.",
     }
     rules = " ".join(f"{key}: {rule}" for key, rule in RULES.items())
     return (
-        f"Return one JSON object with exactly these required fields. {rules} "
-        "Choose independently from the supplied candidates. Format example: "
+        f"Return only a JSON object with exactly these fields. {rules} "
+        "Select the best supported candidate. Format example: "
         + json.dumps(example, separators=(",", ":"))
     )
 

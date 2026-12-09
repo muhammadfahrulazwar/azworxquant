@@ -5,6 +5,7 @@ from pathlib import Path
 import sqlite3
 
 from azworxquant.v6 import strategy_lab as lab
+from azworxquant.v6.forecast_lab import run_matched_horizons
 from azworxquant.v6.ledger import encode
 from azworxquant.v6.orchestrator import prepare_market
 from azworxquant.v6.quantitative_benchmark import aligned_forecast_comparison, strategy_comparison
@@ -25,10 +26,14 @@ def main():
     with closing(sqlite3.connect(database)) as db:
         batch = lab.read_experiment(db, batch_id)
     market = prepare_market(lab.fixture()[1][0])
+    horizon_db = root / "matched-horizons.sqlite"
+    with closing(sqlite3.connect(horizon_db)) as db:
+        horizons = run_matched_horizons(db)
     result = {"strategy": strategy_comparison(batch), "review": verified_review(batch, memory),
               "forecasts": aligned_forecast_comparison(market, args.chronos.absolute() if args.chronos else None),
+              "statistical_horizons": horizons,
               "trial_count": len(batch["evidence"]["rows"]), "telemetry": batch["telemetry"],
-              "storage_bytes": database.stat().st_size + memory.stat().st_size}
+              "storage_bytes": sum(path.stat().st_size for path in (database, memory, horizon_db))}
     (root / "benchmark.json").write_text(encode(result) + "\n", encoding="utf-8")
     print(batch_id)
 

@@ -2,6 +2,7 @@
 
 from contextlib import closing
 from hashlib import sha256
+from decimal import Decimal
 import json
 import os
 import sqlite3
@@ -11,7 +12,7 @@ from urllib.parse import urlsplit
 
 from azworxquant.v6.ai_gateway import (
     AttemptError, LOOPBACK_HOSTS, OpenAICompatibleAdapter, http_transport, integer, strict_json,
-    reasoning_tokens, reconcile_usage, token_capacity,
+    reasoning_tokens, reconcile_usage, reported_chat_cost, token_capacity,
 )
 from azworxquant.v6.research_intelligence import external_profile_binding
 
@@ -57,6 +58,10 @@ class TerminalBroker:
             required = {"model", "messages", profile.output_token_parameter}
             if profile.json_response_format:
                 required.add("response_format")
+            if profile.reasoning_effort is not None:
+                required.add("reasoning_effort")
+            if payload.get("reasoning_effort") != profile.reasoning_effort:
+                raise ValueError()
             if set(payload) != required or payload.get("response_format") != (
                 {"type": "json_object"} if profile.json_response_format else None
             ):
@@ -146,14 +151,14 @@ class TerminalBroker:
             if any(key.encode() in raw for key in secrets.values() if len(key) >= 4):
                 raise AttemptError("credential_in_response")
             try:
-                response = strict_json(raw)
+                response = strict_json(raw, parse_float=Decimal if profile.require_cost_receipt else float)
             except (ValueError, TypeError, RecursionError):
                 raise AttemptError("response_malformed_json") from None
             if not isinstance(response, dict):
                 raise AttemptError("response_invalid_schema")
             try:
                 reported = OpenAICompatibleAdapter(profile).usage_tokens(response)
-                cost = (integer(response["reported_cost_nano_usd"]) if "reported_cost_nano_usd" in response else None)
+                cost = reported_chat_cost(response, required=profile.require_cost_receipt)
                 accounting = reconcile_usage(estimated, tokens, price, reported, cost, reasoning_tokens(response))
             except (ValueError, TypeError, KeyError):
                 accounting = {**pending, "usage_state": "invalid"}
@@ -315,6 +320,8 @@ def build_gateway_config(
     max_output_tokens=1024,
     proposal_max_output_tokens=None,
     output_token_parameter="max_tokens",
+    reasoning_effort=None,
+    require_cost_receipt=False,
     total_token_budget=4096,
     cost_nano_usd=0,
     fixed_nano_usd=0,
@@ -341,6 +348,8 @@ def build_gateway_config(
         integer(proposal_max_output_tokens, max_output_tokens, min(16384, total_token_budget))
     if output_token_parameter not in ("max_tokens", "max_completion_tokens"):
         raise ValueError("invalid output token parameter")
+    if reasoning_effort not in (None, "low", "medium", "high"):
+        raise ValueError("invalid reasoning effort")
     aliases = list(response_models)
     model_aliases = {model: aliases[0] if len(aliases) == 1 else aliases} if aliases else {}
     return {
@@ -359,6 +368,8 @@ def build_gateway_config(
                 "max_output_tokens": max_output_tokens,
                 "proposal_max_output_tokens": proposal_max_output_tokens,
                 "output_token_parameter": output_token_parameter,
+                "reasoning_effort": reasoning_effort,
+                "require_cost_receipt": require_cost_receipt,
                 "reservation_headroom_tokens": reservation_headroom_tokens,
                 "max_context_tokens": total_token_budget,
                 "api_base_url": base_url.rstrip("/"),

@@ -1,5 +1,20 @@
 # Changelog
 
+## V6.1 Mission 28 (2026-12-09)
+
+- Added opt-in verification of provider cost receipts, including exact USD `usage.cost` accounting.
+
+- Ran isolated TimesFM 2.5 and Kronos Mini forecasts on matched synthetic origins and added a sealed benchmark readback in Forecasting Lab.
+- Added Qlib-style rank diagnostics, read-only Binance Spot metadata import, and a vintage-aware OpenBB BLS export.
+- Bound Council context fingerprints to session, cycle, and role and included verified prior trials in the next Evaluator context.
+
+- Included verified development outcomes from earlier cycles in the next Council proposal's evidence.
+- Aligned the Strategy Research Lab browser test with the existing batch runtime budget.
+
+- Added optional profile-bound reasoning effort to the OpenAI-compatible Council gateway.
+- Added import of operator-reviewed BLS schedule HTML with digest validation and a local acquisition timestamp.
+- Included matched-horizon statistical forecasts and their SQLite journal in the synthetic benchmark command.
+
 ## V6.1 Research Preview — main promotion preparation (2026-12-09)
 
 - Integrated V6 into `develop` through PR #2 (`90fd62a`); 36/36 pre-merge checks and 17/17 post-merge integration checks passed.

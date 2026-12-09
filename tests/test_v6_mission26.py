@@ -118,7 +118,9 @@ class BrowserTests(unittest.TestCase):
                 page.goto(origin + "/#" + token)
                 page.get_by_role("link", name="Strategy Research Lab", exact=True).click()
                 page.get_by_role("button", name="Run synthetic batch").click()
-                page.get_by_role("button", name="Load verified result").click(timeout=18000)
+                # The default batch may use its full 20-second budget on a busy runner.
+                expect(page.get_by_role("status").filter(has_text="completed")).to_be_visible(timeout=30000)
+                page.get_by_role("button", name="Load verified result").click()
                 expect(page.get_by_role("heading", name="Walk-forward strategy rankings")).to_be_visible()
                 page.get_by_label("Ranking metric").select_option("drawdown_usd")
                 expect(page.get_by_role("heading", name="Fixed-fill slippage sensitivity")).to_be_visible()

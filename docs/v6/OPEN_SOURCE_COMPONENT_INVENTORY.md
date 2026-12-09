@@ -1,5 +1,31 @@
 # Inventaris komponen upstream V6.1
 
+
+## Matriks integrasi V6.1 (Mission 28)
+
+Status ini mengikuti jalur kode yang dapat dijalankan. Entri revisi di bawah mempertahankan hasil inventaris awal.
+
+| Komponen | Status saat ini | Jalur atau hasil evaluasi |
+| --- | --- | --- |
+| NautilusTrader V1 | Integrasi executable terisolasi | Adapter XAU/USD sintetis dan quickstart FX CASH/long-flat pada CI kandidat. Referensi mesin utama. |
+| NautilusTrader V2 RC10 | Kandidat riset terisolasi | Wheel referensi untuk paritas dan recovery sintetis. Admisi historis memerlukan build native yang telah ditinjau dan lolos batas usia publikasi. |
+| Chronos-Bolt Tiny | Integrasi executable terisolasi | Inference CPU offline, artefak tersegel, pembandingan pada 57 origin XAU/USD sintetis. |
+| DuckDB, Polars, SQLite, NetworkX | Integrasi executable | Analitik sidecar, arsip dan recovery, serta graf memori terverifikasi. |
+| Smart Money Concepts | Adaptasi | Observasi struktur kausal dengan konfirmasi bar tertutup dan pengujian prefix. |
+| Lightweight Charts, FastAPI | Integrasi executable | Terminal loopback dan grafik dengan bundle dan lisensi yang diverifikasi. |
+| RD-Agent | Adaptasi pola dan contoh komponen offline | Metode upstream untuk menghentikan atau meneruskan generator evaluasi dijalankan dengan fixture. Orchestrator lokal memakai umpan balik development terverifikasi untuk proposal dan ringkasan evaluator berikutnya. |
+| TradingAgents | Adaptasi pola dan contoh komponen offline | Fungsi upstream menghasilkan kunci berbeda antar sesi/peran. Council mengikat sidik konteks pada sesi, siklus, dan peran. |
+| Vibe-Trading | Contoh komponen offline; referensi | Guard upstream menerima seri settlement USD dan menolak USD/USDT dengan resolver fixture. Simulator tetap satu instrumen per batch. |
+| Kronos Mini | Kandidat executable terisolasi | Adaptor benchmark kausal dengan proxy OHLC sintetis, tanpa volume pasar. Tiga horizon selesai; MAE di atas last close pada ketiganya. |
+| TimesFM 2.5 | Kandidat executable terisolasi | Adaptor CPU univariat dengan checkpoint terpin. MAE lebih rendah dari last close pada tiga horizon sintetis sepadan. |
+| TimesFM 3 | Ditunda | Perlu artefak bobot dan runtime lokal yang dapat diverifikasi. |
+| OpenBB | Adaptasi read-only | Ekspor BLS yang mengikuti kontrak SeriesData, dengan cutoff dan vintage terpisah. Transformasi BLS OpenBB menerima dan memfilter hasil fixture. |
+| CCXT | Adaptasi read-only | Fixture exchangeInfo menghasilkan tick, step dan batas notional yang sama dengan parser paket CCXT 4.5.96 terisolasi. Import dan tampilan memakai snapshot lokal tersegel. |
+| Qlib | Adaptasi riset | Fungsi rank IC upstream cocok dengan diagnostik lokal pada fixture ties dan prediksi konstan. Forecasting Lab menampilkan korelasi per skenario dari jurnal tersegel. |
+| Binance Vision | Ditunda untuk akuisisi | Importer sudah tersedia. Akuisisi menunggu bukti kelayakan dan hak retensi. |
+| Freqtrade, FinRL, FinRobot, Hummingbot, HftBacktest, OpenMausBot, Hermes, Graphify, Flowsurface | Ditunda | Belum ada kebutuhan yang telah diverifikasi untuk mengganti jalur simulasi, Council, atau memori dengan runtime tambahan. |
+
+
 Kajian terfokus pada jalur sumber yang tercantum dan manifest tingkat atas. SHA mengacu pada checkout referensi. Label lisensi berasal dari metadata GitHub dan berkas lisensi untuk ditinjau pada revisi ini. Hak data dan bobot memerlukan verifikasi terpisah.
 
 ## Indodax

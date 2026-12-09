@@ -234,7 +234,7 @@ class BrokerTests(unittest.TestCase):
         for outputs in (
             {"max_output_tokens": 0}, {"max_output_tokens": 16385},
             {"max_output_tokens": True}, {"proposal_max_output_tokens": 512},
-            {"output_token_parameter": "temperature"},
+            {"output_token_parameter": "temperature"}, {"reasoning_effort": "unsupported"},
         ):
             with self.subTest(outputs=outputs), self.assertRaises(ValueError):
                 build_gateway_config(base, "auto", **outputs)
@@ -243,7 +243,7 @@ class BrokerTests(unittest.TestCase):
             path = profile(root, 1024)
             cfg = json.loads(path.read_bytes())
             cfg["providers"][0].update(output_token_parameter="max_completion_tokens",
-                                       proposal_max_output_tokens=1024)
+                                       proposal_max_output_tokens=1024, reasoning_effort="low")
             path.write_text(json.dumps(cfg))
             broker = TerminalBroker(path, {"mock-a": "fixture-secret"}, transport=response)
             registry = broker.registry
@@ -253,6 +253,10 @@ class BrokerTests(unittest.TestCase):
             def exchange(provider, path, _secret, body):
                 sent = json.loads(body)
                 self.assertEqual(sent["max_completion_tokens"], 512)
+                self.assertEqual(sent["reasoning_effort"], "low")
+                with self.assertRaisesRegex(AttemptError, "^invalid_request_payload$"):
+                    broker(provider.id, path, json.dumps({**sent, "reasoning_effort": "high"}).encode(),
+                           session_cfg=SPEC, work=root / "wrong-effort", cycle=1)
                 self.assertNotIn("max_tokens", sent)
                 return broker(provider.id, path, body, session_cfg=SPEC, work=root / "new-field", cycle=1)
 
@@ -260,9 +264,10 @@ class BrokerTests(unittest.TestCase):
             with patch.dict(gateway._keys, {"mock-a": "fixture-secret"}):
                 _, _, meta = gateway._execute(route, "structured_output", "MacroAnalyst", evidence, single_attempt=True)
             self.assertEqual(meta["charged_tokens"], 1480)
+            self.assertEqual(accounting_history(root / "jobs.sqlite", "wrong-effort"), [])
             invalid = json.loads(exact_body())
             invalid.pop("max_tokens")
-            invalid["max_completion_tokens"] = 1024
+            invalid.update(max_completion_tokens=1024, reasoning_effort="low")
             with self.assertRaisesRegex(AttemptError, "^invalid_request_payload$"):
                 broker("mock-a", "/chat/completions", json.dumps(invalid).encode(),
                        session_cfg=SPEC, work=root / "wrong-stage", cycle=1)
@@ -408,6 +413,35 @@ class BrokerTests(unittest.TestCase):
             rows = accounting_history(root / "jobs.sqlite", "job")
             self.assertEqual(len(rows), 2)
             self.assertEqual(sum(row["charged_tokens"] for row in rows), 2960)
+
+    def test_cost_receipt_requires_explicit_zero_and_does_not_round_small_charges_to_zero(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            path = profile(root, 512)
+            config = json.loads(path.read_bytes())
+            config["providers"][0]["require_cost_receipt"] = True
+            path.write_text(json.dumps(config))
+
+            def exchange(*args):
+                reply = json.loads(response(*args))
+                reply.pop("reported_cost_nano_usd")
+                if cost is not None:
+                    reply["usage"]["cost"] = "fixture-cost"
+                return json.dumps(reply).replace('"fixture-cost"', cost or "null").encode()
+
+            broker = TerminalBroker(path, {"mock-a": "fixture-secret"}, transport=exchange)
+            for name, cost, reason, expected in (
+                ("zero", "0.0", None, 0), ("missing", None, "invalid_usage", None),
+                ("tiny", "1e-400", "provider_usage_overage", 1),
+            ):
+                kwargs = {"session_cfg": SPEC, "work": root / name, "cycle": 1}
+                if reason:
+                    with self.assertRaisesRegex(AttemptError, reason):
+                        broker("mock-a", "/chat/completions", exact_body(), **kwargs)
+                else:
+                    broker("mock-a", "/chat/completions", exact_body(), **kwargs)
+                row, = accounting_history(root / "jobs.sqlite", name)
+                self.assertEqual(row["reported_cost_nano_usd"], expected)
 
     def test_missing_usage_is_not_zero_and_invalid_reasoning_latches(self):
         with TemporaryDirectory() as temp:
@@ -579,6 +613,15 @@ class SupervisorTests(unittest.TestCase):
 
 
 class ForecastTests(unittest.TestCase):
+    def test_rank_ic_is_tie_aware_and_constant_predictions_are_undefined(self):
+        rows = [({"scenario": "trend", "baseline": 100, "prediction": 100 + p}, 100 + a)
+                for p, a in zip((1, 1, 2, 3), (10, 10, 20, 30))]
+        rows += [({"scenario": "sideways", "baseline": 100, "prediction": 100}, 100 + a)
+                 for a in (1, 2, 3)]
+        output = forecast_lab.rank_ic_by_scenario(rows)
+        self.assertAlmostEqual(output["trend"]["rank_ic"], 1.0)
+        self.assertEqual(output["sideways"], {"rank_ic": None, "origins": 3})
+
     def test_matched_development_origins_across_horizons_and_regimes(self):
         with sqlite3.connect(":memory:") as db:
             reports = forecast_lab.run_matched_horizons(db)
@@ -640,6 +683,7 @@ class BrowserTests(unittest.TestCase):
             expect(page.get_by_label("Council output tokens")).to_have_value("1024")
             expect(page.get_by_label("Proposal output tokens")).to_have_value("2048")
             expect(page.get_by_label("Gateway output limit parameter")).to_have_value("max_tokens")
+            expect(page.get_by_label("Gateway reasoning effort")).to_have_value("")
             page.get_by_role("link", name="Research Orchestrator").click()
             page.get_by_label("Evidence dataset").select_option(research_evidence.DATASET)
             page.get_by_label("Council mode").select_option("configured-external")
