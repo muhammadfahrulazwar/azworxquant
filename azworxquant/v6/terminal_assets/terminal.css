@@ -96,3 +96,13 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); font-
 }
 
 .session-progress .card strong { overflow-wrap: anywhere; }
+
+/* Research overview: long result labels and UTC values must wrap on narrow screens. */
+.card strong { overflow-wrap: anywhere; }
+
+@media (min-width: 761px) {
+  nav { grid-template-columns: minmax(0, 1fr); }
+  nav a { white-space: normal; }
+  .nav-icon { flex-shrink: 0; }
+}
+.summary pre { max-width: 60ch; }
