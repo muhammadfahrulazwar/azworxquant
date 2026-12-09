@@ -4,7 +4,7 @@ import os
 import tomllib
 
 EXPECTED = {
-    "mode": "paper", "venue": "indodax", "symbol": "BTC_IDR",
+    "mode": "paper", "venue": "binance_vision", "symbol": "BTC_USDT",
     "timeframe": "1h", "leverage": 1, "allow_short": False,
     "live_enabled": False, "llm_execution": False, "paid_services": False,
 }

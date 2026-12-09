@@ -1,0 +1,3 @@
+# Mission 19 macro domain, providers, and SQLite ledger use CPython standard library.
+# Empty dependency set. OpenBB and its extras are deferred.
+# For the optional terminal use the existing requirements-v6-terminal.txt lock.

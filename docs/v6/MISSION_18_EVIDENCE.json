@@ -1,0 +1,278 @@
+{
+  "mission": 18,
+  "baseline_commit": "d335dc0d833b31121f444003fb3690ba429c090b",
+  "branch": "feature/v6-integration-mvp",
+  "tests": {
+    "baseline": {
+      "total": 238,
+      "passed": 227,
+      "skipped": 11,
+      "failed": 0
+    },
+    "standard": {
+      "total": 246,
+      "passed": 222,
+      "skipped": 24,
+      "failed": 0
+    },
+    "mandatory_linux_312": {
+      "total": 246,
+      "passed": 235,
+      "skipped": 11,
+      "failed": 0
+    },
+    "terminal_linux_313_api_core": {
+      "total": 7,
+      "passed": 7,
+      "skipped": 0,
+      "failed": 0
+    },
+    "mission18": {
+      "total": 8,
+      "passed": 8,
+      "skipped": 0,
+      "failed": 0
+    }
+  },
+  "dependencies": {
+    "annotated-doc": {
+      "version": "0.0.7",
+      "license": "MIT",
+      "osv_findings": 0,
+      "wheels": [
+        {
+          "filename": "annotated_doc-0.0.7-py3-none-any.whl",
+          "sha256": "6bc31bbbec6dfaaedc1676dbc11dbda96fe22a2b5c400e9ebad113fec44a9dc6",
+          "repository": "https://github.com/fastapi/annotated-doc",
+          "attestation": "unavailable"
+        }
+      ]
+    },
+    "annotated-types": {
+      "version": "0.8.0",
+      "license": "MIT",
+      "osv_findings": 0,
+      "wheels": [
+        {
+          "filename": "annotated_types-0.8.0-py3-none-any.whl",
+          "sha256": "f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0",
+          "repository": "https://github.com/annotated-types/annotated-types",
+          "attestation": "unavailable"
+        }
+      ]
+    },
+    "anyio": {
+      "version": "4.16.0",
+      "license": "MIT",
+      "osv_findings": 0,
+      "wheels": [
+        {
+          "filename": "anyio-4.16.0-py3-none-any.whl",
+          "sha256": "c66ae634e0b8228396b801741beb3294326d4b6102f7bba4041c0dfb58c29026",
+          "repository": "https://github.com/agronholm/anyio",
+          "attestation": "verified"
+        }
+      ]
+    },
+    "click": {
+      "version": "8.5.1",
+      "license": "BSD-3-Clause",
+      "osv_findings": 0,
+      "wheels": [
+        {
+          "filename": "click-8.5.1-py3-none-any.whl",
+          "sha256": "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37",
+          "repository": "https://github.com/pallets/click",
+          "attestation": "verified"
+        }
+      ]
+    },
+    "fastapi": {
+      "version": "0.165.2",
+      "license": "MIT",
+      "osv_findings": 0,
+      "wheels": [
+        {
+          "filename": "fastapi-0.165.2-py3-none-any.whl",
+          "sha256": "152bb705f68001b485d84082cd542b33629515ec6c17038e4bc868581de8a8c1",
+          "repository": "https://github.com/fastapi/fastapi",
+          "attestation": "unavailable"
+        }
+      ]
+    },
+    "h11": {
+      "version": "0.16.0",
+      "license": "MIT",
+      "osv_findings": 0,
+      "wheels": [
+        {
+          "filename": "h11-0.16.0-py3-none-any.whl",
+          "sha256": "63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86",
+          "repository": "https://github.com/python-hyper/h11",
+          "attestation": "unavailable"
+        }
+      ]
+    },
+    "idna": {
+      "version": "3.21",
+      "license": "BSD-3-Clause",
+      "osv_findings": 0,
+      "wheels": [
+        {
+          "filename": "idna-3.21-py3-none-any.whl",
+          "sha256": "387ab0bbea1ee7a196ea5b24eb007bad0242cc3127fe96713939942bc9e720d7",
+          "repository": "https://github.com/kjd/idna",
+          "attestation": "verified"
+        }
+      ]
+    },
+    "opentelemetry-api": {
+      "version": "1.46.1",
+      "license": "Apache-2.0",
+      "osv_findings": 0,
+      "wheels": [
+        {
+          "filename": "opentelemetry_api-1.46.1-py3-none-any.whl",
+          "sha256": "d1250d198381c8e55dc42239e073a9c413cd4149281419971ab766f9e8e2e4b5",
+          "repository": "https://github.com/open-telemetry/opentelemetry-python",
+          "attestation": "unavailable"
+        }
+      ]
+    },
+    "pydantic": {
+      "version": "2.14.4",
+      "license": "MIT",
+      "osv_findings": 0,
+      "wheels": [
+        {
+          "filename": "pydantic-2.14.4-py3-none-any.whl",
+          "sha256": "653a2ad9f6d8858529c77c72717d0ea991d6c6837fe683246b2f4b2bbfc3fadc",
+          "repository": "https://github.com/pydantic/pydantic",
+          "attestation": "verified"
+        }
+      ]
+    },
+    "pydantic_core": {
+      "version": "2.50.5",
+      "license": "MIT",
+      "osv_findings": 0,
+      "wheels": [
+        {
+          "filename": "pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "sha256": "470bbc2495367f60d3ca849a8039e4c164701d10637e7743f4427d92651bdb6d",
+          "repository": "https://github.com/sponsors/samuelcolvin",
+          "attestation": "unavailable"
+        },
+        {
+          "filename": "pydantic_core-2.50.5-cp312-cp312-win_amd64.whl",
+          "sha256": "baa107902f8e38011a5f79836d905eb6bfaac1d4b0bd09fc86509b711d0b09c8",
+          "repository": "https://github.com/sponsors/samuelcolvin",
+          "attestation": "unavailable"
+        },
+        {
+          "filename": "pydantic_core-2.50.5-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "sha256": "cbfde3ad127786f1dea1a6cd89a5eb824a16203f24743ad2b4e07506f43bc844",
+          "repository": "https://github.com/sponsors/samuelcolvin",
+          "attestation": "unavailable"
+        },
+        {
+          "filename": "pydantic_core-2.50.5-cp313-cp313-win_amd64.whl",
+          "sha256": "d34c0d4dd4a318f2be788a60a972c3a1ed5da0155a7c06d6dd810dc5d60ad704",
+          "repository": "https://github.com/sponsors/samuelcolvin",
+          "attestation": "unavailable"
+        }
+      ]
+    },
+    "starlette": {
+      "version": "1.10.0",
+      "license": "BSD-3-Clause",
+      "osv_findings": 0,
+      "wheels": [
+        {
+          "filename": "starlette-1.10.0-py3-none-any.whl",
+          "sha256": "478c0ab3b4ced6e82719849c118fa406f0278a3499c1a898cd15cd31bdc38ce4",
+          "repository": "https://github.com/Kludex/starlette",
+          "attestation": "verified"
+        }
+      ]
+    },
+    "typing-inspection": {
+      "version": "0.4.5",
+      "license": "MIT",
+      "osv_findings": 0,
+      "wheels": [
+        {
+          "filename": "typing_inspection-0.4.5-py3-none-any.whl",
+          "sha256": "bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39",
+          "repository": "https://github.com/pydantic/typing-inspection",
+          "attestation": "verified"
+        }
+      ]
+    },
+    "typing_extensions": {
+      "version": "4.16.0",
+      "license": "PSF-2.0",
+      "osv_findings": 0,
+      "wheels": [
+        {
+          "filename": "typing_extensions-4.16.0-py3-none-any.whl",
+          "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+          "repository": "https://github.com/python/typing_extensions",
+          "attestation": "verified"
+        }
+      ]
+    },
+    "uvicorn": {
+      "version": "0.56.0",
+      "license": "BSD-3-Clause",
+      "osv_findings": 0,
+      "wheels": [
+        {
+          "filename": "uvicorn-0.56.0-py3-none-any.whl",
+          "sha256": "978b4f27e7959078085df9213cc290aa1e3eb03de47dbee9dc3522dbd861827d",
+          "repository": "https://github.com/Kludex/uvicorn",
+          "attestation": "verified"
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "wheels": 17,
+    "attested": 8,
+    "publisher_attestation_unavailable": 9
+  },
+  "jobs": {
+    "reference_backtest": "verified",
+    "nautilus_backtest": {
+      "engine": "1.231.0",
+      "development_runs": 4,
+      "seconds": 2.28
+    },
+    "deterministic_council_roles": 7,
+    "synthetic_baseline_forecast": "verified",
+    "provider_live_calls": 0
+  },
+  "browser": {
+    "engine": "Playwright Chromium",
+    "real_server": true,
+    "chronos_import": true,
+    "data_engine_import": true,
+    "screenshot_sha256": {
+      "analytics.png": "c962b1ef528c8f9106318e6a9755ebfcd255447bb4f9c085fe265692e61d9611",
+      "chronos.png": "014ac0f0ad64944c781b3980e3df6d9f2ca32d4d30da3942ba901c2a1c50ad55",
+      "desktop.png": "e6bb3c90e7c71adffc88518f3ff20233dc5ca198e510cea2eafea28bd02c3ef7",
+      "mobile.png": "630041270782ef855ed3fee798112a4d7d83dd8b4b82fe45cd0c354712743e5d"
+    }
+  },
+  "platforms": {
+    "linux": "verified",
+    "windows": "launcher and wheels reviewed, runtime unverified"
+  },
+  "historical": {
+    "execution_enabled": false,
+    "replays": 0,
+    "native_builds": 0,
+    "new_pins": 0,
+    "deadline_utc": "2026-12-10T03:08:15.108030Z"
+  }
+}

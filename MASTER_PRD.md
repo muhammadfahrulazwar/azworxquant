@@ -5,7 +5,7 @@
 A local-first research and automated paper-trading platform that can observe, remember, reflect, learn and evolve, while separating experiment proposals from approved runtime behavior. A reproducible system, not a guarantee of profitability. The user is a beginner operator who needs a single control dashboard, clear reasons for decisions and skips, understandable risk, and a simple startup/recovery path.
 
 ## 2. Scope freeze and precedence
-Latest deep-research blueprint (7 December 2026) supersedes the 30 November v4 Solana-first and earlier BTC perpetual plans. Existing documents remain historical and must not be overwritten. MVP: Indodax public market data, BTC/IDR spot, hourly closed candles, long/flat, paper only; no short, leverage, wallet, private API or real-money order path. No paid services without explicit approval. ETH/IDR is the first possible replication; Pump.fun is an isolated later research branch. An AI agent never owns an execution capability.
+Latest deep-research blueprint (7 December 2026) supersedes the 30 November v4 Solana-first and earlier BTC perpetual plans. Existing documents remain historical and must not be overwritten. MVP: Binance Vision historical public archives, BTC/USDT spot, hourly closed candles, private noncommercial historical research, long/flat, paper only; no short, leverage, wallet, private API or real-money order path. No paid services without explicit approval. ETH market replication requires separate scope review; Pump.fun is an isolated later research branch. An AI agent never owns an execution capability.
 
 | Earlier v4 decision | v5 disposition |
 |---|---|
@@ -48,3 +48,6 @@ See ARCHITECTURE.md, DATA_SPEC.md, STRATEGY_SPEC.md, RISK_POLICY.md, SECURITY.md
 
 ## 8. Definition of MVP done
 Phases 01–07 must pass acceptance evidence; operator can reproduce setup, data, backtest and paper ledger, view current state, stop and restore. Forward test sample/period pre-registered before run; technical and economic verdicts reported separately. AI/model/agent phases are independent improvements, not prerequisites for core MVP. No claim of actual trading readiness from this release.
+
+
+02E owner amendment (2026-12-07): Binance Vision BTC/USDT spot hourly is the selected historical research candidate; no IDR conversion or equivalence. Indodax inactive; live WebSocket, CCXT, NautilusTrader formally deferred and not G02 prerequisites. G02-A requires engineering, regression and security evidence; G02-B requires permitted real data, verified semantics, manifests and replay. Neither gate is approved merely by this amendment. See ADR 0005 and 02E report. No live execution, paid service, private credentials or Phase 03.

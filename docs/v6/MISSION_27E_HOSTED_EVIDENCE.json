@@ -1,0 +1,242 @@
+{
+  "conclusion": "failure",
+  "createdAt": "2026-12-09T00:39:06Z",
+  "databaseId": 48197912442,
+  "event": "push",
+  "headSha": "f849eeaf1debc1af24dc88acb50c5d3c5501a892",
+  "jobs": [
+    {
+      "name": "foundation (windows-latest, 3.12)",
+      "id": 147942435226,
+      "conclusion": "failure",
+      "steps": {
+        "Set up job": "success",
+        "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683": "success",
+        "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065": "success",
+        "Run python tools/check_release_privacy.py --tracked": "success",
+        "Run python tools/check_ci_snapshot.py": "success",
+        "Run python -m azworxquant doctor": "success",
+        "Run python -m azworxquant replay fixtures/synthetic_btc_idr_1h.jsonl": "success",
+        "Run python -m unittest discover -s tests -v": "failure",
+        "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065": "skipped",
+        "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683": "success",
+        "Complete job": "success"
+      },
+      "runner_group": "GitHub Actions",
+      "runner_labels": [
+        "windows-latest"
+      ],
+      "detailed_log_available": false
+    },
+    {
+      "name": "browser-and-reference-parity (windows-latest, 3.13)",
+      "id": 147942435450,
+      "conclusion": "failure",
+      "steps": {
+        "Set up job": "success",
+        "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683": "success",
+        "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065": "success",
+        "Run python tools/check_release_privacy.py --tracked": "success",
+        "Install hash-pinned test dependencies": "success",
+        "Run python -m pip check": "success",
+        "Check installed application dependencies against OSV": "success",
+        "Verify synthetic analytics parity": "success",
+        "Verify reference signal and cash parity": "success",
+        "Install Chromium": "skipped",
+        "Select Microsoft Edge": "success",
+        "Fetch and verify charts": "success",
+        "Run python -m unittest discover -s tests -v": "failure",
+        "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065": "skipped",
+        "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683": "success",
+        "Complete job": "success"
+      },
+      "runner_group": "GitHub Actions",
+      "runner_labels": [
+        "windows-latest"
+      ],
+      "detailed_log_available": false
+    },
+    {
+      "name": "browser-and-reference-parity (windows-latest, 3.12)",
+      "id": 147942435455,
+      "conclusion": "failure",
+      "steps": {
+        "Set up job": "success",
+        "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683": "success",
+        "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065": "success",
+        "Run python tools/check_release_privacy.py --tracked": "success",
+        "Install hash-pinned test dependencies": "success",
+        "Run python -m pip check": "success",
+        "Check installed application dependencies against OSV": "success",
+        "Verify synthetic analytics parity": "success",
+        "Verify reference signal and cash parity": "success",
+        "Install Chromium": "skipped",
+        "Select Microsoft Edge": "success",
+        "Fetch and verify charts": "success",
+        "Run python -m unittest discover -s tests -v": "failure",
+        "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065": "skipped",
+        "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683": "success",
+        "Complete job": "success"
+      },
+      "runner_group": "GitHub Actions",
+      "runner_labels": [
+        "windows-latest"
+      ],
+      "detailed_log_available": false
+    },
+    {
+      "name": "foundation (windows-latest, 3.13)",
+      "id": 147942435487,
+      "conclusion": "failure",
+      "steps": {
+        "Set up job": "success",
+        "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683": "success",
+        "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065": "success",
+        "Run python tools/check_release_privacy.py --tracked": "success",
+        "Run python tools/check_ci_snapshot.py": "success",
+        "Run python -m azworxquant doctor": "success",
+        "Run python -m azworxquant replay fixtures/synthetic_btc_idr_1h.jsonl": "success",
+        "Run python -m unittest discover -s tests -v": "failure",
+        "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065": "skipped",
+        "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683": "success",
+        "Complete job": "success"
+      },
+      "runner_group": "GitHub Actions",
+      "runner_labels": [
+        "windows-latest"
+      ],
+      "detailed_log_available": false
+    },
+    {
+      "name": "browser-and-reference-parity (ubuntu-latest, 3.13)",
+      "id": 147942435547,
+      "conclusion": "success",
+      "steps": {
+        "Set up job": "success",
+        "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683": "success",
+        "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065": "success",
+        "Run python tools/check_release_privacy.py --tracked": "success",
+        "Install hash-pinned test dependencies": "success",
+        "Run python -m pip check": "success",
+        "Check installed application dependencies against OSV": "success",
+        "Verify synthetic analytics parity": "success",
+        "Verify reference signal and cash parity": "success",
+        "Install Chromium": "success",
+        "Select Microsoft Edge": "skipped",
+        "Fetch and verify charts": "success",
+        "Run python -m unittest discover -s tests -v": "success",
+        "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065": "success",
+        "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683": "success",
+        "Complete job": "success"
+      },
+      "runner_group": "GitHub Actions",
+      "runner_labels": [
+        "ubuntu-latest"
+      ],
+      "detailed_log_available": false
+    },
+    {
+      "name": "foundation (ubuntu-latest, 3.13)",
+      "id": 147942435558,
+      "conclusion": "failure",
+      "steps": {
+        "Set up job": "success",
+        "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683": "success",
+        "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065": "success",
+        "Run python tools/check_release_privacy.py --tracked": "success",
+        "Run python tools/check_ci_snapshot.py": "success",
+        "Run python -m azworxquant doctor": "success",
+        "Run python -m azworxquant replay fixtures/synthetic_btc_idr_1h.jsonl": "success",
+        "Run python -m unittest discover -s tests -v": "failure",
+        "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065": "skipped",
+        "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683": "success",
+        "Complete job": "success"
+      },
+      "runner_group": "GitHub Actions",
+      "runner_labels": [
+        "ubuntu-latest"
+      ],
+      "detailed_log_available": false
+    },
+    {
+      "name": "browser-and-reference-parity (ubuntu-latest, 3.12)",
+      "id": 147942435573,
+      "conclusion": "success",
+      "steps": {
+        "Set up job": "success",
+        "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683": "success",
+        "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065": "success",
+        "Run python tools/check_release_privacy.py --tracked": "success",
+        "Install hash-pinned test dependencies": "success",
+        "Run python -m pip check": "success",
+        "Check installed application dependencies against OSV": "success",
+        "Verify synthetic analytics parity": "success",
+        "Verify reference signal and cash parity": "success",
+        "Install Chromium": "success",
+        "Select Microsoft Edge": "skipped",
+        "Fetch and verify charts": "success",
+        "Run python -m unittest discover -s tests -v": "success",
+        "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065": "success",
+        "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683": "success",
+        "Complete job": "success"
+      },
+      "runner_group": "GitHub Actions",
+      "runner_labels": [
+        "ubuntu-latest"
+      ],
+      "detailed_log_available": false
+    },
+    {
+      "name": "foundation (ubuntu-latest, 3.12)",
+      "id": 147942435614,
+      "conclusion": "failure",
+      "steps": {
+        "Set up job": "success",
+        "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683": "success",
+        "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065": "success",
+        "Run python tools/check_release_privacy.py --tracked": "success",
+        "Run python tools/check_ci_snapshot.py": "success",
+        "Run python -m azworxquant doctor": "success",
+        "Run python -m azworxquant replay fixtures/synthetic_btc_idr_1h.jsonl": "success",
+        "Run python -m unittest discover -s tests -v": "failure",
+        "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065": "skipped",
+        "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683": "success",
+        "Complete job": "success"
+      },
+      "runner_group": "GitHub Actions",
+      "runner_labels": [
+        "ubuntu-latest"
+      ],
+      "detailed_log_available": false
+    }
+  ],
+  "status": "completed",
+  "updatedAt": "2026-12-09T00:44:04Z",
+  "url": "https://github.com/muhammadfahrulazwar/azworxquant-ci/actions/runs/48197912442",
+  "local_foundation_reproduction": {
+    "interpreters": [
+      "3.12",
+      "3.13"
+    ],
+    "environment": "venv without optional dependencies",
+    "per_interpreter": {
+      "discovered": 346,
+      "passed": 295,
+      "errors": 3,
+      "skipped": 48
+    },
+    "error": "ModuleNotFoundError: No module named uvicorn",
+    "failing_tests": [
+      "test_fresh_launch_save_connect_and_research_job",
+      "test_provider_settings_edge_ui",
+      "test_terminal_secret_endpoint_and_security_status"
+    ]
+  },
+  "billing": "All eight jobs were scheduled on GitHub Actions standard runner groups; no enforced billing block observed.",
+  "detailed_hosted_log_limit": "GitHub log download could not be retrieved in Cloud; job and step status from Actions API.",
+  "conditional_skips": {
+    "ubuntu": "Select Microsoft Edge",
+    "windows": "Install Chromium"
+  },
+  "test_level_hosted_skip_reasons": "unverified; detailed job logs unavailable"
+}

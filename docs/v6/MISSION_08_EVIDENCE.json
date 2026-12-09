@@ -1,0 +1,72 @@
+{
+  "mission": "08B",
+  "date_utc": "2026-12-07",
+  "branch": "feature/v6-integration-mvp",
+  "status": {
+    "ci_repair": "COMPLETE",
+    "memory_integrity": "COMPLETE",
+    "functional_learning_integration": "COMPLETE",
+    "dashboard_and_knowledge_workflow": "COMPLETE",
+    "local_llm_inference": "BLOCKED"
+  },
+  "hardware_constraints": {
+    "os": "Windows",
+    "python": "3.13.17",
+    "cpu_cores": 12,
+    "ram_bytes": 7866441728,
+    "ram_gb": 7.33,
+    "gpu": "none",
+    "ollama_installed": false,
+    "llm_blocker_reason": "7.33 GB RAM CPU-only constraint and no reviewed/pinned local LLM runtime or model installed; deterministic OfflineRuleCouncilProvider retained."
+  },
+  "optional_dependencies": {
+    "manifest": "requirements-v6-intelligence.txt",
+    "packages": [
+      {
+        "name": "networkx",
+        "version": "3.7",
+        "license": "BSD-3-Clause",
+        "wheel": "networkx-3.7-py3-none-any.whl",
+        "sha256": "e3fd2c13a7814cee3746340d8d7f8598a67f16a58bf47fb7f8793fab6efca1b0"
+      },
+      {
+        "name": "psutil",
+        "version": "7.2.2",
+        "license": "BSD-3-Clause",
+        "wheels": {
+          "manylinux_x86_64": "076a2d2f923fd4821644f5ba89f059523da90dc9014e85f8e45a5774ca5bc6f9",
+          "manylinux_aarch64": "b0726cecd84f9474419d67252add4ac0cd9811b04d61123054b9fb6f57df6e9e",
+          "win_amd64": "eb7e81434c8d223ec4a219b5fc1c47d0417b12be7ea866e24fb5ad6e84b3d988"
+        }
+      }
+    ]
+  },
+  "benchmarks": {
+    "learning_cycles_10": {
+      "cycles": 10,
+      "elapsed_ms": 236.15,
+      "tracemalloc_peak_kb": 445.92,
+      "rss_before_mb": 27.01,
+      "rss_after_mb": 28.38
+    },
+    "retrieval_100_iterations": {
+      "iterations": 100,
+      "matched_episodes": 10,
+      "sqlite_matched": 10,
+      "kg_total_ms": 5.813,
+      "sqlite_total_ms": 11.897
+    }
+  },
+  "tests": {
+    "full_suite_total": 124,
+    "passed": 110,
+    "failed": 0,
+    "skipped": 14,
+    "intelligence_suite_total": 8,
+    "intelligence_passed": 8
+  },
+  "native_engine_gate": {
+    "blocked_until_wib": "2026-12-10T10:08:15.108030+07:00",
+    "bypassed": false
+  }
+}

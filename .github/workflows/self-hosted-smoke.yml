@@ -1,0 +1,33 @@
+name: Self-hosted runner connectivity
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: azworxquant-self-hosted
+  cancel-in-progress: false
+
+jobs:
+  connectivity:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'muhammadfahrulazwar/azworxquant' &&
+      github.ref == 'refs/heads/feature/v6-integration-mvp' &&
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - os: Windows
+            label: aq-windows-x64
+          - os: Linux
+            label: aq-ubuntu-x64
+    runs-on: [self-hosted, X64, "${{ matrix.os }}", "${{ matrix.label }}"]
+    timeout-minutes: 3
+    steps:
+      - name: Verify runner command execution
+        run: git --version

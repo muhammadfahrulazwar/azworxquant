@@ -7,3 +7,8 @@ dependencies = []
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.pyrefly]
+python-version = "3.13.0"
+project-includes = ["azworxquant", "tests"]
+search-path = ["."]

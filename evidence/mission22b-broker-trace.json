@@ -1,0 +1,854 @@
+{
+  "baseline": {
+    "commit": "8321b0e99d1754a550f809976c88b56761c9a149",
+    "ipc_error": "provider_unavailable",
+    "supervisor_exception": "NameError: name 'json' is not defined",
+    "terminal": {
+      "completed_cycles": 0,
+      "stop": "transport_failed"
+    },
+    "council": {
+      "attempts": [
+        {
+          "billing_tier": "free",
+          "capability": "structured_output",
+          "estimated_nano_usd": 0,
+          "execution_mode": "failed",
+          "fallback": false,
+          "finish_reason": null,
+          "latency_ms": 21.707,
+          "model_revision": null,
+          "provider": "mock-a",
+          "reported_cost_nano_usd": null,
+          "reported_tokens": null,
+          "requested_model": "test-model",
+          "reserved_tokens": 610,
+          "result": "transport_failed",
+          "retry": false,
+          "returned_model": null,
+          "role": "MacroAnalyst",
+          "transport": "mock"
+        }
+      ],
+      "available": {
+        "chronos": false,
+        "forecast": false,
+        "macro": false,
+        "market": true,
+        "memory": false,
+        "structure": true
+      },
+      "candidates": [
+        {
+          "dip_cents": 20,
+          "lookback": 3
+        },
+        {
+          "dip_cents": 20,
+          "lookback": 5
+        },
+        {
+          "dip_cents": 20,
+          "lookback": 8
+        }
+      ],
+      "evidence": [
+        "f00fcd414168670c6bd0bd37adaaf94df85aed29a16fbf50c68fe35967b5e843"
+      ],
+      "identity": {
+        "configuration_sha256": "e4a02211c00137a0d1d5ad04c8bbf438667fd944be74184d5d508d466d163c79",
+        "cutoff": "2026-01-12T15:03:30+00:00",
+        "dataset_sha256": "8f439babaf03f5d44bfee5936fd928e9e1a32036ec86176b73edccf99c19b9b9",
+        "instrument": "XAU/USD.V6SIM",
+        "market_sha256": "944801ab0fdd71e0d8abf6e2ccc60aa981b15f7b0a1facdd56f6d958995b3709",
+        "partition": "development",
+        "schema": 2,
+        "session": "953d89ca588f40df9b1d315a8013b361",
+        "timeframe": "M1"
+      },
+      "mode": "external-ai",
+      "opinions": [
+        {
+          "error": "transport_failed",
+          "mode": "failed",
+          "role": "MacroAnalyst"
+        }
+      ],
+      "providers": {
+        "mock-a": {
+          "attempts": 1,
+          "charged_nano_usd": 0,
+          "charged_tokens": 610,
+          "estimated_nano_usd": 0,
+          "failed": 1,
+          "latency_ms": 21.707,
+          "overage": false,
+          "remaining_nano_usd": 1000000,
+          "remaining_requests": 19,
+          "remaining_tokens": 49390,
+          "reported_cost_nano_usd": null,
+          "reported_tokens": 0,
+          "reserved_tokens": 610,
+          "spending_ceiling_nano_usd": 1000000,
+          "successful": 0
+        }
+      },
+      "reused_memory": [],
+      "role_context_sha256": {
+        "ChallengerProposer": "d995970e2d7fdd0800ecc819109a124e8649a0e708aab0180abb9d174d773943",
+        "Evaluator": "aa4c6d349c3a2da85884c79239ed4aae89f569a329912e6b9735235bb82c8e47",
+        "MacroAnalyst": "b4064f01cf99f63b8440adb84e2e280b1912ef424e48b606f561526476239386",
+        "PredictionAnalyst": "9b74d8ba098d1751e10bbab02f3f4e8f5faaf86b51230edc047c3cfd9c28cee0",
+        "ReflectionArchivist": "e0ed3bef1fcfb34b06329af9c9a4c977dee9ae89503a9a0b517287c57efde854",
+        "RiskReviewer": "e3a6e6834e0df866f2b260a3e36ae16853a2b82de0994baeddc2608752c36a1e",
+        "StructureAnalyst": "af4db3c11864182afeea183a1e0606e3f695bfd6e3aafa6eb690f4cc3d0a9b1f"
+      },
+      "stop": "transport_failed",
+      "suggestion": null,
+      "usage": {
+        "attempts": 1,
+        "charged_nano_usd": 0,
+        "charged_tokens": 610,
+        "estimated_nano_usd": 0,
+        "failed": 1,
+        "latency_ms": 21.707,
+        "overage": false,
+        "remaining_nano_usd": 0,
+        "remaining_requests": 6,
+        "remaining_tokens": 15774,
+        "reported_cost_nano_usd": null,
+        "reported_tokens": 0,
+        "reserved_tokens": 610,
+        "spending_ceiling_nano_usd": 0,
+        "successful": 0
+      }
+    },
+    "proposal_validation": "not_reached"
+  },
+  "controlled_loopback": [
+    {
+      "terminal": {
+        "completed_cycles": 1,
+        "stop": "maximum_cycle_count"
+      },
+      "broker_errors": [],
+      "council": {
+        "attempts": [
+          {
+            "billing_tier": "free",
+            "capability": "structured_output",
+            "estimated_nano_usd": 0,
+            "execution_mode": "mock-ai",
+            "fallback": false,
+            "finish_reason": "stop",
+            "latency_ms": 22.259,
+            "model_revision": null,
+            "provider": "mock-a",
+            "reported_cost_nano_usd": null,
+            "reported_tokens": 100,
+            "requested_model": "test-model",
+            "reserved_tokens": 610,
+            "result": "success",
+            "retry": false,
+            "returned_model": "test-model",
+            "role": "MacroAnalyst",
+            "transport": "mock"
+          },
+          {
+            "billing_tier": "free",
+            "capability": "structured_output",
+            "estimated_nano_usd": 0,
+            "execution_mode": "mock-ai",
+            "fallback": false,
+            "finish_reason": "stop",
+            "latency_ms": 82.066,
+            "model_revision": null,
+            "provider": "mock-a",
+            "reported_cost_nano_usd": null,
+            "reported_tokens": 100,
+            "requested_model": "test-model",
+            "reserved_tokens": 758,
+            "result": "success",
+            "retry": false,
+            "returned_model": "test-model",
+            "role": "StructureAnalyst",
+            "transport": "mock"
+          },
+          {
+            "billing_tier": "free",
+            "capability": "structured_output",
+            "estimated_nano_usd": 0,
+            "execution_mode": "mock-ai",
+            "fallback": false,
+            "finish_reason": "stop",
+            "latency_ms": 82.245,
+            "model_revision": null,
+            "provider": "mock-a",
+            "reported_cost_nano_usd": null,
+            "reported_tokens": 100,
+            "requested_model": "test-model",
+            "reserved_tokens": 620,
+            "result": "success",
+            "retry": false,
+            "returned_model": "test-model",
+            "role": "PredictionAnalyst",
+            "transport": "mock"
+          },
+          {
+            "billing_tier": "free",
+            "capability": "structured_output",
+            "estimated_nano_usd": 0,
+            "execution_mode": "mock-ai",
+            "fallback": false,
+            "finish_reason": "stop",
+            "latency_ms": 82.651,
+            "model_revision": null,
+            "provider": "mock-a",
+            "reported_cost_nano_usd": null,
+            "reported_tokens": 100,
+            "requested_model": "test-model",
+            "reserved_tokens": 652,
+            "result": "success",
+            "retry": false,
+            "returned_model": "test-model",
+            "role": "RiskReviewer",
+            "transport": "mock"
+          },
+          {
+            "billing_tier": "free",
+            "capability": "structured_output",
+            "estimated_nano_usd": 0,
+            "execution_mode": "mock-ai",
+            "fallback": false,
+            "finish_reason": "stop",
+            "latency_ms": 82.378,
+            "model_revision": null,
+            "provider": "mock-a",
+            "reported_cost_nano_usd": null,
+            "reported_tokens": 100,
+            "requested_model": "test-model",
+            "reserved_tokens": 964,
+            "result": "success",
+            "retry": false,
+            "returned_model": "test-model",
+            "role": "ChallengerProposer",
+            "transport": "mock"
+          },
+          {
+            "billing_tier": "free",
+            "capability": "structured_output",
+            "estimated_nano_usd": 0,
+            "execution_mode": "mock-ai",
+            "fallback": false,
+            "finish_reason": "stop",
+            "latency_ms": 102.447,
+            "model_revision": null,
+            "provider": "mock-a",
+            "reported_cost_nano_usd": null,
+            "reported_tokens": 100,
+            "requested_model": "test-model",
+            "reserved_tokens": 622,
+            "result": "success",
+            "retry": false,
+            "returned_model": "test-model",
+            "role": "Evaluator",
+            "transport": "mock"
+          },
+          {
+            "billing_tier": "free",
+            "capability": "structured_output",
+            "estimated_nano_usd": 0,
+            "execution_mode": "mock-ai",
+            "fallback": false,
+            "finish_reason": "stop",
+            "latency_ms": 82.052,
+            "model_revision": null,
+            "provider": "mock-a",
+            "reported_cost_nano_usd": null,
+            "reported_tokens": 100,
+            "requested_model": "test-model",
+            "reserved_tokens": 591,
+            "result": "success",
+            "retry": false,
+            "returned_model": "test-model",
+            "role": "ReflectionArchivist",
+            "transport": "mock"
+          }
+        ],
+        "available": {
+          "chronos": false,
+          "forecast": false,
+          "macro": false,
+          "market": true,
+          "memory": false,
+          "structure": true
+        },
+        "candidates": [
+          {
+            "dip_cents": 20,
+            "lookback": 3
+          },
+          {
+            "dip_cents": 20,
+            "lookback": 5
+          },
+          {
+            "dip_cents": 20,
+            "lookback": 8
+          }
+        ],
+        "evidence": [
+          "fa117a4ac071dcd21409aedc4b4edf3214008fe3257a046e4427c00822dcf5ef"
+        ],
+        "identity": {
+          "configuration_sha256": "e4a02211c00137a0d1d5ad04c8bbf438667fd944be74184d5d508d466d163c79",
+          "cutoff": "2026-01-12T15:03:30+00:00",
+          "dataset_sha256": "8f439babaf03f5d44bfee5936fd928e9e1a32036ec86176b73edccf99c19b9b9",
+          "instrument": "XAU/USD.V6SIM",
+          "market_sha256": "944801ab0fdd71e0d8abf6e2ccc60aa981b15f7b0a1facdd56f6d958995b3709",
+          "partition": "development",
+          "schema": 2,
+          "session": "7ff21805e086435abd53ba5bd09f82e8",
+          "timeframe": "M1"
+        },
+        "mode": "external-mock",
+        "opinions": [
+          {
+            "latency_ms": 22.259,
+            "mode": "external-mock",
+            "model": "test-model",
+            "provider": "mock-a",
+            "role": "MacroAnalyst",
+            "summary": "MacroAnalyst external review."
+          },
+          {
+            "latency_ms": 82.066,
+            "mode": "external-mock",
+            "model": "test-model",
+            "provider": "mock-a",
+            "role": "StructureAnalyst",
+            "summary": "StructureAnalyst external review."
+          },
+          {
+            "latency_ms": 82.245,
+            "mode": "external-mock",
+            "model": "test-model",
+            "provider": "mock-a",
+            "role": "PredictionAnalyst",
+            "summary": "PredictionAnalyst external review."
+          },
+          {
+            "latency_ms": 82.651,
+            "mode": "external-mock",
+            "model": "test-model",
+            "provider": "mock-a",
+            "role": "RiskReviewer",
+            "summary": "RiskReviewer external review."
+          },
+          {
+            "latency_ms": 82.378,
+            "mode": "external-mock",
+            "model": "test-model",
+            "provider": "mock-a",
+            "role": "ChallengerProposer",
+            "summary": "ChallengerProposer external review."
+          },
+          {
+            "latency_ms": 102.447,
+            "mode": "external-mock",
+            "model": "test-model",
+            "provider": "mock-a",
+            "role": "Evaluator",
+            "summary": "Evaluator external review."
+          },
+          {
+            "latency_ms": 82.052,
+            "mode": "external-mock",
+            "model": "test-model",
+            "provider": "mock-a",
+            "role": "ReflectionArchivist",
+            "summary": "ReflectionArchivist external review."
+          }
+        ],
+        "providers": {
+          "mock-a": {
+            "attempts": 7,
+            "charged_nano_usd": 0,
+            "charged_tokens": 4817,
+            "estimated_nano_usd": 0,
+            "failed": 0,
+            "latency_ms": 536.098,
+            "overage": false,
+            "remaining_nano_usd": 1000000,
+            "remaining_requests": 13,
+            "remaining_tokens": 45183,
+            "reported_cost_nano_usd": null,
+            "reported_tokens": 700,
+            "reserved_tokens": 4817,
+            "spending_ceiling_nano_usd": 1000000,
+            "successful": 7
+          }
+        },
+        "reused_memory": [],
+        "role_context_sha256": {
+          "ChallengerProposer": "34b3b9dc045e3e1d46791a586260805b21868deafafa560f50c441c358eb01fc",
+          "Evaluator": "aa4c6d349c3a2da85884c79239ed4aae89f569a329912e6b9735235bb82c8e47",
+          "MacroAnalyst": "b4064f01cf99f63b8440adb84e2e280b1912ef424e48b606f561526476239386",
+          "PredictionAnalyst": "9b74d8ba098d1751e10bbab02f3f4e8f5faaf86b51230edc047c3cfd9c28cee0",
+          "ReflectionArchivist": "e0ed3bef1fcfb34b06329af9c9a4c977dee9ae89503a9a0b517287c57efde854",
+          "RiskReviewer": "e3a6e6834e0df866f2b260a3e36ae16853a2b82de0994baeddc2608752c36a1e",
+          "StructureAnalyst": "af4db3c11864182afeea183a1e0606e3f695bfd6e3aafa6eb690f4cc3d0a9b1f"
+        },
+        "stop": null,
+        "suggestion": {
+          "evidence": [
+            "fa117a4ac071dcd21409aedc4b4edf3214008fe3257a046e4427c00822dcf5ef"
+          ],
+          "expected": "Improves dip timing.",
+          "falsification": "Fails if validation net USD drops.",
+          "hypothesis": "External AI candidate selection.",
+          "limitations": "Synthetic development evidence only.",
+          "parameters": {
+            "dip_cents": 20,
+            "lookback": 3
+          },
+          "strategy": "S3"
+        },
+        "usage": {
+          "attempts": 7,
+          "charged_nano_usd": 0,
+          "charged_tokens": 4817,
+          "estimated_nano_usd": 0,
+          "failed": 0,
+          "latency_ms": 536.098,
+          "overage": false,
+          "remaining_nano_usd": 0,
+          "remaining_requests": 0,
+          "remaining_tokens": 11567,
+          "reported_cost_nano_usd": null,
+          "reported_tokens": 700,
+          "reserved_tokens": 4817,
+          "spending_ceiling_nano_usd": 0,
+          "successful": 7
+        }
+      },
+      "proposal": {
+        "acceptance": "Base scenario aggregate exceeds cash and EMA with at least one closed trade.",
+        "advisory": {
+          "evidence": [
+            "fa117a4ac071dcd21409aedc4b4edf3214008fe3257a046e4427c00822dcf5ef"
+          ],
+          "expected": "Improves dip timing.",
+          "falsification": "Fails if validation net USD drops.",
+          "hypothesis": "External AI candidate selection.",
+          "limitations": "Synthetic development evidence only.",
+          "parameters": {
+            "dip_cents": 20,
+            "lookback": 3
+          },
+          "strategy": "S3"
+        },
+        "baselines": [
+          "S0",
+          "S1",
+          "S2"
+        ],
+        "behavior": "Long or flat, with bounded positions and fixed costs.",
+        "evaluation": "strategy-lab-forward-folds-v1",
+        "evidence": [
+          "fa117a4ac071dcd21409aedc4b4edf3214008fe3257a046e4427c00822dcf5ef"
+        ],
+        "failure_modes": [
+          "inactivity",
+          "persistent drift",
+          "execution costs"
+        ],
+        "hypothesis": "A causal closed-bar dip may revert within the fixed holding period.",
+        "identity": {
+          "configuration_sha256": "e4a02211c00137a0d1d5ad04c8bbf438667fd944be74184d5d508d466d163c79",
+          "cutoff": "2026-01-12T15:03:30+00:00",
+          "dataset_sha256": "8f439babaf03f5d44bfee5936fd928e9e1a32036ec86176b73edccf99c19b9b9",
+          "instrument": "XAU/USD.V6SIM",
+          "market_sha256": "944801ab0fdd71e0d8abf6e2ccc60aa981b15f7b0a1facdd56f6d958995b3709",
+          "partition": "development",
+          "schema": 2,
+          "session": "7ff21805e086435abd53ba5bd09f82e8",
+          "timeframe": "M1"
+        },
+        "parameters": {
+          "dip_cents": 20,
+          "lookback": 3
+        },
+        "proposal_source": "external-mock",
+        "question": "Does the candidate exceed cash and EMA after execution costs?",
+        "strategy": "S3",
+        "uncertainty": "Synthetic fixture results have no real-market inference."
+      },
+      "proposal_validation": "accepted"
+    },
+    {
+      "terminal": {
+        "completed_cycles": 0,
+        "stop": "provider_proposal_rejected"
+      },
+      "broker_errors": [],
+      "council": {
+        "attempts": [
+          {
+            "billing_tier": "free",
+            "capability": "structured_output",
+            "estimated_nano_usd": 0,
+            "execution_mode": "mock-ai",
+            "fallback": false,
+            "finish_reason": "stop",
+            "latency_ms": 21.743,
+            "model_revision": null,
+            "provider": "mock-a",
+            "reported_cost_nano_usd": null,
+            "reported_tokens": 100,
+            "requested_model": "test-model",
+            "reserved_tokens": 610,
+            "result": "success",
+            "retry": false,
+            "returned_model": "test-model",
+            "role": "MacroAnalyst",
+            "transport": "mock"
+          },
+          {
+            "billing_tier": "free",
+            "capability": "structured_output",
+            "estimated_nano_usd": 0,
+            "execution_mode": "mock-ai",
+            "fallback": false,
+            "finish_reason": "stop",
+            "latency_ms": 81.999,
+            "model_revision": null,
+            "provider": "mock-a",
+            "reported_cost_nano_usd": null,
+            "reported_tokens": 100,
+            "requested_model": "test-model",
+            "reserved_tokens": 758,
+            "result": "success",
+            "retry": false,
+            "returned_model": "test-model",
+            "role": "StructureAnalyst",
+            "transport": "mock"
+          },
+          {
+            "billing_tier": "free",
+            "capability": "structured_output",
+            "estimated_nano_usd": 0,
+            "execution_mode": "mock-ai",
+            "fallback": false,
+            "finish_reason": "stop",
+            "latency_ms": 102.312,
+            "model_revision": null,
+            "provider": "mock-a",
+            "reported_cost_nano_usd": null,
+            "reported_tokens": 100,
+            "requested_model": "test-model",
+            "reserved_tokens": 620,
+            "result": "success",
+            "retry": false,
+            "returned_model": "test-model",
+            "role": "PredictionAnalyst",
+            "transport": "mock"
+          },
+          {
+            "billing_tier": "free",
+            "capability": "structured_output",
+            "estimated_nano_usd": 0,
+            "execution_mode": "mock-ai",
+            "fallback": false,
+            "finish_reason": "stop",
+            "latency_ms": 192.84,
+            "model_revision": null,
+            "provider": "mock-a",
+            "reported_cost_nano_usd": null,
+            "reported_tokens": 100,
+            "requested_model": "test-model",
+            "reserved_tokens": 652,
+            "result": "success",
+            "retry": false,
+            "returned_model": "test-model",
+            "role": "RiskReviewer",
+            "transport": "mock"
+          },
+          {
+            "billing_tier": "free",
+            "capability": "structured_output",
+            "estimated_nano_usd": 0,
+            "execution_mode": "mock-ai",
+            "fallback": false,
+            "finish_reason": "stop",
+            "latency_ms": 94.0,
+            "model_revision": null,
+            "provider": "mock-a",
+            "reported_cost_nano_usd": null,
+            "reported_tokens": 100,
+            "requested_model": "test-model",
+            "reserved_tokens": 964,
+            "result": "success",
+            "retry": false,
+            "returned_model": "test-model",
+            "role": "ChallengerProposer",
+            "transport": "mock"
+          }
+        ],
+        "available": {
+          "chronos": false,
+          "forecast": false,
+          "macro": false,
+          "market": true,
+          "memory": false,
+          "structure": true
+        },
+        "candidates": [
+          {
+            "dip_cents": 20,
+            "lookback": 3
+          },
+          {
+            "dip_cents": 20,
+            "lookback": 5
+          },
+          {
+            "dip_cents": 20,
+            "lookback": 8
+          }
+        ],
+        "evidence": [
+          "858330cfd46e44334e71ecb115aba12dd904f7992bf7438027f1c748c35311e6"
+        ],
+        "identity": {
+          "configuration_sha256": "e4a02211c00137a0d1d5ad04c8bbf438667fd944be74184d5d508d466d163c79",
+          "cutoff": "2026-01-12T15:03:30+00:00",
+          "dataset_sha256": "8f439babaf03f5d44bfee5936fd928e9e1a32036ec86176b73edccf99c19b9b9",
+          "instrument": "XAU/USD.V6SIM",
+          "market_sha256": "944801ab0fdd71e0d8abf6e2ccc60aa981b15f7b0a1facdd56f6d958995b3709",
+          "partition": "development",
+          "schema": 2,
+          "session": "0784125c6d994a3b8928a4dc97bcfdaa",
+          "timeframe": "M1"
+        },
+        "mode": "external-mock",
+        "opinions": [
+          {
+            "latency_ms": 21.743,
+            "mode": "external-mock",
+            "model": "test-model",
+            "provider": "mock-a",
+            "role": "MacroAnalyst",
+            "summary": "MacroAnalyst external review."
+          },
+          {
+            "latency_ms": 81.999,
+            "mode": "external-mock",
+            "model": "test-model",
+            "provider": "mock-a",
+            "role": "StructureAnalyst",
+            "summary": "StructureAnalyst external review."
+          },
+          {
+            "latency_ms": 102.312,
+            "mode": "external-mock",
+            "model": "test-model",
+            "provider": "mock-a",
+            "role": "PredictionAnalyst",
+            "summary": "PredictionAnalyst external review."
+          },
+          {
+            "latency_ms": 192.84,
+            "mode": "external-mock",
+            "model": "test-model",
+            "provider": "mock-a",
+            "role": "RiskReviewer",
+            "summary": "RiskReviewer external review."
+          },
+          {
+            "error": "provider_proposal_rejected",
+            "mode": "failed",
+            "role": "ChallengerProposer"
+          }
+        ],
+        "providers": {
+          "mock-a": {
+            "attempts": 5,
+            "charged_nano_usd": 0,
+            "charged_tokens": 3604,
+            "estimated_nano_usd": 0,
+            "failed": 0,
+            "latency_ms": 492.894,
+            "overage": false,
+            "remaining_nano_usd": 1000000,
+            "remaining_requests": 15,
+            "remaining_tokens": 46396,
+            "reported_cost_nano_usd": null,
+            "reported_tokens": 500,
+            "reserved_tokens": 3604,
+            "spending_ceiling_nano_usd": 1000000,
+            "successful": 5
+          }
+        },
+        "reused_memory": [],
+        "role_context_sha256": {
+          "ChallengerProposer": "346b8c1624e217519913a8b1285ef73a536af102b9f942ebae14ab916ae4aa75",
+          "Evaluator": "aa4c6d349c3a2da85884c79239ed4aae89f569a329912e6b9735235bb82c8e47",
+          "MacroAnalyst": "b4064f01cf99f63b8440adb84e2e280b1912ef424e48b606f561526476239386",
+          "PredictionAnalyst": "9b74d8ba098d1751e10bbab02f3f4e8f5faaf86b51230edc047c3cfd9c28cee0",
+          "ReflectionArchivist": "e0ed3bef1fcfb34b06329af9c9a4c977dee9ae89503a9a0b517287c57efde854",
+          "RiskReviewer": "e3a6e6834e0df866f2b260a3e36ae16853a2b82de0994baeddc2608752c36a1e",
+          "StructureAnalyst": "af4db3c11864182afeea183a1e0606e3f695bfd6e3aafa6eb690f4cc3d0a9b1f"
+        },
+        "stop": "provider_proposal_rejected",
+        "suggestion": null,
+        "usage": {
+          "attempts": 5,
+          "charged_nano_usd": 0,
+          "charged_tokens": 3604,
+          "estimated_nano_usd": 0,
+          "failed": 0,
+          "latency_ms": 492.894,
+          "overage": false,
+          "remaining_nano_usd": 0,
+          "remaining_requests": 2,
+          "remaining_tokens": 12780,
+          "reported_cost_nano_usd": null,
+          "reported_tokens": 500,
+          "reserved_tokens": 3604,
+          "spending_ceiling_nano_usd": 0,
+          "successful": 5
+        }
+      },
+      "proposal": null,
+      "proposal_validation": "rejected"
+    },
+    {
+      "terminal": {
+        "completed_cycles": 0,
+        "stop": "authentication_failed"
+      },
+      "broker_errors": [
+        "authentication_failed"
+      ],
+      "council": {
+        "attempts": [
+          {
+            "billing_tier": "free",
+            "capability": "structured_output",
+            "estimated_nano_usd": 0,
+            "execution_mode": "failed",
+            "fallback": false,
+            "finish_reason": null,
+            "latency_ms": 41.552,
+            "model_revision": null,
+            "provider": "mock-a",
+            "reported_cost_nano_usd": null,
+            "reported_tokens": null,
+            "requested_model": "test-model",
+            "reserved_tokens": 610,
+            "result": "authentication_failed",
+            "retry": false,
+            "returned_model": null,
+            "role": "MacroAnalyst",
+            "transport": "mock"
+          }
+        ],
+        "available": {
+          "chronos": false,
+          "forecast": false,
+          "macro": false,
+          "market": true,
+          "memory": false,
+          "structure": true
+        },
+        "candidates": [
+          {
+            "dip_cents": 20,
+            "lookback": 3
+          },
+          {
+            "dip_cents": 20,
+            "lookback": 5
+          },
+          {
+            "dip_cents": 20,
+            "lookback": 8
+          }
+        ],
+        "evidence": [
+          "bfed170bb2c9a46a70e2d6c785ec3953cc7c3bc94a2517eaad870643d032ce66"
+        ],
+        "identity": {
+          "configuration_sha256": "e4a02211c00137a0d1d5ad04c8bbf438667fd944be74184d5d508d466d163c79",
+          "cutoff": "2026-01-12T15:03:30+00:00",
+          "dataset_sha256": "8f439babaf03f5d44bfee5936fd928e9e1a32036ec86176b73edccf99c19b9b9",
+          "instrument": "XAU/USD.V6SIM",
+          "market_sha256": "944801ab0fdd71e0d8abf6e2ccc60aa981b15f7b0a1facdd56f6d958995b3709",
+          "partition": "development",
+          "schema": 2,
+          "session": "608281cbd04f455b9b1a79c9ac47eea4",
+          "timeframe": "M1"
+        },
+        "mode": "external-mock",
+        "opinions": [
+          {
+            "error": "authentication_failed",
+            "mode": "failed",
+            "role": "MacroAnalyst"
+          }
+        ],
+        "providers": {
+          "mock-a": {
+            "attempts": 1,
+            "charged_nano_usd": 0,
+            "charged_tokens": 610,
+            "estimated_nano_usd": 0,
+            "failed": 1,
+            "latency_ms": 41.552,
+            "overage": false,
+            "remaining_nano_usd": 1000000,
+            "remaining_requests": 19,
+            "remaining_tokens": 49390,
+            "reported_cost_nano_usd": null,
+            "reported_tokens": 0,
+            "reserved_tokens": 610,
+            "spending_ceiling_nano_usd": 1000000,
+            "successful": 0
+          }
+        },
+        "reused_memory": [],
+        "role_context_sha256": {
+          "ChallengerProposer": "c6cad4cb80a1c657d1f0940af5684bf3a562df52450f692c4ddecb1e208a6476",
+          "Evaluator": "aa4c6d349c3a2da85884c79239ed4aae89f569a329912e6b9735235bb82c8e47",
+          "MacroAnalyst": "b4064f01cf99f63b8440adb84e2e280b1912ef424e48b606f561526476239386",
+          "PredictionAnalyst": "9b74d8ba098d1751e10bbab02f3f4e8f5faaf86b51230edc047c3cfd9c28cee0",
+          "ReflectionArchivist": "e0ed3bef1fcfb34b06329af9c9a4c977dee9ae89503a9a0b517287c57efde854",
+          "RiskReviewer": "e3a6e6834e0df866f2b260a3e36ae16853a2b82de0994baeddc2608752c36a1e",
+          "StructureAnalyst": "af4db3c11864182afeea183a1e0606e3f695bfd6e3aafa6eb690f4cc3d0a9b1f"
+        },
+        "stop": "authentication_failed",
+        "suggestion": null,
+        "usage": {
+          "attempts": 1,
+          "charged_nano_usd": 0,
+          "charged_tokens": 610,
+          "estimated_nano_usd": 0,
+          "failed": 1,
+          "latency_ms": 41.552,
+          "overage": false,
+          "remaining_nano_usd": 0,
+          "remaining_requests": 6,
+          "remaining_tokens": 15774,
+          "reported_cost_nano_usd": null,
+          "reported_tokens": 0,
+          "reserved_tokens": 610,
+          "spending_ceiling_nano_usd": 0,
+          "successful": 0
+        }
+      },
+      "proposal": null,
+      "proposal_validation": "not_reached"
+    }
+  ]
+}

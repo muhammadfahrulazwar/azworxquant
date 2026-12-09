@@ -1,0 +1,4 @@
+# Isolated Linux x86_64 CPython 3.12 and 3.13 candidate wheels.
+nautilus_trader==1.231.0 \
+    --hash=sha256:8c438e95c275a13df0c0ddb7012c462708b5e99ff3612e36a1b7bd49ab39c216 \
+    --hash=sha256:429ea61c33a32cd8498d39e0ea95ebaa12b8dbfc25c71fbaba845f2b05e8ab91

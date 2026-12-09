@@ -1,0 +1,98 @@
+name: V6 native candidate build
+on:
+  push:
+    branches: [feature/v6-integration-mvp]
+    paths: ['.github/workflows/v6-native-review.yml', 'tools/v6_native_validation.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publication-age:
+    runs-on: ubuntu-latest
+    outputs:
+      eligible: ${{ steps.age.outputs.eligible }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - id: age
+        run: |
+          set +e
+          python3 tools/v6_native_validation.py age
+          result=$?
+          set -e
+          case "$result" in
+            0) echo 'eligible=true' >> "$GITHUB_OUTPUT" ;;
+            3) echo 'eligible=false' >> "$GITHUB_OUTPUT" ;;
+            *) exit "$result" ;;
+          esac
+  build:
+    needs: publication-age
+    if: needs.publication-age.outputs.eligible == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      REV: 09d9233f940a52eeba235063367dc3338cd15313
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Prepare audited source inputs
+        run: |
+          mkdir -p evidence upstream
+          git -C upstream init
+          git -C upstream fetch --depth=1 https://github.com/nautechsystems/nautilus_trader.git "$REV"
+          git -C upstream checkout --detach FETCH_HEAD
+          test "$(git -C upstream rev-parse HEAD)" = "$REV"
+          echo "$REV" > evidence/source.txt
+          cp upstream/LICENSE evidence/LICENSE
+          cp upstream/Cargo.lock evidence/Cargo.baseline.lock
+          git -C upstream ls-files "LICENSE*" "NOTICE*" > evidence/upstream-notice-index.txt
+          python tools/v6_native_candidate.py upstream evidence
+      - name: Resolve exact source build and inventory
+        run: |
+          cd upstream
+          rustc --version --verbose | tee ../evidence/rustc.txt
+          cargo update -p serde_json --precise 1.0.157
+          git diff --binary > ../evidence/source.patch
+          cp Cargo.lock ../evidence/Cargo.lock
+          cargo metadata --locked --filter-platform x86_64-unknown-linux-gnu --manifest-path crates/pyo3/Cargo.toml --no-default-features --features extension-module,arrow,high-precision > ../evidence/cargo-metadata.json
+          python ../tools/v6_native_candidate.py --inventory ../evidence
+          python ../tools/v6_native_validation.py audit ../evidence
+      - name: Build isolated candidate wheel
+        timeout-minutes: 12
+        run: |
+          echo 'maturin==1.10.2 --hash=sha256:efcd496a3202ffe0d0489df1f83d08b91399782fb2dd545d5a1e7bf6fd81af39' > evidence/maturin-requirements.txt
+          python -m pip install --require-hashes --only-binary=:all: -r evidence/maturin-requirements.txt
+          cd upstream/python
+          maturin --version | tee ../../evidence/maturin.txt
+          maturin build --locked --release --no-default-features --out ../../evidence/wheels
+          cd ../../evidence
+          sha256sum wheels/*.whl > wheel-sha256.txt
+      - name: Validate the rebuilt wheel in an isolated interpreter
+        env:
+          AQ_MODE: paper
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/candidate"
+          python -m venv "$RUNNER_TEMP/v1"
+          candidate="$RUNNER_TEMP/candidate/bin/python"
+          v1="$RUNNER_TEMP/v1/bin/python"
+          (cd evidence && sha256sum --check wheel-sha256.txt)
+          "$candidate" -m pip install --no-index --no-deps evidence/wheels/*.whl
+          "$candidate" -m pip check
+          "$candidate" tools/v6_native_validation.py wheel evidence/wheels/*.whl | tee evidence/installed-wheel.txt
+          native=$("$candidate" -c 'import nautilus_trader._libnautilus as n; print(n.__file__)')
+          readelf -d -n "$native" > evidence/native-elf.txt
+          "$candidate" -m unittest discover -s tests -p 'test_v6_mission0[34567].py' -v 2>&1 | tee evidence/candidate-tests.txt
+          "$v1" -m pip download --only-binary=:all: --no-deps --require-hashes -r requirements-v6-engine-candidate.txt -d "$RUNNER_TEMP/v1-wheels"
+          "$v1" -m pip install --only-binary=:all: "$RUNNER_TEMP"/v1-wheels/*.whl
+          python -m tools.v6_compare_rc10 --v1-python "$v1" --rc10-python "$candidate" | tee evidence/candidate-parity.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: v6-native-candidate-evidence
+          path: evidence/

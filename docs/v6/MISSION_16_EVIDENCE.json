@@ -1,0 +1,168 @@
+{
+  "mission": 16,
+  "baseline_commit": "9516e7a64cb17905120d5f952db66c6dbce8f9e6",
+  "branch": "feature/v6-integration-mvp",
+  "tests": {
+    "baseline": {
+      "total": 211,
+      "passed": 196,
+      "skipped": 15,
+      "failed": 0
+    },
+    "default": {
+      "total": 226,
+      "passed": 210,
+      "skipped": 16,
+      "failed": 0
+    },
+    "mandatory_browser_and_intelligence": {
+      "total": 226,
+      "passed": 213,
+      "skipped": 13,
+      "failed": 0
+    },
+    "mission16": {
+      "total": 15,
+      "passed": 15,
+      "skipped": 0,
+      "failed": 0
+    }
+  },
+  "local_pretrained": {
+    "mode": "local",
+    "run_id": "def405442a03f3f724c8c75839289b758b371ce9585eeade5641b2fd5446ef31",
+    "eligible_origins": 74,
+    "matched_origins": 67,
+    "window": 6,
+    "horizon": 2,
+    "source_revision": "e92ce1f306e69c4a2f734057178dc33b7d11e218",
+    "dependencies": {
+      "torch": "2.15.0+cpu",
+      "transformers": "5.26.0",
+      "safetensors": "0.8.0"
+    },
+    "weights_sha256": "75068728d376d2bec670379eeef4bfb4d24c0cfe24d957451f8d19b447030a32",
+    "models": [
+      {
+        "api_attempts": 0,
+        "binding": null,
+        "eligible": 74,
+        "estimated_nano_usd": null,
+        "failures": {},
+        "first_inference_ms": 0.02307399972778512,
+        "interval_coverage": null,
+        "late": 0,
+        "mae_improvement": 0.0,
+        "matched": 67,
+        "metrics": {
+          "direction_accuracy": 0.0,
+          "mae": 0.31373134328357166,
+          "rmse": 0.8273226012669737
+        },
+        "mode": "statistical",
+        "model": "last-close",
+        "model_load_ms": null,
+        "peak_process_rss_bytes": null,
+        "point_statistic": "median",
+        "process_cpu_seconds": null,
+        "provider": "builtin",
+        "quantile_loss": {},
+        "quantiles": [],
+        "reported_cost_nano_usd": null,
+        "resolved": 67,
+        "revision": "v1",
+        "unavailable": null,
+        "unresolved": 7,
+        "warm_inference_mean_ms": 0.009951479426004656
+      },
+      {
+        "api_attempts": 0,
+        "binding": null,
+        "eligible": 74,
+        "estimated_nano_usd": null,
+        "failures": {},
+        "first_inference_ms": 0.02383599985478213,
+        "interval_coverage": null,
+        "late": 0,
+        "mae_improvement": -0.26213930348258274,
+        "matched": 67,
+        "metrics": {
+          "direction_accuracy": 0.2835820895522388,
+          "mae": 0.5758706467661544,
+          "rmse": 1.0329002462675803
+        },
+        "mode": "statistical",
+        "model": "moving-average",
+        "model_load_ms": null,
+        "peak_process_rss_bytes": null,
+        "point_statistic": "median",
+        "process_cpu_seconds": null,
+        "provider": "builtin",
+        "quantile_loss": {},
+        "quantiles": [],
+        "reported_cost_nano_usd": null,
+        "resolved": 67,
+        "revision": "v1",
+        "unavailable": null,
+        "unresolved": 7,
+        "warm_inference_mean_ms": 0.013628438341272643
+      },
+      {
+        "api_attempts": 0,
+        "binding": "bdac2549c5cc63be805e05be34f17d225622e4a5c00102070835b623ba1ee4d5",
+        "eligible": 74,
+        "estimated_nano_usd": null,
+        "failures": {},
+        "first_inference_ms": 12.065520999840373,
+        "interval_coverage": 0.9701492537313433,
+        "late": 0,
+        "mae_improvement": -0.00606044484609114,
+        "matched": 67,
+        "metrics": {
+          "direction_accuracy": 0.7910447761194029,
+          "mae": 0.3197917881296628,
+          "rmse": 0.812574884804509
+        },
+        "mode": "local",
+        "model": "amazon/chronos-bolt-tiny",
+        "model_load_ms": 5300.56901900025,
+        "peak_process_rss_bytes": 489324544,
+        "point_statistic": "median",
+        "process_cpu_seconds": 1.2603858840000015,
+        "provider": "amazon",
+        "quantile_loss": {
+          "0.1": 0.10757395638992516,
+          "0.9": 0.19522032416044605
+        },
+        "quantiles": [
+          0.1,
+          0.9
+        ],
+        "reported_cost_nano_usd": null,
+        "resolved": 67,
+        "revision": "a0e552de83495b5c28c14c71c374f3e33280b340",
+        "unavailable": null,
+        "unresolved": 7,
+        "warm_inference_mean_ms": 8.497645794486992
+      }
+    ]
+  },
+  "browser": {
+    "engine": "Playwright Chromium",
+    "mock_and_pretrained_verified": true,
+    "pretrained_screenshot_sha256": "da8e72431716fd0c5cfa0b0872daaa68d2493ce2c8c78d04789657c670f3ae9d"
+  },
+  "remote": {
+    "protocol": "numerical-forecast-v1",
+    "verification": "mock",
+    "live_inference_calls": 0,
+    "billable_calls": 0,
+    "provider_deployments": 0
+  },
+  "historical": {
+    "admission": "closed",
+    "native_builds": 0,
+    "historical_replays": 0,
+    "publication_age_utc": "2026-12-10T03:08:15.108030Z"
+  }
+}

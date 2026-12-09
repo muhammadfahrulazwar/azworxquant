@@ -1,0 +1,2096 @@
+{
+  "mission": "27B",
+  "starting_commit": "00bde1de98fad7125d3805b93fd3d30c73cc6335",
+  "platform": {
+    "os": "Windows 11 x64, build 26300",
+    "python": "3.13.17",
+    "edge": "158.0.4370.61",
+    "powershell_launcher": true
+  },
+  "regression": {
+    "targeted_edge": {
+      "ran": 6,
+      "passed": 6,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 15.249,
+      "log_sha256": "0044e97783f50786c81ad79fd97b37889c77561c5b80a456b297ca3ae87c91d3",
+      "skip_reasons": {},
+      "unsuccessful_tests": []
+    },
+    "full_windows": {
+      "ran": 338,
+      "passed": 314,
+      "skipped": 14,
+      "failures": 7,
+      "errors": 3,
+      "seconds": 318.919,
+      "log_sha256": "ad41da5b58b8d544c833e6b5d7f8aaa8582c7fdd8f94f820179575c8c52ec4e7",
+      "skip_reasons": {
+        "isolated NautilusTrader candidate not installed": 5,
+        "isolated RC10 environment required": 5,
+        "symlink creation unavailable": 1,
+        "locally verified Chronos evidence artifact unavailable": 1,
+        "official workbook capture unavailable": 1,
+        "optional engine unavailable": 1
+      },
+      "unsuccessful_tests": [
+        "test_series_identity_units_restart_and_knowledge_boundary (test_v6_mission23.CaptureTests.test_series_identity_units_restart_and_knowledge_boundary)",
+        "test_authenticated_observed_api_keeps_synthetic_summary_separate (test_v6_mission23.PublicTerminalTests.test_authenticated_observed_api_keeps_synthetic_summary_separate)",
+        "test_bls_observed_desktop_and_mobile (test_v6_mission23.PublicTerminalTests.test_bls_observed_desktop_and_mobile)",
+        "test_terminal_runs_aligned_research_and_reuses_verified_memory (test_v6_mission22.BrowserTests.test_terminal_runs_aligned_research_and_reuses_verified_memory)",
+        "test_terminal_secret_endpoint_and_security_status (test_v6_mission22b.Mission22BTests.test_terminal_secret_endpoint_and_security_status)",
+        "test_revisions_preserve_original_and_missing_values_remain_explicit (test_v6_mission23.CaptureTests.test_revisions_preserve_original_and_missing_values_remain_explicit)",
+        "test_early_and_restart_keep_first_success (test_v6_mission25.ProspectiveTests.test_early_and_restart_keep_first_success)",
+        "test_rate_limit_stops_subsequent_invocations (test_v6_mission25.ProspectiveTests.test_rate_limit_stops_subsequent_invocations)",
+        "test_timeout_rate_limit_and_budget_survive_restart (test_v6_mission25.ProspectiveTests.test_timeout_rate_limit_and_budget_survive_restart)",
+        "test_consistent_cpi_copy_preserves_reservation_and_first_seen (test_v6_mission26.QuantitativeTests.test_consistent_cpi_copy_preserves_reservation_and_first_seen)"
+      ],
+      "america_new_york_zoneinfo_probe": "ZoneInfoNotFoundError (tzdata unavailable)"
+    }
+  },
+  "preflight": {
+    "gateway": "http://127.0.0.1:20128/v1",
+    "version": "0.5.128",
+    "discovery_http_status": 200,
+    "terminal_discovery_verified": true,
+    "combo": "azworxquant",
+    "fallback_strategy": "smart",
+    "routing_pool": [
+      "oc/deepseek-v4.1-flash-free",
+      "oc/tinsel-alpha-free",
+      "oc/subq-savant-1.4-free",
+      "oc/seaglass-alpha-free",
+      "oc/nemotron-3.5-super-vl-free",
+      "oc/nemotron-3.5-lightning-free",
+      "oc/mimo-v2.6-flash-free",
+      "oc/iceman-free",
+      "oc/hy4-flash-free",
+      "oc/flint-40b-free",
+      "oc/big-pickle"
+    ],
+    "routing_model": "oc/jev-1.13-free",
+    "rates_usd": 0,
+    "pricing_source": "https://opencode.ai/docs/console/models/#pricing",
+    "routing_model_source": "installed 9Router smart-router implementation and official pricing"
+  },
+  "limits": {
+    "application_requests": 7,
+    "application_tokens": 16384,
+    "headroom_per_request": 1024,
+    "spend_nano_usd": 0,
+    "cycles": 1,
+    "experiments": 1,
+    "runtime_seconds": 120,
+    "automatic_application_retries": 0
+  },
+  "real_provider": {
+    "status": "FAIL",
+    "synthetic_development_only": true,
+    "session_id": "3e071820d59d4ff0a47e66c04bf26dba",
+    "job_state": "completed",
+    "job_error": null,
+    "elapsed_seconds": 47.796,
+    "completed_cycles": 0,
+    "stop_reason": "timeout",
+    "completed_roles": [
+      "MacroAnalyst",
+      "StructureAnalyst",
+      "PredictionAnalyst",
+      "RiskReviewer"
+    ],
+    "stages": {
+      "initialization": "completed",
+      "provenance": "completed",
+      "observations": "completed",
+      "features": "completed",
+      "macro": "completed",
+      "forecast": "completed",
+      "council": "failed",
+      "terminal": "completed"
+    },
+    "history_persisted_and_reopened": true,
+    "persisted_job_count": 1,
+    "application_requests": 5,
+    "council_usage": {
+      "attempts": 5,
+      "charged_nano_usd": 0,
+      "charged_tokens": 7572,
+      "estimated_nano_usd": 0,
+      "estimated_tokens": 5532,
+      "failed": 1,
+      "latency_ms": 46351.825,
+      "overage": false,
+      "remaining_nano_usd": 0,
+      "remaining_requests": 2,
+      "remaining_tokens": 8812,
+      "reported_cost_nano_usd": null,
+      "reported_tokens": 5148,
+      "reserved_tokens": 10652,
+      "spending_ceiling_nano_usd": 0,
+      "successful": 4,
+      "usage_unavailable": 1
+    },
+    "estimated_tokens": 5532,
+    "reserved_tokens_cumulative": 10652,
+    "provider_reported_tokens": 5148,
+    "reasoning_tokens_included": 740,
+    "charged_tokens": 7572,
+    "provider_response_reported_cost_nano_usd": null,
+    "charged_cost_nano_usd": 0,
+    "broker_latency_ms": 45864.254,
+    "all_received_responses_reconcile": true,
+    "all_gateway_usage_reconciled_by_broker": false,
+    "gateway_usage_rows": [
+      {
+        "id": 231,
+        "utc": "2026-12-08T22:32:05.120Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1104,
+        "completion_tokens": 392,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1496
+      },
+      {
+        "id": 232,
+        "utc": "2026-12-08T22:32:09.899Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1057,
+        "completion_tokens": 178,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1235
+      },
+      {
+        "id": 233,
+        "utc": "2026-12-08T22:32:12.617Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1025,
+        "completion_tokens": 160,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1185
+      },
+      {
+        "id": 234,
+        "utc": "2026-12-08T22:32:17.043Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1025,
+        "completion_tokens": 207,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1232
+      },
+      {
+        "id": 235,
+        "utc": "2026-12-08T22:32:47.926Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1190,
+        "completion_tokens": 512,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1702
+      }
+    ],
+    "broker_accounting": [
+      {
+        "provider": "gateway",
+        "reserved_tokens": 2156,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 1132,
+        "reported_tokens": 1496,
+        "reasoning_tokens": 330,
+        "charged_tokens": 1496,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "azworxquant",
+        "returned_model": "subq-savant-1.4-free",
+        "latency_ms": 9281.341
+      },
+      {
+        "provider": "gateway",
+        "reserved_tokens": 2080,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 1056,
+        "reported_tokens": 1235,
+        "reasoning_tokens": 128,
+        "charged_tokens": 1235,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "azworxquant",
+        "returned_model": "subq-savant-1.4-free",
+        "latency_ms": 4612.26
+      },
+      {
+        "provider": "gateway",
+        "reserved_tokens": 2018,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 994,
+        "reported_tokens": 1185,
+        "reasoning_tokens": 111,
+        "charged_tokens": 1185,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "azworxquant",
+        "returned_model": "subq-savant-1.4-free",
+        "latency_ms": 2621.608
+      },
+      {
+        "provider": "gateway",
+        "reserved_tokens": 1974,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 950,
+        "reported_tokens": 1232,
+        "reasoning_tokens": 171,
+        "charged_tokens": 1232,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "azworxquant",
+        "returned_model": "subq-savant-1.4-free",
+        "latency_ms": 4312.12
+      },
+      {
+        "provider": "gateway",
+        "reserved_tokens": 2424,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 1400,
+        "reported_tokens": null,
+        "reasoning_tokens": null,
+        "charged_tokens": 2424,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "pending",
+        "requested_model": "azworxquant",
+        "returned_model": null,
+        "latency_ms": 25036.925
+      }
+    ],
+    "late_gateway_rows": [
+      {
+        "id": 235,
+        "utc": "2026-12-08T22:32:47.926Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1190,
+        "completion_tokens": 512,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1702
+      }
+    ],
+    "council_attempts": [
+      {
+        "role": "MacroAnalyst",
+        "result": "success",
+        "finish_reason": "stop",
+        "retry": false,
+        "fallback": false
+      },
+      {
+        "role": "StructureAnalyst",
+        "result": "success",
+        "finish_reason": "stop",
+        "retry": false,
+        "fallback": false
+      },
+      {
+        "role": "PredictionAnalyst",
+        "result": "success",
+        "finish_reason": "stop",
+        "retry": false,
+        "fallback": false
+      },
+      {
+        "role": "RiskReviewer",
+        "result": "success",
+        "finish_reason": "stop",
+        "retry": false,
+        "fallback": false
+      },
+      {
+        "role": "ChallengerProposer",
+        "result": "timeout",
+        "finish_reason": null,
+        "retry": false,
+        "fallback": false
+      }
+    ],
+    "gateway_usage_baseline_last_id": 230,
+    "gateway_internal_attempt_count_available": false
+  },
+  "repair": {
+    "starting_commit": "16574f096dd199cbcc017c4a35181240271992ae",
+    "mode": "controlled mocks and synthetic development only",
+    "windows": {
+      "os": "Windows 11 x64 build 26300",
+      "python": "3.13.17",
+      "edge": "158.0.4370.61",
+      "edge_required": true
+    },
+    "full_windows": {
+      "status": "OK",
+      "ran": 343,
+      "passed": 329,
+      "skipped": 14,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 345.827,
+      "log_sha256": "cc7ef457d923038535df9c260f36e29ab25ce304beeeb9d846e274926a7c8844",
+      "prior_unsuccessful_tests": {
+        "test_series_identity_units_restart_and_knowledge_boundary (test_v6_mission23.CaptureTests.test_series_identity_units_restart_and_knowledge_boundary)": "ok",
+        "test_authenticated_observed_api_keeps_synthetic_summary_separate (test_v6_mission23.PublicTerminalTests.test_authenticated_observed_api_keeps_synthetic_summary_separate)": "ok",
+        "test_bls_observed_desktop_and_mobile (test_v6_mission23.PublicTerminalTests.test_bls_observed_desktop_and_mobile)": "ok",
+        "test_terminal_runs_aligned_research_and_reuses_verified_memory (test_v6_mission22.BrowserTests.test_terminal_runs_aligned_research_and_reuses_verified_memory)": "ok",
+        "test_terminal_secret_endpoint_and_security_status (test_v6_mission22b.Mission22BTests.test_terminal_secret_endpoint_and_security_status)": "ok",
+        "test_revisions_preserve_original_and_missing_values_remain_explicit (test_v6_mission23.CaptureTests.test_revisions_preserve_original_and_missing_values_remain_explicit)": "ok",
+        "test_early_and_restart_keep_first_success (test_v6_mission25.ProspectiveTests.test_early_and_restart_keep_first_success)": "ok",
+        "test_rate_limit_stops_subsequent_invocations (test_v6_mission25.ProspectiveTests.test_rate_limit_stops_subsequent_invocations)": "ok",
+        "test_timeout_rate_limit_and_budget_survive_restart (test_v6_mission25.ProspectiveTests.test_timeout_rate_limit_and_budget_survive_restart)": "ok",
+        "test_consistent_cpi_copy_preserves_reservation_and_first_seen (test_v6_mission26.QuantitativeTests.test_consistent_cpi_copy_preserves_reservation_and_first_seen)": "ok"
+      },
+      "skips": {
+        "test_control_and_round_trip (test_v6_mission01.EngineTests.test_control_and_round_trip)": "skipped 'isolated NautilusTrader candidate not installed'",
+        "test_late_signal_is_not_filled (test_v6_mission01.EngineTests.test_late_signal_is_not_filled)": "skipped 'isolated NautilusTrader candidate not installed'",
+        "test_risk_denies_entry_without_fill (test_v6_mission01.EngineTests.test_risk_denies_entry_without_fill)": "skipped 'isolated NautilusTrader candidate not installed'",
+        "test_stop_gaps_fill_on_later_bid_and_remain_halted (test_v6_mission01.EngineTests.test_stop_gaps_fill_on_later_bid_and_remain_halted)": "skipped 'isolated NautilusTrader candidate not installed'",
+        "test_widened_spread_denies_entry (test_v6_mission01.EngineTests.test_widened_spread_denies_entry)": "skipped 'isolated NautilusTrader candidate not installed'",
+        "test_quote_observer_error_fails_closed (test_v6_mission03.Rc10Tests.test_quote_observer_error_fails_closed)": "skipped 'isolated RC10 environment required'",
+        "test_recover_after_durable_fill_and_detect_mismatch (test_v6_mission03.Rc10Tests.test_recover_after_durable_fill_and_detect_mismatch)": "skipped 'isolated RC10 environment required'",
+        "test_s2_risk_denial (test_v6_mission03.Rc10Tests.test_s2_risk_denial)": "skipped 'isolated RC10 environment required'",
+        "test_split_sensitivity_and_replay (test_v6_mission04.HistoricalTests.test_split_sensitivity_and_replay)": "skipped 'isolated RC10 environment required'",
+        "test_six_decimal_fill_and_native_accounting (test_v6_mission07.PrecisionTests.test_six_decimal_fill_and_native_accounting)": "skipped 'isolated RC10 environment required'",
+        "test_readonly_ledger_and_symlink_boundary (test_v6_mission18.TerminalCoreTests.test_readonly_ledger_and_symlink_boundary)": "skipped 'symlink creation unavailable'",
+        "test_future_forecast_resolution_is_rejected_even_if_resealed (test_v6_mission22.EvidenceTests.test_future_forecast_resolution_is_rejected_even_if_resealed)": "skipped 'locally verified Chronos evidence artifact unavailable'",
+        "test_official_revision_matches_and_restarts (test_v6_mission24.EconomicEventsTests.test_official_revision_matches_and_restarts)": "skipped 'official workbook capture unavailable'",
+        "test_reopen_deduplicate_and_keep_risk_denial (test_v6_research.ResearchReplayTests.test_reopen_deduplicate_and_keep_risk_denial)": "skipped 'optional engine unavailable'"
+      },
+      "edge_provider_settings": "ok",
+      "mission27_tests": {
+        "test_concurrent_timeout_reservation_survives_new_broker (test_v6_mission27.BrokerTests.test_concurrent_timeout_reservation_survives_new_broker)": "ok",
+        "test_effective_charge_releases_headroom_and_enforces_hard_cap (test_v6_mission27.BrokerTests.test_effective_charge_releases_headroom_and_enforces_hard_cap)": "ok",
+        "test_exact_mission22b_overage_then_authorized_headroom (test_v6_mission27.BrokerTests.test_exact_mission22b_overage_then_authorized_headroom)": "ok",
+        "test_late_usage_is_booked_but_cancelled_response_is_discarded (test_v6_mission27.BrokerTests.test_late_usage_is_booked_but_cancelled_response_is_discarded)": "ok",
+        "test_loopback_gateway_slow_success_and_session_bounded_timeout (test_v6_mission27.BrokerTests.test_loopback_gateway_slow_success_and_session_bounded_timeout)": "ok",
+        "test_missing_usage_is_not_zero_and_invalid_reasoning_latches (test_v6_mission27.BrokerTests.test_missing_usage_is_not_zero_and_invalid_reasoning_latches)": "ok",
+        "test_timeout_configuration_preserves_combo_routing (test_v6_mission27.BrokerTests.test_timeout_configuration_preserves_combo_routing)": "ok",
+        "test_complete_supervisor_backed_mock_cycle (test_v6_mission27.BrowserTests.test_complete_supervisor_backed_mock_cycle)": "ok",
+        "test_matched_development_origins_across_horizons_and_regimes (test_v6_mission27.ForecastTests.test_matched_development_origins_across_horizons_and_regimes)": "ok",
+        "test_session_deadline_and_cancellation_do_not_wait_for_late_provider (test_v6_mission27.SupervisorTests.test_session_deadline_and_cancellation_do_not_wait_for_late_provider)": "ok",
+        "test_worker_ipc_accepts_response_after_old_30_second_cutoff (test_v6_mission27.SupervisorTests.test_worker_ipc_accepts_response_after_old_30_second_cutoff)": "ok"
+      }
+    },
+    "initial_repair_run": {
+      "log_sha256": "90047f19f066d61a5928b0f3584efd5bb9d8f88fdc6a5c62a5afb04436ec4283",
+      "obsolete_test_expectation": "test_gateway_connection_and_config_builder expected 25 instead of 60"
+    },
+    "timezone": {
+      "dependency": "tzdata==2026.6",
+      "environment_marker": "sys_platform == 'win32'",
+      "wheel_sha256": "0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec",
+      "hash_enforced_install": true,
+      "dependency_check_passed": true,
+      "license": "Apache-2.0",
+      "osv_advisories": 0,
+      "upstream": "https://pypi.org/project/tzdata/2026.6/#files",
+      "zone": "America/New_York",
+      "winter_offset": "-05:00",
+      "summer_offset": "-04:00"
+    },
+    "windows_stage_probe": {
+      "replace_while_reader_held_handle": "WinError 5",
+      "replace_after_reader_closed": "ok",
+      "confirmed_as_original_failure_cause": false
+    },
+    "timeout_policy": {
+      "minimum_seconds": 1,
+      "maximum_seconds": 60,
+      "new_loopback_default_seconds": 60,
+      "existing_profile_values_preserved": true,
+      "transport_capped_by_session_deadline": true
+    },
+    "mock_cases": {
+      "bounded-loopback": {
+        "slow": {
+          "provider": "mock-a",
+          "reserved_tokens": 2156,
+          "reserved_cost_nano_usd": 0,
+          "estimated_tokens": 1132,
+          "reported_tokens": 1480,
+          "reasoning_tokens": 200,
+          "charged_tokens": 1480,
+          "reported_cost_nano_usd": 0,
+          "charged_nano_usd": 0,
+          "usage_state": "reconciled",
+          "requested_model": "test-model",
+          "returned_model": "authorized-upstream",
+          "latency_ms": 26014.109
+        },
+        "timeout": {
+          "provider": "mock-a",
+          "reserved_tokens": 2156,
+          "reserved_cost_nano_usd": 0,
+          "estimated_tokens": 1132,
+          "reported_tokens": null,
+          "reasoning_tokens": null,
+          "charged_tokens": 2156,
+          "reported_cost_nano_usd": null,
+          "charged_nano_usd": 0,
+          "usage_state": "pending",
+          "requested_model": "test-model",
+          "returned_model": null,
+          "latency_ms": 684.322
+        }
+      },
+      "late-cancelled-usage": {
+        "provider": "mock-a",
+        "reserved_tokens": 1644,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 1132,
+        "reported_tokens": 1480,
+        "reasoning_tokens": 200,
+        "charged_tokens": 1480,
+        "reported_cost_nano_usd": 0,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "test-model",
+        "returned_model": "authorized-upstream",
+        "latency_ms": 0.582
+      },
+      "supervisor-cancel": {
+        "state": "cancelled",
+        "terminal": {
+          "completed_cycles": 0,
+          "stop": "operator_cancelled"
+        },
+        "before_late_response": {
+          "provider": "mock-a",
+          "reserved_tokens": 2114,
+          "reserved_cost_nano_usd": 0,
+          "estimated_tokens": 1090,
+          "reported_tokens": null,
+          "reasoning_tokens": null,
+          "charged_tokens": null,
+          "reported_cost_nano_usd": null,
+          "charged_nano_usd": null,
+          "usage_state": "pending",
+          "requested_model": "test-model",
+          "returned_model": null,
+          "latency_ms": null
+        },
+        "after_late_response": {
+          "provider": "mock-a",
+          "reserved_tokens": 2114,
+          "reserved_cost_nano_usd": 0,
+          "estimated_tokens": 1090,
+          "reported_tokens": 1480,
+          "reasoning_tokens": 200,
+          "charged_tokens": 1480,
+          "reported_cost_nano_usd": 0,
+          "charged_nano_usd": 0,
+          "usage_state": "reconciled",
+          "requested_model": "test-model",
+          "returned_model": "authorized-upstream",
+          "latency_ms": 331.729
+        }
+      },
+      "supervisor-deadline": {
+        "state": "completed",
+        "terminal": {
+          "completed_cycles": 0,
+          "stop": "runtime_limit_exceeded"
+        },
+        "before_late_response": {
+          "provider": "mock-a",
+          "reserved_tokens": 2114,
+          "reserved_cost_nano_usd": 0,
+          "estimated_tokens": 1090,
+          "reported_tokens": null,
+          "reasoning_tokens": null,
+          "charged_tokens": null,
+          "reported_cost_nano_usd": null,
+          "charged_nano_usd": null,
+          "usage_state": "pending",
+          "requested_model": "test-model",
+          "returned_model": null,
+          "latency_ms": null
+        },
+        "after_late_response": {
+          "provider": "mock-a",
+          "reserved_tokens": 2114,
+          "reserved_cost_nano_usd": 0,
+          "estimated_tokens": 1090,
+          "reported_tokens": 1480,
+          "reasoning_tokens": 200,
+          "charged_tokens": 1480,
+          "reported_cost_nano_usd": 0,
+          "charged_nano_usd": 0,
+          "usage_state": "reconciled",
+          "requested_model": "test-model",
+          "returned_model": "authorized-upstream",
+          "latency_ms": 5328.365
+        }
+      },
+      "edge_mock_cycle": {
+        "stages": {
+          "initialization": "completed",
+          "provenance": "completed",
+          "observations": "completed",
+          "features": "completed",
+          "macro": "completed",
+          "forecast": "completed",
+          "council": "completed",
+          "proposal": "completed",
+          "validation": "completed",
+          "experiment": "completed",
+          "evaluation": "completed",
+          "critique": "completed",
+          "reflection": "completed",
+          "next-cycle": "completed",
+          "terminal": "completed"
+        },
+        "terminal": {
+          "completed_cycles": 1,
+          "stop": "maximum_cycle_count"
+        },
+        "usage": {
+          "attempts": 7,
+          "charged_nano_usd": 0,
+          "charged_tokens": 10360,
+          "estimated_nano_usd": 0,
+          "estimated_tokens": 7117,
+          "failed": 0,
+          "latency_ms": 555.567,
+          "overage": false,
+          "remaining_nano_usd": 0,
+          "remaining_requests": 0,
+          "remaining_tokens": 6024,
+          "reported_cost_nano_usd": 0,
+          "reported_tokens": 10360,
+          "reserved_tokens": 14285,
+          "spending_ceiling_nano_usd": 0,
+          "successful": 7,
+          "usage_unavailable": 0
+        }
+      }
+    },
+    "new_real_provider_requests": 0,
+    "real_provider_acceptance": "pending renewed operator authorization"
+  },
+  "final_real_provider_acceptance": {
+    "tested_commit": "1ca017bcdcd6754ec5a46bfe7702aefed79a78bd",
+    "status": "FAIL",
+    "synthetic_development_only": true,
+    "preflight": {
+      "pool_zero_rates": {
+        "oc/deepseek-v4.1-flash-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/tinsel-alpha-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/subq-savant-1.4-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/seaglass-alpha-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/nemotron-3.5-super-vl-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/nemotron-3.5-lightning-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/mimo-v2.6-flash-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/iceman-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/hy4-flash-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/flint-40b-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/big-pickle": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0,
+          "cache_creation": 0
+        }
+      },
+      "routing_model": "oc/jev-1.13-free",
+      "strategy": "smart",
+      "pricing_source": "https://opencode.ai/docs/console/models/#pricing",
+      "usage_baseline_id": 235,
+      "gateway_version": "0.5.128",
+      "gateway": "http://127.0.0.1:20128/v1",
+      "combo": "azworxquant",
+      "authenticated_connection_active": true,
+      "pricing_policy_eligible": true
+    },
+    "limits": {
+      "gateway_seconds": 60,
+      "session_seconds": 120,
+      "requests": 7,
+      "tokens": 16384,
+      "headroom_per_request": 1024,
+      "cost_usd": 0,
+      "cycles": 1,
+      "experiments": 1,
+      "automatic_application_retries": 0
+    },
+    "session_id": "7e9f22bda2a94d3a91d27efa7f352cd6",
+    "job_state": "completed",
+    "worker_error": null,
+    "elapsed_seconds": 13.528,
+    "stages": {
+      "initialization": "completed",
+      "provenance": "completed",
+      "observations": "completed",
+      "features": "completed",
+      "macro": "completed",
+      "forecast": "completed",
+      "council": "failed",
+      "terminal": "completed"
+    },
+    "stop_reason": "invalid_response",
+    "completed_cycles": 0,
+    "completed_roles": [],
+    "history": {
+      "rows": 1,
+      "reopened": true,
+      "state": "completed"
+    },
+    "sqlite_reopen_verified": true,
+    "application_requests": 1,
+    "estimated_tokens": 1132,
+    "reserved_tokens_cumulative": 2156,
+    "reported_tokens": 1606,
+    "charged_tokens": 1606,
+    "reasoning_tokens_included": 468,
+    "reported_cost_nano_usd": null,
+    "charged_nano_usd": 0,
+    "broker_latency_ms": 11980.676,
+    "broker_accounting": [
+      {
+        "provider": "gateway",
+        "reserved_tokens": 2156,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 1132,
+        "reported_tokens": 1606,
+        "reasoning_tokens": 468,
+        "charged_tokens": 1606,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "azworxquant",
+        "returned_model": "subq-savant-1.4-free",
+        "latency_ms": 11980.676
+      }
+    ],
+    "council_attempts": [
+      {
+        "role": "MacroAnalyst",
+        "result": "invalid_response",
+        "finish_reason": null,
+        "retry": false,
+        "fallback": false
+      }
+    ],
+    "gateway_usage_rows": [
+      {
+        "id": 236,
+        "utc": "2026-12-08T23:03:57.974Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1094,
+        "completion_tokens": 512,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1606
+      }
+    ],
+    "gateway_costs_all_zero": true,
+    "gateway_internal_attempt_count_available": false,
+    "received_usage_reconciled": true,
+    "matched_usage_rows": [
+      {
+        "broker_attempt": 1,
+        "router_usage_row": 236,
+        "tokens": 1606
+      }
+    ],
+    "unmatched_gateway_chat_rows": [],
+    "failure_diagnostics": {
+      "application_error": "invalid_response",
+      "broker_response_identity_allowed": true,
+      "broker_usage_reconciled": true,
+      "completion_cap_tokens": 512,
+      "completion_tokens_at_cap": true,
+      "upstream_finish_reason_available": false,
+      "router_request_details_rows": 0,
+      "specific_response_requirement_unverified": true
+    },
+    "experiment": {},
+    "evaluation": {},
+    "reflection": {}
+  },
+  "gateway_compatibility_repair": {
+    "starting_commit": "83d2b51eb99076f093ffd3535e6217cb62ef29a9",
+    "platform": {
+      "os": "Cloud Linux",
+      "python": "3.13.18",
+      "chromium": "156.0.8078.79",
+      "playwright": "1.65.3"
+    },
+    "regression": {
+      "command": "python -m unittest discover -s tests -v",
+      "mandatory_flags": [
+        "AQ_REQUIRE_TERMINAL",
+        "AQ_REQUIRE_ANALYTICS",
+        "AQ_REQUIRE_INTELLIGENCE",
+        "AQ_REQUIRE_CANDIDATES",
+        "AQ_REQUIRE_BROWSER"
+      ],
+      "ran": 345,
+      "passed": 330,
+      "skipped": 15,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 159.691,
+      "log_sha256": "dff1d71c6f819f7363637de1ad6dde441fb9457c1a1b0a7b1e7467ff508abbff",
+      "skip_reasons": {
+        "isolated NautilusTrader candidate not installed": 5,
+        "isolated RC10 environment required": 5,
+        "locally verified Chronos evidence artifact unavailable": 1,
+        "Microsoft Edge browser test requires Windows and playwright": 1,
+        "Windows PowerShell launcher test requires Windows": 1,
+        "official workbook capture unavailable": 1,
+        "optional engine unavailable": 1
+      }
+    },
+    "seven_role_synthetic_cycle": {
+      "completed_stages": [
+        "council",
+        "proposal",
+        "validation",
+        "experiment",
+        "reflection"
+      ],
+      "budget": {
+        "budget": 16384,
+        "peaks": [
+          2610,
+          4228,
+          5860,
+          7510,
+          10684,
+          11106,
+          12699
+        ],
+        "charged": 12026,
+        "rows": [
+          {
+            "provider": "mock-a",
+            "reserved_tokens": 2610,
+            "reserved_cost_nano_usd": 0,
+            "estimated_tokens": 1586,
+            "reported_tokens": 1694,
+            "reasoning_tokens": 468,
+            "charged_tokens": 1694,
+            "reported_cost_nano_usd": 0,
+            "charged_nano_usd": 0,
+            "usage_state": "reconciled",
+            "requested_model": "test-model",
+            "returned_model": "authorized-upstream",
+            "latency_ms": 0.142
+          },
+          {
+            "provider": "mock-a",
+            "reserved_tokens": 2534,
+            "reserved_cost_nano_usd": 0,
+            "estimated_tokens": 1510,
+            "reported_tokens": 1694,
+            "reasoning_tokens": 468,
+            "charged_tokens": 1694,
+            "reported_cost_nano_usd": 0,
+            "charged_nano_usd": 0,
+            "usage_state": "reconciled",
+            "requested_model": "test-model",
+            "returned_model": "authorized-upstream",
+            "latency_ms": 0.131
+          },
+          {
+            "provider": "mock-a",
+            "reserved_tokens": 2472,
+            "reserved_cost_nano_usd": 0,
+            "estimated_tokens": 1448,
+            "reported_tokens": 1694,
+            "reasoning_tokens": 468,
+            "charged_tokens": 1694,
+            "reported_cost_nano_usd": 0,
+            "charged_nano_usd": 0,
+            "usage_state": "reconciled",
+            "requested_model": "test-model",
+            "returned_model": "authorized-upstream",
+            "latency_ms": 0.148
+          },
+          {
+            "provider": "mock-a",
+            "reserved_tokens": 2428,
+            "reserved_cost_nano_usd": 0,
+            "estimated_tokens": 1404,
+            "reported_tokens": 1694,
+            "reasoning_tokens": 468,
+            "charged_tokens": 1694,
+            "reported_cost_nano_usd": 0,
+            "charged_nano_usd": 0,
+            "usage_state": "reconciled",
+            "requested_model": "test-model",
+            "returned_model": "authorized-upstream",
+            "latency_ms": 0.129
+          },
+          {
+            "provider": "mock-a",
+            "reserved_tokens": 3908,
+            "reserved_cost_nano_usd": 0,
+            "estimated_tokens": 2884,
+            "reported_tokens": 1862,
+            "reasoning_tokens": 650,
+            "charged_tokens": 1862,
+            "reported_cost_nano_usd": 0,
+            "charged_nano_usd": 0,
+            "usage_state": "reconciled",
+            "requested_model": "test-model",
+            "returned_model": "authorized-upstream",
+            "latency_ms": 0.154
+          },
+          {
+            "provider": "mock-a",
+            "reserved_tokens": 2468,
+            "reserved_cost_nano_usd": 0,
+            "estimated_tokens": 1444,
+            "reported_tokens": 1694,
+            "reasoning_tokens": 468,
+            "charged_tokens": 1694,
+            "reported_cost_nano_usd": 0,
+            "charged_nano_usd": 0,
+            "usage_state": "reconciled",
+            "requested_model": "test-model",
+            "returned_model": "authorized-upstream",
+            "latency_ms": 0.136
+          },
+          {
+            "provider": "mock-a",
+            "reserved_tokens": 2367,
+            "reserved_cost_nano_usd": 0,
+            "estimated_tokens": 1343,
+            "reported_tokens": 1694,
+            "reasoning_tokens": 468,
+            "charged_tokens": 1694,
+            "reported_cost_nano_usd": 0,
+            "charged_nano_usd": 0,
+            "usage_state": "reconciled",
+            "requested_model": "test-model",
+            "returned_model": "authorized-upstream",
+            "latency_ms": 0.134
+          }
+        ],
+        "roles": [
+          "MacroAnalyst",
+          "StructureAnalyst",
+          "PredictionAnalyst",
+          "RiskReviewer",
+          "ChallengerProposer",
+          "Evaluator",
+          "ReflectionArchivist"
+        ],
+        "max_reserved_with_prior_charges": 12699,
+        "headroom": 1024,
+        "council_output_limit": 1024,
+        "proposal_output_limit": 2048,
+        "max_requests": 7,
+        "reported_cost_nano_usd": 0,
+        "unavailable_usage_projection": {
+          "sum_of_all_reservations": 18787,
+          "first_blocked_request": 6,
+          "reservation_with_prior_charges_at_first_block": 16420
+        }
+      }
+    },
+    "response_diagnostics": {
+      "length": {
+        "category": "response_truncated",
+        "accounting": {
+          "provider": "mock-a",
+          "reserved_tokens": 1901,
+          "reserved_cost_nano_usd": 0,
+          "estimated_tokens": 877,
+          "reported_tokens": 1606,
+          "reasoning_tokens": 468,
+          "charged_tokens": 1606,
+          "reported_cost_nano_usd": 0,
+          "charged_nano_usd": 0,
+          "usage_state": "reconciled",
+          "requested_model": "test-model",
+          "returned_model": "authorized-upstream",
+          "latency_ms": 0.151
+        }
+      },
+      "missing": {
+        "category": "response_missing_content",
+        "accounting": {
+          "provider": "mock-a",
+          "reserved_tokens": 1901,
+          "reserved_cost_nano_usd": 0,
+          "estimated_tokens": 877,
+          "reported_tokens": 1606,
+          "reasoning_tokens": 468,
+          "charged_tokens": 1606,
+          "reported_cost_nano_usd": 0,
+          "charged_nano_usd": 0,
+          "usage_state": "reconciled",
+          "requested_model": "test-model",
+          "returned_model": "authorized-upstream",
+          "latency_ms": 0.129
+        }
+      },
+      "bad_content": {
+        "category": "response_malformed_json",
+        "accounting": {
+          "provider": "mock-a",
+          "reserved_tokens": 1901,
+          "reserved_cost_nano_usd": 0,
+          "estimated_tokens": 877,
+          "reported_tokens": 1606,
+          "reasoning_tokens": 468,
+          "charged_tokens": 1606,
+          "reported_cost_nano_usd": 0,
+          "charged_nano_usd": 0,
+          "usage_state": "reconciled",
+          "requested_model": "test-model",
+          "returned_model": "authorized-upstream",
+          "latency_ms": 0.121
+        }
+      },
+      "bad_envelope": {
+        "category": "response_malformed_json",
+        "accounting": {
+          "provider": "mock-a",
+          "reserved_tokens": 1901,
+          "reserved_cost_nano_usd": 0,
+          "estimated_tokens": 877,
+          "reported_tokens": null,
+          "reasoning_tokens": null,
+          "charged_tokens": 1901,
+          "reported_cost_nano_usd": null,
+          "charged_nano_usd": 0,
+          "usage_state": "pending",
+          "requested_model": "test-model",
+          "returned_model": null,
+          "latency_ms": 0.102
+        }
+      },
+      "schema": {
+        "category": "response_invalid_schema",
+        "accounting": {
+          "provider": "mock-a",
+          "reserved_tokens": 1901,
+          "reserved_cost_nano_usd": 0,
+          "estimated_tokens": 877,
+          "reported_tokens": 1606,
+          "reasoning_tokens": 468,
+          "charged_tokens": 1606,
+          "reported_cost_nano_usd": 0,
+          "charged_nano_usd": 0,
+          "usage_state": "reconciled",
+          "requested_model": "test-model",
+          "returned_model": "authorized-upstream",
+          "latency_ms": 0.118
+        }
+      },
+      "model": {
+        "category": "response_unexpected_model",
+        "accounting": {
+          "provider": "mock-a",
+          "reserved_tokens": 1901,
+          "reserved_cost_nano_usd": 0,
+          "estimated_tokens": 877,
+          "reported_tokens": 1606,
+          "reasoning_tokens": 468,
+          "charged_tokens": 1606,
+          "reported_cost_nano_usd": 0,
+          "charged_nano_usd": 0,
+          "usage_state": "reconciled",
+          "requested_model": "test-model",
+          "returned_model": null,
+          "latency_ms": 0.15
+        }
+      },
+      "finish": {
+        "category": "response_unsupported_finish_reason",
+        "accounting": {
+          "provider": "mock-a",
+          "reserved_tokens": 1901,
+          "reserved_cost_nano_usd": 0,
+          "estimated_tokens": 877,
+          "reported_tokens": 1606,
+          "reasoning_tokens": 468,
+          "charged_tokens": 1606,
+          "reported_cost_nano_usd": 0,
+          "charged_nano_usd": 0,
+          "usage_state": "reconciled",
+          "requested_model": "test-model",
+          "returned_model": "authorized-upstream",
+          "latency_ms": 0.116
+        }
+      }
+    },
+    "non_reasoning_gateway_contract": "loopback alias routing, max_completion_tokens only, settings persisted after restart",
+    "real_provider_acceptance": "not run for repair",
+    "windows_edge_acceptance": "not run for repair"
+  },
+  "windows_e22139c_regression": {
+    "tested_commit": "e22139c183bf5908cfa31274e17e336b357d2c9d",
+    "status": "PASS",
+    "ran": 345,
+    "passed": 331,
+    "skipped": 14,
+    "failures": 0,
+    "errors": 0,
+    "seconds": 303.501,
+    "windows_build": 26300,
+    "python": "3.13.17",
+    "edge_required": true,
+    "edge_version": "158.0.4370.61",
+    "hash_pinned_install": true,
+    "pip_check_passed": true,
+    "chart_bundle_sha256": "338a625ece52c5b85fb026e222dad5d0f365f745060afbfae96bda91636142e9",
+    "chart_license_sha256": "70c9d5382506dd184465425c08a99ad9bd6d9ac1313c252968ba0b585e5ef823",
+    "log_sha256": "0a2263cfd75f63596b4ca4a1580cf6a6aa48f29faace5f60ae6f8770ef200aef",
+    "skip_reasons": [
+      "isolated NautilusTrader candidate not installed",
+      "isolated NautilusTrader candidate not installed",
+      "isolated NautilusTrader candidate not installed",
+      "isolated NautilusTrader candidate not installed",
+      "isolated NautilusTrader candidate not installed",
+      "isolated RC10 environment required",
+      "isolated RC10 environment required",
+      "isolated RC10 environment required",
+      "isolated RC10 environment required",
+      "isolated RC10 environment required",
+      "symlink creation unavailable",
+      "locally verified Chronos evidence artifact unavailable",
+      "official workbook capture unavailable",
+      "optional engine unavailable"
+    ],
+    "checks": {
+      "test_provider_settings_edge_ui": true,
+      "test_reasoning_truncation_and_sanitized_diagnostics": true,
+      "test_complete_supervisor_backed_mock_cycle": true,
+      "test_session_deadline_and_cancellation_do_not_wait_for_late_provider": true
+    }
+  },
+  "windows_e22139c_acceptance": {
+    "windows_regression": {
+      "ran": 345,
+      "passed": 331,
+      "skipped": 14,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 303.501,
+      "hash_pinned_install": true,
+      "pip_check_passed": true,
+      "windows_build": 26300,
+      "python": "3.13.17",
+      "chart_bundle_sha256": "338a625ece52c5b85fb026e222dad5d0f365f745060afbfae96bda91636142e9",
+      "chart_license_sha256": "70c9d5382506dd184465425c08a99ad9bd6d9ac1313c252968ba0b585e5ef823",
+      "edge_required": true,
+      "edge_version": "158.0.4370.61",
+      "log_sha256": "0a2263cfd75f63596b4ca4a1580cf6a6aa48f29faace5f60ae6f8770ef200aef",
+      "skip_reasons": [
+        "isolated NautilusTrader candidate not installed",
+        "isolated NautilusTrader candidate not installed",
+        "isolated NautilusTrader candidate not installed",
+        "isolated NautilusTrader candidate not installed",
+        "isolated NautilusTrader candidate not installed",
+        "isolated RC10 environment required",
+        "isolated RC10 environment required",
+        "isolated RC10 environment required",
+        "isolated RC10 environment required",
+        "isolated RC10 environment required",
+        "symlink creation unavailable",
+        "locally verified Chronos evidence artifact unavailable",
+        "official workbook capture unavailable",
+        "optional engine unavailable"
+      ]
+    },
+    "tested_commit": "e22139c183bf5908cfa31274e17e336b357d2c9d",
+    "status": "FAIL",
+    "synthetic_development_only": true,
+    "preflight": {
+      "pool_zero_rates": {
+        "oc/deepseek-v4.1-flash-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/tinsel-alpha-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/subq-savant-1.4-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/seaglass-alpha-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/nemotron-3.5-super-vl-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/nemotron-3.5-lightning-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/mimo-v2.6-flash-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/iceman-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/hy4-flash-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/flint-40b-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/big-pickle": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0,
+          "cache_creation": 0
+        }
+      },
+      "routing_model": "oc/jev-1.13-free",
+      "strategy": "smart",
+      "pricing_source": "https://opencode.ai/docs/console/models/#pricing",
+      "usage_baseline_id": 236,
+      "gateway_version": "0.5.128",
+      "gateway": "http://127.0.0.1:20128/v1",
+      "combo": "azworxquant",
+      "authenticated_connection_active": true,
+      "pricing_policy_eligible": true
+    },
+    "limits": {
+      "council_output_tokens": 1024,
+      "proposal_output_tokens": 2048,
+      "output_parameter": "max_tokens",
+      "gateway_seconds": 60,
+      "session_seconds": 120,
+      "requests": 7,
+      "tokens": 16384,
+      "headroom_per_request": 1024,
+      "cost_usd": 0,
+      "cycles": 1,
+      "experiments": 1,
+      "automatic_application_retries": 0
+    },
+    "session_id": "31714745b0944578a256456c5f979d2a",
+    "job_state": "completed",
+    "worker_error": null,
+    "elapsed_seconds": 35.051,
+    "stages": {
+      "initialization": "completed",
+      "provenance": "completed",
+      "observations": "completed",
+      "features": "completed",
+      "macro": "completed",
+      "forecast": "completed",
+      "council": "failed",
+      "terminal": "completed"
+    },
+    "stage_errors": {
+      "council": "response_invalid_schema"
+    },
+    "stop_reason": "response_invalid_schema",
+    "completed_cycles": 0,
+    "completed_roles": [
+      "MacroAnalyst",
+      "StructureAnalyst",
+      "PredictionAnalyst",
+      "RiskReviewer"
+    ],
+    "history": {
+      "rows": 1,
+      "reopened": true,
+      "state": "completed"
+    },
+    "sqlite_reopen_verified": true,
+    "application_requests": 5,
+    "estimated_tokens": 9042,
+    "reserved_tokens_cumulative": 14162,
+    "reported_tokens": 7249,
+    "charged_tokens": 7249,
+    "reasoning_tokens_included": 1384,
+    "reported_cost_nano_usd": null,
+    "charged_nano_usd": 0,
+    "broker_latency_ms": 33304.837,
+    "broker_accounting": [
+      {
+        "provider": "gateway",
+        "reserved_tokens": 2652,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 1628,
+        "reported_tokens": 1383,
+        "reasoning_tokens": 244,
+        "charged_tokens": 1383,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "azworxquant",
+        "returned_model": "subq-savant-1.4-free",
+        "latency_ms": 3650.84
+      },
+      {
+        "provider": "gateway",
+        "reserved_tokens": 2576,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 1552,
+        "reported_tokens": 1283,
+        "reasoning_tokens": 180,
+        "charged_tokens": 1283,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "azworxquant",
+        "returned_model": "subq-savant-1.4-free",
+        "latency_ms": 3942.532
+      },
+      {
+        "provider": "gateway",
+        "reserved_tokens": 2514,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 1490,
+        "reported_tokens": 1348,
+        "reasoning_tokens": 283,
+        "charged_tokens": 1348,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "azworxquant",
+        "returned_model": "subq-savant-1.4-free",
+        "latency_ms": 5022.226
+      },
+      {
+        "provider": "gateway",
+        "reserved_tokens": 2470,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 1446,
+        "reported_tokens": 1266,
+        "reasoning_tokens": 215,
+        "charged_tokens": 1266,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "azworxquant",
+        "returned_model": "subq-savant-1.4-free",
+        "latency_ms": 4349.724
+      },
+      {
+        "provider": "gateway",
+        "reserved_tokens": 3950,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 2926,
+        "reported_tokens": 1969,
+        "reasoning_tokens": 462,
+        "charged_tokens": 1969,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "azworxquant",
+        "returned_model": "subq-savant-1.4-free",
+        "latency_ms": 16339.515
+      }
+    ],
+    "council_attempts": [
+      {
+        "role": "MacroAnalyst",
+        "result": "success",
+        "finish_reason": "stop",
+        "retry": false,
+        "fallback": false
+      },
+      {
+        "role": "StructureAnalyst",
+        "result": "success",
+        "finish_reason": "stop",
+        "retry": false,
+        "fallback": false
+      },
+      {
+        "role": "PredictionAnalyst",
+        "result": "success",
+        "finish_reason": "stop",
+        "retry": false,
+        "fallback": false
+      },
+      {
+        "role": "RiskReviewer",
+        "result": "success",
+        "finish_reason": "stop",
+        "retry": false,
+        "fallback": false
+      },
+      {
+        "role": "ChallengerProposer",
+        "result": "response_invalid_schema",
+        "finish_reason": null,
+        "retry": false,
+        "fallback": false
+      }
+    ],
+    "gateway_usage_rows": [
+      {
+        "id": 237,
+        "utc": "2026-12-08T23:37:41.350Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1089,
+        "completion_tokens": 294,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1383
+      },
+      {
+        "id": 238,
+        "utc": "2026-12-08T23:37:45.376Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1042,
+        "completion_tokens": 241,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1283
+      },
+      {
+        "id": 239,
+        "utc": "2026-12-08T23:37:50.436Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1019,
+        "completion_tokens": 329,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1348
+      },
+      {
+        "id": 240,
+        "utc": "2026-12-08T23:37:54.810Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1020,
+        "completion_tokens": 246,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1266
+      },
+      {
+        "id": 241,
+        "utc": "2026-12-08T23:38:11.233Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1185,
+        "completion_tokens": 784,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 1969
+      }
+    ],
+    "gateway_costs_all_zero": true,
+    "gateway_internal_attempt_count_available": false,
+    "received_usage_reconciled": true,
+    "matched_usage_rows": [
+      {
+        "broker_attempt": 1,
+        "router_usage_row": 237,
+        "tokens": 1383
+      },
+      {
+        "broker_attempt": 2,
+        "router_usage_row": 238,
+        "tokens": 1283
+      },
+      {
+        "broker_attempt": 3,
+        "router_usage_row": 239,
+        "tokens": 1348
+      },
+      {
+        "broker_attempt": 4,
+        "router_usage_row": 240,
+        "tokens": 1266
+      },
+      {
+        "broker_attempt": 5,
+        "router_usage_row": 241,
+        "tokens": 1969
+      }
+    ],
+    "unmatched_gateway_chat_rows": [],
+    "experiment": {},
+    "evaluation": {},
+    "reflection": {}
+  },
+  "structured_proposal_reliability": {
+    "starting_commit": "c9485d35f2244efbe872a2b522f564860b5bfc6b",
+    "platform": {
+      "os": "Cloud Linux",
+      "python": "3.13.18",
+      "chromium": "156.0.8078.79",
+      "playwright": "1.65.3"
+    },
+    "regression": {
+      "command": "python -m unittest discover -s tests -v",
+      "mandatory_flags": [
+        "AQ_REQUIRE_TERMINAL",
+        "AQ_REQUIRE_ANALYTICS",
+        "AQ_REQUIRE_INTELLIGENCE",
+        "AQ_REQUIRE_CANDIDATES",
+        "AQ_REQUIRE_BROWSER"
+      ],
+      "ran": 346,
+      "passed": 331,
+      "skipped": 15,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 171.953,
+      "log_sha256": "7942953e682c557ade631954efaad86c1ef1934cc1f602dc716aa543d03e7401",
+      "skip_reasons": {
+        "isolated NautilusTrader candidate not installed": 5,
+        "isolated RC10 environment required": 5,
+        "locally verified Chronos evidence artifact unavailable": 1,
+        "Microsoft Edge browser test requires Windows and playwright": 1,
+        "Windows PowerShell launcher test requires Windows": 1,
+        "official workbook capture unavailable": 1,
+        "optional engine unavailable": 1
+      }
+    },
+    "proposal_field_diagnostics": {
+      "missing_candidate": {
+        "field": "candidate_id",
+        "issue": "missing_field"
+      },
+      "missing_citations": {
+        "field": "evidence_ids",
+        "issue": "missing_field"
+      },
+      "missing_reasoning": {
+        "field": "reasoning",
+        "issue": "missing_field"
+      },
+      "wrapped": {
+        "field": "candidate_id",
+        "issue": "missing_field"
+      },
+      "override": {
+        "field": "proposal",
+        "issue": "unexpected_field"
+      },
+      "candidate_object": {
+        "field": "candidate_id",
+        "issue": "invalid_type"
+      },
+      "candidate_unknown": {
+        "field": "candidate_id",
+        "issue": "invalid_candidate"
+      },
+      "citations_type": {
+        "field": "evidence_ids",
+        "issue": "invalid_type"
+      },
+      "citations_item": {
+        "field": "evidence_ids",
+        "issue": "invalid_type"
+      },
+      "citations_empty": {
+        "field": "evidence_ids",
+        "issue": "empty_list"
+      },
+      "citations_unknown": {
+        "field": "evidence_ids",
+        "issue": "unknown_reference"
+      },
+      "citations_duplicate": {
+        "field": "evidence_ids",
+        "issue": "duplicate_reference"
+      },
+      "reasoning_type": {
+        "field": "reasoning",
+        "issue": "invalid_type"
+      },
+      "reasoning_empty": {
+        "field": "reasoning",
+        "issue": "invalid_length"
+      },
+      "reasoning_long": {
+        "field": "reasoning",
+        "issue": "invalid_length"
+      },
+      "reasoning_words": {
+        "field": "reasoning",
+        "issue": "invalid_length"
+      },
+      "reasoning_nonprintable": {
+        "field": "reasoning",
+        "issue": "non_printable"
+      },
+      "reasoning_link": {
+        "field": "reasoning",
+        "issue": "disallowed_content"
+      },
+      "array": {
+        "field": "proposal",
+        "issue": "invalid_type"
+      }
+    },
+    "other_rejected_wire_formats": [
+      "duplicate_json_fields",
+      "markdown_fenced_json"
+    ],
+    "browser_rejected_hallucinated_citation": {
+      "requests_before_stop": 5,
+      "experiment_started": false,
+      "attempt": {
+        "billing_tier": "free",
+        "capability": "structured_output",
+        "charged_nano_usd": 0,
+        "charged_tokens": 1862,
+        "estimated_nano_usd": 0,
+        "estimated_tokens": 3449,
+        "execution_mode": "failed",
+        "fallback": false,
+        "finish_reason": null,
+        "latency_ms": 83.962,
+        "model_revision": null,
+        "proposal_validation": {
+          "field": "evidence_ids",
+          "issue": "unknown_reference"
+        },
+        "provider": "mock-a",
+        "reasoning_tokens": 650,
+        "reported_cost_nano_usd": 0,
+        "reported_tokens": 1862,
+        "requested_model": "test-model",
+        "reserved_cost_nano_usd": 0,
+        "reserved_tokens": 4473,
+        "result": "response_invalid_schema",
+        "retry": false,
+        "returned_model": null,
+        "role": "ChallengerProposer",
+        "transport": "mock",
+        "usage_state": "reconciled"
+      }
+    },
+    "browser_reasoning_heavy_success": {
+      "roles": [
+        "MacroAnalyst",
+        "StructureAnalyst",
+        "PredictionAnalyst",
+        "RiskReviewer",
+        "ChallengerProposer",
+        "Evaluator",
+        "ReflectionArchivist"
+      ],
+      "completed_stages": [
+        "council",
+        "proposal",
+        "validation",
+        "experiment",
+        "evaluation",
+        "critique",
+        "reflection"
+      ],
+      "proposal_source": "external-mock",
+      "advisory": {
+        "candidate_id": "c2",
+        "evidence_ids": [
+          "e1"
+        ],
+        "reasoning": "Test whether an alternative lookback changes synthetic dip timing."
+      },
+      "parameters": {
+        "dip_cents": 20,
+        "lookback": 5
+      },
+      "selection_provenance": {
+        "cited_evidence": [
+          "3e19025ce9e81b08c80bc6ee8625617492e15039d7c7201f1e2c6ec9e243e096"
+        ],
+        "contract": "candidate-selection-v1",
+        "model": "authorized-upstream",
+        "provider": "mock-a"
+      },
+      "request_count": 7,
+      "session_tokens": 16384,
+      "charged_tokens": 12026,
+      "peak_with_current_reservation": 12699,
+      "proposal_reservation": {
+        "provider": "mock-a",
+        "reserved_tokens": 4473,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 3449,
+        "reported_tokens": 1862,
+        "reasoning_tokens": 650,
+        "charged_tokens": 1862,
+        "reported_cost_nano_usd": 0,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "test-model",
+        "returned_model": "authorized-upstream",
+        "latency_ms": 0.192
+      }
+    },
+    "windows_acceptance": "pending for this revision",
+    "real_provider_inference": "not run"
+  },
+  "windows_18f2cf0_acceptance": {
+    "windows_regression": {
+      "initial_failure": {
+        "category": "Playwright strict-mode locator ambiguity",
+        "test": "test_real_terminal_navigation_jobs_and_charts",
+        "resolution": "Scope moving-average assertion to forecast benchmark panel",
+        "log_sha256": "7bbdc61477cd1307b8bb95bb0cd8478d540ba9a91254db80b3a4018d577d2b5a"
+      },
+      "tested_commit": "18f2cf0b03f9aafc3c57bc7f2eee2ed5aa9cd790",
+      "ran": 346,
+      "passed": 332,
+      "skipped": 14,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 303.826,
+      "windows_build": 26300,
+      "python": "3.13.17",
+      "edge_required": true,
+      "edge_version": "158.0.4370.61",
+      "hash_pinned_dependencies": true,
+      "pip_check_passed": true,
+      "timezone_verified": "America/New_York",
+      "log_sha256": "5e8d658b706fef2676d5b20ab9ca432884e2c87b499a394df5bc703606a39049",
+      "chart_bundle_sha256": "338a625ece52c5b85fb026e222dad5d0f365f745060afbfae96bda91636142e9",
+      "chart_license_sha256": "70c9d5382506dd184465425c08a99ad9bd6d9ac1313c252968ba0b585e5ef823",
+      "skip_reasons": [
+        "isolated NautilusTrader candidate not installed",
+        "isolated NautilusTrader candidate not installed",
+        "isolated NautilusTrader candidate not installed",
+        "isolated NautilusTrader candidate not installed",
+        "isolated NautilusTrader candidate not installed",
+        "isolated RC10 environment required",
+        "isolated RC10 environment required",
+        "isolated RC10 environment required",
+        "isolated RC10 environment required",
+        "isolated RC10 environment required",
+        "symlink creation unavailable",
+        "locally verified Chronos evidence artifact unavailable",
+        "official workbook capture unavailable",
+        "optional engine unavailable"
+      ],
+      "mock": {
+        "roles": [
+          "MacroAnalyst",
+          "StructureAnalyst",
+          "PredictionAnalyst",
+          "RiskReviewer",
+          "ChallengerProposer",
+          "Evaluator",
+          "ReflectionArchivist"
+        ],
+        "selected_candidate": "c2",
+        "parameters": {
+          "dip_cents": 20,
+          "lookback": 5
+        },
+        "cited_evidence_ids": [
+          "e1"
+        ],
+        "selection_provenance": {
+          "cited_evidence": [
+            "81aaf972dcbfddedf5becd3e29959dc2131871b35a111f3797af72e4286b05b9"
+          ],
+          "contract": "candidate-selection-v1",
+          "model": "authorized-upstream",
+          "provider": "mock-a"
+        },
+        "validation": "completed",
+        "experiment": "completed",
+        "evaluation": "completed",
+        "reflection": "completed",
+        "browser_rejection": {
+          "category": "response_invalid_schema",
+          "field": "evidence_ids",
+          "issue": "unknown_reference"
+        },
+        "field_diagnostics": {
+          "missing_candidate": {
+            "field": "candidate_id",
+            "issue": "missing_field"
+          },
+          "missing_citations": {
+            "field": "evidence_ids",
+            "issue": "missing_field"
+          },
+          "missing_reasoning": {
+            "field": "reasoning",
+            "issue": "missing_field"
+          },
+          "wrapped": {
+            "field": "candidate_id",
+            "issue": "missing_field"
+          },
+          "override": {
+            "field": "proposal",
+            "issue": "unexpected_field"
+          },
+          "candidate_object": {
+            "field": "candidate_id",
+            "issue": "invalid_type"
+          },
+          "candidate_unknown": {
+            "field": "candidate_id",
+            "issue": "invalid_candidate"
+          },
+          "citations_type": {
+            "field": "evidence_ids",
+            "issue": "invalid_type"
+          },
+          "citations_item": {
+            "field": "evidence_ids",
+            "issue": "invalid_type"
+          },
+          "citations_empty": {
+            "field": "evidence_ids",
+            "issue": "empty_list"
+          },
+          "citations_unknown": {
+            "field": "evidence_ids",
+            "issue": "unknown_reference"
+          },
+          "citations_duplicate": {
+            "field": "evidence_ids",
+            "issue": "duplicate_reference"
+          },
+          "reasoning_type": {
+            "field": "reasoning",
+            "issue": "invalid_type"
+          },
+          "reasoning_empty": {
+            "field": "reasoning",
+            "issue": "invalid_length"
+          },
+          "reasoning_long": {
+            "field": "reasoning",
+            "issue": "invalid_length"
+          },
+          "reasoning_words": {
+            "field": "reasoning",
+            "issue": "invalid_length"
+          },
+          "reasoning_nonprintable": {
+            "field": "reasoning",
+            "issue": "non_printable"
+          },
+          "reasoning_link": {
+            "field": "reasoning",
+            "issue": "disallowed_content"
+          },
+          "array": {
+            "field": "proposal",
+            "issue": "invalid_type"
+          }
+        },
+        "charged_tokens": 12026,
+        "peak_reservation_and_charge": 12699,
+        "session_budget": 16384
+      }
+    },
+    "tested_commit": "18f2cf0b03f9aafc3c57bc7f2eee2ed5aa9cd790",
+    "status": "FAIL",
+    "synthetic_development_only": true,
+    "preflight": {
+      "pool_zero_rates": {
+        "oc/deepseek-v4.1-flash-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/tinsel-alpha-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/subq-savant-1.4-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/seaglass-alpha-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/nemotron-3.5-super-vl-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/nemotron-3.5-lightning-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/mimo-v2.6-flash-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/iceman-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/hy4-flash-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/flint-40b-free": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "oc/big-pickle": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0,
+          "cache_creation": 0
+        }
+      },
+      "routing_model": "oc/jev-1.13-free",
+      "strategy": "smart",
+      "pricing_source": "https://opencode.ai/docs/console/models/#pricing",
+      "usage_baseline_id": 241,
+      "gateway_version": "0.5.128",
+      "gateway": "http://127.0.0.1:20128/v1",
+      "combo": "azworxquant",
+      "authenticated_connection_active": true,
+      "pricing_policy_eligible": true
+    },
+    "limits": {
+      "council_output_tokens": 1024,
+      "proposal_output_tokens": 2048,
+      "output_parameter": "max_tokens",
+      "gateway_seconds": 60,
+      "session_seconds": 120,
+      "requests": 7,
+      "tokens": 16384,
+      "headroom_per_request": 1024,
+      "cost_usd": 0,
+      "cycles": 1,
+      "experiments": 1,
+      "automatic_application_retries": 0
+    },
+    "session_id": "889d966e71354e119f9dbe82f51678ea",
+    "job_state": "completed",
+    "worker_error": null,
+    "elapsed_seconds": 12.324,
+    "stages": {
+      "initialization": "completed",
+      "provenance": "completed",
+      "observations": "completed",
+      "features": "completed",
+      "macro": "completed",
+      "forecast": "completed",
+      "council": "failed",
+      "terminal": "completed"
+    },
+    "stage_errors": {
+      "council": "response_truncated"
+    },
+    "stop_reason": "response_truncated",
+    "completed_cycles": 0,
+    "completed_roles": [],
+    "history": {
+      "rows": 1,
+      "reopened": true,
+      "state": "completed"
+    },
+    "sqlite_reopen_verified": true,
+    "application_requests": 1,
+    "estimated_tokens": 1628,
+    "reserved_tokens_cumulative": 2652,
+    "reported_tokens": 2113,
+    "charged_tokens": 2113,
+    "reasoning_tokens_included": 1024,
+    "reported_cost_nano_usd": null,
+    "charged_nano_usd": 0,
+    "broker_latency_ms": 10927.619,
+    "broker_accounting": [
+      {
+        "provider": "gateway",
+        "reserved_tokens": 2652,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 1628,
+        "reported_tokens": 2113,
+        "reasoning_tokens": 1024,
+        "charged_tokens": 2113,
+        "reported_cost_nano_usd": null,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "azworxquant",
+        "returned_model": "subq-savant-1.4-free",
+        "latency_ms": 10927.619
+      }
+    ],
+    "council_attempts": [
+      {
+        "role": "MacroAnalyst",
+        "result": "response_truncated",
+        "finish_reason": null,
+        "retry": false,
+        "fallback": false
+      }
+    ],
+    "gateway_usage_rows": [
+      {
+        "id": 242,
+        "utc": "2026-12-09T00:07:45.838Z",
+        "provider": "opencode",
+        "model": "subq-savant-1.4-free",
+        "endpoint": "/v1/chat/completions",
+        "prompt_tokens": 1089,
+        "completion_tokens": 1024,
+        "recorded_cost_usd": 0.0,
+        "status": "ok",
+        "total_tokens": 2113
+      }
+    ],
+    "gateway_costs_all_zero": true,
+    "gateway_internal_attempt_count_available": false,
+    "received_usage_reconciled": true,
+    "matched_usage_rows": [
+      {
+        "broker_attempt": 1,
+        "router_usage_row": 242,
+        "tokens": 2113
+      }
+    ],
+    "unmatched_gateway_chat_rows": [],
+    "selection": {},
+    "council_advisory_received": false,
+    "validation_before_experiment_verified": false,
+    "proposal_diagnostics": [],
+    "experiment": {},
+    "evaluation": {},
+    "reflection": {},
+    "sanitized_stop_diagnostic": {
+      "role": "MacroAnalyst",
+      "category": "response_truncated",
+      "field": "finish_reason",
+      "issue": "length",
+      "field_issue_source": "Deterministic adapter mapping",
+      "proposal_field_issue_applicable": false
+    }
+  }
+}

@@ -1,0 +1,9 @@
+# ADR 0004 — Market data admission and storage (proposed, 2026-12-07)
+
+Keep the existing MarketBar and paper-only configuration. Historical REST is the sole candidate source of admitted closed bars; WebSocket ticks are observations, not final bars. A disconnect invalidates stream continuity; recover bounded closed intervals by REST before a new session; never synthesize missing ticks or bars. Offset recovery from venue is not verified.
+
+Raw receipts are content addressed and published without clobber using same-directory hard links. Local filesystem must support hard links; unsupported storage fails closed. No automatic orphan admission. Explicit checkpoint stores capture IDs; re-run reconciliation after restart. A Parquet batch is partitioned by source/symbol/timeframe/UTC day; manifest is the commit point. Store canonical fixed-point strings (contract can exceed DECIMAL(38,18)); no float or lossy cast. DuckDB reads only verified snapshots and fixed queries. Dataset builder is fixture-only until audit. No production adoption inferred from a package version.
+
+Source rights and semantics must be independently documented. SourceApproval is a record of reviewer references, not an authentication mechanism; no actual approval supplied. No real market acquisition or redistribution authorized. CCXT and NautilusTrader stay comparison/spike candidates; Polars deferred to measured feature workload. No change to strategy or risk scope.
+
+02C amendment: discovery permission and archive permission are distinct; semantic review comes after authorized bounded discovery, before normal collection. No fictional approval. Explicit recovery checkpoint must reconcile complete closed range through current UTC cutoff, with overlap of prior covered end; permit consumed by acknowledgement and invalidated on disconnect. No claim of venue tick continuity after REST recovery. Live transport remains disabled.

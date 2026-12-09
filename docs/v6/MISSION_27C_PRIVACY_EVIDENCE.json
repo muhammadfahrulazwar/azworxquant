@@ -1,0 +1,202 @@
+{
+  "mission": "27C",
+  "baseline": "00027d4b81bc606df0f872ee66da108eb8d43ea7",
+  "scope": {
+    "ref_count": 6,
+    "remote_branch_count": 4,
+    "tag_count": 0,
+    "commit_count": 107,
+    "blob_count": 898,
+    "counts": {
+      "commit": {
+        "email": 214,
+        "operator_identifier": 370,
+        "data_source_metadata": 5
+      },
+      "blob": {
+        "operator_identifier": 141,
+        "data_source_metadata": 969,
+        "local_endpoint": 149,
+        "operational_id": 1576,
+        "machine_path": 210,
+        "email": 5,
+        "credential_signature": 11
+      }
+    },
+    "unique_matching_paths": {
+      "operator_identifier": 42,
+      "data_source_metadata": 92,
+      "local_endpoint": 22,
+      "operational_id": 42,
+      "machine_path": 7,
+      "email": 1,
+      "credential_signature": 1
+    },
+    "screenshots": [
+      {
+        "path": "docs/v6/mission27/gateway-desktop.png",
+        "ocr_exit": 0,
+        "ocr_character_count": 4745,
+        "chunks": [
+          "IDAT",
+          "IEND",
+          "IHDR"
+        ],
+        "ocr_pattern_counts": {}
+      },
+      {
+        "path": "docs/v6/mission27/gateway-mobile.png",
+        "ocr_exit": 0,
+        "ocr_character_count": 3286,
+        "chunks": [
+          "IDAT",
+          "IEND",
+          "IHDR"
+        ],
+        "ocr_pattern_counts": {
+          "data_source_metadata": 1
+        }
+      }
+    ],
+    "tracked_files": 331,
+    "tracked_pattern_counts": {
+      "operator_identifier": 121,
+      "data_source_metadata": 208,
+      "local_endpoint": 31,
+      "operational_id": 252,
+      "machine_path": 116,
+      "email": 1,
+      "credential_signature": 1
+    }
+  },
+  "scanners": {
+    "gitleaks": "8.24.3",
+    "trufflehog": "3.88.29",
+    "offline_credential_verification": false,
+    "update_checks_disabled": true,
+    "report_values_retained": false,
+    "results": {
+      "history": {
+        "gitleaks_matches": 6,
+        "trufflehog_matches": 2,
+        "verified_real_credentials_identified": 0
+      },
+      "candidate": {
+        "gitleaks_matches": 2,
+        "trufflehog_matches": 2,
+        "verified_real_credentials_identified": 0
+      }
+    },
+    "adjudication": {
+      "history": [
+        "four test fixture literals",
+        "two terms reference values",
+        "two rejected-URL fixtures"
+      ],
+      "candidate": [
+        "two local bootstrap fixtures",
+        "two rejected-URL fixtures"
+      ]
+    }
+  },
+  "candidate": {
+    "filename": "azworxquant-v6.1-review-candidate.zip",
+    "sha256": "01284cfbbe56ad02fe013f0595206a368790f76fd285ef34286431a7aeaee689",
+    "bytes": 450524,
+    "files": 175,
+    "git_history": false,
+    "reproducible_zip": true,
+    "synthetic_fixtures_sha256": {
+      "fixtures/forecast_lab_v1.json": "e90651d8680e5bfd394e7f5a105e45ce80aea043c55e3c53da7b17dba0ab19fb",
+      "fixtures/macro_development_v1.json": "f4f58a0cc37e120fc54bf1c2db20d9e07e80b2d9e82f90f961741a8c4ba94d64",
+      "fixtures/research_aligned_v2.json": "8f439babaf03f5d44bfee5936fd928e9e1a32036ec86176b73edccf99c19b9b9",
+      "fixtures/strategy_lab_v1.json": "121d3e3df0ca8ce8c0bdc68248e2e5b106b5c499ed8e88a7bcac2aec11d2bad2",
+      "fixtures/synthetic_btc_idr_1h.jsonl": "009f4b2807757d8eb17a25c48af48587c23f121fd7c9886ce4e5e1427aa54082",
+      "fixtures/synthetic_xauusd_mission01.csv": "d84d6739002f58b4a38473b7f02a6d2853a935ed5148422d0a71e79d9aa37f80",
+      "fixtures/synthetic_xauusd_ticks.csv": "45b8a7f3d7b4477d3603f313fa4815c46df9d210d9227b2a3076a86f9d3867b6"
+    },
+    "pattern_counts": {
+      "data_source_metadata": 48,
+      "local_endpoint": 13,
+      "operational_id": 207,
+      "credential_signature": 1,
+      "email": 1
+    },
+    "guard_findings": 0,
+    "excluded": [
+      "private reports and evidence",
+      "screenshots",
+      "self-hosted workflows",
+      "data captures",
+      "archives",
+      "dependencies",
+      "model weights"
+    ]
+  },
+  "verification": {
+    "private_baseline": {
+      "ran": 346,
+      "passed": 331,
+      "skipped": 15,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 165.109,
+      "log_sha256": "6db5a5805f82b00461a2617e9267cd125e3b05313601798255ea6d9791cc551f",
+      "skip_reasons": {
+        "isolated NautilusTrader candidate not installed": 5,
+        "isolated RC10 environment required": 5,
+        "locally verified Chronos evidence artifact unavailable": 1,
+        "Microsoft Edge browser test requires Windows and playwright": 1,
+        "Windows PowerShell launcher test requires Windows": 1,
+        "official workbook capture unavailable": 1,
+        "optional engine unavailable": 1
+      }
+    },
+    "isolated_candidate": {
+      "ran": 346,
+      "passed": 331,
+      "skipped": 15,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 162.458,
+      "log_sha256": "a59b363e6a8abd0cff3bad3110a32122df7cde638bca42738d4259645a6cb0be",
+      "skip_reasons": {
+        "isolated NautilusTrader candidate not installed": 5,
+        "isolated RC10 environment required": 5,
+        "locally verified Chronos evidence artifact unavailable": 1,
+        "Microsoft Edge browser test requires Windows and playwright": 1,
+        "Windows PowerShell launcher test requires Windows": 1,
+        "official workbook capture unavailable": 1,
+        "optional engine unavailable": 1
+      }
+    },
+    "mandatory_flags": [
+      "AQ_REQUIRE_TERMINAL",
+      "AQ_REQUIRE_ANALYTICS",
+      "AQ_REQUIRE_INTELLIGENCE",
+      "AQ_REQUIRE_CANDIDATES",
+      "AQ_REQUIRE_BROWSER"
+    ],
+    "runtime": {
+      "python": "3.13.18",
+      "chromium": "156.0.8078.79",
+      "playwright": "1.65.3"
+    },
+    "workflow_static_check": "actionlint 1.7.7 passed",
+    "windows_hosted_run": "not executed",
+    "linux_hosted_run": "not executed",
+    "guard_negative_test": "blocked synthetic staged private-directory file"
+  },
+  "release": "NO-GO",
+  "license_selected": false,
+  "mission_27b_real_provider_acceptance": "pending",
+  "live_inference": false,
+  "private_historical_data_accessed": false,
+  "remaining": [
+    "owner authorization for exact artifact",
+    "original license and contribution rights",
+    "fixture rights and notices",
+    "hosted Linux and Windows execution",
+    "optional and native transitive license review"
+  ]
+}

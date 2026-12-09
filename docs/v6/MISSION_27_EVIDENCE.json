@@ -1,0 +1,288 @@
+{
+  "mission": 27,
+  "starting_commit": "085a8edaba1880c0322444b305f6fc384cf090aa",
+  "mode": "synthetic development and injected OpenAI-compatible provider",
+  "real_external_inference": false,
+  "windows_9router_acceptance": "pending separately authorized test",
+  "regression": {
+    "ran": 338,
+    "passed": 325,
+    "skipped": 13,
+    "failed": 0,
+    "seconds": 132.162,
+    "chromium_required": true,
+    "skip_reasons": [
+      "isolated NautilusTrader candidate not installed",
+      "isolated NautilusTrader candidate not installed",
+      "isolated NautilusTrader candidate not installed",
+      "isolated NautilusTrader candidate not installed",
+      "isolated NautilusTrader candidate not installed",
+      "isolated RC10 environment required",
+      "isolated RC10 environment required",
+      "isolated RC10 environment required",
+      "isolated RC10 environment required",
+      "isolated RC10 environment required",
+      "Microsoft Edge browser test requires Windows and playwright",
+      "Windows PowerShell launcher test requires Windows",
+      "optional engine unavailable"
+    ]
+  },
+  "mission_22b_reproduction": {
+    "0": {
+      "provider": "mock-a",
+      "reserved_tokens": 1132,
+      "reserved_cost_nano_usd": 0,
+      "estimated_tokens": 1132,
+      "reported_tokens": 1480,
+      "reasoning_tokens": 200,
+      "charged_tokens": 1480,
+      "reported_cost_nano_usd": 0,
+      "charged_nano_usd": 0,
+      "usage_state": "overage",
+      "requested_model": "test-model",
+      "returned_model": "authorized-upstream",
+      "latency_ms": 0.129
+    },
+    "512": {
+      "provider": "mock-a",
+      "reserved_tokens": 1644,
+      "reserved_cost_nano_usd": 0,
+      "estimated_tokens": 1132,
+      "reported_tokens": 1480,
+      "reasoning_tokens": 200,
+      "charged_tokens": 1480,
+      "reported_cost_nano_usd": 0,
+      "charged_nano_usd": 0,
+      "usage_state": "reconciled",
+      "requested_model": "test-model",
+      "returned_model": "authorized-upstream",
+      "latency_ms": 0.121
+    }
+  },
+  "authenticated_mock_cycle": {
+    "duration_s": 2.189,
+    "usage": {
+      "attempts": 7,
+      "charged_nano_usd": 0,
+      "charged_tokens": 10360,
+      "estimated_nano_usd": 0,
+      "estimated_tokens": 7117,
+      "failed": 0,
+      "latency_ms": 600.0550000000001,
+      "overage": false,
+      "remaining_nano_usd": 0,
+      "remaining_requests": 0,
+      "remaining_tokens": 6024,
+      "reported_cost_nano_usd": 0,
+      "reported_tokens": 10360,
+      "reserved_tokens": 14285,
+      "spending_ceiling_nano_usd": 0,
+      "successful": 7,
+      "usage_unavailable": 0
+    },
+    "calls": [
+      {
+        "provider": "mock-a",
+        "reserved_tokens": 2114,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 1090,
+        "reported_tokens": 1480,
+        "reasoning_tokens": 200,
+        "charged_tokens": 1480,
+        "reported_cost_nano_usd": 0,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "test-model",
+        "returned_model": "authorized-upstream",
+        "latency_ms": 0.114
+      },
+      {
+        "provider": "mock-a",
+        "reserved_tokens": 2038,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 1014,
+        "reported_tokens": 1480,
+        "reasoning_tokens": 200,
+        "charged_tokens": 1480,
+        "reported_cost_nano_usd": 0,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "test-model",
+        "returned_model": "authorized-upstream",
+        "latency_ms": 0.157
+      },
+      {
+        "provider": "mock-a",
+        "reserved_tokens": 1976,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 952,
+        "reported_tokens": 1480,
+        "reasoning_tokens": 200,
+        "charged_tokens": 1480,
+        "reported_cost_nano_usd": 0,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "test-model",
+        "returned_model": "authorized-upstream",
+        "latency_ms": 0.147
+      },
+      {
+        "provider": "mock-a",
+        "reserved_tokens": 1932,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 908,
+        "reported_tokens": 1480,
+        "reasoning_tokens": 200,
+        "charged_tokens": 1480,
+        "reported_cost_nano_usd": 0,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "test-model",
+        "returned_model": "authorized-upstream",
+        "latency_ms": 0.149
+      },
+      {
+        "provider": "mock-a",
+        "reserved_tokens": 2382,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 1358,
+        "reported_tokens": 1480,
+        "reasoning_tokens": 200,
+        "charged_tokens": 1480,
+        "reported_cost_nano_usd": 0,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "test-model",
+        "returned_model": "authorized-upstream",
+        "latency_ms": 0.161
+      },
+      {
+        "provider": "mock-a",
+        "reserved_tokens": 1972,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 948,
+        "reported_tokens": 1480,
+        "reasoning_tokens": 200,
+        "charged_tokens": 1480,
+        "reported_cost_nano_usd": 0,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "test-model",
+        "returned_model": "authorized-upstream",
+        "latency_ms": 0.116
+      },
+      {
+        "provider": "mock-a",
+        "reserved_tokens": 1871,
+        "reserved_cost_nano_usd": 0,
+        "estimated_tokens": 847,
+        "reported_tokens": 1480,
+        "reasoning_tokens": 200,
+        "charged_tokens": 1480,
+        "reported_cost_nano_usd": 0,
+        "charged_nano_usd": 0,
+        "usage_state": "reconciled",
+        "requested_model": "test-model",
+        "returned_model": "authorized-upstream",
+        "latency_ms": 0.434
+      }
+    ],
+    "broker_ms_total": 1.278,
+    "stages": {
+      "initialization": "completed",
+      "provenance": "completed",
+      "observations": "completed",
+      "features": "completed",
+      "macro": "completed",
+      "forecast": "completed",
+      "council": "completed",
+      "proposal": "completed",
+      "validation": "completed",
+      "experiment": "completed",
+      "evaluation": "completed",
+      "critique": "completed",
+      "reflection": "completed",
+      "next-cycle": "completed",
+      "terminal": "completed"
+    },
+    "terminal": {
+      "completed_cycles": 1,
+      "stop": "maximum_cycle_count"
+    },
+    "roles": [
+      "MacroAnalyst",
+      "StructureAnalyst",
+      "PredictionAnalyst",
+      "RiskReviewer",
+      "ChallengerProposer",
+      "Evaluator",
+      "ReflectionArchivist"
+    ],
+    "experiment_development": {
+      "closed_trades": 0,
+      "net_pnl_usd": "0",
+      "parameters": {
+        "dip_cents": 20,
+        "lookback": 3
+      },
+      "trial": "846a46c18b10591783c3820084f46029da9d7f17dd44f7cbb8e9de2f2e75b761"
+    },
+    "reflection_failure_recorded": true
+  },
+  "research_memory": {
+    "prior_episode_reused": true,
+    "different_trial": true,
+    "terminal": {
+      "completed_cycles": 1,
+      "stop": "maximum_cycle_count"
+    }
+  },
+  "forecasting": {
+    "1": {
+      "id": "4dabad9303dbac90c9f48077de2b148bf9c8617a52c58706fa0d3ff8d6f71a4e",
+      "partition": "development",
+      "scenarios": [
+        "trend",
+        "sideways",
+        "volatility",
+        "regime-shift",
+        "gaps"
+      ],
+      "matched_origins": 30
+    },
+    "2": {
+      "id": "38ab4fee4d5401651bf5fe6768b3873ba282e259704fa51aabe63432603482a7",
+      "partition": "development",
+      "scenarios": [
+        "trend",
+        "sideways",
+        "volatility",
+        "regime-shift",
+        "gaps"
+      ],
+      "matched_origins": 30
+    },
+    "4": {
+      "id": "23074076fb6c1e741402961cc9a1278512a5ba2fb44f09bf9ddc1ffb32c8e0bc",
+      "partition": "development",
+      "scenarios": [
+        "trend",
+        "sideways",
+        "volatility",
+        "regime-shift",
+        "gaps"
+      ],
+      "matched_origins": 30
+    }
+  },
+  "screenshots": {
+    "gateway-desktop": {
+      "path": "docs/v6/mission27/gateway-desktop.png",
+      "sha256": "b847f7793c13f77060593d93422b54d3a9c1223999b786528e46e5d333bc3941"
+    },
+    "gateway-mobile": {
+      "path": "docs/v6/mission27/gateway-mobile.png",
+      "sha256": "bcfcc6e3e39b787472918de24edd79eef63e76418794bfe9193cd6a5f7606441"
+    }
+  }
+}

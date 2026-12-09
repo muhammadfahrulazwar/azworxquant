@@ -1,0 +1,54 @@
+{
+  "mission": "12",
+  "date_utc": "2026-12-07",
+  "branch": "feature/v6-integration-mvp",
+  "starting_commit": "7862c63c19cbec2adf0aa6917fe36b914852e318",
+  "status": {
+    "nine_router_discovery_and_health": "COMPLETE",
+    "activation_security_hardening": "COMPLETE",
+    "local_application_and_browser_verification": "COMPLETE",
+    "historical_data_recovery_plan": "COMPLETE",
+    "first_bounded_external_inference": "BLOCKED"
+  },
+  "nine_router_probe": {
+    "api_base_url": "http://localhost:20128/v1",
+    "reachable": true,
+    "models_count": 86,
+    "free_labeled_models_count": 15,
+    "paid_or_unknown_models_count": 71,
+    "sample_free_models": [
+      "oc/mimo-v2.6-flash-free",
+      "oc/deepseek-v4.1-flash-free",
+      "oc/glm-5.3-flash-free",
+      "oc/nemotron-3.5-lightning-free"
+    ],
+    "inference_executed": false,
+    "blocker": "Waiting for explicit owner model selection and authorization."
+  },
+  "historical_data_recovery": {
+    "source": "HistData Generic ASCII Tick Data Quotes XAUUSD November 2026",
+    "zip_filename": "HISTDATA_COM_ASCII_XAUUSD_T_202611.zip",
+    "expected_zip_sha256": "34cfc9f2412e88ba345692077e952b4c34f17a011af0eb7b2fbac34165ec075f",
+    "expected_csv_sha256": "cfe21e5e20070d99d611d55db87a581a0747ee1b1273601676484f86c1d7f758",
+    "expected_normalized_sha256": "b0c40818a9267369172fca452197aca1fe0f0fc1b69dd5d59ea7c18bdfee4d72",
+    "review_draft": "docs/v6/MISSION_07B_DATASET_REVIEW_DRAFT.json",
+    "present_on_local_laptop": false
+  },
+  "tests": {
+    "full_suite_total": 141,
+    "passed": 127,
+    "failed": 0,
+    "skipped": 14,
+    "mission08_to_12_suite": {
+      "total": 25,
+      "passed": 25,
+      "failed": 0,
+      "aq_require_intelligence": "1",
+      "aq_require_browser": "1"
+    }
+  },
+  "native_engine_gate": {
+    "blocked_until_wib": "2026-12-10T10:08:15.108030+07:00",
+    "bypassed": false
+  }
+}

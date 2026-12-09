@@ -1,0 +1,120 @@
+{
+  "baseline": "f2cb0c864f6e047e0c27302e3f4862a50efe3a12",
+  "candidate": {
+    "name": "azworxquant-ci",
+    "archive": "azworxquant-ci.zip",
+    "sha256": "b2ce6dfdf387493363660a2ce803922c87d7704ae1d95e84bb76a71b50c5505a",
+    "size_bytes": 446493,
+    "lineage": {
+      "changed": 8,
+      "added": 4,
+      "unchanged_from_27c": 149
+    },
+    "git_history_in_zip": false,
+    "byte_reproducible": true,
+    "fixture_hashes": {
+      "fixtures/forecast_lab_v1.json": "e90651d8680e5bfd394e7f5a105e45ce80aea043c55e3c53da7b17dba0ab19fb",
+      "fixtures/macro_development_v1.json": "f4f58a0cc37e120fc54bf1c2db20d9e07e80b2d9e82f90f961741a8c4ba94d64",
+      "fixtures/research_aligned_v2.json": "8f439babaf03f5d44bfee5936fd928e9e1a32036ec86176b73edccf99c19b9b9",
+      "fixtures/strategy_lab_v1.json": "121d3e3df0ca8ce8c0bdc68248e2e5b106b5c499ed8e88a7bcac2aec11d2bad2",
+      "fixtures/synthetic_btc_idr_1h.jsonl": "009f4b2807757d8eb17a25c48af48587c23f121fd7c9886ce4e5e1427aa54082",
+      "fixtures/synthetic_xauusd_mission01.csv": "d84d6739002f58b4a38473b7f02a6d2853a935ed5148422d0a71e79d9aa37f80",
+      "fixtures/synthetic_xauusd_ticks.csv": "45b8a7f3d7b4477d3603f313fa4815c46df9d210d9227b2a3076a86f9d3867b6"
+    },
+    "reviewed_hashes": 160,
+    "local_initial_commit": "cce3440d38d0b2e2e2acc1665874e0ba3f56cfee",
+    "local_commit_count": 1,
+    "local_remotes": 0,
+    "staged_guard_findings": 0
+  },
+  "privacy": {
+    "gitleaks": {
+      "version": "8.24.3",
+      "findings": 0
+    },
+    "trufflehog": {
+      "version": "3.88.29",
+      "no_verification": true,
+      "no_update": true,
+      "findings": 0
+    },
+    "manual_patterns": {
+      "data_source_metadata": 47,
+      "local_endpoint": 12,
+      "operational_id": 205,
+      "credential_signature": 1
+    },
+    "manual_credential_like_classification": "test fixture",
+    "history_excluded": true,
+    "private_datasets_accessed": false
+  },
+  "verification": {
+    "platform": "Cloud Linux",
+    "chromium": "156.0.8078.79",
+    "browser_required": true,
+    "python_3.12.14": {
+      "ran": 346,
+      "passed": 331,
+      "skipped": 15,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 200.045,
+      "log_sha256": "f55c5f3aa5e93e4fb3201b1b97dc1255128ab772d6b8ec24ce45268e1503cc3a",
+      "skip_reasons": {
+        "isolated NautilusTrader candidate not installed": 5,
+        "isolated RC10 environment required": 5,
+        "locally verified Chronos evidence artifact unavailable": 1,
+        "Microsoft Edge browser test requires Windows and playwright": 1,
+        "Windows PowerShell launcher test requires Windows": 1,
+        "official workbook capture unavailable": 1,
+        "optional engine unavailable": 1
+      }
+    },
+    "python_3.13.18": {
+      "ran": 346,
+      "passed": 331,
+      "skipped": 15,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 190.697,
+      "log_sha256": "cdd15a390e8192f95366e9c2b0c2fdaf2610ed8f55bed60ccf944b42cfe1609b",
+      "skip_reasons": {
+        "isolated NautilusTrader candidate not installed": 5,
+        "isolated RC10 environment required": 5,
+        "locally verified Chronos evidence artifact unavailable": 1,
+        "Microsoft Edge browser test requires Windows and playwright": 1,
+        "Windows PowerShell launcher test requires Windows": 1,
+        "official workbook capture unavailable": 1,
+        "optional engine unavailable": 1
+      }
+    },
+    "windows_amd64": {
+      "hash_checked_wheels_cp312": 24,
+      "hash_checked_wheels_cp313": 24,
+      "native_execution": false
+    },
+    "linux_and_windows_hosted_execution": "pending",
+    "actionlint": "1.7.7 passed",
+    "synthetic_parity": [
+      "analytical partition parity",
+      "cash and signal parity"
+    ],
+    "osv": "blocked by cloud proxy HTTP 403",
+    "github_public_advisory_query": {
+      "pypi_name_version_pairs": 25,
+      "results": 0
+    }
+  },
+  "release": {
+    "status": "NO-GO",
+    "new_project_license": false,
+    "live_inference": false,
+    "remaining": [
+      "owner approval of exact SHA-256",
+      "publication rights for code, contributions and fixtures",
+      "confirmation of root commit attribution",
+      "actual hosted Linux and Windows matrix after approval"
+    ],
+    "mission_27b_real_provider_acceptance": "pending"
+  }
+}

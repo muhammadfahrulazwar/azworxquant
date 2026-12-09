@@ -1,0 +1,41 @@
+{
+  "mission": "10B",
+  "date_utc": "2026-12-07",
+  "branch": "feature/v6-integration-mvp",
+  "starting_commit": "d2bb2d80c3b3a71dcf3a6901b85a5a2e48caa905",
+  "status": {
+    "ide_pyrefly_diagnostics": "COMPLETE",
+    "ai_security_and_paid_policy": "COMPLETE",
+    "runtime_cli_provider_integration": "COMPLETE",
+    "trading_engine_consolidation": "COMPLETE",
+    "market_contracts_hardening": "COMPLETE",
+    "live_external_llm_inference": "BLOCKED"
+  },
+  "security_controls": {
+    "fail_closed_paid_policy": true,
+    "model_allowlist_required": true,
+    "free_vs_paid_classification": true,
+    "token_budget_enforced": true,
+    "max_response_bytes_enforced": true,
+    "embedded_url_credentials_rejected": true,
+    "https_required_for_approved_remote": true,
+    "synthetic_only_context_enforced": true
+  },
+  "tests": {
+    "full_suite_total": 133,
+    "passed": 119,
+    "failed": 0,
+    "skipped": 14,
+    "mission08_09_10_intelligence_browser_suite": {
+      "total": 17,
+      "passed": 17,
+      "failed": 0,
+      "aq_require_intelligence": "1",
+      "aq_require_browser": "1"
+    }
+  },
+  "native_engine_gate": {
+    "blocked_until_wib": "2026-12-10T10:08:15.108030+07:00",
+    "bypassed": false
+  }
+}

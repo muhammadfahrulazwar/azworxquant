@@ -1,0 +1,40 @@
+{
+  "schema": "mission-07b-review-draft-v1",
+  "status": "pending-human-review",
+  "sha256": "b0c40818a9267369172fca452197aca1fe0f0fc1b69dd5d59ea7c18bdfee4d72",
+  "source_zip_sha256": "34cfc9f2412e88ba345692077e952b4c34f17a011af0eb7b2fbac34165ec075f",
+  "source_csv_sha256": "cfe21e5e20070d99d611d55db87a581a0747ee1b1273601676484f86c1d7f758",
+  "source_ordinals_sha256": "063f855409fce8d4329aa6fba862f9cf58bf5a051a3fe0d59779e9e1a8df8429",
+  "normalization_manifest_sha256": "e3dc4f0eb1cda9cef9ebcbb57d7cb51b7271c5af1acbb52b11f0aa6816e3c48d",
+  "provider": "HistData",
+  "feed": "Generic ASCII Tick Data Quotes XAUUSD November 2026",
+  "rights_ref": "https://www.histdata.com/f-a-q/",
+  "rights_scope": "local-research-and-retention",
+  "approved_by": null,
+  "reviewed_at": null,
+  "permission_evidence": null,
+  "source_timezone": "EST fixed UTC-05:00",
+  "session_start_utc": "2026-11-02T14:00:00Z",
+  "session_end_utc": "2026-11-02T15:00:00Z",
+  "rows": 32375,
+  "normalization": {
+    "schema": 1,
+    "order": "event time then original 1-based CSV row",
+    "duplicates": "preserved",
+    "maximum_gap_ms": 60000,
+    "maximum_displacement_ms": 2000,
+    "maximum_late_percent": 5,
+    "observed_event_grid_ms": 1000,
+    "receipt_time_available": false
+  },
+  "settlement": {
+    "policy": "native-exact",
+    "price_decimals": 6,
+    "research_tick_usd": "0.000001",
+    "quantity_oz": "1",
+    "quantity_step_oz": "1",
+    "commission_per_fill_usd": "0.25",
+    "broker_terms_verified": false,
+    "latency_interpretation": "100 ms is synthetic scenario configuration only"
+  }
+}
