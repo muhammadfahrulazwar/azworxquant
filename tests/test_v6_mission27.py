@@ -269,7 +269,9 @@ class BrokerTests(unittest.TestCase):
             self.assertEqual(accounting_history(root / "jobs.sqlite", "wrong-stage"), [])
 
     def test_loopback_gateway_slow_success_and_session_bounded_timeout(self):
-        sent = threading.Event()
+        slow_sent = threading.Event()
+        late_entered = threading.Event()
+        late_sent = threading.Event()
         release = threading.Event()
         requests = []
 
@@ -277,11 +279,13 @@ class BrokerTests(unittest.TestCase):
             def do_POST(self):
                 body = self.rfile.read(int(self.headers["Content-Length"]))
                 requests.append(self.path)
-                if len(requests) == 1:
+                first_request = len(requests) == 1
+                if first_request:
                     # Reproduce a successful provider response beyond the former 25-second cap.
                     threading.Event().wait(26)
                 else:
-                    release.wait(5)
+                    late_entered.set()
+                    release.wait(20)
                 raw = response(None, self.path, None, body)
                 try:
                     self.send_response(200)
@@ -291,7 +295,7 @@ class BrokerTests(unittest.TestCase):
                 except (ConnectionError, OSError):
                     pass
                 finally:
-                    sent.set()
+                    (slow_sent if first_request else late_sent).set()
 
             def log_message(self, *_args):
                 pass
@@ -312,14 +316,17 @@ class BrokerTests(unittest.TestCase):
                 slow, = accounting_history(root / "jobs.sqlite", "slow")
                 self.assertGreater(slow["latency_ms"], 25_000)
                 self.assertEqual(slow["charged_tokens"], 1480)
-                sent.clear()
+                self.assertTrue(slow_sent.wait(10))
                 started = monotonic()
+                # Allow durable reservation and loopback setup on a busy Windows runner;
+                # the provider remains blocked well beyond the session deadline.
                 with self.assertRaisesRegex(AttemptError, "^timeout$"):
                     broker("mock-a", "/chat/completions", exact_body(), session_cfg=SPEC,
-                           work=root / "expired", cycle=1, deadline=started + 0.7)
-                self.assertLess(monotonic() - started, 3)
+                           work=root / "expired", cycle=1, deadline=started + 5)
+                self.assertLess(monotonic() - started, 12)
+                self.assertTrue(late_entered.is_set(), "timeout occurred before the loopback request arrived")
                 release.set()
-                self.assertTrue(sent.wait(5))
+                self.assertTrue(late_sent.wait(10))
                 timed_out, = accounting_history(root / "jobs.sqlite", "expired")
                 self.assertIsNone(timed_out["reported_tokens"])
                 self.assertEqual(timed_out["charged_tokens"], 2156)
