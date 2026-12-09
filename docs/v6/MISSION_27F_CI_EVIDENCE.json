@@ -1,0 +1,1632 @@
+{
+  "mission": "27F",
+  "private_baseline": "9d7cdf44a73fbaa09e51f472da08aa11f346b85b",
+  "public_baseline": "f849eeaf1debc1af24dc88acb50c5d3c5501a892",
+  "original_hosted_run": {
+    "id": 48197912442,
+    "log_source": "GitHub connector decoded Actions job logs",
+    "standard_github_hosted_runners": true,
+    "billing_block_observed": false,
+    "jobs": [
+      {
+        "url": "https://github.com/muhammadfahrulazwar/azworxquant-ci/actions/runs/48197912442/job/147942435614",
+        "os": "Ubuntu",
+        "python": "3.12",
+        "lane": "foundation",
+        "tests_run": 346,
+        "passed": 295,
+        "skipped": 48,
+        "failures": 0,
+        "errors": 3,
+        "diagnostics": [
+          "ERROR: test_fresh_launch_save_connect_and_research_job (test_v6_mission22b.Mission22BTests.test_fresh_launch_save_connect_and_research_job)",
+          "ERROR: test_provider_settings_edge_ui (test_v6_mission22b.Mission22BTests.test_provider_settings_edge_ui)",
+          "ERROR: test_terminal_secret_endpoint_and_security_status (test_v6_mission22b.Mission22BTests.test_terminal_secret_endpoint_and_security_status)"
+        ],
+        "skip_reasons": [
+          {
+            "test": "test_archive_parquet_restart_and_interrupted_manifest (test_archive_resume.ResumeTests.test_archive_parquet_restart_and_interrupted_manifest)",
+            "reason": "DuckDB candidate not installed"
+          },
+          {
+            "test": "test_dataset_candidate (test_market_data.MarketTests.test_dataset_candidate)",
+            "reason": "DuckDB candidate not installed"
+          },
+          {
+            "test": "test_websocket_candidate_import (test_market_data.MarketTests.test_websocket_candidate_import)",
+            "reason": "websockets candidate not installed"
+          },
+          {
+            "test": "test_control_and_round_trip (test_v6_mission01.EngineTests.test_control_and_round_trip)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_late_signal_is_not_filled (test_v6_mission01.EngineTests.test_late_signal_is_not_filled)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_risk_denies_entry_without_fill (test_v6_mission01.EngineTests.test_risk_denies_entry_without_fill)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_stop_gaps_fill_on_later_bid_and_remain_halted (test_v6_mission01.EngineTests.test_stop_gaps_fill_on_later_bid_and_remain_halted)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_widened_spread_denies_entry (test_v6_mission01.EngineTests.test_widened_spread_denies_entry)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_quote_observer_error_fails_closed (test_v6_mission03.Rc10Tests.test_quote_observer_error_fails_closed)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_recover_after_durable_fill_and_detect_mismatch (test_v6_mission03.Rc10Tests.test_recover_after_durable_fill_and_detect_mismatch)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_s2_risk_denial (test_v6_mission03.Rc10Tests.test_s2_risk_denial)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_split_sensitivity_and_replay (test_v6_mission04.HistoricalTests.test_split_sensitivity_and_replay)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_six_decimal_fill_and_native_accounting (test_v6_mission07.PrecisionTests.test_six_decimal_fill_and_native_accounting)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_optional_intelligence_dependencies (test_v6_mission08.TestMission08Learning.test_optional_intelligence_dependencies)",
+            "reason": "optional intelligence dependencies not installed (set AQ_REQUIRE_INTELLIGENCE=1 to enforce)"
+          },
+          {
+            "test": "test_unified_fixture_pipeline_and_mandatory_browser_rendering (test_v6_mission09.TestMission09Runtime.test_unified_fixture_pipeline_and_mandatory_browser_rendering)",
+            "reason": "playwright not installed (set AQ_REQUIRE_BROWSER=1 to enforce)"
+          },
+          {
+            "test": "test_dashboard_renders_per_role_ai_opinions_and_launcher_script_exists (test_v6_mission14.TestMission14.test_dashboard_renders_per_role_ai_opinions_and_launcher_script_exists)",
+            "reason": "playwright not installed"
+          },
+          {
+            "test": "test_admission_gate_table_renders_in_real_browser (test_v6_mission14_pilot.DashboardGateBrowserTests.test_admission_gate_table_renders_in_real_browser)",
+            "reason": "playwright not installed"
+          },
+          {
+            "test": "test_gateway_dashboard (test_v6_mission15.GatewayBrowserTests.test_gateway_dashboard)",
+            "reason": "verified chart bundle and license required"
+          },
+          {
+            "test": "test_forecasting_lab_in_chromium (test_v6_mission16.ForecastBrowserTests.test_forecasting_lab_in_chromium)",
+            "reason": "verified chart assets required"
+          },
+          {
+            "test": "test_actual_benchmark_dashboard (test_v6_mission17.AnalyticsBrowserTests.test_actual_benchmark_dashboard)",
+            "reason": "verified chart bundle and license required"
+          },
+          {
+            "test": "test_causal_gap_and_fixture_bars_match_existing_aggregator (test_v6_mission17.OptionalAnalytics.test_causal_gap_and_fixture_bars_match_existing_aggregator)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_duckdb_native_lock_blocks_remote_and_unapproved_local_paths (test_v6_mission17.OptionalAnalytics.test_duckdb_native_lock_blocks_remote_and_unapproved_local_paths)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_parquet_immutable_round_trip_and_partition_parity (test_v6_mission17.OptionalAnalytics.test_parquet_immutable_round_trip_and_partition_parity)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_runtime_and_all_three_reference_strategies_preserve_semantics (test_v6_mission17.OptionalAnalytics.test_runtime_and_all_three_reference_strategies_preserve_semantics)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_sealed_development_evidence_and_forecast_bridge (test_v6_mission17.OptionalAnalytics.test_sealed_development_evidence_and_forecast_bridge)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_validation_polars_matches_rejected_and_out_of_order_rows (test_v6_mission17.OptionalAnalytics.test_validation_polars_matches_rejected_and_out_of_order_rows)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_auth_origin_host_contract_and_provider_redaction (test_v6_mission18.TerminalAPITests.test_auth_origin_host_contract_and_provider_redaction)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_real_worker_and_integrity_fail_closed (test_v6_mission18.TerminalAPITests.test_real_worker_and_integrity_fail_closed)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_real_terminal_navigation_jobs_and_charts (test_v6_mission18.TerminalBrowserTests.test_real_terminal_navigation_jobs_and_charts)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_macro_navigation_charts_and_responsive_screenshots (test_v6_mission19.MacroBrowserTests.test_macro_navigation_charts_and_responsive_screenshots)",
+            "reason": "Playwright and verified chart assets required"
+          },
+          {
+            "test": "test_typed_authorized_api_and_historical_gates (test_v6_mission19.MacroTerminalAPITests.test_typed_authorized_api_and_historical_gates)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_worker_council_persists_seven_roles_and_synthetic_macro (test_v6_mission19.MacroTerminalAPITests.test_worker_council_persists_seven_roles_and_synthetic_macro)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_authenticated_worker_and_legacy_routes (test_v6_mission20.StrategyAPITests.test_authenticated_worker_and_legacy_routes)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_strategy_lab_real_batch_and_mobile_charts (test_v6_mission20.StrategyBrowserTests.test_strategy_lab_real_batch_and_mobile_charts)",
+            "reason": "Playwright and verified chart assets required"
+          },
+          {
+            "test": "test_authenticated_orchestrator_api (test_v6_mission21.TerminalTests.test_authenticated_orchestrator_api)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_browser_completed_and_safely_stopped (test_v6_mission21.TerminalTests.test_browser_completed_and_safely_stopped)",
+            "reason": "Playwright and chart assets required"
+          },
+          {
+            "test": "test_terminal_runs_aligned_research_and_reuses_verified_memory (test_v6_mission22.BrowserTests.test_terminal_runs_aligned_research_and_reuses_verified_memory)",
+            "reason": "Playwright and verified chart assets required"
+          },
+          {
+            "test": "test_future_forecast_resolution_is_rejected_even_if_resealed (test_v6_mission22.EvidenceTests.test_future_forecast_resolution_is_rejected_even_if_resealed)",
+            "reason": "locally verified Chronos evidence artifact unavailable"
+          },
+          {
+            "test": "test_stage_b_smoke_launcher_offline (test_v6_mission22b.Mission22BTests.test_stage_b_smoke_launcher_offline)",
+            "reason": "Windows PowerShell launcher test requires Windows"
+          },
+          {
+            "test": "test_authenticated_observed_api_keeps_synthetic_summary_separate (test_v6_mission23.PublicTerminalTests.test_authenticated_observed_api_keeps_synthetic_summary_separate)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_bls_observed_desktop_and_mobile (test_v6_mission23.PublicTerminalTests.test_bls_observed_desktop_and_mobile)",
+            "reason": "browser assets unavailable"
+          },
+          {
+            "test": "test_authenticated_api_and_responsive_event_workflow (test_v6_mission24.EconomicEventsTests.test_authenticated_api_and_responsive_event_workflow)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_official_revision_matches_and_restarts (test_v6_mission24.EconomicEventsTests.test_official_revision_matches_and_restarts)",
+            "reason": "official workbook capture unavailable"
+          },
+          {
+            "test": "test_authenticated_market_and_responsive_chart (test_v6_mission25.TerminalTests.test_authenticated_market_and_responsive_chart)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_benchmarks_in_existing_terminal_pages (test_v6_mission26.BrowserTests.test_benchmarks_in_existing_terminal_pages)",
+            "reason": "browser assets unavailable"
+          },
+          {
+            "test": "test_complete_supervisor_backed_mock_cycle (test_v6_mission27.BrowserTests.test_complete_supervisor_backed_mock_cycle)",
+            "reason": "browser or Terminal dependencies unavailable"
+          },
+          {
+            "test": "test_session_deadline_and_cancellation_do_not_wait_for_late_provider (test_v6_mission27.SupervisorTests.test_session_deadline_and_cancellation_do_not_wait_for_late_provider)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_reopen_deduplicate_and_keep_risk_denial (test_v6_research.ResearchReplayTests.test_reopen_deduplicate_and_keep_risk_denial)",
+            "reason": "optional engine unavailable"
+          }
+        ]
+      },
+      {
+        "url": "https://github.com/muhammadfahrulazwar/azworxquant-ci/actions/runs/48197912442/job/147942435558",
+        "os": "Ubuntu",
+        "python": "3.13",
+        "lane": "foundation",
+        "tests_run": 346,
+        "passed": 295,
+        "skipped": 48,
+        "failures": 0,
+        "errors": 3,
+        "diagnostics": [
+          "ERROR: test_fresh_launch_save_connect_and_research_job (test_v6_mission22b.Mission22BTests.test_fresh_launch_save_connect_and_research_job)",
+          "ERROR: test_provider_settings_edge_ui (test_v6_mission22b.Mission22BTests.test_provider_settings_edge_ui)",
+          "ERROR: test_terminal_secret_endpoint_and_security_status (test_v6_mission22b.Mission22BTests.test_terminal_secret_endpoint_and_security_status)"
+        ],
+        "skip_reasons": [
+          {
+            "test": "test_archive_parquet_restart_and_interrupted_manifest (test_archive_resume.ResumeTests.test_archive_parquet_restart_and_interrupted_manifest)",
+            "reason": "DuckDB candidate not installed"
+          },
+          {
+            "test": "test_dataset_candidate (test_market_data.MarketTests.test_dataset_candidate)",
+            "reason": "DuckDB candidate not installed"
+          },
+          {
+            "test": "test_websocket_candidate_import (test_market_data.MarketTests.test_websocket_candidate_import)",
+            "reason": "websockets candidate not installed"
+          },
+          {
+            "test": "test_control_and_round_trip (test_v6_mission01.EngineTests.test_control_and_round_trip)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_late_signal_is_not_filled (test_v6_mission01.EngineTests.test_late_signal_is_not_filled)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_risk_denies_entry_without_fill (test_v6_mission01.EngineTests.test_risk_denies_entry_without_fill)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_stop_gaps_fill_on_later_bid_and_remain_halted (test_v6_mission01.EngineTests.test_stop_gaps_fill_on_later_bid_and_remain_halted)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_widened_spread_denies_entry (test_v6_mission01.EngineTests.test_widened_spread_denies_entry)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_quote_observer_error_fails_closed (test_v6_mission03.Rc10Tests.test_quote_observer_error_fails_closed)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_recover_after_durable_fill_and_detect_mismatch (test_v6_mission03.Rc10Tests.test_recover_after_durable_fill_and_detect_mismatch)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_s2_risk_denial (test_v6_mission03.Rc10Tests.test_s2_risk_denial)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_split_sensitivity_and_replay (test_v6_mission04.HistoricalTests.test_split_sensitivity_and_replay)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_six_decimal_fill_and_native_accounting (test_v6_mission07.PrecisionTests.test_six_decimal_fill_and_native_accounting)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_optional_intelligence_dependencies (test_v6_mission08.TestMission08Learning.test_optional_intelligence_dependencies)",
+            "reason": "optional intelligence dependencies not installed (set AQ_REQUIRE_INTELLIGENCE=1 to enforce)"
+          },
+          {
+            "test": "test_unified_fixture_pipeline_and_mandatory_browser_rendering (test_v6_mission09.TestMission09Runtime.test_unified_fixture_pipeline_and_mandatory_browser_rendering)",
+            "reason": "playwright not installed (set AQ_REQUIRE_BROWSER=1 to enforce)"
+          },
+          {
+            "test": "test_dashboard_renders_per_role_ai_opinions_and_launcher_script_exists (test_v6_mission14.TestMission14.test_dashboard_renders_per_role_ai_opinions_and_launcher_script_exists)",
+            "reason": "playwright not installed"
+          },
+          {
+            "test": "test_admission_gate_table_renders_in_real_browser (test_v6_mission14_pilot.DashboardGateBrowserTests.test_admission_gate_table_renders_in_real_browser)",
+            "reason": "playwright not installed"
+          },
+          {
+            "test": "test_gateway_dashboard (test_v6_mission15.GatewayBrowserTests.test_gateway_dashboard)",
+            "reason": "verified chart bundle and license required"
+          },
+          {
+            "test": "test_forecasting_lab_in_chromium (test_v6_mission16.ForecastBrowserTests.test_forecasting_lab_in_chromium)",
+            "reason": "verified chart assets required"
+          },
+          {
+            "test": "test_actual_benchmark_dashboard (test_v6_mission17.AnalyticsBrowserTests.test_actual_benchmark_dashboard)",
+            "reason": "verified chart bundle and license required"
+          },
+          {
+            "test": "test_causal_gap_and_fixture_bars_match_existing_aggregator (test_v6_mission17.OptionalAnalytics.test_causal_gap_and_fixture_bars_match_existing_aggregator)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_duckdb_native_lock_blocks_remote_and_unapproved_local_paths (test_v6_mission17.OptionalAnalytics.test_duckdb_native_lock_blocks_remote_and_unapproved_local_paths)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_parquet_immutable_round_trip_and_partition_parity (test_v6_mission17.OptionalAnalytics.test_parquet_immutable_round_trip_and_partition_parity)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_runtime_and_all_three_reference_strategies_preserve_semantics (test_v6_mission17.OptionalAnalytics.test_runtime_and_all_three_reference_strategies_preserve_semantics)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_sealed_development_evidence_and_forecast_bridge (test_v6_mission17.OptionalAnalytics.test_sealed_development_evidence_and_forecast_bridge)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_validation_polars_matches_rejected_and_out_of_order_rows (test_v6_mission17.OptionalAnalytics.test_validation_polars_matches_rejected_and_out_of_order_rows)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_auth_origin_host_contract_and_provider_redaction (test_v6_mission18.TerminalAPITests.test_auth_origin_host_contract_and_provider_redaction)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_real_worker_and_integrity_fail_closed (test_v6_mission18.TerminalAPITests.test_real_worker_and_integrity_fail_closed)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_real_terminal_navigation_jobs_and_charts (test_v6_mission18.TerminalBrowserTests.test_real_terminal_navigation_jobs_and_charts)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_macro_navigation_charts_and_responsive_screenshots (test_v6_mission19.MacroBrowserTests.test_macro_navigation_charts_and_responsive_screenshots)",
+            "reason": "Playwright and verified chart assets required"
+          },
+          {
+            "test": "test_typed_authorized_api_and_historical_gates (test_v6_mission19.MacroTerminalAPITests.test_typed_authorized_api_and_historical_gates)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_worker_council_persists_seven_roles_and_synthetic_macro (test_v6_mission19.MacroTerminalAPITests.test_worker_council_persists_seven_roles_and_synthetic_macro)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_authenticated_worker_and_legacy_routes (test_v6_mission20.StrategyAPITests.test_authenticated_worker_and_legacy_routes)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_strategy_lab_real_batch_and_mobile_charts (test_v6_mission20.StrategyBrowserTests.test_strategy_lab_real_batch_and_mobile_charts)",
+            "reason": "Playwright and verified chart assets required"
+          },
+          {
+            "test": "test_authenticated_orchestrator_api (test_v6_mission21.TerminalTests.test_authenticated_orchestrator_api)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_browser_completed_and_safely_stopped (test_v6_mission21.TerminalTests.test_browser_completed_and_safely_stopped)",
+            "reason": "Playwright and chart assets required"
+          },
+          {
+            "test": "test_terminal_runs_aligned_research_and_reuses_verified_memory (test_v6_mission22.BrowserTests.test_terminal_runs_aligned_research_and_reuses_verified_memory)",
+            "reason": "Playwright and verified chart assets required"
+          },
+          {
+            "test": "test_future_forecast_resolution_is_rejected_even_if_resealed (test_v6_mission22.EvidenceTests.test_future_forecast_resolution_is_rejected_even_if_resealed)",
+            "reason": "locally verified Chronos evidence artifact unavailable"
+          },
+          {
+            "test": "test_stage_b_smoke_launcher_offline (test_v6_mission22b.Mission22BTests.test_stage_b_smoke_launcher_offline)",
+            "reason": "Windows PowerShell launcher test requires Windows"
+          },
+          {
+            "test": "test_authenticated_observed_api_keeps_synthetic_summary_separate (test_v6_mission23.PublicTerminalTests.test_authenticated_observed_api_keeps_synthetic_summary_separate)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_bls_observed_desktop_and_mobile (test_v6_mission23.PublicTerminalTests.test_bls_observed_desktop_and_mobile)",
+            "reason": "browser assets unavailable"
+          },
+          {
+            "test": "test_authenticated_api_and_responsive_event_workflow (test_v6_mission24.EconomicEventsTests.test_authenticated_api_and_responsive_event_workflow)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_official_revision_matches_and_restarts (test_v6_mission24.EconomicEventsTests.test_official_revision_matches_and_restarts)",
+            "reason": "official workbook capture unavailable"
+          },
+          {
+            "test": "test_authenticated_market_and_responsive_chart (test_v6_mission25.TerminalTests.test_authenticated_market_and_responsive_chart)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_benchmarks_in_existing_terminal_pages (test_v6_mission26.BrowserTests.test_benchmarks_in_existing_terminal_pages)",
+            "reason": "browser assets unavailable"
+          },
+          {
+            "test": "test_complete_supervisor_backed_mock_cycle (test_v6_mission27.BrowserTests.test_complete_supervisor_backed_mock_cycle)",
+            "reason": "browser or Terminal dependencies unavailable"
+          },
+          {
+            "test": "test_session_deadline_and_cancellation_do_not_wait_for_late_provider (test_v6_mission27.SupervisorTests.test_session_deadline_and_cancellation_do_not_wait_for_late_provider)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_reopen_deduplicate_and_keep_risk_denial (test_v6_research.ResearchReplayTests.test_reopen_deduplicate_and_keep_risk_denial)",
+            "reason": "optional engine unavailable"
+          }
+        ]
+      },
+      {
+        "url": "https://github.com/muhammadfahrulazwar/azworxquant-ci/actions/runs/48197912442/job/147942435573",
+        "os": "Ubuntu",
+        "python": "3.12",
+        "lane": "browser-and-reference-parity",
+        "tests_run": 346,
+        "passed": 331,
+        "skipped": 15,
+        "failures": 0,
+        "errors": 0,
+        "diagnostics": [],
+        "skip_reasons": [
+          {
+            "test": "test_control_and_round_trip (test_v6_mission01.EngineTests.test_control_and_round_trip)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_late_signal_is_not_filled (test_v6_mission01.EngineTests.test_late_signal_is_not_filled)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_risk_denies_entry_without_fill (test_v6_mission01.EngineTests.test_risk_denies_entry_without_fill)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_stop_gaps_fill_on_later_bid_and_remain_halted (test_v6_mission01.EngineTests.test_stop_gaps_fill_on_later_bid_and_remain_halted)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_widened_spread_denies_entry (test_v6_mission01.EngineTests.test_widened_spread_denies_entry)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_quote_observer_error_fails_closed (test_v6_mission03.Rc10Tests.test_quote_observer_error_fails_closed)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_recover_after_durable_fill_and_detect_mismatch (test_v6_mission03.Rc10Tests.test_recover_after_durable_fill_and_detect_mismatch)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_s2_risk_denial (test_v6_mission03.Rc10Tests.test_s2_risk_denial)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_split_sensitivity_and_replay (test_v6_mission04.HistoricalTests.test_split_sensitivity_and_replay)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_six_decimal_fill_and_native_accounting (test_v6_mission07.PrecisionTests.test_six_decimal_fill_and_native_accounting)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_future_forecast_resolution_is_rejected_even_if_resealed (test_v6_mission22.EvidenceTests.test_future_forecast_resolution_is_rejected_even_if_resealed)",
+            "reason": "locally verified Chronos evidence artifact unavailable"
+          },
+          {
+            "test": "test_provider_settings_edge_ui (test_v6_mission22b.Mission22BTests.test_provider_settings_edge_ui)",
+            "reason": "Microsoft Edge browser test requires Windows and playwright"
+          },
+          {
+            "test": "test_stage_b_smoke_launcher_offline (test_v6_mission22b.Mission22BTests.test_stage_b_smoke_launcher_offline)",
+            "reason": "Windows PowerShell launcher test requires Windows"
+          },
+          {
+            "test": "test_official_revision_matches_and_restarts (test_v6_mission24.EconomicEventsTests.test_official_revision_matches_and_restarts)",
+            "reason": "official workbook capture unavailable"
+          },
+          {
+            "test": "test_reopen_deduplicate_and_keep_risk_denial (test_v6_research.ResearchReplayTests.test_reopen_deduplicate_and_keep_risk_denial)",
+            "reason": "optional engine unavailable"
+          }
+        ]
+      },
+      {
+        "url": "https://github.com/muhammadfahrulazwar/azworxquant-ci/actions/runs/48197912442/job/147942435547",
+        "os": "Ubuntu",
+        "python": "3.13",
+        "lane": "browser-and-reference-parity",
+        "tests_run": 346,
+        "passed": 331,
+        "skipped": 15,
+        "failures": 0,
+        "errors": 0,
+        "diagnostics": [],
+        "skip_reasons": [
+          {
+            "test": "test_control_and_round_trip (test_v6_mission01.EngineTests.test_control_and_round_trip)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_late_signal_is_not_filled (test_v6_mission01.EngineTests.test_late_signal_is_not_filled)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_risk_denies_entry_without_fill (test_v6_mission01.EngineTests.test_risk_denies_entry_without_fill)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_stop_gaps_fill_on_later_bid_and_remain_halted (test_v6_mission01.EngineTests.test_stop_gaps_fill_on_later_bid_and_remain_halted)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_widened_spread_denies_entry (test_v6_mission01.EngineTests.test_widened_spread_denies_entry)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_quote_observer_error_fails_closed (test_v6_mission03.Rc10Tests.test_quote_observer_error_fails_closed)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_recover_after_durable_fill_and_detect_mismatch (test_v6_mission03.Rc10Tests.test_recover_after_durable_fill_and_detect_mismatch)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_s2_risk_denial (test_v6_mission03.Rc10Tests.test_s2_risk_denial)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_split_sensitivity_and_replay (test_v6_mission04.HistoricalTests.test_split_sensitivity_and_replay)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_six_decimal_fill_and_native_accounting (test_v6_mission07.PrecisionTests.test_six_decimal_fill_and_native_accounting)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_future_forecast_resolution_is_rejected_even_if_resealed (test_v6_mission22.EvidenceTests.test_future_forecast_resolution_is_rejected_even_if_resealed)",
+            "reason": "locally verified Chronos evidence artifact unavailable"
+          },
+          {
+            "test": "test_provider_settings_edge_ui (test_v6_mission22b.Mission22BTests.test_provider_settings_edge_ui)",
+            "reason": "Microsoft Edge browser test requires Windows and playwright"
+          },
+          {
+            "test": "test_stage_b_smoke_launcher_offline (test_v6_mission22b.Mission22BTests.test_stage_b_smoke_launcher_offline)",
+            "reason": "Windows PowerShell launcher test requires Windows"
+          },
+          {
+            "test": "test_official_revision_matches_and_restarts (test_v6_mission24.EconomicEventsTests.test_official_revision_matches_and_restarts)",
+            "reason": "official workbook capture unavailable"
+          },
+          {
+            "test": "test_reopen_deduplicate_and_keep_risk_denial (test_v6_research.ResearchReplayTests.test_reopen_deduplicate_and_keep_risk_denial)",
+            "reason": "optional engine unavailable"
+          }
+        ]
+      },
+      {
+        "url": "https://github.com/muhammadfahrulazwar/azworxquant-ci/actions/runs/48197912442/job/147942435226",
+        "os": "Windows",
+        "python": "3.12",
+        "lane": "foundation",
+        "tests_run": 346,
+        "passed": 275,
+        "skipped": 47,
+        "failures": 11,
+        "errors": 13,
+        "diagnostics": [
+          "ERROR: test_gateway_uses_real_loopback_mock_http_endpoint (test_v6_mission22.EvidenceTests.test_gateway_uses_real_loopback_mock_http_endpoint)",
+          "ERROR: test_configured_external_council_end_to_end_and_failures (test_v6_mission22b.Mission22BTests.test_configured_external_council_end_to_end_and_failures)",
+          "ERROR: test_fresh_launch_save_connect_and_research_job (test_v6_mission22b.Mission22BTests.test_fresh_launch_save_connect_and_research_job)",
+          "ERROR: test_provider_settings_edge_ui (test_v6_mission22b.Mission22BTests.test_provider_settings_edge_ui)",
+          "ERROR: test_terminal_secret_endpoint_and_security_status (test_v6_mission22b.Mission22BTests.test_terminal_secret_endpoint_and_security_status)",
+          "ERROR: test_calendar_unavailable_preserves_verified_series_without_retry (test_v6_mission23.CaptureTests.test_calendar_unavailable_preserves_verified_series_without_retry)",
+          "ERROR: test_public_macro_preview_and_synthetic_council_isolation (test_v6_mission23.CaptureTests.test_public_macro_preview_and_synthetic_council_isolation)",
+          "ERROR: test_series_identity_units_restart_and_knowledge_boundary (test_v6_mission23.CaptureTests.test_series_identity_units_restart_and_knowledge_boundary)",
+          "ERROR: test_early_and_restart_keep_first_success (test_v6_mission25.ProspectiveTests.test_early_and_restart_keep_first_success)",
+          "ERROR: test_rate_limit_stops_subsequent_invocations (test_v6_mission25.ProspectiveTests.test_rate_limit_stops_subsequent_invocations)",
+          "ERROR: test_timeout_rate_limit_and_budget_survive_restart (test_v6_mission25.ProspectiveTests.test_timeout_rate_limit_and_budget_survive_restart)",
+          "ERROR: test_consistent_cpi_copy_preserves_reservation_and_first_seen (test_v6_mission26.QuantitativeTests.test_consistent_cpi_copy_preserves_reservation_and_first_seen)",
+          "ERROR: test_worker_ipc_accepts_response_after_old_30_second_cutoff (test_v6_mission27.SupervisorTests.test_worker_ipc_accepts_response_after_old_30_second_cutoff)",
+          "FAIL: test_interruption_between_artifact_and_checkpoint_uses_cache (test_v6_mission21.SessionTests.test_interruption_between_artifact_and_checkpoint_uses_cache)",
+          "FAIL: test_mock_routes_and_shared_budget (test_v6_mission21.SessionTests.test_mock_routes_and_shared_budget)",
+          "FAIL: test_mock_transient_failure_uses_only_approved_fallback (test_v6_mission21.SessionTests.test_mock_transient_failure_uses_only_approved_fallback)",
+          "FAIL: test_resume_multiple_boundaries_without_duplicate_execution (test_v6_mission21.SessionTests.test_resume_multiple_boundaries_without_duplicate_execution)",
+          "FAIL: test_three_cycles_and_development_provenance (test_v6_mission21.SessionTests.test_three_cycles_and_development_provenance)",
+          "FAIL: test_aligned_checkpoint_after_replay_resumes_from_verified_cache (test_v6_mission22.EvidenceTests.test_aligned_checkpoint_after_replay_resumes_from_verified_cache)",
+          "FAIL: test_configured_budget_stops_before_next_attempt (test_v6_mission22.EvidenceTests.test_configured_budget_stops_before_next_attempt)",
+          "FAIL: test_profile_responses_change_selection_and_invalid_never_runs (test_v6_mission22.EvidenceTests.test_profile_responses_change_selection_and_invalid_never_runs)",
+          "FAIL: test_capture_hash_mismatch_fails_closed (test_v6_mission23.CaptureTests.test_capture_hash_mismatch_fails_closed)",
+          "FAIL: test_revisions_preserve_original_and_missing_values_remain_explicit (test_v6_mission23.CaptureTests.test_revisions_preserve_original_and_missing_values_remain_explicit)",
+          "FAIL: test_aligned_macroanalyst_uses_only_known_synthetic_revisions (test_v6_mission24.EconomicEventsTests.test_aligned_macroanalyst_uses_only_known_synthetic_revisions)"
+        ],
+        "skip_reasons": [
+          {
+            "test": "test_archive_parquet_restart_and_interrupted_manifest (test_archive_resume.ResumeTests.test_archive_parquet_restart_and_interrupted_manifest)",
+            "reason": "DuckDB candidate not installed"
+          },
+          {
+            "test": "test_dataset_candidate (test_market_data.MarketTests.test_dataset_candidate)",
+            "reason": "DuckDB candidate not installed"
+          },
+          {
+            "test": "test_websocket_candidate_import (test_market_data.MarketTests.test_websocket_candidate_import)",
+            "reason": "websockets candidate not installed"
+          },
+          {
+            "test": "test_control_and_round_trip (test_v6_mission01.EngineTests.test_control_and_round_trip)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_late_signal_is_not_filled (test_v6_mission01.EngineTests.test_late_signal_is_not_filled)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_risk_denies_entry_without_fill (test_v6_mission01.EngineTests.test_risk_denies_entry_without_fill)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_stop_gaps_fill_on_later_bid_and_remain_halted (test_v6_mission01.EngineTests.test_stop_gaps_fill_on_later_bid_and_remain_halted)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_widened_spread_denies_entry (test_v6_mission01.EngineTests.test_widened_spread_denies_entry)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_quote_observer_error_fails_closed (test_v6_mission03.Rc10Tests.test_quote_observer_error_fails_closed)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_recover_after_durable_fill_and_detect_mismatch (test_v6_mission03.Rc10Tests.test_recover_after_durable_fill_and_detect_mismatch)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_s2_risk_denial (test_v6_mission03.Rc10Tests.test_s2_risk_denial)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_split_sensitivity_and_replay (test_v6_mission04.HistoricalTests.test_split_sensitivity_and_replay)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_six_decimal_fill_and_native_accounting (test_v6_mission07.PrecisionTests.test_six_decimal_fill_and_native_accounting)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_optional_intelligence_dependencies (test_v6_mission08.TestMission08Learning.test_optional_intelligence_dependencies)",
+            "reason": "optional intelligence dependencies not installed (set AQ_REQUIRE_INTELLIGENCE=1 to enforce)"
+          },
+          {
+            "test": "test_unified_fixture_pipeline_and_mandatory_browser_rendering (test_v6_mission09.TestMission09Runtime.test_unified_fixture_pipeline_and_mandatory_browser_rendering)",
+            "reason": "playwright not installed (set AQ_REQUIRE_BROWSER=1 to enforce)"
+          },
+          {
+            "test": "test_dashboard_renders_per_role_ai_opinions_and_launcher_script_exists (test_v6_mission14.TestMission14.test_dashboard_renders_per_role_ai_opinions_and_launcher_script_exists)",
+            "reason": "playwright not installed"
+          },
+          {
+            "test": "test_admission_gate_table_renders_in_real_browser (test_v6_mission14_pilot.DashboardGateBrowserTests.test_admission_gate_table_renders_in_real_browser)",
+            "reason": "playwright not installed"
+          },
+          {
+            "test": "test_gateway_dashboard (test_v6_mission15.GatewayBrowserTests.test_gateway_dashboard)",
+            "reason": "verified chart bundle and license required"
+          },
+          {
+            "test": "test_forecasting_lab_in_chromium (test_v6_mission16.ForecastBrowserTests.test_forecasting_lab_in_chromium)",
+            "reason": "verified chart assets required"
+          },
+          {
+            "test": "test_actual_benchmark_dashboard (test_v6_mission17.AnalyticsBrowserTests.test_actual_benchmark_dashboard)",
+            "reason": "verified chart bundle and license required"
+          },
+          {
+            "test": "test_causal_gap_and_fixture_bars_match_existing_aggregator (test_v6_mission17.OptionalAnalytics.test_causal_gap_and_fixture_bars_match_existing_aggregator)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_duckdb_native_lock_blocks_remote_and_unapproved_local_paths (test_v6_mission17.OptionalAnalytics.test_duckdb_native_lock_blocks_remote_and_unapproved_local_paths)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_parquet_immutable_round_trip_and_partition_parity (test_v6_mission17.OptionalAnalytics.test_parquet_immutable_round_trip_and_partition_parity)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_runtime_and_all_three_reference_strategies_preserve_semantics (test_v6_mission17.OptionalAnalytics.test_runtime_and_all_three_reference_strategies_preserve_semantics)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_sealed_development_evidence_and_forecast_bridge (test_v6_mission17.OptionalAnalytics.test_sealed_development_evidence_and_forecast_bridge)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_validation_polars_matches_rejected_and_out_of_order_rows (test_v6_mission17.OptionalAnalytics.test_validation_polars_matches_rejected_and_out_of_order_rows)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_auth_origin_host_contract_and_provider_redaction (test_v6_mission18.TerminalAPITests.test_auth_origin_host_contract_and_provider_redaction)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_real_worker_and_integrity_fail_closed (test_v6_mission18.TerminalAPITests.test_real_worker_and_integrity_fail_closed)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_real_terminal_navigation_jobs_and_charts (test_v6_mission18.TerminalBrowserTests.test_real_terminal_navigation_jobs_and_charts)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_macro_navigation_charts_and_responsive_screenshots (test_v6_mission19.MacroBrowserTests.test_macro_navigation_charts_and_responsive_screenshots)",
+            "reason": "Playwright and verified chart assets required"
+          },
+          {
+            "test": "test_typed_authorized_api_and_historical_gates (test_v6_mission19.MacroTerminalAPITests.test_typed_authorized_api_and_historical_gates)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_worker_council_persists_seven_roles_and_synthetic_macro (test_v6_mission19.MacroTerminalAPITests.test_worker_council_persists_seven_roles_and_synthetic_macro)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_authenticated_worker_and_legacy_routes (test_v6_mission20.StrategyAPITests.test_authenticated_worker_and_legacy_routes)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_strategy_lab_real_batch_and_mobile_charts (test_v6_mission20.StrategyBrowserTests.test_strategy_lab_real_batch_and_mobile_charts)",
+            "reason": "Playwright and verified chart assets required"
+          },
+          {
+            "test": "test_authenticated_orchestrator_api (test_v6_mission21.TerminalTests.test_authenticated_orchestrator_api)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_browser_completed_and_safely_stopped (test_v6_mission21.TerminalTests.test_browser_completed_and_safely_stopped)",
+            "reason": "Playwright and chart assets required"
+          },
+          {
+            "test": "test_terminal_runs_aligned_research_and_reuses_verified_memory (test_v6_mission22.BrowserTests.test_terminal_runs_aligned_research_and_reuses_verified_memory)",
+            "reason": "Playwright and verified chart assets required"
+          },
+          {
+            "test": "test_future_forecast_resolution_is_rejected_even_if_resealed (test_v6_mission22.EvidenceTests.test_future_forecast_resolution_is_rejected_even_if_resealed)",
+            "reason": "locally verified Chronos evidence artifact unavailable"
+          },
+          {
+            "test": "test_authenticated_observed_api_keeps_synthetic_summary_separate (test_v6_mission23.PublicTerminalTests.test_authenticated_observed_api_keeps_synthetic_summary_separate)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_bls_observed_desktop_and_mobile (test_v6_mission23.PublicTerminalTests.test_bls_observed_desktop_and_mobile)",
+            "reason": "browser assets unavailable"
+          },
+          {
+            "test": "test_authenticated_api_and_responsive_event_workflow (test_v6_mission24.EconomicEventsTests.test_authenticated_api_and_responsive_event_workflow)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_official_revision_matches_and_restarts (test_v6_mission24.EconomicEventsTests.test_official_revision_matches_and_restarts)",
+            "reason": "official workbook capture unavailable"
+          },
+          {
+            "test": "test_authenticated_market_and_responsive_chart (test_v6_mission25.TerminalTests.test_authenticated_market_and_responsive_chart)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_benchmarks_in_existing_terminal_pages (test_v6_mission26.BrowserTests.test_benchmarks_in_existing_terminal_pages)",
+            "reason": "browser assets unavailable"
+          },
+          {
+            "test": "test_complete_supervisor_backed_mock_cycle (test_v6_mission27.BrowserTests.test_complete_supervisor_backed_mock_cycle)",
+            "reason": "browser or Terminal dependencies unavailable"
+          },
+          {
+            "test": "test_session_deadline_and_cancellation_do_not_wait_for_late_provider (test_v6_mission27.SupervisorTests.test_session_deadline_and_cancellation_do_not_wait_for_late_provider)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_reopen_deduplicate_and_keep_risk_denial (test_v6_research.ResearchReplayTests.test_reopen_deduplicate_and_keep_risk_denial)",
+            "reason": "optional engine unavailable"
+          }
+        ]
+      },
+      {
+        "url": "https://github.com/muhammadfahrulazwar/azworxquant-ci/actions/runs/48197912442/job/147942435487",
+        "os": "Windows",
+        "python": "3.13",
+        "lane": "foundation",
+        "tests_run": 346,
+        "passed": 275,
+        "skipped": 47,
+        "failures": 11,
+        "errors": 13,
+        "diagnostics": [
+          "ERROR: test_gateway_uses_real_loopback_mock_http_endpoint (test_v6_mission22.EvidenceTests.test_gateway_uses_real_loopback_mock_http_endpoint)",
+          "ERROR: test_configured_external_council_end_to_end_and_failures (test_v6_mission22b.Mission22BTests.test_configured_external_council_end_to_end_and_failures)",
+          "ERROR: test_fresh_launch_save_connect_and_research_job (test_v6_mission22b.Mission22BTests.test_fresh_launch_save_connect_and_research_job)",
+          "ERROR: test_provider_settings_edge_ui (test_v6_mission22b.Mission22BTests.test_provider_settings_edge_ui)",
+          "ERROR: test_terminal_secret_endpoint_and_security_status (test_v6_mission22b.Mission22BTests.test_terminal_secret_endpoint_and_security_status)",
+          "ERROR: test_calendar_unavailable_preserves_verified_series_without_retry (test_v6_mission23.CaptureTests.test_calendar_unavailable_preserves_verified_series_without_retry)",
+          "ERROR: test_public_macro_preview_and_synthetic_council_isolation (test_v6_mission23.CaptureTests.test_public_macro_preview_and_synthetic_council_isolation)",
+          "ERROR: test_series_identity_units_restart_and_knowledge_boundary (test_v6_mission23.CaptureTests.test_series_identity_units_restart_and_knowledge_boundary)",
+          "ERROR: test_early_and_restart_keep_first_success (test_v6_mission25.ProspectiveTests.test_early_and_restart_keep_first_success)",
+          "ERROR: test_rate_limit_stops_subsequent_invocations (test_v6_mission25.ProspectiveTests.test_rate_limit_stops_subsequent_invocations)",
+          "ERROR: test_timeout_rate_limit_and_budget_survive_restart (test_v6_mission25.ProspectiveTests.test_timeout_rate_limit_and_budget_survive_restart)",
+          "ERROR: test_consistent_cpi_copy_preserves_reservation_and_first_seen (test_v6_mission26.QuantitativeTests.test_consistent_cpi_copy_preserves_reservation_and_first_seen)",
+          "ERROR: test_worker_ipc_accepts_response_after_old_30_second_cutoff (test_v6_mission27.SupervisorTests.test_worker_ipc_accepts_response_after_old_30_second_cutoff)",
+          "FAIL: test_interruption_between_artifact_and_checkpoint_uses_cache (test_v6_mission21.SessionTests.test_interruption_between_artifact_and_checkpoint_uses_cache)",
+          "FAIL: test_mock_routes_and_shared_budget (test_v6_mission21.SessionTests.test_mock_routes_and_shared_budget)",
+          "FAIL: test_mock_transient_failure_uses_only_approved_fallback (test_v6_mission21.SessionTests.test_mock_transient_failure_uses_only_approved_fallback)",
+          "FAIL: test_resume_multiple_boundaries_without_duplicate_execution (test_v6_mission21.SessionTests.test_resume_multiple_boundaries_without_duplicate_execution)",
+          "FAIL: test_three_cycles_and_development_provenance (test_v6_mission21.SessionTests.test_three_cycles_and_development_provenance)",
+          "FAIL: test_aligned_checkpoint_after_replay_resumes_from_verified_cache (test_v6_mission22.EvidenceTests.test_aligned_checkpoint_after_replay_resumes_from_verified_cache)",
+          "FAIL: test_configured_budget_stops_before_next_attempt (test_v6_mission22.EvidenceTests.test_configured_budget_stops_before_next_attempt)",
+          "FAIL: test_profile_responses_change_selection_and_invalid_never_runs (test_v6_mission22.EvidenceTests.test_profile_responses_change_selection_and_invalid_never_runs)",
+          "FAIL: test_capture_hash_mismatch_fails_closed (test_v6_mission23.CaptureTests.test_capture_hash_mismatch_fails_closed)",
+          "FAIL: test_revisions_preserve_original_and_missing_values_remain_explicit (test_v6_mission23.CaptureTests.test_revisions_preserve_original_and_missing_values_remain_explicit)",
+          "FAIL: test_aligned_macroanalyst_uses_only_known_synthetic_revisions (test_v6_mission24.EconomicEventsTests.test_aligned_macroanalyst_uses_only_known_synthetic_revisions)"
+        ],
+        "skip_reasons": [
+          {
+            "test": "test_archive_parquet_restart_and_interrupted_manifest (test_archive_resume.ResumeTests.test_archive_parquet_restart_and_interrupted_manifest)",
+            "reason": "DuckDB candidate not installed"
+          },
+          {
+            "test": "test_dataset_candidate (test_market_data.MarketTests.test_dataset_candidate)",
+            "reason": "DuckDB candidate not installed"
+          },
+          {
+            "test": "test_websocket_candidate_import (test_market_data.MarketTests.test_websocket_candidate_import)",
+            "reason": "websockets candidate not installed"
+          },
+          {
+            "test": "test_control_and_round_trip (test_v6_mission01.EngineTests.test_control_and_round_trip)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_late_signal_is_not_filled (test_v6_mission01.EngineTests.test_late_signal_is_not_filled)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_risk_denies_entry_without_fill (test_v6_mission01.EngineTests.test_risk_denies_entry_without_fill)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_stop_gaps_fill_on_later_bid_and_remain_halted (test_v6_mission01.EngineTests.test_stop_gaps_fill_on_later_bid_and_remain_halted)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_widened_spread_denies_entry (test_v6_mission01.EngineTests.test_widened_spread_denies_entry)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_quote_observer_error_fails_closed (test_v6_mission03.Rc10Tests.test_quote_observer_error_fails_closed)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_recover_after_durable_fill_and_detect_mismatch (test_v6_mission03.Rc10Tests.test_recover_after_durable_fill_and_detect_mismatch)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_s2_risk_denial (test_v6_mission03.Rc10Tests.test_s2_risk_denial)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_split_sensitivity_and_replay (test_v6_mission04.HistoricalTests.test_split_sensitivity_and_replay)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_six_decimal_fill_and_native_accounting (test_v6_mission07.PrecisionTests.test_six_decimal_fill_and_native_accounting)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_optional_intelligence_dependencies (test_v6_mission08.TestMission08Learning.test_optional_intelligence_dependencies)",
+            "reason": "optional intelligence dependencies not installed (set AQ_REQUIRE_INTELLIGENCE=1 to enforce)"
+          },
+          {
+            "test": "test_unified_fixture_pipeline_and_mandatory_browser_rendering (test_v6_mission09.TestMission09Runtime.test_unified_fixture_pipeline_and_mandatory_browser_rendering)",
+            "reason": "playwright not installed (set AQ_REQUIRE_BROWSER=1 to enforce)"
+          },
+          {
+            "test": "test_dashboard_renders_per_role_ai_opinions_and_launcher_script_exists (test_v6_mission14.TestMission14.test_dashboard_renders_per_role_ai_opinions_and_launcher_script_exists)",
+            "reason": "playwright not installed"
+          },
+          {
+            "test": "test_admission_gate_table_renders_in_real_browser (test_v6_mission14_pilot.DashboardGateBrowserTests.test_admission_gate_table_renders_in_real_browser)",
+            "reason": "playwright not installed"
+          },
+          {
+            "test": "test_gateway_dashboard (test_v6_mission15.GatewayBrowserTests.test_gateway_dashboard)",
+            "reason": "verified chart bundle and license required"
+          },
+          {
+            "test": "test_forecasting_lab_in_chromium (test_v6_mission16.ForecastBrowserTests.test_forecasting_lab_in_chromium)",
+            "reason": "verified chart assets required"
+          },
+          {
+            "test": "test_actual_benchmark_dashboard (test_v6_mission17.AnalyticsBrowserTests.test_actual_benchmark_dashboard)",
+            "reason": "verified chart bundle and license required"
+          },
+          {
+            "test": "test_causal_gap_and_fixture_bars_match_existing_aggregator (test_v6_mission17.OptionalAnalytics.test_causal_gap_and_fixture_bars_match_existing_aggregator)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_duckdb_native_lock_blocks_remote_and_unapproved_local_paths (test_v6_mission17.OptionalAnalytics.test_duckdb_native_lock_blocks_remote_and_unapproved_local_paths)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_parquet_immutable_round_trip_and_partition_parity (test_v6_mission17.OptionalAnalytics.test_parquet_immutable_round_trip_and_partition_parity)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_runtime_and_all_three_reference_strategies_preserve_semantics (test_v6_mission17.OptionalAnalytics.test_runtime_and_all_three_reference_strategies_preserve_semantics)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_sealed_development_evidence_and_forecast_bridge (test_v6_mission17.OptionalAnalytics.test_sealed_development_evidence_and_forecast_bridge)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_validation_polars_matches_rejected_and_out_of_order_rows (test_v6_mission17.OptionalAnalytics.test_validation_polars_matches_rejected_and_out_of_order_rows)",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_auth_origin_host_contract_and_provider_redaction (test_v6_mission18.TerminalAPITests.test_auth_origin_host_contract_and_provider_redaction)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_real_worker_and_integrity_fail_closed (test_v6_mission18.TerminalAPITests.test_real_worker_and_integrity_fail_closed)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_real_terminal_navigation_jobs_and_charts (test_v6_mission18.TerminalBrowserTests.test_real_terminal_navigation_jobs_and_charts)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_macro_navigation_charts_and_responsive_screenshots (test_v6_mission19.MacroBrowserTests.test_macro_navigation_charts_and_responsive_screenshots)",
+            "reason": "Playwright and verified chart assets required"
+          },
+          {
+            "test": "test_typed_authorized_api_and_historical_gates (test_v6_mission19.MacroTerminalAPITests.test_typed_authorized_api_and_historical_gates)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_worker_council_persists_seven_roles_and_synthetic_macro (test_v6_mission19.MacroTerminalAPITests.test_worker_council_persists_seven_roles_and_synthetic_macro)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_authenticated_worker_and_legacy_routes (test_v6_mission20.StrategyAPITests.test_authenticated_worker_and_legacy_routes)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_strategy_lab_real_batch_and_mobile_charts (test_v6_mission20.StrategyBrowserTests.test_strategy_lab_real_batch_and_mobile_charts)",
+            "reason": "Playwright and verified chart assets required"
+          },
+          {
+            "test": "test_authenticated_orchestrator_api (test_v6_mission21.TerminalTests.test_authenticated_orchestrator_api)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_browser_completed_and_safely_stopped (test_v6_mission21.TerminalTests.test_browser_completed_and_safely_stopped)",
+            "reason": "Playwright and chart assets required"
+          },
+          {
+            "test": "test_terminal_runs_aligned_research_and_reuses_verified_memory (test_v6_mission22.BrowserTests.test_terminal_runs_aligned_research_and_reuses_verified_memory)",
+            "reason": "Playwright and verified chart assets required"
+          },
+          {
+            "test": "test_future_forecast_resolution_is_rejected_even_if_resealed (test_v6_mission22.EvidenceTests.test_future_forecast_resolution_is_rejected_even_if_resealed)",
+            "reason": "locally verified Chronos evidence artifact unavailable"
+          },
+          {
+            "test": "test_authenticated_observed_api_keeps_synthetic_summary_separate (test_v6_mission23.PublicTerminalTests.test_authenticated_observed_api_keeps_synthetic_summary_separate)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_bls_observed_desktop_and_mobile (test_v6_mission23.PublicTerminalTests.test_bls_observed_desktop_and_mobile)",
+            "reason": "browser assets unavailable"
+          },
+          {
+            "test": "test_authenticated_api_and_responsive_event_workflow (test_v6_mission24.EconomicEventsTests.test_authenticated_api_and_responsive_event_workflow)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_official_revision_matches_and_restarts (test_v6_mission24.EconomicEventsTests.test_official_revision_matches_and_restarts)",
+            "reason": "official workbook capture unavailable"
+          },
+          {
+            "test": "test_authenticated_market_and_responsive_chart (test_v6_mission25.TerminalTests.test_authenticated_market_and_responsive_chart)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_benchmarks_in_existing_terminal_pages (test_v6_mission26.BrowserTests.test_benchmarks_in_existing_terminal_pages)",
+            "reason": "browser assets unavailable"
+          },
+          {
+            "test": "test_complete_supervisor_backed_mock_cycle (test_v6_mission27.BrowserTests.test_complete_supervisor_backed_mock_cycle)",
+            "reason": "browser or Terminal dependencies unavailable"
+          },
+          {
+            "test": "test_session_deadline_and_cancellation_do_not_wait_for_late_provider (test_v6_mission27.SupervisorTests.test_session_deadline_and_cancellation_do_not_wait_for_late_provider)",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_reopen_deduplicate_and_keep_risk_denial (test_v6_research.ResearchReplayTests.test_reopen_deduplicate_and_keep_risk_denial)",
+            "reason": "optional engine unavailable"
+          }
+        ]
+      },
+      {
+        "url": "https://github.com/muhammadfahrulazwar/azworxquant-ci/actions/runs/48197912442/job/147942435455",
+        "os": "Windows",
+        "python": "3.12",
+        "lane": "browser-and-reference-parity",
+        "tests_run": 346,
+        "passed": 312,
+        "skipped": 13,
+        "failures": 10,
+        "errors": 11,
+        "diagnostics": [
+          "ERROR: test_gateway_uses_real_loopback_mock_http_endpoint (test_v6_mission22.EvidenceTests.test_gateway_uses_real_loopback_mock_http_endpoint)",
+          "ERROR: test_configured_external_council_end_to_end_and_failures (test_v6_mission22b.Mission22BTests.test_configured_external_council_end_to_end_and_failures)",
+          "ERROR: test_calendar_unavailable_preserves_verified_series_without_retry (test_v6_mission23.CaptureTests.test_calendar_unavailable_preserves_verified_series_without_retry)",
+          "ERROR: test_public_macro_preview_and_synthetic_council_isolation (test_v6_mission23.CaptureTests.test_public_macro_preview_and_synthetic_council_isolation)",
+          "ERROR: test_revisions_preserve_original_and_missing_values_remain_explicit (test_v6_mission23.CaptureTests.test_revisions_preserve_original_and_missing_values_remain_explicit)",
+          "ERROR: test_series_identity_units_restart_and_knowledge_boundary (test_v6_mission23.CaptureTests.test_series_identity_units_restart_and_knowledge_boundary)",
+          "ERROR: test_early_and_restart_keep_first_success (test_v6_mission25.ProspectiveTests.test_early_and_restart_keep_first_success)",
+          "ERROR: test_rate_limit_stops_subsequent_invocations (test_v6_mission25.ProspectiveTests.test_rate_limit_stops_subsequent_invocations)",
+          "ERROR: test_timeout_rate_limit_and_budget_survive_restart (test_v6_mission25.ProspectiveTests.test_timeout_rate_limit_and_budget_survive_restart)",
+          "ERROR: test_consistent_cpi_copy_preserves_reservation_and_first_seen (test_v6_mission26.QuantitativeTests.test_consistent_cpi_copy_preserves_reservation_and_first_seen)",
+          "ERROR: test_worker_ipc_accepts_response_after_old_30_second_cutoff (test_v6_mission27.SupervisorTests.test_worker_ipc_accepts_response_after_old_30_second_cutoff)",
+          "FAIL: test_interruption_between_artifact_and_checkpoint_uses_cache (test_v6_mission21.SessionTests.test_interruption_between_artifact_and_checkpoint_uses_cache)",
+          "FAIL: test_mock_routes_and_shared_budget (test_v6_mission21.SessionTests.test_mock_routes_and_shared_budget)",
+          "FAIL: test_mock_transient_failure_uses_only_approved_fallback (test_v6_mission21.SessionTests.test_mock_transient_failure_uses_only_approved_fallback)",
+          "FAIL: test_resume_multiple_boundaries_without_duplicate_execution (test_v6_mission21.SessionTests.test_resume_multiple_boundaries_without_duplicate_execution)",
+          "FAIL: test_three_cycles_and_development_provenance (test_v6_mission21.SessionTests.test_three_cycles_and_development_provenance)",
+          "FAIL: test_aligned_checkpoint_after_replay_resumes_from_verified_cache (test_v6_mission22.EvidenceTests.test_aligned_checkpoint_after_replay_resumes_from_verified_cache)",
+          "FAIL: test_configured_budget_stops_before_next_attempt (test_v6_mission22.EvidenceTests.test_configured_budget_stops_before_next_attempt)",
+          "FAIL: test_profile_responses_change_selection_and_invalid_never_runs (test_v6_mission22.EvidenceTests.test_profile_responses_change_selection_and_invalid_never_runs)",
+          "FAIL: test_capture_hash_mismatch_fails_closed (test_v6_mission23.CaptureTests.test_capture_hash_mismatch_fails_closed)",
+          "FAIL: test_aligned_macroanalyst_uses_only_known_synthetic_revisions (test_v6_mission24.EconomicEventsTests.test_aligned_macroanalyst_uses_only_known_synthetic_revisions)"
+        ],
+        "skip_reasons": [
+          {
+            "test": "test_control_and_round_trip (test_v6_mission01.EngineTests.test_control_and_round_trip)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_late_signal_is_not_filled (test_v6_mission01.EngineTests.test_late_signal_is_not_filled)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_risk_denies_entry_without_fill (test_v6_mission01.EngineTests.test_risk_denies_entry_without_fill)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_stop_gaps_fill_on_later_bid_and_remain_halted (test_v6_mission01.EngineTests.test_stop_gaps_fill_on_later_bid_and_remain_halted)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_widened_spread_denies_entry (test_v6_mission01.EngineTests.test_widened_spread_denies_entry)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_quote_observer_error_fails_closed (test_v6_mission03.Rc10Tests.test_quote_observer_error_fails_closed)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_recover_after_durable_fill_and_detect_mismatch (test_v6_mission03.Rc10Tests.test_recover_after_durable_fill_and_detect_mismatch)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_s2_risk_denial (test_v6_mission03.Rc10Tests.test_s2_risk_denial)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_split_sensitivity_and_replay (test_v6_mission04.HistoricalTests.test_split_sensitivity_and_replay)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_six_decimal_fill_and_native_accounting (test_v6_mission07.PrecisionTests.test_six_decimal_fill_and_native_accounting)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_future_forecast_resolution_is_rejected_even_if_resealed (test_v6_mission22.EvidenceTests.test_future_forecast_resolution_is_rejected_even_if_resealed)",
+            "reason": "locally verified Chronos evidence artifact unavailable"
+          },
+          {
+            "test": "test_official_revision_matches_and_restarts (test_v6_mission24.EconomicEventsTests.test_official_revision_matches_and_restarts)",
+            "reason": "official workbook capture unavailable"
+          },
+          {
+            "test": "test_reopen_deduplicate_and_keep_risk_denial (test_v6_research.ResearchReplayTests.test_reopen_deduplicate_and_keep_risk_denial)",
+            "reason": "optional engine unavailable"
+          }
+        ]
+      },
+      {
+        "url": "https://github.com/muhammadfahrulazwar/azworxquant-ci/actions/runs/48197912442/job/147942435450",
+        "os": "Windows",
+        "python": "3.13",
+        "lane": "browser-and-reference-parity",
+        "tests_run": 346,
+        "passed": 312,
+        "skipped": 13,
+        "failures": 10,
+        "errors": 11,
+        "diagnostics": [
+          "ERROR: test_gateway_uses_real_loopback_mock_http_endpoint (test_v6_mission22.EvidenceTests.test_gateway_uses_real_loopback_mock_http_endpoint)",
+          "ERROR: test_configured_external_council_end_to_end_and_failures (test_v6_mission22b.Mission22BTests.test_configured_external_council_end_to_end_and_failures)",
+          "ERROR: test_calendar_unavailable_preserves_verified_series_without_retry (test_v6_mission23.CaptureTests.test_calendar_unavailable_preserves_verified_series_without_retry)",
+          "ERROR: test_public_macro_preview_and_synthetic_council_isolation (test_v6_mission23.CaptureTests.test_public_macro_preview_and_synthetic_council_isolation)",
+          "ERROR: test_revisions_preserve_original_and_missing_values_remain_explicit (test_v6_mission23.CaptureTests.test_revisions_preserve_original_and_missing_values_remain_explicit)",
+          "ERROR: test_series_identity_units_restart_and_knowledge_boundary (test_v6_mission23.CaptureTests.test_series_identity_units_restart_and_knowledge_boundary)",
+          "ERROR: test_early_and_restart_keep_first_success (test_v6_mission25.ProspectiveTests.test_early_and_restart_keep_first_success)",
+          "ERROR: test_rate_limit_stops_subsequent_invocations (test_v6_mission25.ProspectiveTests.test_rate_limit_stops_subsequent_invocations)",
+          "ERROR: test_timeout_rate_limit_and_budget_survive_restart (test_v6_mission25.ProspectiveTests.test_timeout_rate_limit_and_budget_survive_restart)",
+          "ERROR: test_consistent_cpi_copy_preserves_reservation_and_first_seen (test_v6_mission26.QuantitativeTests.test_consistent_cpi_copy_preserves_reservation_and_first_seen)",
+          "ERROR: test_worker_ipc_accepts_response_after_old_30_second_cutoff (test_v6_mission27.SupervisorTests.test_worker_ipc_accepts_response_after_old_30_second_cutoff)",
+          "FAIL: test_interruption_between_artifact_and_checkpoint_uses_cache (test_v6_mission21.SessionTests.test_interruption_between_artifact_and_checkpoint_uses_cache)",
+          "FAIL: test_mock_routes_and_shared_budget (test_v6_mission21.SessionTests.test_mock_routes_and_shared_budget)",
+          "FAIL: test_mock_transient_failure_uses_only_approved_fallback (test_v6_mission21.SessionTests.test_mock_transient_failure_uses_only_approved_fallback)",
+          "FAIL: test_resume_multiple_boundaries_without_duplicate_execution (test_v6_mission21.SessionTests.test_resume_multiple_boundaries_without_duplicate_execution)",
+          "FAIL: test_three_cycles_and_development_provenance (test_v6_mission21.SessionTests.test_three_cycles_and_development_provenance)",
+          "FAIL: test_aligned_checkpoint_after_replay_resumes_from_verified_cache (test_v6_mission22.EvidenceTests.test_aligned_checkpoint_after_replay_resumes_from_verified_cache)",
+          "FAIL: test_configured_budget_stops_before_next_attempt (test_v6_mission22.EvidenceTests.test_configured_budget_stops_before_next_attempt)",
+          "FAIL: test_profile_responses_change_selection_and_invalid_never_runs (test_v6_mission22.EvidenceTests.test_profile_responses_change_selection_and_invalid_never_runs)",
+          "FAIL: test_capture_hash_mismatch_fails_closed (test_v6_mission23.CaptureTests.test_capture_hash_mismatch_fails_closed)",
+          "FAIL: test_aligned_macroanalyst_uses_only_known_synthetic_revisions (test_v6_mission24.EconomicEventsTests.test_aligned_macroanalyst_uses_only_known_synthetic_revisions)"
+        ],
+        "skip_reasons": [
+          {
+            "test": "test_control_and_round_trip (test_v6_mission01.EngineTests.test_control_and_round_trip)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_late_signal_is_not_filled (test_v6_mission01.EngineTests.test_late_signal_is_not_filled)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_risk_denies_entry_without_fill (test_v6_mission01.EngineTests.test_risk_denies_entry_without_fill)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_stop_gaps_fill_on_later_bid_and_remain_halted (test_v6_mission01.EngineTests.test_stop_gaps_fill_on_later_bid_and_remain_halted)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_widened_spread_denies_entry (test_v6_mission01.EngineTests.test_widened_spread_denies_entry)",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_quote_observer_error_fails_closed (test_v6_mission03.Rc10Tests.test_quote_observer_error_fails_closed)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_recover_after_durable_fill_and_detect_mismatch (test_v6_mission03.Rc10Tests.test_recover_after_durable_fill_and_detect_mismatch)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_s2_risk_denial (test_v6_mission03.Rc10Tests.test_s2_risk_denial)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_split_sensitivity_and_replay (test_v6_mission04.HistoricalTests.test_split_sensitivity_and_replay)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_six_decimal_fill_and_native_accounting (test_v6_mission07.PrecisionTests.test_six_decimal_fill_and_native_accounting)",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_future_forecast_resolution_is_rejected_even_if_resealed (test_v6_mission22.EvidenceTests.test_future_forecast_resolution_is_rejected_even_if_resealed)",
+            "reason": "locally verified Chronos evidence artifact unavailable"
+          },
+          {
+            "test": "test_official_revision_matches_and_restarts (test_v6_mission24.EconomicEventsTests.test_official_revision_matches_and_restarts)",
+            "reason": "official workbook capture unavailable"
+          },
+          {
+            "test": "test_reopen_deduplicate_and_keep_risk_denial (test_v6_research.ResearchReplayTests.test_reopen_deduplicate_and_keep_risk_denial)",
+            "reason": "optional engine unavailable"
+          }
+        ]
+      }
+    ]
+  },
+  "windows_findings": {
+    "observed": "The Windows baseline logs show RUNNER~1 temporary paths and safe_file rejection in macro and broker IPC tracebacks. Other failures include failed cache reuse, stopped cycles and missing stages.",
+    "hypothesis": "Windows short-name expansion changed the spelling of the root before the former literal path comparison.",
+    "native_verification_for_repair": "pending"
+  },
+  "cloud": {
+    "platform": "Linux x86-64",
+    "python": [
+      "3.12.14",
+      "3.13.5"
+    ],
+    "required_browser": "Playwright Chromium",
+    "run_metadata": {
+      "mandatory_terminal_without_packages": "Expected failure verified on both interpreters",
+      "mandatory_browser_recheck": {
+        "tests": 22,
+        "passed": 22,
+        "per_interpreter": true
+      },
+      "targeted_path_checks": {
+        "passed": 2,
+        "windows_only_skips": 1,
+        "per_interpreter": true
+      },
+      "dependency_install": {
+        "require_hashes": true,
+        "pip_check": "passed on both interpreters",
+        "osv_query_count_per_interpreter": 24
+      },
+      "synthetic_parity": {
+        "analytics": "passed on both interpreters",
+        "cash_and_signal": "passed on both interpreters"
+      },
+      "windows_wheels": {
+        "platform": "win_amd64",
+        "hash_verified_downloads_per_python": 24,
+        "executed_on_windows": false
+      },
+      "sanitized_failure_diagnostic_fixture": "passed"
+    },
+    "suites": [
+      {
+        "python": "3.12.14",
+        "lane": "foundation",
+        "tests_run": 349,
+        "passed": 297,
+        "skipped": 52,
+        "failures": 0,
+        "errors": 0
+      },
+      {
+        "python": "3.12.14",
+        "lane": "browser-and-reference-parity",
+        "tests_run": 349,
+        "passed": 333,
+        "skipped": 16,
+        "failures": 0,
+        "errors": 0
+      },
+      {
+        "python": "3.13.5",
+        "lane": "foundation",
+        "tests_run": 349,
+        "passed": 297,
+        "skipped": 52,
+        "failures": 0,
+        "errors": 0
+      },
+      {
+        "python": "3.13.5",
+        "lane": "browser-and-reference-parity",
+        "tests_run": 349,
+        "passed": 333,
+        "skipped": 16,
+        "failures": 0,
+        "errors": 0
+      }
+    ]
+  },
+  "snapshot": {
+    "sha256": "e2ce16a449e1faf8c4a4b354f3be094e8e0398508574b79bcdf7ce60c3076399",
+    "zip_file": "azworxquant-ci.zip",
+    "independent_builds": 2,
+    "byte_identical": true,
+    "files": 162,
+    "verified_snapshot_hashes": 161,
+    "publication_diff": {
+      "modified": 9,
+      "added": 1,
+      "removed": 0,
+      "existing_mode_changes": 0,
+      "reviewed_full_diff": true,
+      "file": "publication.diff"
+    },
+    "scan_results": {
+      "staged_privacy_findings": 0,
+      "tracked_candidate_privacy_findings": 0,
+      "actionlint": {
+        "version": "1.7.12",
+        "passed": true
+      },
+      "gitleaks": {
+        "version": "8.30.1",
+        "redaction_percent": 100,
+        "findings": 0
+      },
+      "trufflehog": {
+        "version": "3.100.1",
+        "external_verification": false,
+        "updates": false,
+        "findings": 0
+      }
+    },
+    "third_party_attribution_and_license_match_public_baseline": true,
+    "proposed_commit_identity": "AzworxQuant CI <ci@example.invalid>",
+    "extracted_regressions": [
+      {
+        "lane": "foundation",
+        "python": "3.12.14",
+        "tests_run": 349,
+        "passed": 297,
+        "skipped": 52,
+        "failures": 0,
+        "errors": 0,
+        "skip_reasons": [
+          {
+            "test": "test_archive_resume.ResumeTests.test_archive_parquet_restart_and_interrupted_manifest",
+            "reason": "DuckDB candidate not installed"
+          },
+          {
+            "test": "test_market_data.MarketTests.test_dataset_candidate",
+            "reason": "DuckDB candidate not installed"
+          },
+          {
+            "test": "test_market_data.MarketTests.test_websocket_candidate_import",
+            "reason": "websockets candidate not installed"
+          },
+          {
+            "test": "test_v6_mission01.EngineTests.test_control_and_round_trip",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_v6_mission01.EngineTests.test_late_signal_is_not_filled",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_v6_mission01.EngineTests.test_risk_denies_entry_without_fill",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_v6_mission01.EngineTests.test_stop_gaps_fill_on_later_bid_and_remain_halted",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_v6_mission01.EngineTests.test_widened_spread_denies_entry",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_v6_mission03.Rc10Tests.test_quote_observer_error_fails_closed",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_v6_mission03.Rc10Tests.test_recover_after_durable_fill_and_detect_mismatch",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_v6_mission03.Rc10Tests.test_s2_risk_denial",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_v6_mission04.HistoricalTests.test_split_sensitivity_and_replay",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_v6_mission07.PrecisionTests.test_six_decimal_fill_and_native_accounting",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_v6_mission08.TestMission08Learning.test_optional_intelligence_dependencies",
+            "reason": "optional intelligence dependencies not installed (set AQ_REQUIRE_INTELLIGENCE=1 to enforce)"
+          },
+          {
+            "test": "test_v6_mission09.TestMission09Runtime.test_unified_fixture_pipeline_and_mandatory_browser_rendering",
+            "reason": "playwright not installed (set AQ_REQUIRE_BROWSER=1 to enforce)"
+          },
+          {
+            "test": "test_v6_mission14.TestMission14.test_dashboard_renders_per_role_ai_opinions_and_launcher_script_exists",
+            "reason": "playwright not installed"
+          },
+          {
+            "test": "test_v6_mission14_pilot.DashboardGateBrowserTests.test_admission_gate_table_renders_in_real_browser",
+            "reason": "playwright not installed"
+          },
+          {
+            "test": "test_v6_mission15.GatewayBrowserTests.test_gateway_dashboard",
+            "reason": "verified chart bundle and license required"
+          },
+          {
+            "test": "test_v6_mission16.ForecastBrowserTests.test_forecasting_lab_in_chromium",
+            "reason": "verified chart assets required"
+          },
+          {
+            "test": "test_v6_mission17.AnalyticsBrowserTests.test_actual_benchmark_dashboard",
+            "reason": "verified chart bundle and license required"
+          },
+          {
+            "test": "test_v6_mission17.OptionalAnalytics.test_causal_gap_and_fixture_bars_match_existing_aggregator",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_v6_mission17.OptionalAnalytics.test_duckdb_native_lock_blocks_remote_and_unapproved_local_paths",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_v6_mission17.OptionalAnalytics.test_parquet_immutable_round_trip_and_partition_parity",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_v6_mission17.OptionalAnalytics.test_runtime_and_all_three_reference_strategies_preserve_semantics",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_v6_mission17.OptionalAnalytics.test_sealed_development_evidence_and_forecast_bridge",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_v6_mission17.OptionalAnalytics.test_validation_polars_matches_rejected_and_out_of_order_rows",
+            "reason": "hash-pinned analytical dependencies unavailable"
+          },
+          {
+            "test": "test_v6_mission18.TerminalAPITests.test_auth_origin_host_contract_and_provider_redaction",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_v6_mission18.TerminalAPITests.test_real_worker_and_integrity_fail_closed",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_v6_mission18.TerminalBrowserTests.test_real_terminal_navigation_jobs_and_charts",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_v6_mission18.TerminalCoreTests.test_artifact_accepts_windows_case_and_temp_spelling",
+            "reason": "Windows path spelling requires Windows"
+          },
+          {
+            "test": "test_v6_mission19.MacroBrowserTests.test_macro_navigation_charts_and_responsive_screenshots",
+            "reason": "Playwright and verified chart assets required"
+          },
+          {
+            "test": "test_v6_mission19.MacroTerminalAPITests.test_typed_authorized_api_and_historical_gates",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_v6_mission19.MacroTerminalAPITests.test_worker_council_persists_seven_roles_and_synthetic_macro",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_v6_mission20.StrategyAPITests.test_authenticated_worker_and_legacy_routes",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_v6_mission20.StrategyBrowserTests.test_strategy_lab_real_batch_and_mobile_charts",
+            "reason": "Playwright and verified chart assets required"
+          },
+          {
+            "test": "test_v6_mission21.TerminalTests.test_authenticated_orchestrator_api",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_v6_mission21.TerminalTests.test_browser_completed_and_safely_stopped",
+            "reason": "Playwright and chart assets required"
+          },
+          {
+            "test": "test_v6_mission22.BrowserTests.test_terminal_runs_aligned_research_and_reuses_verified_memory",
+            "reason": "Playwright and verified chart assets required"
+          },
+          {
+            "test": "test_v6_mission22.EvidenceTests.test_future_forecast_resolution_is_rejected_even_if_resealed",
+            "reason": "locally verified Chronos evidence artifact unavailable"
+          },
+          {
+            "test": "test_v6_mission22b.Mission22BTests.test_fresh_launch_save_connect_and_research_job",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_v6_mission22b.Mission22BTests.test_provider_settings_edge_ui",
+            "reason": "Microsoft Edge provider settings scenario requires Windows"
+          },
+          {
+            "test": "test_v6_mission22b.Mission22BTests.test_stage_b_smoke_launcher_offline",
+            "reason": "Windows PowerShell launcher test requires Windows"
+          },
+          {
+            "test": "test_v6_mission22b.Mission22BTests.test_terminal_secret_endpoint_and_security_status",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_v6_mission23.PublicTerminalTests.test_authenticated_observed_api_keeps_synthetic_summary_separate",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_v6_mission23.PublicTerminalTests.test_bls_observed_desktop_and_mobile",
+            "reason": "browser assets unavailable"
+          },
+          {
+            "test": "test_v6_mission24.EconomicEventsTests.test_authenticated_api_and_responsive_event_workflow",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_v6_mission24.EconomicEventsTests.test_official_revision_matches_and_restarts",
+            "reason": "official workbook capture unavailable"
+          },
+          {
+            "test": "test_v6_mission25.TerminalTests.test_authenticated_market_and_responsive_chart",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_v6_mission26.BrowserTests.test_benchmarks_in_existing_terminal_pages",
+            "reason": "browser assets unavailable"
+          },
+          {
+            "test": "test_v6_mission27.BrowserTests.test_complete_supervisor_backed_mock_cycle",
+            "reason": "browser or Terminal dependencies unavailable"
+          },
+          {
+            "test": "test_v6_mission27.SupervisorTests.test_session_deadline_and_cancellation_do_not_wait_for_late_provider",
+            "reason": "optional terminal dependencies unavailable"
+          },
+          {
+            "test": "test_v6_research.ResearchReplayTests.test_reopen_deduplicate_and_keep_risk_denial",
+            "reason": "optional engine unavailable"
+          }
+        ],
+        "job_summary_verified": true
+      },
+      {
+        "lane": "browser-and-reference-parity",
+        "python": "3.13.5",
+        "tests_run": 349,
+        "passed": 333,
+        "skipped": 16,
+        "failures": 0,
+        "errors": 0,
+        "skip_reasons": [
+          {
+            "test": "test_v6_mission01.EngineTests.test_control_and_round_trip",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_v6_mission01.EngineTests.test_late_signal_is_not_filled",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_v6_mission01.EngineTests.test_risk_denies_entry_without_fill",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_v6_mission01.EngineTests.test_stop_gaps_fill_on_later_bid_and_remain_halted",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_v6_mission01.EngineTests.test_widened_spread_denies_entry",
+            "reason": "isolated NautilusTrader candidate not installed"
+          },
+          {
+            "test": "test_v6_mission03.Rc10Tests.test_quote_observer_error_fails_closed",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_v6_mission03.Rc10Tests.test_recover_after_durable_fill_and_detect_mismatch",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_v6_mission03.Rc10Tests.test_s2_risk_denial",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_v6_mission04.HistoricalTests.test_split_sensitivity_and_replay",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_v6_mission07.PrecisionTests.test_six_decimal_fill_and_native_accounting",
+            "reason": "isolated RC10 environment required"
+          },
+          {
+            "test": "test_v6_mission18.TerminalCoreTests.test_artifact_accepts_windows_case_and_temp_spelling",
+            "reason": "Windows path spelling requires Windows"
+          },
+          {
+            "test": "test_v6_mission22.EvidenceTests.test_future_forecast_resolution_is_rejected_even_if_resealed",
+            "reason": "locally verified Chronos evidence artifact unavailable"
+          },
+          {
+            "test": "test_v6_mission22b.Mission22BTests.test_provider_settings_edge_ui",
+            "reason": "Microsoft Edge provider settings scenario requires Windows"
+          },
+          {
+            "test": "test_v6_mission22b.Mission22BTests.test_stage_b_smoke_launcher_offline",
+            "reason": "Windows PowerShell launcher test requires Windows"
+          },
+          {
+            "test": "test_v6_mission24.EconomicEventsTests.test_official_revision_matches_and_restarts",
+            "reason": "official workbook capture unavailable"
+          },
+          {
+            "test": "test_v6_research.ResearchReplayTests.test_reopen_deduplicate_and_keep_risk_denial",
+            "reason": "optional engine unavailable"
+          }
+        ],
+        "job_summary_verified": true
+      }
+    ]
+  },
+  "acceptance": {
+    "snapshot_owner_approval": "pending",
+    "candidate_publication": "pending",
+    "repaired_hosted_matrix": "pending",
+    "real_windows_and_edge": "pending",
+    "mission_27b_real_provider": "pending"
+  }
+}

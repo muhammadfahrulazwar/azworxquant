@@ -1,5 +1,11 @@
 # Changelog
 
+## V6.1 Mission 27F
+
+- Kept Foundation dependency-free and made the selected browser mandatory in Browser and Parity lanes.
+- Canonicalized terminal artifact roots with link and traversal checks. Added per-test skip summaries and sanitized test outcomes to hosted CI.
+- Verified the Linux matrix and prepared a reproducible snapshot for approval. Hosted Windows and Edge verification is pending.
+
 ## V6.1 Mission 27D
 
 - Prepared a separate, reviewed synthetic CI snapshot for standard Linux and Windows runners without adding a project-wide license.
