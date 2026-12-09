@@ -40,6 +40,7 @@ class EngineConfig:
     slippage_bps: Decimal = Decimal("2")  # 0.02%
     max_drawdown_pct: Decimal = Decimal("15.0")
     max_position_pct: Decimal = Decimal("25.0")
+    max_aggregate_exposure_pct: Decimal = Decimal("100.0")
     operating_mode: OperatingMode = "manual"
     allow_short: bool = True
 
@@ -249,6 +250,10 @@ class PaperTradingEngine:
         take_profit: Decimal | None = None,
         client_order_id: str,
     ) -> dict[str, Any]:
+        if not price.is_finite() or price <= 0:
+            return {"status": "rejected", "reason": "Price must be a finite positive number"}
+        if not qty.is_finite() or qty <= 0:
+            return {"status": "rejected", "reason": "Quantity must be a finite positive number"}
         fill_price = _q(self._apply_slippage(price, side), "0.0001")
         notional = fill_price * qty
         fee = self._calc_fee(notional)
@@ -274,15 +279,35 @@ class PaperTradingEngine:
                 else:
                     pnl = (entry - fill_price) * close_qty - fee
                 cash = cash + _q(pnl)
-                conn.execute(
-                    "UPDATE positions SET status='CLOSED', current_price=?, realized_pnl=?, closed_utc=? WHERE position_id=?",
-                    (str(fill_price), str(_q(pnl)), now, open_pos["position_id"]),
-                )
+                if close_qty < pos_qty:
+                    rem_qty = pos_qty - close_qty
+                    prev_realized = Decimal(open_pos["realized_pnl"] or "0")
+                    conn.execute(
+                        "UPDATE positions SET qty=?, current_price=?, realized_pnl=? WHERE position_id=?",
+                        (str(rem_qty), str(fill_price), str(_q(prev_realized + pnl)), open_pos["position_id"]),
+                    )
+                else:
+                    prev_realized = Decimal(open_pos["realized_pnl"] or "0")
+                    conn.execute(
+                        "UPDATE positions SET status='CLOSED', current_price=?, realized_pnl=?, closed_utc=? WHERE position_id=?",
+                        (str(fill_price), str(_q(prev_realized + pnl)), now, open_pos["position_id"]),
+                    )
             else:
                 if side == "SELL" and not self.config.allow_short:
                     return {"status": "rejected", "reason": "Short selling disabled"}
-                if notional > cash * (self.config.max_position_pct / Decimal("100")) * Decimal("4"):
-                    return {"status": "rejected", "reason": "Position size exceeds risk limit"}
+                if notional + fee > cash:
+                    return {"status": "rejected", "reason": "Insufficient available balance"}
+                if notional > cash * (self.config.max_position_pct / Decimal("100")):
+                    return {"status": "rejected", "reason": "Position size exceeds max_position_pct risk limit"}
+                open_rows = conn.execute("SELECT qty, current_price, entry_price FROM positions WHERE status='OPEN'").fetchall()
+                existing_exposure = sum(
+                    Decimal(r["qty"]) * Decimal(r["current_price"] or r["entry_price"]) for r in open_rows
+                )
+                if existing_exposure + notional > cash * (self.config.max_aggregate_exposure_pct / Decimal("100")):
+                    return {"status": "rejected", "reason": "Aggregate exposure exceeds max_aggregate_exposure_pct limit"}
+                latest_curve = conn.execute("SELECT drawdown_pct FROM equity_curve ORDER BY rowid DESC LIMIT 1").fetchone()
+                if latest_curve is not None and Decimal(latest_curve["drawdown_pct"]) >= self.config.max_drawdown_pct:
+                    return {"status": "rejected", "reason": "Maximum drawdown limit reached"}
                 cash = cash - fee
                 pos_id = uuid4().hex[:16]
                 conn.execute(
@@ -359,6 +384,48 @@ class PaperTradingEngine:
             conn.execute("UPDATE orders SET status='CANCELLED' WHERE status='PENDING_APPROVAL'")
             conn.execute("UPDATE account_state SET emergency_stopped=1, operating_mode='manual', updated_utc=? WHERE id=1", (now,))
         return self.get_summary()
+
+    def clear_emergency_stop(self) -> dict[str, Any]:
+        now = _utc_now()
+        with self._connect() as conn:
+            conn.execute("UPDATE account_state SET emergency_stopped=0, updated_utc=? WHERE id=1", (now,))
+        return self.get_summary()
+
+    def check_protective_exits(self, symbol: str, current_price: Decimal) -> list[dict[str, Any]]:
+        """Check open positions for stop_loss or take_profit triggers and execute protective exits."""
+        triggered: list[dict[str, Any]] = []
+        with self._connect() as conn:
+            open_rows = conn.execute(
+                "SELECT * FROM positions WHERE symbol=? AND status='OPEN'",
+                (symbol,),
+            ).fetchall()
+        for p in open_rows:
+            sl = Decimal(p["stop_loss"]) if p["stop_loss"] else None
+            tp = Decimal(p["take_profit"]) if p["take_profit"] else None
+            exit_reason = None
+            if p["side"] == "BUY":
+                if sl is not None and current_price <= sl:
+                    exit_reason = f"Stop loss triggered at {current_price} <= {sl}"
+                elif tp is not None and current_price >= tp:
+                    exit_reason = f"Take profit triggered at {current_price} >= {tp}"
+            else:
+                if sl is not None and current_price >= sl:
+                    exit_reason = f"Stop loss triggered at {current_price} >= {sl}"
+                elif tp is not None and current_price <= tp:
+                    exit_reason = f"Take profit triggered at {current_price} <= {tp}"
+            if exit_reason:
+                close_side: Side = "SELL" if p["side"] == "BUY" else "BUY"
+                res = self._execute_order(
+                    symbol=symbol,
+                    side=close_side,
+                    price=current_price,
+                    qty=Decimal(p["qty"]),
+                    strategy=p["strategy"],
+                    reason=exit_reason,
+                    client_order_id=f"sltp-{p['position_id']}-{uuid4().hex[:8]}",
+                )
+                triggered.append({"position_id": p["position_id"], "reason": exit_reason, "result": res})
+        return triggered
 
     def get_summary(self) -> dict[str, Any]:
         with self._connect() as conn:

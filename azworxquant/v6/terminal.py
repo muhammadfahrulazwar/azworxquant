@@ -237,7 +237,7 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
             return error(401, "invalid_launch_token")
         bootstrap_token = None
         response = JSONResponse({"status": "authenticated"})
-        response.set_cookie(COOKIENAME, session, httponly=True, samesite="strict", path="/api/v1", max_age=14400)
+        response.set_cookie(COOKIENAME, session, httponly=True, samesite="strict", path="/api", max_age=14400)
         return response
 
     @app.get("/", include_in_schema=False)
@@ -568,7 +568,7 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
     mount_orchestrator(app, workspace)
     from azworxquant.v6.terminal_trading import mount_trading
 
-    mount_trading(app, workspace)
+    mount_trading(app, workspace, session_secrets=session_secrets)
     return app
 
 

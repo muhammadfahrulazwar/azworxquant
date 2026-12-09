@@ -51,7 +51,7 @@ class PaperTradingEngineTests(unittest.TestCase):
                 symbol="XAU/USD",
                 decision="BUY",
                 price=Decimal("2650.00"),
-                qty=Decimal("1.0"),
+                qty=Decimal("0.5"),
                 reason="Manual signal",
             )
             self.assertEqual(res_manual["status"], "signal_only")
@@ -62,7 +62,7 @@ class PaperTradingEngineTests(unittest.TestCase):
                 symbol="XAU/USD",
                 decision="BUY",
                 price=Decimal("2650.00"),
-                qty=Decimal("1.0"),
+                qty=Decimal("0.5"),
                 reason="Semi-auto intent",
                 client_order_id="cid-semi-1",
             )
@@ -75,7 +75,7 @@ class PaperTradingEngineTests(unittest.TestCase):
                 symbol="XAU/USD",
                 decision="BUY",
                 price=Decimal("2650.00"),
-                qty=Decimal("1.0"),
+                qty=Decimal("0.5"),
                 client_order_id="cid-semi-1",
             )
             self.assertEqual(res_dup["status"], "duplicate_ignored")
@@ -86,7 +86,7 @@ class PaperTradingEngineTests(unittest.TestCase):
                 symbol="XAU/USD",
                 decision="SELL",
                 price=Decimal("2660.00"),
-                qty=Decimal("1.0"),
+                qty=Decimal("0.5"),
                 reason="Take profit",
             )
             self.assertEqual(res_close["status"], "filled")
