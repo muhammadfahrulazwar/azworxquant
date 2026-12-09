@@ -20,6 +20,9 @@ from azworxquant.v6.trading_gateway import (
     MT5Connector,
     PaperConnector,
     SolanaRPCConnector,
+    SyntheticMarketAdapter,
+    fetch_ccxt_public_quote,
+    fetch_mt5_demo_quote,
 )
 
 
@@ -67,6 +70,7 @@ class RunnerStartRequest(_StrictModel):
     symbol: str = Field(default="XAU/USD", min_length=1, max_length=32)
     strategy: str = Field(default="S2", min_length=1, max_length=32)
     qty: str = Field(default="0.5", min_length=1, max_length=32)
+    feed_source: Literal["synthetic", "ccxt", "mt5"] = "synthetic"
 
 
 class SettingsUpdate(_StrictModel):
@@ -297,6 +301,7 @@ def mount_trading(
             return JSONResponse({"status": "unavailable", "error": "broker_not_configured"})
         res = request_ai_trading_decision(
             broker=broker,
+            work_dir=workspace / "trading_ai_work",
             symbol=body.symbol,
             price=body.price,
             market_summary={
@@ -307,29 +312,38 @@ def mount_trading(
         )
         return JSONResponse(res)
 
-    # Deterministic synthetic observation provider for offline autonomous runner
-    _tick_counter = {"n": 0}
+    synthetic_adapter = SyntheticMarketAdapter()
+    selected_feed = {"source": "synthetic"}
 
-    def _default_price_provider(symbol: str) -> dict[str, Any]:
-        _tick_counter["n"] += 1
-        n = _tick_counter["n"]
-        # Deterministic wave around 2650.00 for XAU/USD or 95000.00 for BTC/USDT
-        base = Decimal("95000.00") if "BTC" in symbol.upper() else Decimal("2650.00")
-        offset = Decimal(str(((n % 7) - 3) * 2.5))
-        return {
-            "symbol": symbol,
-            "price": str(base + offset),
-            "source": "synthetic-deterministic-fixture",
-        }
+    def _selectable_price_provider(symbol: str) -> dict[str, Any]:
+        src = selected_feed["source"]
+        s = _load_settings(settings_path)
+        if src == "ccxt":
+            return fetch_ccxt_public_quote(
+                s.get("ccxt_exchange", "binance"),
+                symbol,
+                testnet=bool(s.get("ccxt_testnet", True)),
+            )
+        if src == "mt5":
+            mt5_conn = MT5Connector(
+                login=s.get("mt5_login", ""),
+                server=s.get("mt5_server", ""),
+                password=secrets.get("mt5_password", ""),
+            )
+            return fetch_mt5_demo_quote(mt5_conn, symbol)
+        return synthetic_adapter.fetch_quote(symbol)
 
-    runner = AutonomousStrategyRunner(engine, _default_price_provider, config=RunnerConfig())
+    runner = AutonomousStrategyRunner(engine, _selectable_price_provider, config=RunnerConfig())
 
     @app.get("/api/trading/autonomous/status")
     async def autonomous_status() -> JSONResponse:
-        return JSONResponse(runner.status())
+        st = runner.status()
+        st["feed_source"] = selected_feed["source"]
+        return JSONResponse(st)
 
     @app.post("/api/trading/autonomous/start")
     async def autonomous_start(body: RunnerStartRequest) -> JSONResponse:
+        selected_feed["source"] = body.feed_source
         return JSONResponse(runner.start(symbol=body.symbol, strategy=body.strategy, qty=Decimal(body.qty)))
 
     @app.post("/api/trading/autonomous/pause")

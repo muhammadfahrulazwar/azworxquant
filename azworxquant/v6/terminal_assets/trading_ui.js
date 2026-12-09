@@ -32,9 +32,11 @@
   async function renderTradingTerminal(container) {
     container.innerHTML = "<p class='message'>Loading Trading Workstation…</p>";
     try {
-      const [summary, connData] = await Promise.all([
+      const [summary, connData, autoStatus, aiStatus] = await Promise.all([
         api("/api/trading/summary"),
         api("/api/trading/connectors"),
+        api("/api/trading/autonomous/status"),
+        api("/api/trading/ai-status"),
       ]);
 
       const modeBadge = el("span", {
@@ -61,7 +63,7 @@
         text: "EMERGENCY STOP",
         style: "background:#dc2626;color:#fff;border:none;padding:8px 14px;border-radius:6px;font-weight:700;cursor:pointer;",
         onclick: async () => {
-          await api("/api/trading/emergency-stop", { method: "POST" });
+          await api("/api/trading/emergency-stop", { method: "POST", body: "{}" });
           renderTradingTerminal(container);
         },
       });
@@ -102,7 +104,7 @@
       // Quick Signal / Order Execution bar
       const symInput = el("input", { value: "XAU/USD", style: "padding:6px;width:100px;" });
       const priceInput = el("input", { value: "2650.00", style: "padding:6px;width:100px;" });
-      const qtyInput = el("input", { value: "1.0", style: "padding:6px;width:80px;" });
+      const qtyInput = el("input", { value: "0.5", style: "padding:6px;width:80px;" });
       const buyBtn = el("button", {
         text: "BUY",
         style: "background:#16a34a;color:#fff;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;",
@@ -216,6 +218,137 @@
         el("tbody", {}, orderRows),
       ]);
 
+      const clearStopBtn = summary.emergency_stopped
+        ? el("button", {
+            id: "aq-clear-stop-btn",
+            text: "Clear Emergency Stop",
+            style: "background:#f59e0b;color:#111;border:none;padding:8px 14px;border-radius:6px;font-weight:700;cursor:pointer;",
+            onclick: async () => {
+              await api("/api/trading/emergency-stop/clear", { method: "POST", body: "{}" });
+              renderTradingTerminal(container);
+            },
+          })
+        : null;
+
+      const feedSelect = el("select", { id: "aq-feed-select" }, [
+        el("option", { value: "synthetic", text: "Synthetic Deterministic Fixture" }),
+        el("option", { value: "ccxt", text: "CCXT Public/Testnet Ticker" }),
+        el("option", { value: "mt5", text: "MT5 Local Demo Tick" }),
+      ]);
+      feedSelect.value = autoStatus.feed_source || "synthetic";
+
+      const autoBar = el("div", {
+        style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0;padding:12px;border:1px solid #334155;border-radius:8px;",
+      }, [
+        el("strong", { text: `Autonomous Runner (${autoStatus.state.toUpperCase()} | Ticks: ${autoStatus.ticks_processed}):` }),
+        feedSelect,
+        el("button", {
+          id: "aq-auto-start",
+          text: "Start Runner",
+          onclick: async () => {
+            await api("/api/trading/autonomous/start", {
+              method: "POST",
+              body: JSON.stringify({
+                symbol: symInput.value || "XAU/USD",
+                strategy: "S2",
+                qty: qtyInput.value || "0.5",
+                feed_source: feedSelect.value,
+              }),
+            });
+            renderTradingTerminal(container);
+          },
+        }),
+        el("button", {
+          id: "aq-auto-step",
+          text: "Step Once",
+          onclick: async () => {
+            await api("/api/trading/autonomous/step", { method: "POST", body: "{}" });
+            renderTradingTerminal(container);
+          },
+        }),
+        el("button", {
+          id: "aq-auto-pause",
+          text: "Pause",
+          onclick: async () => {
+            await api("/api/trading/autonomous/pause", { method: "POST", body: "{}" });
+            renderTradingTerminal(container);
+          },
+        }),
+        el("button", {
+          id: "aq-auto-resume",
+          text: "Resume",
+          onclick: async () => {
+            await api("/api/trading/autonomous/resume", { method: "POST", body: "{}" });
+            renderTradingTerminal(container);
+          },
+        }),
+        el("button", {
+          id: "aq-auto-stop",
+          text: "Stop Runner",
+          onclick: async () => {
+            await api("/api/trading/autonomous/stop", { method: "POST", body: "{}" });
+            renderTradingTerminal(container);
+          },
+        }),
+        el("span", {
+          class: "badge",
+          text: `AI Gateway: ${aiStatus.connected ? "Connected" : "Offline / Deterministic Fallback"}`,
+          style: "padding:4px 8px;border-radius:4px;background:#0f172a;color:#94a3b8;",
+        }),
+        autoStatus.last_decision
+          ? el("div", {
+              style: "width:100%;font-size:0.85rem;color:#cbd5e1;margin-top:4px;",
+              text: `Last Decision: ${autoStatus.last_decision.decision} ${autoStatus.last_decision.symbol} @ ${autoStatus.last_decision.price} (${autoStatus.last_decision.source}) — ${autoStatus.last_decision.reason} [Execution: ${autoStatus.last_decision.execution ? autoStatus.last_decision.execution.status : "hold"}]`,
+            })
+          : null,
+      ].filter(Boolean));
+
+      const posRows = (summary.open_positions || []).map((p) =>
+        el("tr", {}, [
+          el("td", { text: p.symbol }),
+          el("td", { text: p.side }),
+          el("td", { text: p.qty }),
+          el("td", { text: p.entry_price }),
+          el("td", { text: p.current_price }),
+          el("td", { text: p.unrealized_pnl || "0.00" }),
+          el("td", {}, [
+            el("button", {
+              text: "Close Position",
+              onclick: async () => {
+                const closeSide = p.side === "BUY" ? "SELL" : "BUY";
+                await api("/api/trading/signal", {
+                  method: "POST",
+                  body: JSON.stringify({
+                    symbol: p.symbol,
+                    decision: closeSide,
+                    price: p.current_price,
+                    qty: p.qty,
+                    strategy: p.strategy || "S2",
+                    reason: "Operator close position",
+                  }),
+                });
+                renderTradingTerminal(container);
+              },
+            }),
+          ]),
+        ])
+      );
+
+      const posTable = el("table", { class: "data-table", style: "width:100%;margin:12px 0;" }, [
+        el("thead", {}, [
+          el("tr", {}, [
+            el("th", { text: "Symbol" }),
+            el("th", { text: "Side" }),
+            el("th", { text: "Qty" }),
+            el("th", { text: "Entry" }),
+            el("th", { text: "Current" }),
+            el("th", { text: "Unrealized PnL" }),
+            el("th", { text: "Action" }),
+          ]),
+        ]),
+        el("tbody", {}, posRows.length ? posRows : [el("tr", {}, [el("td", { colspan: "7", text: "No open positions" })])]),
+      ]);
+
       container.innerHTML = "";
       container.appendChild(
         el("section", { style: "padding:16px;" }, [
@@ -225,11 +358,15 @@
               modeBadge,
               modeSelect,
               resetBtn,
+              clearStopBtn,
               stopBtn,
-            ]),
+            ].filter(Boolean)),
           ]),
           statsGrid,
+          autoBar,
           orderBar,
+          el("h3", { text: "Open Positions" }),
+          posTable,
           el("h3", { text: "Broker & Exchange Connectors" }),
           connTable,
           el("h3", { text: "Recent Orders & Intents" }),

@@ -1,18 +1,22 @@
 """Bounded, capability-aware AI strategy & trading decision advisor.
 
 All inference is routed exclusively through the authorized TerminalBroker,
-preserving provider-bound credentials, automatic routing, token limits, and
-cost accounting. Direct unverified HTTP calls are never made.
+preserving provider-bound credentials, gateway-managed routing, Path-based
+work directories, session budgets, raw response decoding, and durable SQLite
+usage accounting in jobs.sqlite.
 """
 
 from __future__ import annotations
 
 import json
+from pathlib import Path
 import re
 import time
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from azworxquant.v6.terminal_broker import accounting_history
 
 
 class AIDecisionProposal(BaseModel):
@@ -46,26 +50,58 @@ def _extract_json_block(text: str) -> dict[str, Any] | None:
         return None
 
 
+def _build_session_cfg(broker: Any, profile: Any) -> dict[str, Any]:
+    """Build complete session_cfg required by TerminalBroker.reserve."""
+    reg_limits = getattr(getattr(broker, "registry", None), "limits", None)
+    prof_limits = getattr(profile, "limits", None)
+    req_budget = min(
+        getattr(reg_limits, "requests", 7),
+        getattr(prof_limits, "requests", 7),
+    )
+    tok_budget = min(
+        getattr(reg_limits, "tokens", 4096),
+        getattr(prof_limits, "tokens", 4096),
+    )
+    cost_budget = min(
+        getattr(reg_limits, "spend_nano_usd", 0),
+        getattr(prof_limits, "spend_nano_usd", 0),
+    )
+    return {
+        "mode": "configured-external",
+        "external_authorized": True,
+        "paid_authorized": bool(getattr(broker, "paid_authorized", False)),
+        "request_budget": req_budget,
+        "provider_request_budget": getattr(prof_limits, "requests", req_budget),
+        "token_budget": tok_budget,
+        "cost_budget": cost_budget,
+    }
+
+
 def request_ai_trading_decision(
     *,
     broker: Any,
+    work_dir: Path,
     symbol: str,
     price: str,
     market_summary: dict[str, Any],
     provider_id: str | None = None,
     model: str | None = None,
     session_cfg: dict[str, Any] | None = None,
-    work: str = "trading_advisor",
-    cycle: int = 1,
+    cycle: int | None = None,
 ) -> dict[str, Any]:
     """Request a bounded structured trading decision via the authorized TerminalBroker.
 
-    Never includes credentials, account balances, or private keys in the prompt.
-    Never falls back to direct urlopen; fails closed if broker is unavailable.
+    - Requires a real Path `work_dir` (writes durable reservations to `work_dir.parent / 'jobs.sqlite'`).
+    - Decodes raw bytes returned by TerminalBroker.
+    - Uses gateway-managed routing (`profile.default_model` / `broker.routes`).
+    - Returns durable accounting history alongside the validated proposal.
     """
     if broker is None:
         return {"status": "unavailable", "error": "broker_not_configured"}
+    if not isinstance(work_dir, Path):
+        return {"status": "error", "error": "invalid_work_dir"}
 
+    work_dir.mkdir(parents=True, exist_ok=True)
     registry = getattr(broker, "registry", None)
     providers = getattr(registry, "providers", {}) if registry else {}
     if not providers:
@@ -76,7 +112,15 @@ def request_ai_trading_decision(
     if profile is None or not getattr(profile, "enabled", False):
         return {"status": "unavailable", "error": "provider_not_authorized"}
 
-    chosen_model = model or next(iter(getattr(profile, "models", {}).keys()), "azworxquant")
+    # Gateway-managed routing: prefer explicit model if in profile.models, else profile.default_model
+    profile_models = getattr(profile, "models", {}) or {}
+    if model and model in profile_models:
+        chosen_model = model
+    else:
+        chosen_model = getattr(profile, "default_model", None) or next(iter(profile_models.keys()), "")
+    if not chosen_model:
+        return {"status": "unavailable", "error": "no_authorized_model"}
+
     output_param = getattr(profile, "output_token_parameter", "max_tokens")
     max_tokens = min(512, getattr(profile, "max_output_tokens", 512))
 
@@ -110,21 +154,18 @@ def request_ai_trading_decision(
     if getattr(profile, "reasoning_effort", None) is not None:
         payload["reasoning_effort"] = profile.reasoning_effort
 
-    cfg = session_cfg if session_cfg is not None else {
-        "mode": "configured-external",
-        "external_authorized": True,
-        "paid_authorized": bool(getattr(broker, "paid_authorized", False)),
-    }
+    cfg = session_cfg if session_cfg is not None else _build_session_cfg(broker, profile)
+    call_cycle = cycle if cycle is not None else int(time.time() * 1000)
 
     t0 = time.monotonic()
     try:
-        raw_resp = broker(
+        raw_bytes = broker(
             pid,
             profile.chat_path,
             json.dumps(payload),
             session_cfg=cfg,
-            work=work,
-            cycle=cycle,
+            work=work_dir,
+            cycle=call_cycle,
         )
     except Exception as exc:
         err_msg = str(exc)
@@ -132,6 +173,16 @@ def request_ai_trading_decision(
         return {"status": status, "error": err_msg}
 
     latency_ms = round((time.monotonic() - t0) * 1000, 1)
+    try:
+        if isinstance(raw_bytes, (bytes, bytearray)):
+            raw_resp = json.loads(raw_bytes.decode("utf-8"))
+        elif isinstance(raw_bytes, dict):
+            raw_resp = raw_bytes
+        else:
+            return {"status": "error", "error": "invalid_raw_response_type", "latency_ms": latency_ms}
+    except Exception:
+        return {"status": "error", "error": "response_decode_failed", "latency_ms": latency_ms}
+
     choices = raw_resp.get("choices") if isinstance(raw_resp, dict) else None
     if not choices or not isinstance(choices, list):
         return {"status": "error", "error": "empty_choices", "latency_ms": latency_ms}
@@ -147,11 +198,16 @@ def request_ai_trading_decision(
     except ValidationError:
         return {"status": "error", "error": "schema_validation_failed", "latency_ms": latency_ms}
 
+    db_path = work_dir.parent / "jobs.sqlite"
+    acct_rows = accounting_history(db_path, work_dir.name) if db_path.exists() else []
+    latest_accounting = acct_rows[-1] if acct_rows else {}
+
     return {
         "status": "ok",
         "proposal": proposal.model_dump(),
         "provider_id": pid,
         "model": raw_resp.get("model", chosen_model),
         "usage": raw_resp.get("usage", {}),
+        "accounting": latest_accounting,
         "latency_ms": latency_ms,
     }

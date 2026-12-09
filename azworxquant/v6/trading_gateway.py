@@ -122,7 +122,7 @@ class MT5Connector(BaseConnector):
             realtime_quotes=True,
             bid_ask_spread=True,
             paper_execution=False,
-            demo_execution=True,
+            demo_execution=False,
             live_execution=False,
             short_selling=True,
         )
@@ -250,7 +250,7 @@ class CCXTConnector(BaseConnector):
             realtime_quotes=True,
             bid_ask_spread=True,
             paper_execution=False,
-            demo_execution=self.testnet,
+            demo_execution=False,
             live_execution=False,
             short_selling=False,
         )
@@ -402,3 +402,88 @@ class SolanaRPCConnector(BaseConnector):
                 capabilities=caps,
                 error=str(exc),
             )
+
+
+class SyntheticMarketAdapter:
+    """Deterministic clearly labeled synthetic market observation adapter."""
+
+    def __init__(self) -> None:
+        self._tick = 0
+
+    def fetch_quote(self, symbol: str) -> dict[str, Any]:
+        self._tick += 1
+        base = Decimal("95000.00") if "BTC" in symbol.upper() else Decimal("2650.00")
+        offset = Decimal(str(((self._tick % 7) - 3) * 2.5))
+        price = base + offset
+        spread = Decimal("0.50") if "BTC" not in symbol.upper() else Decimal("5.00")
+        return {
+            "symbol": symbol,
+            "price": str(price),
+            "bid": str(price - spread / Decimal("2")),
+            "ask": str(price + spread / Decimal("2")),
+            "timestamp_utc": _utc_now(),
+            "source": "synthetic-deterministic-fixture",
+            "provenance": "offline-synthetic-wave",
+            "synthetic": True,
+        }
+
+
+def fetch_ccxt_public_quote(exchange_id: str, symbol: str, *, testnet: bool = True) -> dict[str, Any]:
+    """Fetch authorized public ticker from CCXT exchange with explicit provenance."""
+    import ccxt  # type: ignore
+
+    cls = getattr(ccxt, exchange_id.lower().strip())
+    exchange = cls({"enableRateLimit": True, "timeout": 5000})
+    if testnet and hasattr(exchange, "set_sandbox_mode"):
+        exchange.set_sandbox_mode(True)
+    ticker = exchange.fetch_ticker(symbol)
+    last = ticker.get("last") or ticker.get("close") or ticker.get("bid")
+    if last is None:
+        raise ValueError(f"No price returned by {exchange_id} for {symbol}")
+    bid = ticker.get("bid") or last
+    ask = ticker.get("ask") or last
+    return {
+        "symbol": symbol,
+        "price": str(last),
+        "bid": str(bid),
+        "ask": str(ask),
+        "timestamp_utc": _utc_now(),
+        "source": f"ccxt:{exchange_id}:{'testnet' if testnet else 'public-readonly'}",
+        "provenance": "ccxt-public-ticker",
+        "synthetic": False,
+    }
+
+
+def fetch_mt5_demo_quote(connector: MT5Connector, symbol: str) -> dict[str, Any]:
+    """Fetch bid/ask tick from authorized local Windows MT5 demo terminal."""
+    import MetaTrader5 as mt5  # type: ignore
+
+    st = connector.status()
+    if not st.connected:
+        raise RuntimeError(st.error or st.status_text)
+    init_ok = mt5.initialize(path=connector.path) if connector.path else mt5.initialize()
+    if not init_ok:
+        raise RuntimeError(f"MT5 initialize failed: {mt5.last_error()}")
+    try:
+        info = mt5.account_info()
+        if info is None or getattr(info, "trade_mode", 1) != 0:
+            raise RuntimeError("MT5 account is not a verified DEMO account")
+        mt5_sym = symbol.replace("/", "")
+        tick = mt5.symbol_info_tick(mt5_sym)
+        if tick is None:
+            raise RuntimeError(f"No tick for {mt5_sym}")
+        bid = Decimal(str(tick.bid))
+        ask = Decimal(str(tick.ask))
+        mid = (bid + ask) / Decimal("2")
+        return {
+            "symbol": symbol,
+            "price": str(mid),
+            "bid": str(bid),
+            "ask": str(ask),
+            "timestamp_utc": _utc_now(),
+            "source": f"mt5:demo:{connector.server}",
+            "provenance": "mt5-demo-tick",
+            "synthetic": False,
+        }
+    finally:
+        mt5.shutdown()

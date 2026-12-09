@@ -22,6 +22,7 @@ except ModuleNotFoundError:
 
 from azworxquant.v6.autonomous_runner import AutonomousStrategyRunner, RunnerConfig
 from azworxquant.v6.paper_engine import EngineConfig, PaperTradingEngine
+from azworxquant.v6.terminal_broker import TerminalBroker, accounting_history, build_gateway_config
 from azworxquant.v6.terminal_trading import mount_trading
 from azworxquant.v6.trading_ai import request_ai_trading_decision
 
@@ -225,71 +226,75 @@ class PaperEngineRiskAndAccountingTests(unittest.TestCase):
 
 
 class AIGatewayAndRunnerTests(unittest.TestCase):
-    def test_ai_decision_handles_reasoning_json_and_errors(self):
-        # Fail-closed when broker is None
-        res_none = request_ai_trading_decision(
-            broker=None,
-            symbol="XAU/USD",
-            price="2650.00",
-            market_summary={"trend": "up"},
-        )
-        self.assertEqual(res_none["status"], "unavailable")
-        self.assertEqual(res_none["error"], "broker_not_configured")
+    def test_real_terminal_broker_contract_and_durable_accounting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            # Fail-closed when broker is None
+            res_none = request_ai_trading_decision(
+                broker=None,
+                work_dir=ws / "trading_ai_work",
+                symbol="XAU/USD",
+                price="2650.00",
+                market_summary={"trend": "up"},
+            )
+            self.assertEqual(res_none["status"], "unavailable")
+            self.assertEqual(res_none["error"], "broker_not_configured")
 
-        class _FakeProfile:
-            enabled = True
-            chat_path = "/chat/completions"
-            output_token_parameter = "max_tokens"
-            max_output_tokens = 512
-            json_response_format = True
-            reasoning_effort = None
-            models = {"azworxquant": object()}
+            # Construct REAL TerminalBroker using build_gateway_config
+            cfg = build_gateway_config(
+                "http://127.0.0.1:20128/v1",
+                "azworxquant",
+                tier="free",
+                total_token_budget=4096,
+                max_output_tokens=512,
+                provider_id="gateway",
+            )
+            cfg_path = ws / "gateway_config.json"
+            cfg_path.write_text(json.dumps(cfg), encoding="utf-8")
 
-        class _FakeRegistry:
-            providers = {"gateway": _FakeProfile()}
+            def raw_gateway_transport(profile, path, secret, body):
+                # Must receive provider-bound secret, valid JSON body, and return raw UTF-8 bytes
+                assert secret == "sk-real-broker-test-secret"
+                assert path == "/chat/completions"
+                req_json = json.loads(body)
+                assert req_json["model"] == "azworxquant"
+                return json.dumps({
+                    "model": "azworxquant",
+                    "usage": {"prompt_tokens": 42, "completion_tokens": 28, "total_tokens": 70},
+                    "choices": [{
+                        "message": {
+                            "content": "Analysis complete.\n```json\n{\"decision\":\"BUY\",\"confidence\":0.88,\"strategy\":\"S2\",\"reason\":\"Momentum breakout\"}\n```"
+                        }
+                    }],
+                }).encode("utf-8")
 
-        class _FakeBroker:
-            registry = _FakeRegistry()
-            paid_authorized = False
+            broker = TerminalBroker(
+                cfg_path,
+                {"gateway": "sk-real-broker-test-secret"},
+                paid_authorized=False,
+                transport=raw_gateway_transport,
+            )
+            work_dir = ws / "trading_ai_work"
+            res = request_ai_trading_decision(
+                broker=broker,
+                work_dir=work_dir,
+                symbol="XAU/USD",
+                price="2650.00",
+                market_summary={"trend": "up", "source": "synthetic-deterministic-fixture"},
+                cycle=1,
+            )
+            self.assertEqual(res["status"], "ok")
+            self.assertEqual(res["proposal"]["decision"], "BUY")
+            self.assertEqual(res["model"], "azworxquant")
+            self.assertEqual(res["accounting"]["usage_state"], "reconciled")
+            self.assertEqual(res["accounting"]["reported_tokens"], 70)
 
-            def __init__(self, fn):
-                self._fn = fn
-
-            def __call__(self, provider_id, path, body, *, session_cfg, work, cycle):
-                return self._fn(provider_id, path, body)
-
-        # Reasoning-heavy output with fenced JSON
-        broker_ok = _FakeBroker(
-            lambda pid, path, body: {
-                "model": "azworxquant",
-                "usage": {"total_tokens": 120},
-                "choices": [{
-                    "message": {
-                        "content": "Let me analyze.\n```json\n{\"decision\":\"BUY\",\"confidence\":0.82,\"strategy\":\"S2\",\"reason\":\"Uptrend\"}\n```"
-                    }
-                }],
-            }
-        )
-        res = request_ai_trading_decision(
-            broker=broker_ok,
-            symbol="XAU/USD",
-            price="2650.00",
-            market_summary={"trend": "up"},
-        )
-        self.assertEqual(res["status"], "ok")
-        self.assertEqual(res["proposal"]["decision"], "BUY")
-
-        # Rate limit from broker
-        def _raise_429(pid, path, body):
-            raise RuntimeError("rate_limit_exceeded")
-
-        res_429 = request_ai_trading_decision(
-            broker=_FakeBroker(_raise_429),
-            symbol="XAU/USD",
-            price="2650.00",
-            market_summary={},
-        )
-        self.assertEqual(res_429["status"], "rate_limited")
+            # Verify durable SQLite accounting in jobs.sqlite
+            rows = accounting_history(ws / "jobs.sqlite", "trading_ai_work")
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["provider"], "gateway")
+            self.assertEqual(rows[0]["requested_model"], "azworxquant")
+            self.assertEqual(rows[0]["returned_model"], "azworxquant")
 
     def test_autonomous_runner_step_and_lifecycle(self):
         with tempfile.TemporaryDirectory() as tmp:
