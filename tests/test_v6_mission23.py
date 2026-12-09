@@ -102,6 +102,28 @@ class CaptureTests(unittest.TestCase):
             self.assertEqual(result["calendar_status"], "unavailable")
             self.assertIsNone(bls.public_snapshot(path, ACQUIRED)["next_scheduled"])
 
+    def test_reviewed_calendar_restores_poll_without_backdating_or_network(self):
+        from azworxquant.v6.prospective_cpi import poll
+
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            path = root / "macro-bls.sqlite"
+            source = root / "schedule.html"
+            source.write_bytes(CALENDAR)
+            baseline_at = datetime(2026, 12, 8, tzinfo=timezone.utc)
+            bls.save_capture(path, bls.BLS_ENDPOINT, baseline_at, fixture())
+            with self.assertRaisesRegex(bls.AcquisitionError, "invalid_calendar_file"):
+                bls.import_calendar(path, source, "0" * 64, clock=lambda: ACQUIRED)
+            self.assertIsNone(bls.public_snapshot(path, ACQUIRED)["next_scheduled"])
+            receipt = bls.import_calendar(path, source, bls.checksum(CALENDAR), clock=lambda: ACQUIRED)
+            self.assertEqual(receipt["entries"], 2)
+            self.assertIsNone(bls.public_snapshot(path, baseline_at)["next_scheduled"])
+            with patch("azworxquant.v6.macro_bls.fetch") as exchange:
+                result = poll(path, "2026-11-01", clock=lambda: ACQUIRED, exchange=exchange)
+                exchange.assert_not_called()
+            self.assertEqual(result, {"status": "before_release",
+                                      "scheduled": "2026-12-10T13:30:00+00:00", "requests": 0})
+
     def test_public_macro_preview_and_synthetic_council_isolation(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)

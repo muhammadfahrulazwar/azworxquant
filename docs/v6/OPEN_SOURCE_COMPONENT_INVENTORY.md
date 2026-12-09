@@ -1,5 +1,30 @@
 # Inventaris komponen upstream V6.1
 
+
+## Matriks integrasi V6.1 (Mission 28)
+
+Status ini mengikuti jalur kode yang dapat dijalankan. Entri revisi di bawah mempertahankan hasil inventaris awal.
+
+| Komponen | Status saat ini | Jalur atau hasil evaluasi |
+| --- | --- | --- |
+| NautilusTrader V1 | Integrasi executable terisolasi | Adapter XAU/USD sintetis dan quickstart FX CASH/long-flat pada CI kandidat. Referensi mesin utama. |
+| NautilusTrader V2 RC10 | Kandidat riset terisolasi | Wheel referensi untuk paritas dan recovery sintetis. Admisi historis memerlukan build native yang telah ditinjau dan lolos batas usia publikasi. |
+| Chronos-Bolt Tiny | Integrasi executable terisolasi | Inference CPU offline, artefak tersegel, pembandingan pada 57 origin XAU/USD sintetis. |
+| DuckDB, Polars, SQLite, NetworkX | Integrasi executable | Analitik sidecar, arsip dan recovery, serta graf memori terverifikasi. |
+| Smart Money Concepts | Adaptasi | Observasi struktur kausal dengan konfirmasi bar tertutup dan pengujian prefix. |
+| Lightweight Charts, FastAPI | Integrasi executable | Terminal loopback dan grafik dengan bundle dan lisensi yang diverifikasi. |
+| RD-Agent | Referensi | Siklus proposal dan umpan balik relevan. Orchestrator lokal sudah punya evaluator deterministik dan memori tervalidasi. Runtime upstream belum dijalankan. |
+| TradingAgents, Vibe-Trading | Referensi | Pola spesialisasi peran dan penilaian lintas agen relevan. Council sudah memakai peran yang dibatasi. Runtime upstream belum dijalankan. |
+| Kronos | Kandidat riset terisolasi | Perlu pin bobot dan definisi input OHLCV yang sepadan. Tick sintetis XAU/USD tidak memberikan volume pasar OTC. Benchmark belum dijalankan. |
+| TimesFM 2.5 | Kandidat riset terisolasi | Interface univariat cocok untuk penutupan candle. Runtime dan bobot belum diverifikasi pada lingkungan Mission 28. |
+| TimesFM 3 | Ditunda | Perlu artefak bobot dan runtime lokal yang dapat diverifikasi. |
+| OpenBB | Referensi | Abstraksi provider relevan. Hak akses dan metadata publikasi tetap bergantung pada tiap provider. BLS langsung sudah mencatat vintage dan cutoff. |
+| CCXT | Referensi | Abstraksi metadata bursa relevan. Importer arsip setempat tetap dipakai dan library konektor belum diaktifkan. |
+| Qlib | Kandidat riset terisolasi | Pengolahan faktor dan eksperimen layak dievaluasi pada dataset yang memenuhi kontrak. Simulator ekuitasnya tidak dipakai untuk XAU/USD. |
+| Binance Vision | Ditunda untuk akuisisi | Importer sudah tersedia. Akuisisi menunggu bukti kelayakan dan hak retensi. |
+| Freqtrade, FinRL, FinRobot, Hummingbot, HftBacktest, OpenMausBot, Hermes, Graphify, Flowsurface | Ditunda | Belum ada kebutuhan yang telah diverifikasi untuk mengganti jalur simulasi, Council, atau memori dengan runtime tambahan. |
+
+
 Kajian terfokus pada jalur sumber yang tercantum dan manifest tingkat atas. SHA mengacu pada checkout referensi. Label lisensi berasal dari metadata GitHub dan berkas lisensi untuk ditinjau pada revisi ini. Hak data dan bobot memerlukan verifikasi terpisah.
 
 ## Indodax
