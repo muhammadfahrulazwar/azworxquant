@@ -1,0 +1,397 @@
+"""Deterministic, SQLite-persisted Paper Trading & Execution Engine.
+
+Supports:
+- Manual, Semi-Automatic (order intents), and Autonomous modes
+- Long and Short positions, Stop Loss, Take Profit, Position Sizing
+- Trading fees, slippage, duplicate-order prevention, and Emergency Stop
+- Realized/Unrealized PnL, Equity Curve, Drawdown, Win Rate, Profit Factor
+- Restart recovery from SQLite
+"""
+
+from __future__ import annotations
+
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+from decimal import Decimal, ROUND_HALF_UP
+import json
+from pathlib import Path
+import sqlite3
+from typing import Any, Literal
+from uuid import uuid4
+
+OperatingMode = Literal["manual", "semi-auto", "autonomous"]
+Side = Literal["BUY", "SELL"]
+OrderType = Literal["MARKET", "LIMIT"]
+
+
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _q(val: Decimal, places: str = "0.01") -> Decimal:
+    return val.quantize(Decimal(places), rounding=ROUND_HALF_UP)
+
+
+@dataclass
+class EngineConfig:
+    starting_balance: Decimal = Decimal("10000.00")
+    fee_bps: Decimal = Decimal("5")  # 0.05%
+    slippage_bps: Decimal = Decimal("2")  # 0.02%
+    max_drawdown_pct: Decimal = Decimal("15.0")
+    max_position_pct: Decimal = Decimal("25.0")
+    operating_mode: OperatingMode = "manual"
+    allow_short: bool = True
+
+
+class PaperTradingEngine:
+    def __init__(self, db_path: Path, config: EngineConfig | None = None):
+        self.db_path = Path(db_path)
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self.config = config or EngineConfig()
+        self._init_db()
+
+    @contextmanager
+    def _connect(self):
+        conn = sqlite3.connect(str(self.db_path), timeout=10.0)
+        conn.row_factory = sqlite3.Row
+        try:
+            with conn:
+                yield conn
+        finally:
+            conn.close()
+
+    def _init_db(self) -> None:
+        with self._connect() as conn:
+            conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS account_state (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    starting_balance TEXT NOT NULL,
+                    cash_balance TEXT NOT NULL,
+                    peak_equity TEXT NOT NULL,
+                    operating_mode TEXT NOT NULL,
+                    emergency_stopped INTEGER NOT NULL DEFAULT 0,
+                    updated_utc TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS positions (
+                    position_id TEXT PRIMARY KEY,
+                    symbol TEXT NOT NULL,
+                    side TEXT NOT NULL,
+                    qty TEXT NOT NULL,
+                    entry_price TEXT NOT NULL,
+                    current_price TEXT NOT NULL,
+                    stop_loss TEXT,
+                    take_profit TEXT,
+                    strategy TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    realized_pnl TEXT NOT NULL DEFAULT '0',
+                    opened_utc TEXT NOT NULL,
+                    closed_utc TEXT
+                );
+                CREATE TABLE IF NOT EXISTS orders (
+                    order_id TEXT PRIMARY KEY,
+                    client_order_id TEXT UNIQUE NOT NULL,
+                    symbol TEXT NOT NULL,
+                    side TEXT NOT NULL,
+                    order_type TEXT NOT NULL,
+                    qty TEXT NOT NULL,
+                    price TEXT NOT NULL,
+                    fee TEXT NOT NULL,
+                    strategy TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    reason TEXT NOT NULL,
+                    created_utc TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS equity_curve (
+                    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+                    utc TEXT NOT NULL,
+                    equity TEXT NOT NULL,
+                    cash TEXT NOT NULL,
+                    unrealized_pnl TEXT NOT NULL,
+                    drawdown_pct TEXT NOT NULL
+                );
+                """
+            )
+            row = conn.execute("SELECT id FROM account_state WHERE id = 1").fetchone()
+            if row is None:
+                bal = str(_q(self.config.starting_balance))
+                now = _utc_now()
+                conn.execute(
+                    "INSERT INTO account_state (id, starting_balance, cash_balance, peak_equity, operating_mode, emergency_stopped, updated_utc) VALUES (1, ?, ?, ?, ?, 0, ?)",
+                    (bal, bal, bal, self.config.operating_mode, now),
+                )
+                conn.execute(
+                    "INSERT INTO equity_curve (utc, equity, cash, unrealized_pnl, drawdown_pct) VALUES (?, ?, ?, '0.00', '0.00')",
+                    (now, bal, bal),
+                )
+
+    def reset_account(self, starting_balance: Decimal | None = None) -> dict[str, Any]:
+        bal = _q(starting_balance if starting_balance is not None else self.config.starting_balance)
+        now = _utc_now()
+        with self._connect() as conn:
+            conn.execute("DELETE FROM positions")
+            conn.execute("DELETE FROM orders")
+            conn.execute("DELETE FROM equity_curve")
+            conn.execute(
+                "UPDATE account_state SET starting_balance=?, cash_balance=?, peak_equity=?, emergency_stopped=0, updated_utc=? WHERE id=1",
+                (str(bal), str(bal), str(bal), now),
+            )
+            conn.execute(
+                "INSERT INTO equity_curve (utc, equity, cash, unrealized_pnl, drawdown_pct) VALUES (?, ?, ?, '0.00', '0.00')",
+                (now, str(bal), str(bal)),
+            )
+        return self.get_summary()
+
+    def set_operating_mode(self, mode: OperatingMode) -> dict[str, Any]:
+        if mode not in ("manual", "semi-auto", "autonomous"):
+            raise ValueError(f"Invalid operating mode: {mode}")
+        self.config.operating_mode = mode
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE account_state SET operating_mode=?, updated_utc=? WHERE id=1",
+                (mode, _utc_now()),
+            )
+        return self.get_summary()
+
+    def _apply_slippage(self, price: Decimal, side: Side) -> Decimal:
+        slip = price * (self.config.slippage_bps / Decimal("10000"))
+        return price + slip if side == "BUY" else price - slip
+
+    def _calc_fee(self, notional: Decimal) -> Decimal:
+        return _q(notional * (self.config.fee_bps / Decimal("10000")), "0.0001")
+
+    def submit_signal(
+        self,
+        *,
+        symbol: str,
+        decision: Literal["BUY", "SELL", "HOLD"],
+        price: Decimal,
+        qty: Decimal,
+        strategy: str = "S2",
+        reason: str = "",
+        stop_loss: Decimal | None = None,
+        take_profit: Decimal | None = None,
+        client_order_id: str | None = None,
+    ) -> dict[str, Any]:
+        if decision == "HOLD":
+            return {"status": "hold", "decision": "HOLD", "reason": reason}
+
+        cid = client_order_id or f"{symbol}-{decision}-{uuid4().hex[:12]}"
+        with self._connect() as conn:
+            acct = conn.execute("SELECT * FROM account_state WHERE id=1").fetchone()
+            if acct["emergency_stopped"]:
+                return {"status": "blocked", "reason": "Emergency stop is active"}
+
+            existing = conn.execute("SELECT order_id, status FROM orders WHERE client_order_id=?", (cid,)).fetchone()
+            if existing is not None:
+                return {"status": "duplicate_ignored", "order_id": existing["order_id"]}
+
+            mode = acct["operating_mode"]
+            if mode == "manual":
+                return {
+                    "status": "signal_only",
+                    "decision": decision,
+                    "symbol": symbol,
+                    "price": str(price),
+                    "qty": str(qty),
+                    "reason": reason,
+                }
+
+            if mode == "semi-auto":
+                order_id = uuid4().hex[:16]
+                conn.execute(
+                    "INSERT INTO orders (order_id, client_order_id, symbol, side, order_type, qty, price, fee, strategy, status, reason, created_utc) VALUES (?, ?, ?, ?, 'MARKET', ?, ?, '0', ?, 'PENDING_APPROVAL', ?, ?)",
+                    (order_id, cid, symbol, decision, str(qty), str(price), strategy, reason, _utc_now()),
+                )
+                return {"status": "pending_approval", "order_id": order_id, "decision": decision}
+
+        # Autonomous mode -> execute immediately
+        return self._execute_order(
+            symbol=symbol,
+            side=decision,
+            price=price,
+            qty=qty,
+            strategy=strategy,
+            reason=reason,
+            stop_loss=stop_loss,
+            take_profit=take_profit,
+            client_order_id=cid,
+        )
+
+    def approve_order(self, order_id: str, current_price: Decimal | None = None) -> dict[str, Any]:
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM orders WHERE order_id=? AND status='PENDING_APPROVAL'", (order_id,)).fetchone()
+            if row is None:
+                return {"status": "not_found", "order_id": order_id}
+            price = current_price if current_price is not None else Decimal(row["price"])
+            conn.execute("DELETE FROM orders WHERE order_id=?", (order_id,))
+        return self._execute_order(
+            symbol=row["symbol"],
+            side=row["side"],
+            price=price,
+            qty=Decimal(row["qty"]),
+            strategy=row["strategy"],
+            reason=row["reason"],
+            client_order_id=row["client_order_id"],
+        )
+
+    def _execute_order(
+        self,
+        *,
+        symbol: str,
+        side: Side,
+        price: Decimal,
+        qty: Decimal,
+        strategy: str,
+        reason: str,
+        stop_loss: Decimal | None = None,
+        take_profit: Decimal | None = None,
+        client_order_id: str,
+    ) -> dict[str, Any]:
+        fill_price = _q(self._apply_slippage(price, side), "0.0001")
+        notional = fill_price * qty
+        fee = self._calc_fee(notional)
+        now = _utc_now()
+        order_id = uuid4().hex[:16]
+
+        with self._connect() as conn:
+            acct = conn.execute("SELECT * FROM account_state WHERE id=1").fetchone()
+            cash = Decimal(acct["cash_balance"])
+
+            # Check if we have an opposing open position to close first
+            open_pos = conn.execute(
+                "SELECT * FROM positions WHERE symbol=? AND status='OPEN' ORDER BY opened_utc ASC LIMIT 1",
+                (symbol,),
+            ).fetchone()
+
+            if open_pos is not None and open_pos["side"] != side:
+                pos_qty = Decimal(open_pos["qty"])
+                entry = Decimal(open_pos["entry_price"])
+                close_qty = min(pos_qty, qty)
+                if open_pos["side"] == "BUY":
+                    pnl = (fill_price - entry) * close_qty - fee
+                else:
+                    pnl = (entry - fill_price) * close_qty - fee
+                cash = cash + _q(pnl)
+                conn.execute(
+                    "UPDATE positions SET status='CLOSED', current_price=?, realized_pnl=?, closed_utc=? WHERE position_id=?",
+                    (str(fill_price), str(_q(pnl)), now, open_pos["position_id"]),
+                )
+            else:
+                if side == "SELL" and not self.config.allow_short:
+                    return {"status": "rejected", "reason": "Short selling disabled"}
+                if notional > cash * (self.config.max_position_pct / Decimal("100")) * Decimal("4"):
+                    return {"status": "rejected", "reason": "Position size exceeds risk limit"}
+                cash = cash - fee
+                pos_id = uuid4().hex[:16]
+                conn.execute(
+                    "INSERT INTO positions (position_id, symbol, side, qty, entry_price, current_price, stop_loss, take_profit, strategy, status, realized_pnl, opened_utc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'OPEN', '0', ?)",
+                    (
+                        pos_id,
+                        symbol,
+                        side,
+                        str(qty),
+                        str(fill_price),
+                        str(fill_price),
+                        str(stop_loss) if stop_loss is not None else None,
+                        str(take_profit) if take_profit is not None else None,
+                        strategy,
+                        now,
+                    ),
+                )
+
+            conn.execute(
+                "INSERT INTO orders (order_id, client_order_id, symbol, side, order_type, qty, price, fee, strategy, status, reason, created_utc) VALUES (?, ?, ?, ?, 'MARKET', ?, ?, ?, ?, 'FILLED', ?, ?)",
+                (order_id, client_order_id, symbol, side, str(qty), str(fill_price), str(fee), strategy, reason, now),
+            )
+            conn.execute(
+                "UPDATE account_state SET cash_balance=?, updated_utc=? WHERE id=1",
+                (str(_q(cash)), now),
+            )
+        self.mark_to_market(symbol, price)
+        return {"status": "filled", "order_id": order_id, "fill_price": str(fill_price), "fee": str(fee)}
+
+    def mark_to_market(self, symbol: str, current_price: Decimal) -> None:
+        now = _utc_now()
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE positions SET current_price=? WHERE symbol=? AND status='OPEN'",
+                (str(current_price), symbol),
+            )
+            acct = conn.execute("SELECT * FROM account_state WHERE id=1").fetchone()
+            cash = Decimal(acct["cash_balance"])
+            peak = Decimal(acct["peak_equity"])
+            open_rows = conn.execute("SELECT * FROM positions WHERE status='OPEN'").fetchall()
+            unrealized = Decimal("0")
+            for p in open_rows:
+                q = Decimal(p["qty"])
+                e = Decimal(p["entry_price"])
+                c = Decimal(p["current_price"])
+                unrealized += (c - e) * q if p["side"] == "BUY" else (e - c) * q
+            equity = _q(cash + unrealized)
+            if equity > peak:
+                peak = equity
+                conn.execute("UPDATE account_state SET peak_equity=? WHERE id=1", (str(peak),))
+            dd_pct = _q(((peak - equity) / peak) * Decimal("100")) if peak > 0 else Decimal("0.00")
+            conn.execute(
+                "INSERT INTO equity_curve (utc, equity, cash, unrealized_pnl, drawdown_pct) VALUES (?, ?, ?, ?, ?)",
+                (now, str(equity), str(_q(cash)), str(_q(unrealized)), str(dd_pct)),
+            )
+
+    def emergency_stop(self, market_prices: dict[str, Decimal] | None = None) -> dict[str, Any]:
+        now = _utc_now()
+        prices = market_prices or {}
+        with self._connect() as conn:
+            open_rows = conn.execute("SELECT * FROM positions WHERE status='OPEN'").fetchall()
+            for p in open_rows:
+                close_price = prices.get(p["symbol"], Decimal(p["current_price"]))
+                q = Decimal(p["qty"])
+                e = Decimal(p["entry_price"])
+                pnl = (close_price - e) * q if p["side"] == "BUY" else (e - close_price) * q
+                acct = conn.execute("SELECT cash_balance FROM account_state WHERE id=1").fetchone()
+                new_cash = _q(Decimal(acct["cash_balance"]) + pnl)
+                conn.execute("UPDATE account_state SET cash_balance=? WHERE id=1", (str(new_cash),))
+                conn.execute(
+                    "UPDATE positions SET status='CLOSED', current_price=?, realized_pnl=?, closed_utc=? WHERE position_id=?",
+                    (str(close_price), str(_q(pnl)), now, p["position_id"]),
+                )
+            conn.execute("UPDATE orders SET status='CANCELLED' WHERE status='PENDING_APPROVAL'")
+            conn.execute("UPDATE account_state SET emergency_stopped=1, operating_mode='manual', updated_utc=? WHERE id=1", (now,))
+        return self.get_summary()
+
+    def get_summary(self) -> dict[str, Any]:
+        with self._connect() as conn:
+            acct = dict(conn.execute("SELECT * FROM account_state WHERE id=1").fetchone())
+            open_pos = [dict(r) for r in conn.execute("SELECT * FROM positions WHERE status='OPEN' ORDER BY opened_utc DESC").fetchall()]
+            closed_pos = [dict(r) for r in conn.execute("SELECT * FROM positions WHERE status='CLOSED' ORDER BY closed_utc DESC LIMIT 50").fetchall()]
+            orders = [dict(r) for r in conn.execute("SELECT * FROM orders ORDER BY created_utc DESC LIMIT 50").fetchall()]
+            curve = [dict(r) for r in conn.execute("SELECT * FROM equity_curve ORDER BY seq DESC LIMIT 100").fetchall()]
+            curve.reverse()
+
+            wins = [Decimal(p["realized_pnl"]) for p in closed_pos if Decimal(p["realized_pnl"]) > 0]
+            losses = [abs(Decimal(p["realized_pnl"])) for p in closed_pos if Decimal(p["realized_pnl"]) < 0]
+            total_closed = len(closed_pos)
+            win_rate = float(len(wins) / total_closed * 100) if total_closed > 0 else 0.0
+            gross_win = sum(wins, Decimal("0"))
+            gross_loss = sum(losses, Decimal("0"))
+            profit_factor = float(gross_win / gross_loss) if gross_loss > 0 else (99.9 if gross_win > 0 else 0.0)
+            realized_pnl = sum((Decimal(p["realized_pnl"]) for p in closed_pos), Decimal("0"))
+            latest_eq = curve[-1]["equity"] if curve else acct["cash_balance"]
+            latest_dd = curve[-1]["drawdown_pct"] if curve else "0.00"
+
+            return {
+                "operating_mode": acct["operating_mode"],
+                "emergency_stopped": bool(acct["emergency_stopped"]),
+                "starting_balance": acct["starting_balance"],
+                "cash_balance": acct["cash_balance"],
+                "equity": latest_eq,
+                "realized_pnl": str(_q(realized_pnl)),
+                "drawdown_pct": latest_dd,
+                "win_rate_pct": round(win_rate, 2),
+                "profit_factor": round(profit_factor, 2),
+                "open_positions": open_pos,
+                "closed_positions": closed_pos,
+                "orders": orders,
+                "equity_curve": curve,
+            }

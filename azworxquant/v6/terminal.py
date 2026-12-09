@@ -252,6 +252,10 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
     def script():
         return Response((ASSETS / "terminal.js").read_bytes(), media_type="text/javascript")
 
+    @app.get("/assets/trading_ui.js", include_in_schema=False)
+    def trading_script():
+        return Response((ASSETS / "trading_ui.js").read_bytes(), media_type="text/javascript")
+
     @app.get("/assets/charts.js", include_in_schema=False)
     def chart_script():
         return Response(charts, media_type="text/javascript") if charts is not None else Response(status_code=404)
@@ -562,6 +566,9 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
 
     mount_strategy_lab(app, workspace, JobSubmission, JobStatus)
     mount_orchestrator(app, workspace)
+    from azworxquant.v6.terminal_trading import mount_trading
+
+    mount_trading(app, workspace)
     return app
 
 
