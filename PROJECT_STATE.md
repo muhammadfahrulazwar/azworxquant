@@ -1,5 +1,9 @@
 # Project state — 9 December 2026
 
+## V6.1 Application Integration — 10 December 2026
+
+The integrated workstation is under review in draft [PR #10](https://github.com/muhammadfahrulazwar/azworxquant/pull/10), based on `codex/trading-completion` at `0286112`. The application combines the deterministic research workflows with paper order handling. The paper execution chart uses the fill ledger and actual execution timestamps. Authorized historical admission and external provider acceptance remain open gates. See the [Indonesian verification report](docs/v6/reports/AZWORXQUANT_V6_1_FINAL_INTEGRATION_REPORT.md).
+
 ## Current baseline — V6 Autonomous Trading MVP (`feature/v6-autonomous-trading-mvp`)
 
 - **Trading Gateway (`azworxquant/v6/trading_gateway.py`)**: Modular connectors for Built-in Paper Account, MetaTrader 5 (Forex & XAU/USD demo, fail-closed if unavailable/live), CCXT (Binance/Bybit/OKX testnet & read-only), and Solana RPC (public wallet monitoring, no private keys). Live real-money execution remains disabled and fail-closed.

@@ -212,8 +212,9 @@ class ApplicationShellBrowserTests(unittest.TestCase):
                             width: box.width, height: box.height}; })""")
             self.assertGreater(len(sizes), 19)
             for size in sizes:
-                self.assertGreaterEqual(size["width"], 44, size)
-                self.assertGreaterEqual(size["height"], 44, size)
+                # Transformed Chromium rectangles can differ by a few floating-point ULPs.
+                self.assertGreaterEqual(size["width"], 44 - 0.0001, size)
+                self.assertGreaterEqual(size["height"], 44 - 0.0001, size)
 
             # Link selection navigates, closes the overlay and focuses the new heading.
             page.get_by_role("link", name="Forecasting Lab", exact=True).click()

@@ -235,6 +235,9 @@ class TerminalTests(unittest.TestCase):
             transient = {"job": None, "status_reads": 0}
 
             def checkpoint_route(route):
+                if transient["job"] is not None:
+                    route.continue_()
+                    return
                 response = route.fetch()
                 if transient["job"] is None and response.ok:
                     data = response.json()
@@ -259,8 +262,6 @@ class TerminalTests(unittest.TestCase):
             expect(page.get_by_text("maximum_cycle_count", exact=True)).to_be_visible(timeout=35000)
             self.assertIsNotNone(transient["job"], "transient checkpoint conflict was not exercised")
             self.assertEqual(transient["status_reads"], 1)
-            page.unroute("**/api/v1/orchestrator/*", checkpoint_route)
-            page.unroute("**/api/v1/jobs/*", status_route)
             expect(page.get_by_role("heading", name="Verified strategy comparisons")).to_be_visible()
             expect(page.locator(".chart canvas").first).to_be_visible()
             self.capture(page, "completed")

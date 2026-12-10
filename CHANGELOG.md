@@ -1,5 +1,12 @@
 # Changelog
 
+## V6.1 Application Integration (2026-12-10)
+
+- Integrated the Kiro workstation with the existing Intelligence and paper Trading components on the PR #9 baseline.
+- Corrected Council observation labels in Overview and Intelligence Hub.
+- Added a paper execution chart that derives candles and markers from recorded fills of the selected instrument. The market chart retains its own data source.
+- Recorded fill creation time in UTC for new fills and kept older orders in the journal.
+
 ## V6.1 Mission 29 — Working Product (2026-12-09)
 
 - Added a one-click offline research preview to the Terminal overview using the existing Orchestrator.
