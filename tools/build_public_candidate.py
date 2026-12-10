@@ -29,6 +29,8 @@ TEMPLATES = {
 
 
 def permitted(path):
+    if path == "azworxquant/paper.toml":
+        return True
     if path in ROOT_FILES or path.startswith("requirements-") and path.endswith(".txt") and "/" not in path:
         return True
     file = PurePosixPath(path)
