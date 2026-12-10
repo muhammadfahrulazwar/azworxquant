@@ -23,11 +23,13 @@ RECOVERY_HTML = """<!doctype html>
 <title>AZWORXQUANT — Settings recovery</title></head><body>
 <main><h1>Settings recovery — read-only</h1>
 <p>Operations are disabled. No research workers, connectors, or paper engine have been started.</p>
-<p>The original settings have not been changed. Projected limits are diagnostic only.</p>
+<p>Original settings must be preserved. Projected limits are diagnostic only.</p>
 <p>Stop this terminal. Prepare a validated, credential-free replacement file named
 <code>trading_settings.recovery.json</code> in the workspace with every risk limit explicitly specified.
 Run the terminal CLI with <code>--workspace &lt;workspace&gt; --recover-settings</code>.
-Keep the original backup private and restart the terminal explicitly after successful recovery.</p>
+An interrupted repair may be resumed only by repeating the explicit local repair with the same
+validated replacement and verified original backup. Keep the backup private and restart explicitly
+after successful recovery.</p>
 <pre id="recovery-status" role="status">Authentication required for diagnostic limits.</pre>
 </main><script src="/assets/settings-recovery.js"></script></body></html>"""
 
@@ -130,8 +132,9 @@ def startup_recovery_status(root: Path) -> dict:
 def recover_settings(directory: Path) -> None:
     """Repair an untrusted regular settings file; never start operational services.
 
-    Cooperating terminals use the same ownership lock. No overwrite of backup,
-    no in-place edit of the original, and no fallback if backup creation fails.
+    Cooperating terminals use the same ownership lock. Never overwrite a backup.
+    Explicit reruns may resume only from a verified original/backup and candidate.
+    This is process-interruption recovery, not a power-loss durability guarantee.
     """
     temporary = None
     try:
@@ -143,9 +146,23 @@ def recover_settings(directory: Path) -> None:
             candidate = safe_file(root, CANDIDATE, limit=MAX_SETTINGS_BYTES)
             backup = root / BACKUP
             expected = _marker_identity(root)
-            old_bytes = original.read_bytes()
-            if expected is None or sha256(old_bytes).hexdigest() != expected:
+            if expected is None:
                 raise ValueError()
+            current = original.read_bytes()
+            before_replace = sha256(current).hexdigest() == expected
+            backup_exists = backup.exists() or backup.is_symlink()
+            if backup_exists:
+                backup = safe_file(root, BACKUP, limit=MAX_SETTINGS_BYTES)
+                old_bytes = backup.read_bytes()
+                if sha256(old_bytes).hexdigest() != expected:
+                    raise ValueError()
+                if before_replace and not os.path.samefile(original, backup):
+                    raise ValueError()
+            elif before_replace:
+                old_bytes = current
+            else:
+                raise ValueError()
+            prior_path = backup if backup_exists else original
             raw = read_settings(candidate)
             if any(key in raw for key in _SECRET_KEYS):
                 raise ValueError()
@@ -154,12 +171,23 @@ def recover_settings(directory: Path) -> None:
             if not isinstance(limits, dict) or set(limits) != set(RISK_CEILINGS):
                 raise ValueError()
             accepted = clamp_risk(limits)
-            prior = load_risk(_load_settings(original))
+            prior = load_risk(_load_settings(prior_path))
             if any(accepted[key] > prior[key] for key in accepted):
                 raise ValueError()
             payload = json.dumps(raw, indent=2, allow_nan=False).encode("utf-8")
             if len(payload) > MAX_SETTINGS_BYTES:
                 raise ValueError()
+            if not before_replace:
+                # Replacement completed but finalization did not. Only the exact
+                # validated candidate can complete this explicit repair; merely
+                # being a valid settings file is not sufficient.
+                if not backup_exists or current != payload:
+                    raise ValueError()
+                _load_operational_settings(original)
+                if backup.read_bytes() != old_bytes or original.read_bytes() != payload:
+                    raise ValueError()
+                (root / MARKER).unlink()
+                return
             with NamedTemporaryFile("wb", dir=root, prefix=".settings-recovery.", suffix=".tmp",
                                     delete=False) as handle:
                 temporary = Path(handle.name)
@@ -170,12 +198,16 @@ def recover_settings(directory: Path) -> None:
                 raise ValueError()
             # Hard-link the original to an exclusive backup name before atomic
             # replacement; there is never an intentionally missing settings file.
-            os.link(original, backup)
+            if not backup_exists:
+                os.link(original, backup)
             if not os.path.samefile(original, backup) or backup.read_bytes() != old_bytes:
                 raise ValueError()
             os.replace(temporary, original)
             temporary = None
             # Last step only after verified preservation and atomic replacement.
+            _load_operational_settings(original)
+            if original.read_bytes() != payload or backup.read_bytes() != old_bytes:
+                raise ValueError()
             (root / MARKER).unlink()
     except (OSError, ValueError, TypeError, SettingsReadError, RecursionError):
         raise ValueError("settings_recovery_failed") from None

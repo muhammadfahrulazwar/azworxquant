@@ -19,6 +19,19 @@ def _owner_process(path, ready, release):
         manager.close()
 
 
+def _close_and_hold_process(path, ready, release, closed, exit_allowed):
+    manager = Jobs(path)
+    try:
+        ready.set()
+        if not release.wait(10):
+            raise TimeoutError("fixture release")
+    finally:
+        manager.close()
+    closed.set()
+    if not exit_allowed.wait(10):
+        raise TimeoutError("fixture exit")
+
+
 class WorkspaceOwnershipTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -76,3 +89,32 @@ class WorkspaceOwnershipTests(unittest.TestCase):
                 proc.terminate()
             proc.join(10)
             proc.close()
+
+
+    def test_reacquire_after_close_while_owner_process_still_alive(self):
+        ctx = get_context("spawn")
+        for _ in range(3):
+            ready, release, closed, exit_allowed = (ctx.Event() for _ in range(4))
+            proc = ctx.Process(target=_close_and_hold_process,
+                               args=(self.root, ready, release, closed, exit_allowed))
+            proc.start()
+            try:
+                self.assertTrue(ready.wait(10))
+                with self.assertRaisesRegex(ValueError, "^terminal already owns this workspace$"):
+                    Jobs(self.root)
+                release.set()
+                self.assertTrue(closed.wait(10))
+                self.assertTrue(proc.is_alive())
+                # No retry: handle close must release ownership before process exit.
+                replacement = Jobs(self.root)
+                replacement.close()
+                exit_allowed.set()
+                proc.join(10)
+                self.assertEqual(proc.exitcode, 0)
+            finally:
+                release.set()
+                exit_allowed.set()
+                if proc.is_alive():
+                    proc.terminate()
+                proc.join(10)
+                proc.close()
