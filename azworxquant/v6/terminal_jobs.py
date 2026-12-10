@@ -146,6 +146,26 @@ def validate_spec(spec):
     return spec
 
 
+def acquire_workspace_owner(root):
+    """Acquire the existing nonblocking workspace ownership lock; caller closes it."""
+    lock = root / ".owner.lock"
+    if lock.exists() or lock.is_symlink():
+        safe_file(root, lock.name)
+    owner = lock.open("a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            owner.seek(0)
+            msvcrt.locking(owner.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(owner, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        owner.close()
+        raise ValueError("terminal already owns this workspace") from None
+    return owner
+
+
 class Jobs:
     def __init__(self, directory, *, research_sources=None, external_broker=None):
         self.research_sources = research_sources or {}
@@ -158,18 +178,7 @@ class Jobs:
             if (self.root / name).is_symlink():
                 raise ValueError("unsafe terminal state file")
         self.database = self.root / "jobs.sqlite"
-        self._owner = (self.root / ".owner.lock").open("a+b")
-        try:
-            if os.name == "nt":
-                import msvcrt
-                self._owner.seek(0)
-                msvcrt.locking(self._owner.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-                fcntl.flock(self._owner, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            self._owner.close()
-            raise ValueError("terminal already owns this workspace") from None
+        self._owner = acquire_workspace_owner(self.root)
         with ExitStack() as cleanup:
             cleanup.callback(self._owner.close)
             self._lock = threading.Lock()

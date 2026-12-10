@@ -466,6 +466,10 @@ def mount_trading(
         # Keep secrets out of the serialized object. Update memory only after disk commits.
         supplied = {key: updated.pop(key, "") for key in _SECRET_KEYS}
         try:
+            _validate_operational_settings(updated)
+        except ValueError:
+            return JSONResponse(status_code=400, content={"status": "error", "error": "invalid_settings_fields"})
+        try:
             _persist_connector_settings(settings_path, updated)
         except SettingsPersistError:
             return JSONResponse(status_code=500, content={"status": "error", "error": "settings_persist_failed"})

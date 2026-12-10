@@ -1,0 +1,120 @@
+"""Local-only D07 recovery: validated replacement, preserved original, explicit restart."""
+import json
+import os
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+from azworxquant.v6.settings_storage import MAX_SETTINGS_BYTES, SettingsReadError, read_settings
+from azworxquant.v6.terminal_jobs import acquire_workspace_owner, controlled_root, safe_file
+from azworxquant.v6.terminal_trading import (
+    RISK_CEILINGS, _SECRET_KEYS, _load_operational_settings, _load_settings,
+    _validate_operational_settings, clamp_risk, load_risk,
+)
+
+SETTINGS = "trading_settings.json"
+CANDIDATE = "trading_settings.recovery.json"
+BACKUP = "trading_settings.recovery-original.json"
+
+RECOVERY_HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AZWORXQUANT — Settings recovery</title></head><body>
+<main><h1>Settings recovery — read-only</h1>
+<p>Operations are disabled. No research workers, connectors, or paper engine have been started.</p>
+<p>The original settings have not been changed. Projected limits are diagnostic only.</p>
+<p>Stop this terminal. Prepare a validated, credential-free replacement file named
+<code>trading_settings.recovery.json</code> in the workspace with every risk limit explicitly specified.
+Run the terminal CLI with <code>--workspace &lt;workspace&gt; --recover-settings</code>.
+Keep the original backup private and restart the terminal explicitly after successful recovery.</p>
+<pre id="recovery-status" role="status">Authentication required for diagnostic limits.</pre>
+</main><script src="/assets/settings-recovery.js"></script></body></html>"""
+
+RECOVERY_JS = """'use strict';
+(async () => {
+  const status = document.getElementById('recovery-status');
+  const token = location.hash.slice(1);
+  if (token) history.replaceState(null, '', location.pathname);
+  try {
+    if (token) {
+      const login = await fetch('/api/v1/session', {method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json', 'X-AQ-Local': '1'}, body: JSON.stringify({token})});
+      if (!login.ok) throw new Error();
+    }
+    const response = await fetch('/api/v1/settings-recovery', {credentials: 'same-origin'});
+    if (!response.ok) throw new Error();
+    status.textContent = JSON.stringify(await response.json(), null, 2);
+  } catch (_) { status.textContent = 'Recovery is active; diagnostic authentication unavailable.'; }
+})();
+"""
+
+
+def recovery_status(path: Path) -> dict:
+    """Only sanitized status and the diagnostic projection, or an empty healthy marker."""
+    try:
+        _load_operational_settings(path)
+    except ValueError as exc:
+        reason = str(exc)
+        if reason not in {"settings_read_failed", "invalid persisted settings endpoint",
+                          "invalid persisted settings fields"}:
+            reason = "settings_read_failed"
+        return {
+            "status": "recovery_read_only", "reason": reason,
+            "projected_limits": _load_settings(path)["risk"],
+            "authorization": False, "restart_required": True,
+            "external_inference": False, "recovery": "local_cli",
+        }
+    return {}
+
+
+def recover_settings(directory: Path) -> None:
+    """Repair an untrusted regular settings file; never start operational services.
+
+    Cooperating terminals use the same ownership lock. No overwrite of backup,
+    no in-place edit of the original, and no fallback if backup creation fails.
+    """
+    temporary = None
+    try:
+        root = controlled_root(directory)
+        with acquire_workspace_owner(root):
+            original = safe_file(root, SETTINGS, limit=MAX_SETTINGS_BYTES)
+            candidate = safe_file(root, CANDIDATE, limit=MAX_SETTINGS_BYTES)
+            backup = root / BACKUP
+            if not recovery_status(original):
+                raise ValueError()
+            old_bytes = original.read_bytes()
+            raw = read_settings(candidate)
+            if any(key in raw for key in _SECRET_KEYS):
+                raise ValueError()
+            _validate_operational_settings(raw)
+            limits = raw.get("risk")
+            if not isinstance(limits, dict) or set(limits) != set(RISK_CEILINGS):
+                raise ValueError()
+            accepted = clamp_risk(limits)
+            prior = load_risk(_load_settings(original))
+            if any(accepted[key] > prior[key] for key in accepted):
+                raise ValueError()
+            payload = json.dumps(raw, indent=2, allow_nan=False).encode("utf-8")
+            if len(payload) > MAX_SETTINGS_BYTES:
+                raise ValueError()
+            with NamedTemporaryFile("wb", dir=root, prefix=".settings-recovery.", suffix=".tmp",
+                                    delete=False) as handle:
+                temporary = Path(handle.name)
+                handle.write(payload)
+                handle.flush()
+                os.fsync(handle.fileno())
+            if original.read_bytes() != old_bytes:
+                raise ValueError()
+            # Hard-link the original to an exclusive backup name before atomic
+            # replacement; there is never an intentionally missing settings file.
+            os.link(original, backup)
+            if not os.path.samefile(original, backup) or backup.read_bytes() != old_bytes:
+                raise ValueError()
+            os.replace(temporary, original)
+            temporary = None
+    except (OSError, ValueError, TypeError, SettingsReadError, RecursionError):
+        raise ValueError("settings_recovery_failed") from None
+    finally:
+        if temporary is not None:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
