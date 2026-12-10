@@ -1,444 +1,1202 @@
-(() => {
-  "use strict";
+'use strict';
+/*
+ * Trading Workstation view (trading_ui.js).
+ *
+ * Loaded with <script defer> after ui.js and terminal.js. The router in
+ * terminal.js owns navigation (the "Trading Workstation" link, hash #trading)
+ * and calls window.AQTradingView.render(parent) with the page body that
+ * already holds the page heading. This file injects no navigation control.
+ *
+ * Rendering rules (CSP `script-src 'self'`, Requirements 2.6, 19.2, 19.4):
+ *   - Every element is built with the window.AQ Design_System helpers and
+ *     styled only through Design_System classes. No inline style attributes,
+ *     no inline event handlers, no HTML string parsing.
+ *   - Backend values reach the DOM only through text nodes and attribute
+ *     setters (AQ.el, AQ.table, AQ.fmt, AQ.money).
+ *
+ * Layout: an account strip (PAPER stat tiles), a page toolbar (mode badge,
+ * reset), then the .ws-grid areas in DOM order chart, ticket,
+ * watchlist, positions, orders, runner, followed by the connectors panel.
+ * Controls are built once; refresh() re-reads the backend and redraws only
+ * the data-bearing parts, so typed ticket values survive a refresh.
+ *
+ * Emergency Stop and Clear Emergency Stop are global Application_Shell
+ * controls (terminal.js). The shell dispatches a window `aq:trading-changed`
+ * event after either changes the latch, and this view refreshes on it.
+ */
+(function () {
+  const AQ = window.AQ;
+  if (!AQ) return;
+  const {el, button, table, panel, statTile, badge, api, busy, fmt, money} = AQ;
 
-  async function api(path, opts = {}) {
-    const headers = Object.assign(
-      { "Content-Type": "application/json", "X-AQ-Local": "1" },
-      opts.headers || {}
-    );
-    const res = await fetch(path, Object.assign({}, opts, { headers }));
-    if (!res.ok) {
-      const txt = await res.text();
-      throw new Error(`${res.status}: ${txt}`);
+  const RUNNER_POLL_MS = 2000;
+  const MODE_NOTES = {
+    manual: 'Manual: submissions are recorded as signals without a paper fill.',
+    'semi-auto': 'Semi-auto: submissions create order intents that need approval in the Orders panel.',
+    autonomous: 'Autonomous: submissions fill on the paper account without approval.',
+  };
+  const WATCH_POLL_MS = 5000;
+  // Allowlisted candle instruments -> (backend source, selectable timeframes in minutes).
+  // Mirrors CANDLE_ALLOWLIST in terminal_market.py.
+  const CANDLE_SOURCES = {
+    'XAU/USD': {source: 'synthetic', label: 'XAU/USD · Synthetic', timeframes: [1, 5, 15]},
+    'BTC/USDT': {source: 'binance', label: 'BTC/USDT · Read-only market', timeframes: [1]},
+  };
+  let sequence = 0;
+  let activeRoot = null;
+  const nextId = prefix => `aq-tw-${prefix}-${++sequence}`;
+
+  // ---------------------------------------------------------------------------
+  // Order_Ticket bridge (the setTicket contract for task 9.3).
+  //
+  // The Order_Ticket builder registers an `apply({symbol, price, provenanceLabel})`
+  // handler on this module-scope slot; the Watchlist calls setTicket() to prefill
+  // the ticket when an instrument is selected. Until a ticket registers (or if its
+  // handler throws), setTicket falls back to the stable input ids `aq-ticket-symbol`
+  // and `aq-ticket-price`, so a Watchlist selection still updates the fields built
+  // by task 9.1. `price`/`symbol` are left untouched when absent (never fabricated).
+  let ticketBridge = null;
+  function setTicket(detail) {
+    const info = detail || {};
+    if (ticketBridge && typeof ticketBridge.apply === 'function') {
+      try { ticketBridge.apply(info); return; } catch (_) { /* fall through to id fallback */ }
     }
-    return res.json();
+    const symbolEl = document.getElementById('aq-ticket-symbol');
+    if (symbolEl && info.symbol != null) symbolEl.value = String(info.symbol);
+    const priceEl = document.getElementById('aq-ticket-price');
+    if (priceEl && info.price != null && info.price !== '') priceEl.value = String(info.price);
   }
 
-  function el(tag, attrs = {}, children = []) {
-    const node = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (k === "class") node.className = v;
-      else if (k === "text") node.textContent = v;
-      else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2), v);
-      else node.setAttribute(k, v);
+  /** Resolve a Design_System CSS custom-property colour to a concrete rgb() string for canvas use. */
+  function cssColor(name, fallback) {
+    try {
+      const probe = document.createElement('span');
+      probe.style.color = `var(${name})`;
+      probe.style.position = 'absolute';
+      probe.style.visibility = 'hidden';
+      probe.style.pointerEvents = 'none';
+      document.body.appendChild(probe);
+      const resolved = getComputedStyle(probe).color;
+      probe.remove();
+      if (resolved) return resolved;
+    } catch (_) { /* fall back below */ }
+    return fallback;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Small pure helpers
+  // ---------------------------------------------------------------------------
+  const PLAIN = /^([+-]?)(\d*)(?:\.(\d*))?$/;
+  /** decSign(value) -> 1, -1 or 0 from a decimal string or finite number, without float conversion of strings. */
+  function decSign(value) {
+    if (typeof value === 'number') return Number.isFinite(value) ? Math.sign(value) : 0;
+    const match = typeof value === 'string' ? PLAIN.exec(value.trim()) : null;
+    if (!match || !/[1-9]/.test((match[2] || '') + (match[3] || ''))) return 0;
+    return match[1] === '-' ? -1 : 1;
+  }
+  const tone = value => ({1: 'positive', '-1': 'negative'})[decSign(value)] || 'neutral';
+  const pct = (value, digits = 2) => {
+    const text = fmt(value, {digits});
+    return text === '—' ? text : `${text}%`;
+  };
+
+  /** Closed-position labels (Req 3.5, 3.6): never show a ratio the data cannot support. */
+  function closedTradeLabels(summary) {
+    const closed = Array.isArray(summary.closed_positions) ? summary.closed_positions : [];
+    if (!closed.length) {
+      return {winRate: 'No closed trades', profitFactor: 'No closed trades', hint: 'No position has been closed yet.'};
     }
-    for (const c of children) {
-      if (typeof c === "string") node.appendChild(document.createTextNode(c));
-      else if (c) node.appendChild(c);
+    const signs = closed.map(p => decSign(p.realized_pnl));
+    const hasLoss = signs.includes(-1);
+    const hasWin = signs.includes(1);
+    let profitFactor;
+    if (hasLoss) profitFactor = fmt(summary.profit_factor, {digits: 2});
+    else if (hasWin) profitFactor = 'No losing trades';
+    else profitFactor = '—';
+    return {
+      winRate: pct(summary.win_rate_pct),
+      profitFactor,
+      hint: `${closed.length} closed position${closed.length === 1 ? '' : 's'} (latest 50)`,
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // DOM helpers
+  // ---------------------------------------------------------------------------
+  /** Labelled field: <div.field><label for>...</label>control<p.field-help></div>. */
+  function field(labelText, control, help) {
+    const wrap = el('div', null, 'field');
+    if (!control.id) control.id = nextId('field');
+    wrap.append(el('label', {text: labelText, attrs: {for: control.id}}), control);
+    if (help) {
+      const helper = el('p', {text: help, className: 'field-help', attrs: {id: `${control.id}-help`}});
+      control.setAttribute('aria-describedby', helper.id);
+      wrap.append(helper);
     }
+    return wrap;
+  }
+
+  function textInput(value, attrs = {}) {
+    return el('input', {attrs: Object.assign({type: 'text', autocomplete: 'off', spellcheck: 'false', value}, attrs)});
+  }
+
+  function select(options, attrs = {}) {
+    const node = el('select', {attrs});
+    for (const [value, label] of options) node.append(el('option', {text: label, attrs: {value}}));
     return node;
   }
 
-  async function renderTradingTerminal(container) {
-    container.innerHTML = "<p class='message'>Loading Trading Workstation…</p>";
-    try {
-      const [summary, connData, autoStatus, aiStatus] = await Promise.all([
-        api("/api/trading/summary"),
-        api("/api/trading/connectors"),
-        api("/api/trading/autonomous/status"),
-        api("/api/trading/ai-status"),
-      ]);
+  /** Replace a panel body with nodes and clear any loading/error state block. */
+  function fill(section, ...nodes) {
+    AQ.panelState(section, 'success');
+    section.body.replaceChildren(...nodes.filter(Boolean));
+  }
 
-      const modeBadge = el("span", {
-        class: "badge",
-        text: `MODE: ${summary.operating_mode.toUpperCase()}${summary.emergency_stopped ? " (EMERGENCY STOPPED)" : ""}`,
-        style: "padding:4px 10px;border-radius:6px;background:#1e293b;color:#38bdf8;font-weight:600;",
-      });
+  function sideText(side) {
+    const value = String(side || '').toUpperCase();
+    const cls = value === 'BUY' ? 'side-buy' : value === 'SELL' ? 'side-sell' : '';
+    const node = el('span', null, cls || null);
+    if (cls) node.append(AQ.icon(value === 'BUY' ? 'arrow-up' : 'arrow-down', {size: 12}));
+    node.append(document.createTextNode(fmt(side)));
+    return node;
+  }
 
-      const modeSelect = el("select", { id: "aq-mode-select" }, [
-        el("option", { value: "manual", text: "Manual (Signals Only)" }),
-        el("option", { value: "semi-auto", text: "Semi-Automatic (Approve Intents)" }),
-        el("option", { value: "autonomous", text: "Autonomous (Paper / Demo)" }),
-      ]);
-      modeSelect.value = summary.operating_mode;
-      modeSelect.addEventListener("change", async () => {
-        await api("/api/trading/mode", {
-          method: "POST",
-          body: JSON.stringify({ mode: modeSelect.value }),
-        });
-        renderTradingTerminal(container);
-      });
-
-      const stopBtn = el("button", {
-        text: "EMERGENCY STOP",
-        style: "background:#dc2626;color:#fff;border:none;padding:8px 14px;border-radius:6px;font-weight:700;cursor:pointer;",
-        onclick: async () => {
-          await api("/api/trading/emergency-stop", { method: "POST", body: "{}" });
-          renderTradingTerminal(container);
-        },
-      });
-
-      const resetBtn = el("button", {
-        text: "Reset Paper Account ($10k)",
-        style: "background:#334155;color:#fff;border:none;padding:8px 12px;border-radius:6px;cursor:pointer;",
-        onclick: async () => {
-          await api("/api/trading/reset", {
-            method: "POST",
-            body: JSON.stringify({ starting_balance: "10000.00" }),
-          });
-          renderTradingTerminal(container);
-        },
-      });
-
-      const statsGrid = el("div", {
-        style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0;",
-      }, [
-        el("div", { class: "card", style: "padding:12px;border:1px solid #334155;border-radius:8px;" }, [
-          el("small", { text: "Equity" }),
-          el("div", { text: `$${summary.equity}`, style: "font-size:1.3rem;font-weight:700;" }),
-        ]),
-        el("div", { class: "card", style: "padding:12px;border:1px solid #334155;border-radius:8px;" }, [
-          el("small", { text: "Realized PnL" }),
-          el("div", { text: `$${summary.realized_pnl}`, style: "font-size:1.3rem;font-weight:700;" }),
-        ]),
-        el("div", { class: "card", style: "padding:12px;border:1px solid #334155;border-radius:8px;" }, [
-          el("small", { text: "Drawdown" }),
-          el("div", { text: `${summary.drawdown_pct}%`, style: "font-size:1.3rem;font-weight:700;" }),
-        ]),
-        el("div", { class: "card", style: "padding:12px;border:1px solid #334155;border-radius:8px;" }, [
-          el("small", { text: "Win Rate / PF" }),
-          el("div", { text: `${summary.win_rate_pct}% / ${summary.profit_factor}`, style: "font-size:1.3rem;font-weight:700;" }),
-        ]),
-      ]);
-
-      // Quick Signal / Order Execution bar
-      const symInput = el("input", { value: "XAU/USD", style: "padding:6px;width:100px;" });
-      const priceInput = el("input", { value: "2650.00", style: "padding:6px;width:100px;" });
-      const qtyInput = el("input", { value: "0.5", style: "padding:6px;width:80px;" });
-      const buyBtn = el("button", {
-        text: "BUY",
-        style: "background:#16a34a;color:#fff;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;",
-        onclick: async () => {
-          await api("/api/trading/signal", {
-            method: "POST",
-            body: JSON.stringify({
-              symbol: symInput.value,
-              decision: "BUY",
-              price: priceInput.value,
-              qty: qtyInput.value,
-              strategy: "S2",
-              reason: "Operator/Workstation signal",
-            }),
-          });
-          renderTradingTerminal(container);
-        },
-      });
-      const sellBtn = el("button", {
-        text: "SELL",
-        style: "background:#ea580c;color:#fff;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;",
-        onclick: async () => {
-          await api("/api/trading/signal", {
-            method: "POST",
-            body: JSON.stringify({
-              symbol: symInput.value,
-              decision: "SELL",
-              price: priceInput.value,
-              qty: qtyInput.value,
-              strategy: "S2",
-              reason: "Operator/Workstation signal",
-            }),
-          });
-          renderTradingTerminal(container);
-        },
-      });
-
-      const orderBar = el("div", {
-        style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;border:1px solid #334155;border-radius:8px;margin-bottom:16px;",
-      }, [
-        el("strong", { text: "Order / Signal:" }),
-        symInput,
-        priceInput,
-        qtyInput,
-        buyBtn,
-        sellBtn,
-      ]);
-
-      // Connectors table
-      const connRows = connData.connectors.map((c) =>
-        el("tr", {}, [
-          el("td", { text: c.name }),
-          el("td", { text: c.mode }),
-          el("td", { text: c.connected ? "Connected" : "Unavailable" }),
-          el("td", { text: c.status_text }),
-        ])
-      );
-      const connTable = el("table", { style: "width:100%;border-collapse:collapse;margin-bottom:16px;" }, [
-        el("thead", {}, [
-          el("tr", {}, [
-            el("th", { text: "Connector" }),
-            el("th", { text: "Mode" }),
-            el("th", { text: "Status" }),
-            el("th", { text: "Detail" }),
-          ]),
-        ]),
-        el("tbody", {}, connRows),
-      ]);
-
-      // Orders table (with Approve button for PENDING_APPROVAL)
-      const orderRows = summary.orders.map((o) => {
-        const actionCell = el("td", {});
-        if (o.status === "PENDING_APPROVAL") {
-          actionCell.appendChild(
-            el("button", {
-              text: "Approve",
-              style: "background:#2563eb;color:#fff;border:none;padding:4px 10px;border-radius:4px;cursor:pointer;",
-              onclick: async () => {
-                await api("/api/trading/approve", {
-                  method: "POST",
-                  body: JSON.stringify({ order_id: o.order_id }),
-                });
-                renderTradingTerminal(container);
-              },
-            })
-          );
-        } else {
-          actionCell.textContent = o.status;
-        }
-        return el("tr", {}, [
-          el("td", { text: o.symbol }),
-          el("td", { text: o.side }),
-          el("td", { text: o.qty }),
-          el("td", { text: o.price }),
-          el("td", { text: o.strategy }),
-          actionCell,
-        ]);
-      });
-
-      const orderTable = el("table", { style: "width:100%;border-collapse:collapse;" }, [
-        el("thead", {}, [
-          el("tr", {}, [
-            el("th", { text: "Symbol" }),
-            el("th", { text: "Side" }),
-            el("th", { text: "Qty" }),
-            el("th", { text: "Price" }),
-            el("th", { text: "Strategy" }),
-            el("th", { text: "Status / Action" }),
-          ]),
-        ]),
-        el("tbody", {}, orderRows),
-      ]);
-
-      const clearStopBtn = summary.emergency_stopped
-        ? el("button", {
-            id: "aq-clear-stop-btn",
-            text: "Clear Emergency Stop",
-            style: "background:#f59e0b;color:#111;border:none;padding:8px 14px;border-radius:6px;font-weight:700;cursor:pointer;",
-            onclick: async () => {
-              await api("/api/trading/emergency-stop/clear", { method: "POST", body: "{}" });
-              renderTradingTerminal(container);
-            },
-          })
-        : null;
-
-      const feedSelect = el("select", { id: "aq-feed-select" }, [
-        el("option", { value: "synthetic", text: "Synthetic Deterministic Fixture" }),
-      ]);
-      feedSelect.value = autoStatus.feed_source || "synthetic";
-
-      const decisionSelect = el("select", { "aria-label": "Decision mode" }, [
-        el("option", { value: "deterministic", text: "Deterministic S2" }),
-        el("option", { value: "ai", text: "AI proposal (one attempt)" }),
-      ]);
-      decisionSelect.options[1].disabled = !aiStatus.attempt_available;
-      const actionStatus = el("span", { role: "status" });
-      const quoteStatus = el("span", { role: "status" });
-      const quoteButton = el("button", {
-        text: "Read Binance BTC/USDT",
-        onclick: async () => {
-          quoteStatus.textContent = "Reading public spot ticker…";
-          try {
-            const q = await api("/api/trading/market-quote/binance");
-            quoteStatus.textContent = `${q.symbol} @ ${q.price} (${q.source}, ${q.timestamp_utc})`;
-          } catch {
-            quoteStatus.textContent = "Binance public ticker unavailable";
-          }
-        },
-      });
-      const barButton = el("button", {
-        text: "Read Binance 1m Closed Bar",
-        onclick: async () => {
-          quoteStatus.textContent = "Reading latest closed spot bar…";
-          try {
-            const b = await api("/api/trading/market-bar/binance");
-            quoteStatus.textContent = `${b.symbol} ${b.start_utc} · O ${b.open} H ${b.high} L ${b.low} C ${b.close} V ${b.volume}`;
-          } catch {
-            quoteStatus.textContent = "Binance closed bar unavailable";
-          }
-        },
-      });
-      const lastAI = aiStatus.last_ai_step;
-      const autoBar = el("div", {
-        style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0;padding:12px;border:1px solid #334155;border-radius:8px;",
-      }, [
-        el("strong", { text: `Autonomous Runner (${autoStatus.state.toUpperCase()} | Ticks: ${autoStatus.ticks_processed}):` }),
-        feedSelect,
-        decisionSelect,
-        el("button", {
-          id: "aq-auto-start",
-          text: "Start Runner",
-          onclick: async (event) => {
-            const button = event.currentTarget;
-            button.disabled = true;
-            actionStatus.textContent = "Running…";
-            try {
-              await api("/api/trading/autonomous/start", {
-                method: "POST",
-                body: JSON.stringify({
-                  symbol: symInput.value || "XAU/USD",
-                  strategy: "S2",
-                  qty: qtyInput.value || "0.5",
-                  feed_source: feedSelect.value,
-                  decision_mode: decisionSelect.value,
-                }),
-              });
-              renderTradingTerminal(container);
-            } catch (error) {
-              actionStatus.textContent = error.message;
-            } finally {
-              button.disabled = false;
-            }
-          },
-        }),
-        el("button", {
-          id: "aq-auto-step",
-          text: autoStatus.state === "stopped" ? "Deterministic Step" : "Refresh Runner",
-          onclick: async () => {
-            if (autoStatus.state === "stopped") {
-              await api("/api/trading/autonomous/step", { method: "POST", body: "{}" });
-            }
-            renderTradingTerminal(container);
-          },
-        }),
-        el("button", {
-          id: "aq-auto-pause",
-          text: "Pause",
-          onclick: async () => {
-            await api("/api/trading/autonomous/pause", { method: "POST", body: "{}" });
-            renderTradingTerminal(container);
-          },
-        }),
-        el("button", {
-          id: "aq-auto-resume",
-          text: "Resume",
-          onclick: async () => {
-            await api("/api/trading/autonomous/resume", { method: "POST", body: "{}" });
-            renderTradingTerminal(container);
-          },
-        }),
-        el("button", {
-          id: "aq-auto-stop",
-          text: "Stop Runner",
-          onclick: async () => {
-            await api("/api/trading/autonomous/stop", { method: "POST", body: "{}" });
-            renderTradingTerminal(container);
-          },
-        }),
-        actionStatus,
-        el("span", {
-          class: "badge",
-          text: `AI Gateway: ${aiStatus.connected ? "Configured / Credential Ready" : "Unavailable"}${aiStatus.combo ? ` · ${aiStatus.combo}` : ""}${lastAI && !aiStatus.attempt_available ? " · attempt used" : ""}`,
-          style: "padding:4px 8px;border-radius:4px;background:#0f172a;color:#94a3b8;",
-        }),
-        lastAI ? el("div", {
-          style: "width:100%;",
-          text: `Last AI: ${lastAI.decision} ${lastAI.symbol} @ ${lastAI.price} · ${lastAI.decision_source} · ${lastAI.model || "no model"} · Paper: ${lastAI.execution.status}${lastAI.execution.reason ? ` (${lastAI.execution.reason})` : ""}`,
-        }) : null,
-        autoStatus.last_decision
-          ? el("div", {
-              style: "width:100%;font-size:0.85rem;color:#cbd5e1;margin-top:4px;",
-              text: `Last Decision: ${autoStatus.last_decision.decision} ${autoStatus.last_decision.symbol} @ ${autoStatus.last_decision.price} (${autoStatus.last_decision.source}) — ${autoStatus.last_decision.reason} [Execution: ${autoStatus.last_decision.execution ? autoStatus.last_decision.execution.status : "hold"}]`,
-            })
-          : null,
-      ].filter(Boolean));
-
-      const posRows = (summary.open_positions || []).map((p) =>
-        el("tr", {}, [
-          el("td", { text: p.symbol }),
-          el("td", { text: p.side }),
-          el("td", { text: p.qty }),
-          el("td", { text: p.entry_price }),
-          el("td", { text: p.current_price }),
-          el("td", { text: p.unrealized_pnl || "0.00" }),
-          el("td", {}, [
-            el("button", {
-              text: "Close Position",
-              onclick: async () => {
-                await api(`/api/trading/positions/${encodeURIComponent(p.position_id)}/close`, {
-                  method: "POST", body: "{}",
-                });
-                renderTradingTerminal(container);
-              },
-            }),
-          ]),
-        ])
-      );
-
-      const posTable = el("table", { class: "data-table", style: "width:100%;margin:12px 0;" }, [
-        el("thead", {}, [
-          el("tr", {}, [
-            el("th", { text: "Symbol" }),
-            el("th", { text: "Side" }),
-            el("th", { text: "Qty" }),
-            el("th", { text: "Entry" }),
-            el("th", { text: "Current" }),
-            el("th", { text: "Unrealized PnL" }),
-            el("th", { text: "Action" }),
-          ]),
-        ]),
-        el("tbody", {}, posRows.length ? posRows : [el("tr", {}, [el("td", { colspan: "7", text: "No open positions" })])]),
-      ]);
-
-      container.innerHTML = "";
-      container.appendChild(
-        el("section", { style: "padding:16px;" }, [
-          el("div", { style: "display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;" }, [
-            el("h2", { text: "Trading Workstation" }),
-            el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;" }, [
-              modeBadge,
-              modeSelect,
-              resetBtn,
-              clearStopBtn,
-              stopBtn,
-            ].filter(Boolean)),
-          ]),
-          statsGrid,
-          autoBar,
-          orderBar,
-          el("h3", { text: "Open Positions" }),
-          posTable,
-          el("h3", { text: "Broker & Exchange Connectors" }),
-          quoteButton,
-          barButton,
-          quoteStatus,
-          connTable,
-          el("h3", { text: "Recent Orders & Intents" }),
-          orderTable,
-        ])
-      );
-    } catch (err) {
-      container.replaceChildren(el("p", { class: "message", text: `Trading Workstation error: ${err.message}` }));
+  function pnlText(value) {
+    const sign = decSign(value);
+    const node = el('span', null, sign > 0 ? 'pnl-pos' : sign < 0 ? 'pnl-neg' : null);
+    if (sign) {
+      node.append(AQ.icon(sign > 0 ? 'arrow-up' : 'arrow-down', {size: 12}),
+        AQ.srOnly(sign > 0 ? 'Profit: ' : 'Loss: '));
     }
+    // Monetary magnitude (money keeps a leading '-'); add '+' for a positive PnL (Req 8.1).
+    const text = money(value);
+    node.append(document.createTextNode(sign > 0 && text !== '—' ? `+${text}` : text));
+    return node;
   }
 
-  function injectNav() {
-    const nav = document.getElementById("navigation");
-    if (!nav || document.getElementById("nav-trading-workstation")) return;
-    const btn = el("button", {
-      id: "nav-trading-workstation",
-      text: "Trading Workstation",
-      type: "button",
-      style: "margin-top:8px;font-weight:600;",
-      onclick: () => {
-        const bc = document.getElementById("breadcrumb");
-        if (bc) bc.textContent = "Workspace / Trading Workstation";
-        const content = document.getElementById("content");
-        if (content) renderTradingTerminal(content);
-      },
+  // Order status -> Design_System badge tone. Colour is never the only signal: the
+  // badge text is the status itself (Req 2.9). Unknown statuses fail to neutral.
+  const ORDER_STATUS_TONE = {
+    FILLED: 'positive', PENDING_APPROVAL: 'warning', REJECTED: 'danger',
+    CANCELLED: 'neutral', EXPIRED: 'neutral', SIGNAL_ONLY: 'info',
+  };
+  function statusBadge(status) {
+    const text = String(status || '').toUpperCase() || '—';
+    return badge(text, ORDER_STATUS_TONE[text] || 'neutral');
+  }
+
+  // ---------------------------------------------------------------------------
+  // View
+  // ---------------------------------------------------------------------------
+  async function render(parent) {
+    const content = document.getElementById('content');
+    const root = parent;
+    activeRoot = root;
+    if (content) content.classList.add('content-wide');
+    let pollTimer = null;
+    let generation = 0;
+    const alive = () => root.isConnected;
+
+    // terminal.js go() replaces #content children without touching its classes
+    // and changes the hash with history.replaceState (no hashchange event), so
+    // the wide layout is removed when this view's root leaves the document.
+    if (content && typeof MutationObserver === 'function') {
+      const observer = new MutationObserver(() => {
+        if (root.isConnected) return;
+        observer.disconnect();
+        clearTimeout(pollTimer);
+        clearTimeout(watchTimer);
+        chartGeneration += 1;
+        watchGeneration += 1;
+        disposeChart();
+        if (ticketBridge === localTicketBridge) ticketBridge = null;
+        window.removeEventListener('aq:trading-changed', onTradingChanged);
+        if (activeRoot === root) {
+          activeRoot = null;
+          content.classList.remove('content-wide');
+        }
+      });
+      observer.observe(content, {childList: true});
+    }
+
+    // Shared state between refreshes.
+    const state = {summary: null, runner: null, ai: null};
+
+    // --- Account strip ---------------------------------------------------------
+    const account = el('div', null, 'grid');
+    account.setAttribute('aria-label', 'Paper account summary');
+    account.setAttribute('role', 'group');
+
+    // --- Page toolbar ----------------------------------------------------------
+    const modeBadge = badge('MODE: —', 'accent');
+    modeBadge.setAttribute('role', 'status');
+    // The ellipsis marks an action that opens a dialog (confirmation + starting
+    // balance, Req 8.6) and keeps its name distinct from the dialog's own
+    // "Reset paper account" confirm button.
+    const resetBtn = button('Reset paper account…', () => resetAccount(), {variant: 'secondary', icon: 'refresh'});
+    const toolbar = el('div', null, 'controls');
+    toolbar.append(modeBadge, resetBtn);
+
+    // --- Grid areas ------------------------------------------------------------
+    const grid = el('div', null, 'ws-grid');
+    const chart = panel(grid, 'Price chart', {provenance: 'UNAVAILABLE', id: nextId('chart')});
+    chart.classList.add('ws-chart');
+    const ticket = panel(grid, 'Order ticket', {provenance: 'PAPER', id: nextId('ticket')});
+    ticket.classList.add('ws-ticket');
+    // Watchlist rows carry their own per-instrument Provenance_Labels, so the
+    // panel header does not claim a single provenance for the mixed list.
+    const watch = panel(grid, 'Watchlist', {id: nextId('watch')});
+    watch.classList.add('ws-watchlist');
+    const positions = panel(grid, 'Open positions', {provenance: 'PAPER', id: nextId('positions')});
+    positions.classList.add('ws-positions');
+    const orders = panel(grid, 'Orders & intents', {provenance: 'PAPER', id: nextId('orders')});
+    orders.classList.add('ws-orders');
+    const runnerPanel = panel(grid, 'Autonomous runner', {provenance: 'SYNTHETIC', id: nextId('runner')});
+    runnerPanel.classList.add('ws-runner');
+    const connectors = panel(null, 'Broker & exchange connectors', {id: nextId('connectors')});
+
+    parent.append(account, toolbar, grid, connectors);
+
+    // --- Price chart -----------------------------------------------------------
+    // The canvas cannot read CSS variables, so Design_System colour tokens are
+    // resolved once to rgb() for the verified chart bundle. Everything else is
+    // built from Design_System classes and helpers (CSP `script-src 'self'`).
+    const chartColors = {
+      surface: cssColor('--surface-2', '#0e1726'),
+      muted: cssColor('--text-muted', '#a6b4c9'),
+      border: cssColor('--border', '#1f2d43'),
+      up: cssColor('--candle-up', '#26a69a'),
+      down: cssColor('--candle-down', '#ef5350'),
+      positive: cssColor('--positive', '#45d483'),
+      negative: cssColor('--negative', '#ff6b78'),
+    };
+    let chartSymbol = 'XAU/USD';
+    let chartTimeframe = 1;
+    let chartGeneration = 0;
+    let chartHandle = null;
+    let candleSeries = null;
+    let markersPrimitive = null;
+    let latestBar = null;
+    let paperMarkers = [];
+
+    const instrumentSelect = select(
+      Object.keys(CANDLE_SOURCES).map(sym => [sym, CANDLE_SOURCES[sym].label]), {id: nextId('instrument')});
+    instrumentSelect.value = chartSymbol;
+    const timeframeSelect = select([], {id: nextId('timeframe')});
+    const chartSource = select([['market', 'Market candles'], ['paper', 'Paper fills']], {id: nextId('chart-source')});
+    const resetRangeBtn = button('Reset range', () => { if (chartHandle) chartHandle.timeScale().fitContent(); },
+      {variant: 'ghost', icon: 'refresh'});
+    const chartToolbar = el('div', null, 'chart-toolbar');
+    chartToolbar.append(field('Instrument', instrumentSelect), field('Series', chartSource), field('Timeframe', timeframeSelect),
+      el('span', null, 'spacer'), resetRangeBtn);
+    const chartReadout = el('div', null, 'chart-readout');
+    const chartFrame = el('div', null, 'chart-frame');
+    const chartSummary = el('p', null, 'chart-summary');
+    chartSummary.id = nextId('chart-summary');
+    chartSummary.setAttribute('role', 'status');
+    chart.body.append(chartToolbar, chartReadout, chartFrame, chartSummary);
+
+    /** Replace the chart panel header provenance badge with the loaded series label. */
+    function setChartProvenance(label) {
+      const fresh = AQ.provenanceBadge(label);
+      const existing = chart.header.querySelector('[data-provenance]');
+      if (existing) existing.replaceWith(fresh);
+      else chart.header.append(fresh);
+    }
+
+    function currentProvenance() {
+      const badge = chart.header.querySelector('[data-provenance]');
+      return badge ? badge.dataset.provenance : 'UNAVAILABLE';
+    }
+
+    function syncTimeframeOptions() {
+      const frames = CANDLE_SOURCES[chartSymbol].timeframes;
+      if (!frames.includes(chartTimeframe)) chartTimeframe = frames[0];
+      timeframeSelect.replaceChildren(...frames.map(m => el('option', {text: `${m}m`, attrs: {value: String(m)}})));
+      timeframeSelect.value = String(chartTimeframe);
+      timeframeSelect.disabled = frames.length <= 1;
+    }
+
+    function chartAccessibleName() {
+      if (chartSource.value === 'paper') return `${chartSymbol} ${chartTimeframe}m paper execution candlestick chart`;
+      const kind = CANDLE_SOURCES[chartSymbol].source === 'binance' ? 'read-only market' : 'synthetic';
+      return `${chartSymbol} ${chartTimeframe}m candlestick chart, ${kind}`;
+    }
+
+    /** Crosshair readout; falls back to the latest bar when the pointer leaves the chart. */
+    function renderReadout(bar) {
+      chartReadout.replaceChildren();
+      if (!bar) {
+        chartReadout.append(el('span', 'Hover the chart for the O/H/L/C readout.', 'muted'));
+        return;
+      }
+      for (const [key, value] of [['O', bar.open], ['H', bar.high], ['L', bar.low], ['C', bar.close]]) {
+        const cell = el('span', null, 'readout-cell');
+        cell.append(el('b', `${key} `), el('span', {text: fmt(value), className: 'readout-value'}));
+        chartReadout.append(cell);
+      }
+      chartReadout.append(el('span', AQ.formatTime(bar.start_utc), 'muted'));
+    }
+
+    /** Req 18.8: a short text summary of the chart's latest value and provenance. */
+    function renderChartSummary(bar) {
+      const prov = currentProvenance();
+      const latest = chartSource.value === 'paper' ? 'latest fill price' : 'latest close';
+      chartSummary.textContent = bar
+        ? `${chartSymbol} ${chartTimeframe}m · ${latest} ${fmt(bar.close)} · bucket ${AQ.formatTime(bar.start_utc, 'UTC')} · ${prov}.`
+        : `${chartSymbol} ${chartTimeframe}m · no closed bars · ${prov}.`;
+    }
+
+    /** Build both OHLC and markers from the same paper executions and UTC buckets. */
+    function paperSeries() {
+      const summary = state.summary;
+      const orders = summary && Array.isArray(summary.orders) ? summary.orders : [];
+      const fills = orders.filter(order => order && order.status === 'FILLED' && order.symbol === chartSymbol)
+        .map(order => ({order, stamp: Date.parse(order.filled_utc)}))
+        .sort((a, b) => a.stamp - b.stamp);
+      const bars = new Map();
+      const markers = [];
+      const width = chartTimeframe * 60;
+      for (const {order, stamp} of fills) {
+        const side = String(order.side || '').toUpperCase();
+        if (side !== 'BUY' && side !== 'SELL') continue;
+        const price = Number(order.price);
+        if (!Number.isFinite(stamp) || !Number.isFinite(price) || price <= 0) continue;
+        const time = Math.floor(stamp / (width * 1000)) * width;
+        const bar = bars.get(time);
+        if (bar) {
+          bar.close = order.price;
+          if (price > Number(bar.high)) bar.high = order.price;
+          if (price < Number(bar.low)) bar.low = order.price;
+        } else {
+          bars.set(time, {start_utc: new Date(time * 1000).toISOString(),
+            open: order.price, high: order.price, low: order.price, close: order.price});
+        }
+        const buy = side === 'BUY';
+        markers.push({time, price, position: 'atPriceMiddle',
+          color: buy ? chartColors.positive : chartColors.negative,
+          shape: buy ? 'arrowUp' : 'arrowDown', size: 0.7, text: side});
+      }
+      return {bars: [...bars.values()], markers, provenance: 'PAPER'};
+    }
+
+    /** Overlay fill markers (Req 6.8). Records the count on the frame for verification. */
+    function syncFillMarkers() {
+      const markers = paperMarkers;
+      chartFrame.dataset.fillMarkers = String(markers.length);
+      const LWC = window.LightweightCharts;
+      if (!candleSeries || !LWC) return;
+      try {
+        if (markersPrimitive && typeof markersPrimitive.setMarkers === 'function') {
+          markersPrimitive.setMarkers(markers);
+        } else if (typeof LWC.createSeriesMarkers === 'function') {
+          markersPrimitive = LWC.createSeriesMarkers(candleSeries, markers);
+        } else if (typeof candleSeries.setMarkers === 'function') {
+          candleSeries.setMarkers(markers);
+        }
+      } catch (_) { /* markers are decorative; never break the chart */ }
+    }
+
+    function disposeChart() {
+      if (chartHandle) { try { chartHandle.remove(); } catch (_) { /* already gone */ } }
+      chartHandle = null;
+      candleSeries = null;
+      markersPrimitive = null;
+    }
+
+    function clearFrame() {
+      disposeChart();
+      chartFrame.replaceChildren();
+    }
+
+    function drawCandleChart(bars) {
+      // Req 18.8: the chart is an image named for the series and described by the summary.
+      const area = el('div', null, 'chart');
+      area.setAttribute('role', 'img');
+      area.setAttribute('aria-label', chartAccessibleName());
+      area.setAttribute('aria-describedby', chartSummary.id);
+      chartFrame.append(area);
+      const LWC = window.LightweightCharts;
+      chartHandle = LWC.createChart(area, {
+        autoSize: true, height: 320,
+        layout: {background: {color: chartColors.surface}, textColor: chartColors.muted},
+        grid: {vertLines: {color: chartColors.border}, horzLines: {color: chartColors.border}},
+        timeScale: {timeVisible: true, borderColor: chartColors.border},
+        rightPriceScale: {borderColor: chartColors.border},
+      });
+      candleSeries = chartHandle.addSeries(LWC.CandlestickSeries, {
+        upColor: chartColors.up, downColor: chartColors.down,
+        borderUpColor: chartColors.up, borderDownColor: chartColors.down,
+        wickUpColor: chartColors.up, wickDownColor: chartColors.down,
+      });
+      // Keep original Decimal-string bars keyed by time for a faithful crosshair readout.
+      const barByTime = new Map();
+      for (const bar of bars) {
+        const stamp = Math.floor(Date.parse(bar.start_utc) / 1000);
+        if (Number.isFinite(stamp)) barByTime.set(stamp, bar);
+      }
+      const points = [...barByTime.entries()].sort((a, b) => a[0] - b[0]).map(([time, bar]) => ({
+        time, open: Number(bar.open), high: Number(bar.high), low: Number(bar.low), close: Number(bar.close),
+      }));
+      candleSeries.setData(points);
+      markersPrimitive = null;
+      syncFillMarkers();
+      chartHandle.subscribeCrosshairMove(param => {
+        const hovered = param && param.time != null ? barByTime.get(param.time) : null;
+        renderReadout(hovered || latestBar);
+      });
+      chartHandle.timeScale().fitContent();
+    }
+
+    /** Req 6.7: when the verified bundle is absent, show the most recent bars as a table. */
+    function drawCandleTable(bars) {
+      const wrap = el('div');
+      wrap.append(el('p', 'Interactive charts are unavailable. Showing the most recent closed bars.', 'field-help'));
+      table(wrap, ['UTC', 'Open', 'High', 'Low', 'Close'],
+        bars.slice(-20).map(bar => [AQ.formatTime(bar.start_utc), fmt(bar.open), fmt(bar.high),
+          fmt(bar.low), fmt(bar.close)]),
+        {label: `${chartSymbol} ${chartTimeframe}m recent closed bars`});
+      chartFrame.append(wrap);
+      syncFillMarkers();
+    }
+
+    function renderChart(data) {
+      clearFrame();
+      const bars = Array.isArray(data && data.bars) ? data.bars : [];
+      paperMarkers = data.markers || [];
+      latestBar = bars.length ? bars[bars.length - 1] : null;
+      setChartProvenance(AQ.provenance(data));
+      renderReadout(latestBar);
+      renderChartSummary(latestBar);
+      if (!bars.length) {
+        const message = chartSource.value === 'paper'
+          ? `No timestamped paper fills for ${chartSymbol}.`
+          : `No closed bars are available for ${chartSymbol} right now.`;
+        AQ.panelState(chartFrame, 'empty', {message});
+        chartFrame.dataset.fillMarkers = '0';
+        return;
+      }
+      AQ.panelState(chartFrame, 'success');
+      const LWC = window.LightweightCharts;
+      if (LWC && typeof LWC.createChart === 'function' && LWC.CandlestickSeries) drawCandleChart(bars);
+      else drawCandleTable(bars);
+    }
+
+    async function loadChart() {
+      const version = ++chartGeneration;
+      paperMarkers = [];
+      chartFrame.dataset.fillMarkers = '0';
+      if (chartSource.value === 'paper') {
+        renderChart(paperSeries());
+        return;
+      }
+      const cfg = CANDLE_SOURCES[chartSymbol];
+      clearFrame();
+      AQ.panelState(chartFrame, 'loading', {message: `Loading ${chartSymbol} ${chartTimeframe}m candles…`});
+      let data;
+      try {
+        data = await api(`/api/v1/market/candles?source=${encodeURIComponent(cfg.source)}`
+          + `&symbol=${encodeURIComponent(chartSymbol)}&timeframe=${chartTimeframe}&limit=200`);
+      } catch (err) {
+        if (!alive() || version !== chartGeneration) return;
+        clearFrame();
+        setChartProvenance(cfg.source === 'binance' ? 'READ-ONLY MARKET' : 'SYNTHETIC');
+        renderReadout(null);
+        renderChartSummary(null);
+        AQ.panelState(chartFrame, 'error', {error: err, retry: loadChart});
+        return;
+      }
+      if (!alive() || version !== chartGeneration) return;
+      renderChart(data);
+    }
+
+    chartSource.addEventListener('change', loadChart);
+    instrumentSelect.addEventListener('change', () => {
+      chartSymbol = instrumentSelect.value;
+      syncTimeframeOptions();
+      loadChart();
     });
-    nav.appendChild(btn);
+    timeframeSelect.addEventListener('change', () => {
+      const value = Number(timeframeSelect.value);
+      chartTimeframe = Number.isFinite(value) ? value : CANDLE_SOURCES[chartSymbol].timeframes[0];
+      loadChart();
+    });
+    syncTimeframeOptions();
+    renderReadout(null);
+    loadChart();
+
+    // --- Order ticket (static controls) ----------------------------------------
+    // Operating_Mode segmented control (Req 7.1, 7.2): a labelled radiogroup
+    // followed by a one-line execution behaviour for every mode, visible before
+    // the operator picks one (selecting a mode POSTs immediately). modeNote
+    // restates the active server mode (Req 7.6, 7.7). Built once; refresh()
+    // only updates its value and the BUY/SELL disabled state, so a part-typed
+    // ticket is never rebuilt under the operator.
+    const MODE_BEHAVIOUR = [
+      ['manual', 'Manual', 'records a signal only, with no paper fill.'],
+      ['semi-auto', 'Semi-auto', 'creates an order intent that needs your approval.'],
+      ['autonomous', 'Autonomous', 'fills immediately on the paper account.'],
+    ];
+    const modeSegment = AQ.segmented(MODE_BEHAVIOUR.map(([value, label]) => [value, label]),
+      'manual', mode => setMode(mode), {label: 'Operating mode'});
+    const modeList = el('ul', null, 'mode-list');
+    modeList.id = nextId('mode-list');
+    for (const [, label, behaviour] of MODE_BEHAVIOUR) {
+      const item = el('li');
+      item.append(el('b', `${label}: `), document.createTextNode(behaviour));
+      modeList.append(item);
+    }
+    const modeNote = el('p', null, 'field-help');
+    modeNote.id = nextId('mode-note');
+    modeNote.setAttribute('role', 'status');
+    // The per-mode list replaces the segmented single-description region, so the
+    // radiogroup is described by the list and the active-mode note instead.
+    const modeDescription = modeSegment.querySelector('.segmented-description');
+    if (modeDescription) modeDescription.hidden = true;
+    const modeGroup = modeSegment.querySelector('[role="radiogroup"]');
+    if (modeGroup) modeGroup.setAttribute('aria-describedby', `${modeList.id} ${modeNote.id}`);
+
+    const symbolInput = textInput('XAU/USD', {maxlength: '32'});
+    symbolInput.id = 'aq-ticket-symbol';
+    const priceInput = textInput('2650.00', {inputmode: 'decimal', maxlength: '32'});
+    priceInput.id = 'aq-ticket-price';
+    const qtyInput = textInput('0.5', {inputmode: 'decimal', maxlength: '32'});
+    qtyInput.id = 'aq-ticket-qty';
+    const form = el('div', null, 'form-grid');
+    form.append(
+      field('Symbol', symbolInput),
+      field('Price', priceInput, 'Positive decimal, for example 2650.00.'),
+      field('Quantity', qtyInput, 'Positive decimal, for example 0.5.'),
+    );
+    const buyBtn = button('BUY', event => submitSignal('BUY', event.currentTarget), {variant: 'primary', icon: 'arrow-up'});
+    const sellBtn = button('SELL', event => submitSignal('SELL', event.currentTarget), {variant: 'secondary', icon: 'arrow-down'});
+    // HOLD records a hold signal; it stays available while Emergency Stop is active.
+    const holdBtn = button('HOLD', event => submitSignal('HOLD', event.currentTarget), {variant: 'ghost'});
+    const actions = el('div', null, 'form-actions');
+    actions.append(buyBtn, sellBtn, holdBtn);
+    const stopNote = el('p', 'Emergency Stop is active. Clear Emergency Stop before submitting BUY or SELL.', 'message error');
+    stopNote.id = nextId('stop-note');
+    stopNote.hidden = true;
+    for (const node of [buyBtn, sellBtn]) node.setAttribute('aria-describedby', stopNote.id);
+    const resultLine = el('p', null, 'muted');
+    resultLine.setAttribute('role', 'status');
+    const shortNote = el('p', 'Short selling is disabled. SELL reduces or closes an existing long paper position.', 'field-help');
+    const prefillNote = el('p', null, 'field-help');
+    prefillNote.setAttribute('role', 'status');
+    ticket.body.append(modeSegment, modeList, modeNote, form, stopNote, actions, shortNote, prefillNote, resultLine);
+
+    // A price typed by the operator no longer carries the prefilled quote's
+    // Provenance_Label (Req 7.10), so the prefill note is cleared on edit.
+    priceInput.addEventListener('input', () => prefillNote.replaceChildren());
+
+    // Register the setTicket bridge consumed by the Watchlist (task 9.2): a
+    // Watchlist selection prefills the symbol and the quote price and shows the
+    // quote's Provenance_Label next to the ticket (Req 7.10). Input ids stay
+    // stable so the id fallback in setTicket() keeps working.
+    const localTicketBridge = {
+      apply(info) {
+        if (info.symbol != null) symbolInput.value = String(info.symbol);
+        const hasPrice = info.price != null && info.price !== '';
+        if (hasPrice) {
+          priceInput.value = String(info.price);
+          AQ.clearAlert(priceInput);
+          priceInput.removeAttribute('aria-invalid');
+        }
+        prefillNote.replaceChildren();
+        if (info.symbol && info.provenanceLabel) {
+          // Never claim a prefill that did not happen: an unavailable quote leaves
+          // the price untouched and says so next to its label.
+          const lead = hasPrice
+            ? `Price prefilled from the ${info.symbol} quote · `
+            : `${info.symbol} quote unavailable; price not prefilled · `;
+          prefillNote.append(document.createTextNode(lead), AQ.provenanceBadge(info.provenanceLabel));
+        }
+      },
+    };
+    ticketBridge = localTicketBridge;
+
+    // --- Watchlist -------------------------------------------------------------
+    let watchGeneration = 0;
+    let watchTimer = null;
+    let watchAuto = AQ.loadPrefs().autoRefresh === true;
+    let watchObserved = null;
+    let selectedSymbol = chartSymbol;
+
+    const watchList = el('div', null, 'watchlist');
+    watchList.setAttribute('role', 'group');
+    watchList.setAttribute('aria-label', 'Watchlist instruments');
+    const watchStatus = el('p', null, 'muted');
+    watchStatus.setAttribute('role', 'status');
+    const watchPauseBtn = button('Pause refresh', () => toggleWatchAuto(), {variant: 'ghost'});
+    function renderWatchPauseButton() {
+      watchPauseBtn.replaceChildren(AQ.icon(watchAuto ? 'pause' : 'play', {size: 16}),
+        el('span', {text: watchAuto ? 'Pause refresh' : 'Resume refresh', className: 'btn-label'}));
+    }
+    renderWatchPauseButton();
+    const watchControls = el('div', null, 'control-group');
+    watchControls.append(watchPauseBtn);
+    watch.body.append(
+      el('p', 'Allowlisted instruments. Synthetic quotes are deterministic; market quotes are public read-only.',
+        'field-help'),
+      watchControls, watchList, watchStatus,
+    );
+    AQ.panelState(watchList, 'loading');
+
+    function markSelectedRow() {
+      for (const row of watchList.querySelectorAll('.watch-row')) {
+        const label = row.querySelector('.watch-symbol');
+        row.setAttribute('aria-pressed', String(!!label && label.textContent === selectedSymbol));
+      }
+    }
+
+    function watchRow(entry) {
+      const symbol = String((entry && entry.symbol) || '');
+      const row = el('button', null, 'watch-row');
+      row.type = 'button';
+      const unavailable = !entry || entry.status === 'unavailable' || entry.price == null;
+      const label = AQ.provenance(entry);
+      const symbolCell = el('span', symbol, 'watch-symbol');
+      const priceCell = el('span', null, 'price');
+      const meta = el('span', null, 'watch-meta');
+      if (unavailable) {
+        priceCell.append(AQ.icon('alert', {size: 12}), document.createTextNode(' Unavailable'));
+        const mapped = AQ.errorMessage(entry && entry.error);
+        meta.append(AQ.provenanceBadge('UNAVAILABLE'), document.createTextNode(` ${mapped.message}`));
+        row.setAttribute('aria-label', `${symbol}, unavailable`);
+      } else {
+        priceCell.textContent = money(entry.price);
+        const bits = [];
+        if (entry.bid != null) bits.push(`Bid ${fmt(entry.bid)}`);
+        if (entry.ask != null) bits.push(`Ask ${fmt(entry.ask)}`);
+        bits.push(AQ.formatTime(entry.timestamp_utc));
+        meta.append(AQ.provenanceBadge(label), document.createTextNode(` ${bits.join(' · ')}`));
+        row.setAttribute('aria-label', `${symbol}, ${money(entry.price)}, ${label}`);
+      }
+      row.append(symbolCell, priceCell, meta);
+      row.setAttribute('aria-pressed', String(symbol === selectedSymbol));
+      row.addEventListener('click', () => selectInstrument(symbol, entry));
+      return row;
+    }
+
+    function selectInstrument(symbol, entry) {
+      if (!symbol) return;
+      selectedSymbol = symbol;
+      markSelectedRow();
+      const price = entry && entry.status !== 'unavailable' && entry.price != null ? String(entry.price) : undefined;
+      setTicket({symbol, price, provenanceLabel: AQ.provenance(entry)});
+      if (Object.prototype.hasOwnProperty.call(CANDLE_SOURCES, symbol)) {
+        chartSymbol = symbol;
+        instrumentSelect.value = symbol;
+        syncTimeframeOptions();
+        loadChart();
+      }
+    }
+
+    function updateWatchStatus() {
+      const when = watchObserved ? `Updated ${AQ.formatTime(watchObserved)}` : 'Not updated yet';
+      watchStatus.textContent = `${when} · auto-refresh ${watchAuto ? 'on (every 5s)' : 'paused'}.`;
+    }
+
+    function renderWatchlist(data) {
+      const rows = Array.isArray(data && data.instruments) ? data.instruments : [];
+      watchObserved = data && data.observed_utc;
+      if (!rows.length) {
+        AQ.panelState(watchList, 'empty', {message: 'No instruments are configured.'});
+        updateWatchStatus();
+        return;
+      }
+      AQ.panelState(watchList, 'success');
+      watchList.replaceChildren(...rows.map(watchRow));
+      markSelectedRow();
+      updateWatchStatus();
+    }
+
+    function scheduleWatch() {
+      clearTimeout(watchTimer);
+      if (!alive() || !watchAuto) return;
+      watchTimer = setTimeout(() => { if (alive()) loadWatchlist().catch(() => {}); }, WATCH_POLL_MS);
+    }
+
+    async function loadWatchlist() {
+      const version = ++watchGeneration;
+      try {
+        const data = await api('/api/trading/watchlist');
+        if (!alive() || version !== watchGeneration) return;
+        renderWatchlist(data);
+      } catch (err) {
+        if (!alive() || version !== watchGeneration) return;
+        AQ.panelState(watchList, 'error', {error: err, retry: loadWatchlist});
+        updateWatchStatus();
+      } finally {
+        scheduleWatch();
+      }
+    }
+
+    function toggleWatchAuto() {
+      watchAuto = !watchAuto;
+      renderWatchPauseButton();
+      if (watchAuto) loadWatchlist().catch(() => {});
+      else { clearTimeout(watchTimer); updateWatchStatus(); }
+    }
+
+    loadWatchlist();
+
+    // --- Runner (static controls) ----------------------------------------------
+    const feedSelect = select([['synthetic', 'Synthetic deterministic fixture']], {id: nextId('feed')});
+    const decisionSelect = select([
+      ['deterministic', 'Deterministic S2'],
+      ['ai', 'AI proposal (one attempt)'],
+    ], {id: nextId('decision')});
+    const decisionField = field('Decision source', decisionSelect);
+    const decisionNote = el('p', null, 'field-help');
+    decisionNote.id = nextId('decision-note');
+    decisionSelect.setAttribute('aria-describedby', decisionNote.id);
+    decisionField.append(decisionNote);
+    const runnerFields = el('div', null, 'form-grid');
+    runnerFields.append(
+      field('Runner feed', feedSelect, 'SYNTHETIC feed only. Forward paper trading on external feeds is not admitted.'),
+      decisionField,
+    );
+    const startBtn = button('Start Runner', event => startRunner(event.currentTarget), {variant: 'primary', icon: 'play'});
+    startBtn.id = 'aq-auto-start';
+    const stepBtn = button('Deterministic Step', event => stepRunner(event.currentTarget), {variant: 'secondary', icon: 'step'});
+    stepBtn.id = 'aq-auto-step';
+    const pauseBtn = button('Pause', event => runnerAction(event.currentTarget, 'pause', 'Runner paused.'),
+      {variant: 'secondary', icon: 'pause'});
+    pauseBtn.id = 'aq-auto-pause';
+    const resumeBtn = button('Resume', event => runnerAction(event.currentTarget, 'resume', 'Runner resumed.'),
+      {variant: 'secondary', icon: 'play'});
+    resumeBtn.id = 'aq-auto-resume';
+    const stopRunnerBtn = button('Stop Runner', event => runnerAction(event.currentTarget, 'stop', 'Runner stopped.'),
+      {variant: 'secondary', icon: 'stop'});
+    stopRunnerBtn.id = 'aq-auto-stop';
+    const runnerControls = el('div', null, 'control-group');
+    runnerControls.append(startBtn, stepBtn, pauseBtn, resumeBtn, stopRunnerBtn);
+    const runnerStatus = el('div');
+    runnerStatus.setAttribute('aria-live', 'polite');
+    // Decision history (Req 9.5): a sub-section with its own `.body` so
+    // AQ.panelState / fill() swap only the table, not the heading.
+    const runnerHistory = el('div', null, 'ws-runner-history');
+    runnerHistory.body = el('div');
+    runnerHistory.append(el('h3', 'Runner decision history'), runnerHistory.body);
+    runnerPanel.body.append(runnerFields, runnerControls, runnerStatus, runnerHistory);
+
+    // Loading states until the first refresh lands.
+    for (const section of [positions, orders, connectors, runnerHistory]) AQ.panelState(section, 'loading');
+    AQ.panelState(runnerStatus, 'loading');
+
+    // -------------------------------------------------------------------------
+    // Data refresh
+    // -------------------------------------------------------------------------
+    async function refresh() {
+      const version = ++generation;
+      const [summary, conn, runner, ai] = await Promise.allSettled([
+        api('/api/trading/summary'),
+        api('/api/trading/connectors'),
+        api('/api/trading/autonomous/status'),
+        api('/api/trading/ai-status'),
+      ]);
+      if (!alive() || version !== generation) return;
+      if (summary.status === 'fulfilled') drawSummary(summary.value);
+      else drawSummaryError(summary.reason);
+      if (conn.status === 'fulfilled') drawConnectors(conn.value);
+      else AQ.panelState(connectors, 'error', {error: conn.reason, retry: refresh});
+      if (runner.status === 'fulfilled' && ai.status === 'fulfilled') drawRunner(runner.value, ai.value);
+      else AQ.panelState(runnerStatus, 'error', {error: runner.reason || ai.reason, retry: refresh});
+      if (runner.status === 'fulfilled') {
+        // Keep polling keyed to the runner state even when ai-status failed (Req 9.6).
+        state.runner = runner.value;
+        drawRunnerHistory(runner.value);
+      } else AQ.panelState(runnerHistory, 'error', {error: runner.reason, retry: refresh});
+      schedulePoll();
+    }
+
+    function schedulePoll() {
+      clearTimeout(pollTimer);
+      if (!alive() || !state.runner || state.runner.state !== 'running') return;
+      pollTimer = setTimeout(() => { if (alive()) refresh().catch(() => {}); }, RUNNER_POLL_MS);
+    }
+
+    function drawSummary(summary) {
+      state.summary = summary;
+      const mode = String(summary.operating_mode || '');
+      const stopped = summary.emergency_stopped === true;
+      modeBadge.textContent = `MODE: ${(mode || '—').toUpperCase()}${stopped ? ' (EMERGENCY STOPPED)' : ''}`;
+      modeBadge.className = stopped ? 'badge badge-danger' : 'badge badge-accent';
+      // Reflect the server mode without clobbering an in-progress keyboard
+      // selection inside the segmented group.
+      if (!modeSegment.contains(document.activeElement)) modeSegment.setValue(mode);
+      modeNote.textContent = MODE_NOTES[mode] || 'The operating mode is unavailable.';
+      stopNote.hidden = !stopped;
+      buyBtn.disabled = stopped;
+      sellBtn.disabled = stopped;
+
+      const labels = closedTradeLabels(summary);
+      account.replaceChildren(
+        statTile('Equity', money(summary.equity), {provenance: 'PAPER'}),
+        statTile('Cash balance', money(summary.cash_balance), {provenance: 'PAPER'}),
+        statTile('Realized PnL', money(summary.realized_pnl), {provenance: 'PAPER', tone: tone(summary.realized_pnl)}),
+        statTile('Drawdown', pct(summary.drawdown_pct), {provenance: 'PAPER'}),
+        statTile('Win rate', labels.winRate, {provenance: 'PAPER', hint: labels.hint}),
+        statTile('Profit factor', labels.profitFactor, {provenance: 'PAPER'}),
+      );
+      drawPositions(Array.isArray(summary.open_positions) ? summary.open_positions : []);
+      drawOrders(Array.isArray(summary.orders) ? summary.orders : []);
+      if (chartSource.value === 'paper') {
+        const series = paperSeries();
+        if (JSON.stringify(series.markers) !== JSON.stringify(paperMarkers)) renderChart(series);
+      }
+    }
+
+    function drawSummaryError(error) {
+      modeBadge.textContent = 'MODE: —';
+      const {message} = AQ.errorMessage(error);
+      // role="alert" error with the raw code as secondary text and a Retry (Req 4.3, 4.8).
+      account.replaceChildren();
+      AQ.panelState(account, 'error', {error, message: `Paper account unavailable. ${message}`, retry: refresh});
+      AQ.panelState(positions, 'error', {error, retry: refresh});
+      AQ.panelState(orders, 'error', {error, retry: refresh});
+    }
+
+    function drawPositions(rows) {
+      if (!rows.length) {
+        AQ.panelState(positions, 'empty', {message: 'No open positions'});
+        return;
+      }
+      const wrap = el('div');
+      table(wrap, ['Symbol', 'Side', 'Quantity', 'Entry price', 'Current price', 'Unrealized PnL', 'Stop loss',
+        'Take profit', 'Strategy', 'Open time', 'Action'], rows.map(p => [
+        fmt(p.symbol), sideText(p.side), fmt(p.qty), money(p.entry_price), money(p.current_price),
+        pnlText(p.unrealized_pnl), fmt(p.stop_loss), fmt(p.take_profit), fmt(p.strategy),
+        AQ.formatTime(p.opened_utc),
+        button('Close Position', event => closePosition(event.currentTarget, p), {variant: 'secondary'}),
+      ]), {label: 'Open paper positions'});
+      fill(positions, wrap);
+    }
+
+    function drawOrders(rows) {
+      if (!rows.length) {
+        AQ.panelState(orders, 'empty', {message: 'No paper orders or intents yet.'});
+        return;
+      }
+      const wrap = el('div');
+      table(wrap, ['Time', 'Symbol', 'Side', 'Quantity', 'Price', 'Fee', 'Strategy', 'Status', 'Reason', 'Action'],
+        rows.map(o => [
+          AQ.formatTime(o.created_utc), fmt(o.symbol), sideText(o.side), fmt(o.qty), money(o.price), money(o.fee),
+          fmt(o.strategy), statusBadge(o.status), fmt(o.reason),
+          o.status === 'PENDING_APPROVAL'
+            ? button('Approve', event => approveOrder(event.currentTarget, o.order_id), {variant: 'primary'})
+            : '—',
+        ]), {label: 'Paper orders and intents'});
+      fill(orders, wrap);
+    }
+
+    function drawConnectors(data) {
+      const rows = Array.isArray(data && data.connectors) ? data.connectors : [];
+      if (!rows.length) {
+        AQ.panelState(connectors, 'empty', {message: 'No connectors are configured.'});
+        return;
+      }
+      const wrap = el('div');
+      wrap.append(el('p', 'Live execution is disabled for every connector. Configure connectors on the Connections page.',
+        'field-help'));
+      table(wrap, ['Connector', 'Mode', 'Provenance', 'Status', 'Detail'], rows.map(c => [
+        fmt(c.name), fmt(c.mode), AQ.provenanceBadge(AQ.provenance({mode: c.mode, source: c.name})),
+        c.connected === true ? 'Connected' : 'Not connected', fmt(c.status_text),
+      ]), {label: 'Broker and exchange connectors'});
+      fill(connectors, wrap);
+      // Connectors reporting connected: false get a disconnected state that states each
+      // reported reason and links to the Connections page (Req 4.4).
+      const offline = rows.filter(c => c && c.connected !== true);
+      if (offline.length) {
+        const note = el('div', null, 'connectors-disconnected');
+        wrap.append(note);
+        const reasons = offline.map(c => `${fmt(c.name)}: ${fmt(c.status_text)}`).join(' · ');
+        AQ.panelState(note, 'disconnected', {message: `Not connected · ${reasons}`});
+      }
+    }
+
+    function drawRunner(runner, ai) {
+      state.runner = runner;
+      state.ai = ai;
+      const runState = String(runner.state || '');
+      // Enable only the controls the backend accepts in this state (Req 9.3):
+      // start and step require `stopped` (both 409 runner_busy otherwise, and
+      // start also refuses while the Emergency Stop latch is set); pause needs
+      // `running`, resume needs `paused`, stop needs a running or paused runner.
+      const stoppedState = runState === 'stopped';
+      const latched = Boolean(state.summary && state.summary.emergency_stopped === true);
+      startBtn.disabled = !stoppedState || latched;
+      stepBtn.disabled = !stoppedState;
+      pauseBtn.disabled = runState !== 'running';
+      resumeBtn.disabled = runState !== 'paused';
+      stopRunnerBtn.disabled = runState !== 'running' && runState !== 'paused';
+
+      const aiOption = decisionSelect.querySelector('option[value="ai"]');
+      const available = ai.attempt_available === true;
+      aiOption.disabled = !available;
+      if (!available && decisionSelect.value === 'ai') decisionSelect.value = 'deterministic';
+      let reason = 'One external AI proposal is available for this session.';
+      if (!available) {
+        if (ai.connected !== true) reason = 'AI proposal unavailable: the AI gateway is not connected.';
+        else if (ai.free_only !== true) reason = 'AI proposal unavailable: a free-tier gateway is required.';
+        else reason = 'AI proposal unavailable: the one AI attempt for this session is used.';
+      }
+      decisionNote.textContent = reason;
+
+      AQ.panelState(runnerStatus, 'success');
+      const lines = [
+        el('p', `Runner ${runState.toUpperCase() || '—'} · ${fmt(runner.symbol)} · ${fmt(runner.strategy)} · `
+          + `Qty ${fmt(runner.qty)} · Interval ${fmt(runner.interval_seconds)} s · Ticks: ${fmt(runner.ticks_processed)}`),
+      ];
+      if (runner.last_error) lines.push(el('p', `Last error: ${runner.last_error}`, 'message error'));
+      const gateway = `AI gateway: ${ai.connected ? 'Configured · credential ready' : 'Unavailable'}`
+        + `${ai.combo ? ` · ${ai.combo}` : ''}`;
+      lines.push(el('p', gateway, 'muted'));
+      // connected: false -> disconnected state with the reported reason and a link (Req 4.4).
+      const gatewayReason = AQ.gatewayReason(ai);
+      if (gatewayReason) {
+        const note = el('div', null, 'gateway-disconnected');
+        AQ.panelState(note, 'disconnected', {message: `AI gateway not connected. ${gatewayReason}`});
+        lines.push(note);
+      }
+      const last = runner.last_decision;
+      if (last) {
+        const exec = last.execution ? last.execution.status : 'hold';
+        lines.push(el('p', `Last decision: ${fmt(last.decision)} ${fmt(last.symbol)} @ ${fmt(last.price)} `
+          + `(${fmt(last.source)}) · ${fmt(last.reason)} · Execution: ${fmt(exec)}`));
+      }
+      const lastAI = ai.last_ai_step;
+      if (lastAI) {
+        const exec = lastAI.execution || {};
+        lines.push(el('p', `Last AI step: ${fmt(lastAI.decision)} ${fmt(lastAI.symbol)} @ ${fmt(lastAI.price)} · `
+          + `${fmt(lastAI.decision_source)} · ${lastAI.model ? `model ${lastAI.model}` : 'no model'} · `
+          + `Paper: ${fmt(exec.status)}${exec.reason ? ` (${exec.reason})` : ''}`));
+      }
+      runnerStatus.replaceChildren(...lines);
+    }
+
+    // Runner decision history (Req 9.5), newest first as the runner returns it.
+    // Values reach the DOM only as text through AQ.table / statusBadge.
+    function drawRunnerHistory(runner) {
+      const rows = Array.isArray(runner && runner.history) ? runner.history : [];
+      if (!rows.length) {
+        AQ.panelState(runnerHistory, 'empty', {message: 'No runner decisions yet.'});
+        return;
+      }
+      const wrap = el('div');
+      table(wrap, ['Time', 'Symbol', 'Price', 'Source', 'Decision', 'Reason', 'Decision source', 'Execution status'],
+        rows.map(r => {
+          const exec = (r && r.execution) || {};
+          const status = el('span');
+          status.append(statusBadge(exec.status));
+          if (exec.reason) status.append(document.createTextNode(` ${fmt(exec.reason)}`));
+          return [AQ.formatTime(r.utc), fmt(r.symbol), money(r.price), fmt(r.source), sideText(r.decision),
+            fmt(r.reason), fmt(r.decision_source), status];
+        }), {label: 'Runner decision history'});
+      fill(runnerHistory, wrap);
+    }
+
+    // -------------------------------------------------------------------------
+    // Actions. Each disables its control while pending (AQ.busy), reports
+    // failure next to the control (AQ.alertNear) and success through a toast,
+    // then re-reads the backend.
+    // -------------------------------------------------------------------------
+    // `anchor` receives the failure alert; table-row buttons pass their panel
+    // header because refresh() rebuilds the table rows.
+    async function act(control, request, success, anchor = control) {
+      AQ.clearAlert(anchor);
+      let outcome;
+      try {
+        outcome = await busy(control, request);
+      } catch (err) {
+        if (anchor.isConnected) AQ.alertNear(anchor, err);
+        await refresh();
+        return undefined;
+      }
+      const text = typeof success === 'function' ? success(outcome) : success;
+      if (text) AQ.toast(text);
+      await refresh();
+      return outcome;
+    }
+
+    // Operating_Mode change (Req 7.2): POST the new mode, disable the segmented
+    // options while pending (Req 4.7), then reflect the mode the Paper_Engine
+    // returns via refresh(). Failure is reported next to the control and the
+    // selection reverts to the server mode on the following refresh.
+    function setMode(mode) {
+      AQ.clearAlert(modeSegment);
+      const radios = [...modeSegment.querySelectorAll('.segmented-option')];
+      const restore = radios.map(node => node.disabled);
+      for (const node of radios) node.disabled = true;
+      modeSegment.setAttribute('aria-busy', 'true');
+      const done = () => {
+        modeSegment.removeAttribute('aria-busy');
+        radios.forEach((node, index) => { node.disabled = restore[index]; });
+      };
+      // After the POST settles the segmented value always mirrors the server
+      // mode (the engine's returned mode, or the last read mode on failure),
+      // even while focus is inside the group: drawSummary skips setValue then
+      // to avoid fighting keyboard navigation.
+      const revertToServer = () => {
+        const serverMode = state.summary && state.summary.operating_mode;
+        if (serverMode) modeSegment.setValue(String(serverMode));
+      };
+      return api('/api/trading/mode', {mode}).then(async result => {
+        const applied = result && result.operating_mode ? String(result.operating_mode) : mode;
+        AQ.toast(`Operating mode set to ${applied}.`);
+        await refresh();
+        modeSegment.setValue(applied);
+      }, async err => {
+        if (modeSegment.isConnected) AQ.alertNear(modeSegment, err);
+        await refresh();
+        revertToServer();
+      }).finally(done);
+    }
+
+    function submitSignal(decision, control) {
+      // Client decimal gate (Req 7.5): the same acceptance rule as the
+      // Paper_Engine, checked before any request. Errors sit below each field.
+      const checks = [
+        [priceInput, 'Enter the price as a positive decimal, for example 2650.00.'],
+        [qtyInput, 'Enter the quantity as a positive decimal, for example 0.5.'],
+      ];
+      let firstInvalid = null;
+      for (const [input, message] of checks) {
+        AQ.clearAlert(input);
+        if (AQ.validTicketNumber(input.value)) {
+          input.removeAttribute('aria-invalid');
+          continue;
+        }
+        input.setAttribute('aria-invalid', 'true');
+        AQ.alertNear(input, message);
+        if (!firstInvalid) firstInvalid = input;
+      }
+      if (firstInvalid) {
+        resultLine.textContent = `${decision} not sent: correct the field errors above.`;
+        firstInvalid.focus();
+        return undefined;
+      }
+      resultLine.textContent = '';
+      return act(control, () => api('/api/trading/signal', {
+        symbol: symbolInput.value,
+        decision,
+        price: priceInput.value,
+        qty: qtyInput.value,
+        strategy: 'S2',
+        reason: 'Operator/Workstation signal',
+      }), outcome => {
+        const result = (outcome && outcome.result) || {};
+        resultLine.textContent = `Last ${decision} result: ${fmt(result.status)}${result.reason ? ` · ${result.reason}` : ''}`;
+        return `${decision} signal submitted: ${fmt(result.status)}.`;
+      });
+    }
+
+    // Close is destructive, so it confirms in a danger dialog (default focus on
+    // Cancel) before the POST (Req 8.2). The confirm button name "Close position"
+    // differs in case from the row button "Close Position": Playwright exact
+    // matches are case-sensitive, so the two are distinct controls. The failure
+    // alert anchors on the panel header because refresh() rebuilds the row.
+    async function closePosition(control, position) {
+      const confirmed = await AQ.dialog({
+        title: 'Close position?',
+        body: `This closes ${fmt(position.symbol)} ${fmt(position.side)} ${fmt(position.qty)} on paper `
+          + 'at the current paper price.',
+        confirmLabel: 'Close position',
+        cancelLabel: 'Cancel',
+        danger: true,
+        initialFocus: 'cancel',
+      });
+      if (!confirmed) return undefined;
+      return act(control, () => api(`/api/trading/positions/${encodeURIComponent(position.position_id)}/close`, {}),
+        outcome => `Close request: ${fmt(outcome && outcome.result && outcome.result.status)}.`, positions.header);
+    }
+
+    function approveOrder(control, orderId) {
+      return act(control, () => api('/api/trading/approve', {order_id: orderId}),
+        outcome => `Approval: ${fmt(outcome && outcome.result && outcome.result.status)}.`, orders.header);
+    }
+
+    // Reset confirms in a danger dialog that also lets the operator choose the
+    // starting balance (Req 8.6). The balance is validated with the same client
+    // decimal gate as the Order_Ticket; an invalid value keeps the dialog open
+    // with an inline error. A `runner_busy` 409 is reported next to the reset
+    // button through AQ.errorMessage ("Stop the autonomous runner first.", Req 8.7).
+    async function resetAccount() {
+      const balanceInput = textInput('10000.00', {inputmode: 'decimal', maxlength: '32'});
+      balanceInput.id = nextId('reset-balance');
+      const body = el('div');
+      body.append(
+        el('p', 'This closes the paper history and starts a new paper account with the balance below.'),
+        field('Starting balance', balanceInput, 'Positive decimal, for example 10000.00.'),
+      );
+      const confirmed = await AQ.dialog({
+        title: 'Reset paper account?',
+        body,
+        confirmLabel: 'Reset paper account',
+        cancelLabel: 'Cancel',
+        danger: true,
+        initialFocus: 'cancel',
+        onConfirm() {
+          AQ.clearAlert(balanceInput);
+          if (!AQ.validTicketNumber(balanceInput.value)) {
+            AQ.alertNear(balanceInput, 'Enter the starting balance as a positive decimal, for example 10000.00.');
+            return false;
+          }
+          return true;
+        },
+      });
+      if (!confirmed) return undefined;
+      const startingBalance = balanceInput.value;
+      return act(resetBtn, () => api('/api/trading/reset', {starting_balance: startingBalance}),
+        `Paper account reset to ${money(startingBalance)}.`);
+    }
+
+    function startRunner(control) {
+      AQ.clearAlert(qtyInput);
+      if (!AQ.validTicketNumber(qtyInput.value || '0.5')) {
+        AQ.alertNear(qtyInput, 'Enter the quantity as a positive decimal, for example 0.5.');
+        return undefined;
+      }
+      return act(control, () => api('/api/trading/autonomous/start', {
+        symbol: symbolInput.value || 'XAU/USD',
+        strategy: 'S2',
+        qty: qtyInput.value || '0.5',
+        feed_source: feedSelect.value,
+        decision_mode: decisionSelect.value,
+      }), outcome => (outcome && outcome.step ? 'AI proposal step completed.' : 'Runner started.'));
+    }
+
+    // One deterministic S2 observation while the runner is stopped (Req 9.2);
+    // the button is disabled in every other state (Req 9.3).
+    function stepRunner(control) {
+      return act(control, () => api('/api/trading/autonomous/step', {}), outcome => {
+        const step = (outcome && outcome.step) || {};
+        return `Deterministic step: ${fmt(step.decision)} · ${fmt(step.execution && step.execution.status)}.`;
+      });
+    }
+
+    function runnerAction(control, action, success) {
+      return act(control, () => api(`/api/trading/autonomous/${action}`, {}), success);
+    }
+
+    // The global Emergency Stop controls change the latch outside this view.
+    function onTradingChanged() {
+      if (!alive()) {
+        window.removeEventListener('aq:trading-changed', onTradingChanged);
+        return;
+      }
+      refresh().catch(() => {});
+    }
+
+    window.addEventListener('aq:trading-changed', onTradingChanged);
+    await refresh();
   }
 
-  window.addEventListener("DOMContentLoaded", () => {
-    setTimeout(injectNav, 150);
-  });
+  if (!Object.prototype.hasOwnProperty.call(window, 'AQTradingView')) {
+    Object.defineProperty(window, 'AQTradingView', {
+      value: Object.freeze({render}),
+      writable: false, enumerable: true, configurable: false,
+    });
+  }
 })();

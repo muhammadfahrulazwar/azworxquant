@@ -330,6 +330,19 @@ class TerminalBrowserTests(unittest.TestCase):
             page.get_by_role("button", name="Load verified result").click(timeout=result_timeout)
             expect(page.get_by_role("heading", name="Development strategy comparison")).to_be_visible()
             expect(page.locator(".chart canvas").first).to_be_visible()
+            # Requirements 3.7, 14.3, 14.4: benchmark comparison of every verified simulation, labeled synthetic.
+            comparison = page.locator("section.panel").filter(
+                has=page.get_by_role("heading", name="Development strategy comparison"))
+            expect(comparison.locator('.panel-header [data-provenance="SYNTHETIC"]')).to_have_text("SYNTHETIC")
+            expect(comparison.get_by_text("Synthetic · not evidence of real-market performance",
+                                          exact=True)).to_be_visible()
+            benchmark = page.get_by_role("table", name="Benchmark comparison")
+            for column in ("Strategy", "Net PnL (USD)", "Drawdown (USD)", "Closed trades"):
+                expect(benchmark.get_by_role("columnheader", name=column, exact=True)).to_be_visible()
+            simulations = benchmark.locator("tbody tr")
+            self.assertGreater(simulations.count(), 0)
+            expect(benchmark.locator('tbody [data-provenance="SYNTHETIC"]')).to_have_count(simulations.count())
+            expect(comparison.locator(".stat-tile")).to_have_count(4)
             page.get_by_role("link", name="Forecasting Lab").click()
             page.get_by_role("button", name="Start synthetic job").click()
             page.get_by_role("button", name="Load verified result").click(timeout=result_timeout)
@@ -353,7 +366,24 @@ class TerminalBrowserTests(unittest.TestCase):
             self.assertNotIn(SECRET, page.content())
             page.get_by_role("link", name="Security & Admission").click()
             expect(page.get_by_text("human-owner-approval")).to_be_visible()
-            expect(page.get_by_text("CLOSED", exact=True)).to_have_count(3)
+            # The publication-age gate opens at NATIVE_GATE_UTC, so its expected state comes from
+            # the real gate rule evaluated now. Approval and admission evidence stay CLOSED, and
+            # historical execution stays blocked either way.
+            from tools.mission14_pilot import native_gate
+            expected = {"human-owner-approval": "CLOSED",
+                        "native-rc10-publication-age": native_gate()["status"],
+                        "native-rc10-admission-evidence": "CLOSED"}
+            gate_panel = page.locator("section").filter(
+                has=page.get_by_role("heading", name="Independent admission gates"))
+            gate_rows = gate_panel.locator("tbody tr")
+            expect(gate_rows).to_have_count(3)
+            for gate, status in expected.items():
+                row = gate_rows.filter(has=page.get_by_role("cell", name=gate, exact=True))
+                expect(row).to_have_count(1)
+                expect(row.get_by_text(status, exact=True)).to_be_visible()
+            closed = sum(status == "CLOSED" for status in expected.values())
+            expect(page.get_by_text("CLOSED", exact=True)).to_have_count(closed)
+            expect(page.get_by_text("Historical execution is blocked.", exact=False)).to_be_visible()
             shot = os.environ.get("AQ_TERMINAL_SCREENSHOTS")
             if shot:
                 root = Path(shot)
@@ -362,6 +392,8 @@ class TerminalBrowserTests(unittest.TestCase):
                 expect(page.get_by_role("heading", name="Development strategy comparison")).to_be_visible()
                 page.screenshot(path=root / "desktop.png", full_page=True)
                 page.set_viewport_size({"width": 390, "height": 844})
+                # At 760px or less the navigation is an overlay opened from the menu button.
+                page.get_by_role("button", name="Open navigation").click()
                 page.get_by_role("link", name="Forecasting Lab").click()
                 expect(moving_average).to_be_visible()
                 self.assertEqual(page.locator("body").evaluate("(body) => body.scrollWidth"), 390)

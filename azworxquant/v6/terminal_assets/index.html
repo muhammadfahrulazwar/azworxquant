@@ -6,18 +6,31 @@
 <title>AzworxQuant Research Terminal</title>
 <link rel="stylesheet" href="/assets/terminal.css">
 <script src="/assets/charts.js" defer></script>
+<script src="/assets/ui.js" defer></script>
 <script src="/assets/terminal.js" defer></script>
 <script src="/assets/trading_ui.js" defer></script>
 </head>
 <body>
+<a class="skip-link" href="#content">Skip to main content</a>
 <div class="shell">
-<aside class="sidebar">
+<aside class="sidebar" id="sidebar">
   <div class="brand"><span class="symbol" aria-hidden="true">A</span><span>AzworxQuant<small>Research Terminal</small></span></div>
-  <nav id="navigation" aria-label="Research sections"></nav>
+  <button type="button" class="nav-close btn btn-ghost btn-icon" aria-label="Close navigation" aria-controls="sidebar"></button>
+  <nav id="navigation" aria-label="Workstation sections"></nav>
   <div class="sidebar-footer"><span class="dot"></span> Loopback session <span class="version">V6.1</span></div>
 </aside>
+<div class="nav-scrim" aria-hidden="true"></div>
 <div class="workspace">
-<header class="top"><span id="breadcrumb">Workspace / Overview</span><span class="offline"><span class="dot"></span> Offline research</span></header>
+<header class="top">
+  <button type="button" class="menu-button btn btn-secondary btn-icon" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"></button>
+  <span id="breadcrumb" class="top-title">Overview</span>
+  <div class="env-badges" id="env-badges">
+    <span class="badge badge-accent env-badge" data-env="paper"><svg class="icon icon-info" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8v.01"/></svg><span>Paper trading only</span></span>
+    <span class="badge badge-warning env-badge" data-env="live"><svg class="icon icon-security" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Live execution disabled</span></span>
+  </div>
+  <div class="top-actions" id="top-actions"></div>
+</header>
+<div id="estop-status" role="status"></div>
 <main id="content" tabindex="-1" aria-busy="true"><p class="message" role="status">Loading terminal…</p></main>
 </div>
 </div>

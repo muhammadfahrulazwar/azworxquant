@@ -223,6 +223,14 @@ class StrategyBrowserTests(unittest.TestCase):
             page.get_by_role("button", name="Load verified result").click(timeout=17000)
             expect(page.get_by_role("heading", name="Verified baseline comparison")).to_be_visible()
             expect(page.get_by_text("93", exact=True)).to_be_visible()
+            # Requirements 3.7, 14.3: Design_System panels carry the manifest-derived Provenance_Label.
+            baseline = page.locator("section.panel").filter(
+                has=page.get_by_role("heading", name="Verified baseline comparison"))
+            expect(baseline.locator('.panel-header [data-provenance="SYNTHETIC"]')).to_have_text("SYNTHETIC")
+            expect(baseline.get_by_text("Synthetic · not evidence of real-market performance",
+                                        exact=True)).to_be_visible()
+            expect(baseline.locator(".stat-tile")).to_have_count(4)
+            expect(page.locator('.table-wrap[aria-label="Walk-forward strategy rankings"] table')).to_be_visible()
             expect(page.locator(".chart")).to_have_count(2)
             expect(page.get_by_text("1,250", exact=True).first).to_be_visible()
             expect(page.get_by_text("ReflectionArchivist", exact=True)).to_be_visible()

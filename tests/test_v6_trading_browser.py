@@ -24,27 +24,35 @@ class TradingBrowserTests(unittest.TestCase):
             root = Path(tmp)
             with live(root) as (origin, token):
                 page.goto(f"{origin}/#{token}")
-                page.get_by_role("button", name="Trading Workstation").click()
+                page.get_by_role("link", name="Trading Workstation", exact=True).click()
                 buy = page.get_by_role("button", name="BUY", exact=True)
                 buy.click()
                 expect(page.get_by_text("No open positions")).to_be_visible()
-                page.locator("#aq-mode-select").select_option("semi-auto")
+                # Operating_Mode is a segmented radiogroup (task 9.3); pick Semi-auto by role.
+                page.get_by_role("radio", name="Semi-auto", exact=True).click()
                 expect(page.get_by_text("MODE: SEMI-AUTO")).to_be_visible()
                 buy.click()
                 page.get_by_role("button", name="Approve", exact=True).click()
-                expect(page.get_by_role("button", name="Close Position")).to_be_visible()
-                page.get_by_role("button", name="Close Position").click()
+                expect(page.get_by_role("button", name="Close Position", exact=True)).to_be_visible()
+                # Close now confirms in a danger dialog (task 9.4). The row button is
+                # "Close Position"; the dialog confirm is "Close position" (different
+                # case). Playwright exact matches are case-sensitive, so these select
+                # distinct controls.
+                page.get_by_role("button", name="Close Position", exact=True).click()
+                page.get_by_role("button", name="Close position", exact=True).click()
                 expect(page.get_by_text("No open positions")).to_be_visible()
 
                 page.get_by_role("button", name="Start Runner").click()
                 poll(lambda: page.request.get(origin + "/api/trading/autonomous/status").json(),
                      lambda status: status["ticks_processed"] >= 7, timeout=30)
-                page.get_by_role("button", name="EMERGENCY STOP", exact=True).click()
+                # Emergency Stop is the global top-bar control; it confirms in a dialog.
+                page.get_by_role("button", name="Emergency Stop", exact=True).click()
+                page.get_by_role("button", name="Activate Emergency Stop", exact=True).click()
                 expect(page.get_by_text("MODE: MANUAL (EMERGENCY STOPPED)")).to_be_visible()
 
             with live(root) as (origin, token):
                 page.goto(f"{origin}/#{token}")
-                page.get_by_role("button", name="Trading Workstation").click()
+                page.get_by_role("link", name="Trading Workstation", exact=True).click()
                 expect(page.get_by_text("MODE: MANUAL (EMERGENCY STOPPED)")).to_be_visible()
                 persisted = page.request.get(origin + "/api/trading/summary").json()
                 self.assertTrue(persisted["emergency_stopped"])
