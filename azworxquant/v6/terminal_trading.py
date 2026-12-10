@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from asyncio import Lock, gather, to_thread
+from asyncio import Lock, Task, create_task, gather, shield, to_thread
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 import json
@@ -356,6 +356,8 @@ def mount_trading(
     )
 
     step_lock = Lock()
+    stop_pending = False
+    stop_task: Task[JSONResponse] | None = None
     ai_work = workspace / "trading_ai_single_attempt"
 
     def ai_budget_used() -> bool:
@@ -364,14 +366,20 @@ def mount_trading(
 
     @app.get("/api/trading/summary")
     async def trading_summary() -> JSONResponse:
+        if stop_pending:
+            return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
         return JSONResponse(engine.get_summary())
 
     @app.post("/api/trading/mode")
     async def set_mode(body: ModeUpdate) -> JSONResponse:
+        if stop_pending:
+            return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
         return JSONResponse(engine.set_operating_mode(body.mode))
 
     @app.post("/api/trading/signal")
     async def submit_signal(body: SignalRequest) -> JSONResponse:
+        if stop_pending:
+            return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
         if body.symbol.upper().startswith("MT5:"):
             return JSONResponse({"error": "monitoring_only_instrument"}, status_code=400)
         try:
@@ -393,6 +401,8 @@ def mount_trading(
 
     @app.post("/api/trading/approve")
     async def approve_order(body: ApproveRequest) -> JSONResponse:
+        if stop_pending:
+            return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
         try:
             price = Decimal(body.current_price) if body.current_price else None
             if price is not None and (not price.is_finite() or price <= 0):
@@ -404,15 +414,37 @@ def mount_trading(
 
     @app.post("/api/trading/positions/{position_id}/close")
     async def close_position(position_id: str) -> JSONResponse:
+        if stop_pending:
+            return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
         result = engine.close_position(position_id)
         return JSONResponse({"result": result, "summary": engine.get_summary()})
 
+    async def finish_emergency_stop() -> JSONResponse:
+        nonlocal stop_pending
+        try:
+            summary = await to_thread(runner.emergency_stop)
+            if summary.get("emergency_stopped") is not True:
+                raise ValueError("emergency stop not confirmed")
+        except Exception:
+            # Do not permit mutation or clearing after a failed durable stop.
+            # Another explicit stop request may retry; no automatic retry.
+            return JSONResponse({"error": "emergency_stop_failed"}, status_code=500)
+        stop_pending = False
+        return JSONResponse(summary)
+
     @app.post("/api/trading/emergency-stop")
     async def emergency_stop() -> JSONResponse:
-        return JSONResponse(runner.emergency_stop())
+        nonlocal stop_pending, stop_task
+        if stop_task is None or stop_task.done():
+            stop_pending = True
+            stop_task = create_task(finish_emergency_stop())
+        # A cancelled HTTP waiter must not cancel a stop already submitted.
+        return await shield(stop_task)
 
     @app.post("/api/trading/reset")
     async def reset_account(body: ResetRequest) -> JSONResponse:
+        if stop_pending:
+            return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
         if step_lock.locked() or runner.status()["state"] != "stopped":
             return JSONResponse({"error": "runner_busy"}, status_code=409)
         try:
@@ -498,6 +530,8 @@ def mount_trading(
 
     @app.post("/api/trading/emergency-stop/clear")
     async def clear_emergency_stop() -> JSONResponse:
+        if stop_pending:
+            return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
         if step_lock.locked():
             return JSONResponse({"error": "ai_step_in_progress"}, status_code=409)
         if not runner.status()["termination_confirmed"]:
@@ -506,6 +540,8 @@ def mount_trading(
 
     @app.post("/api/trading/tick")
     async def market_tick(body: TickRequest) -> JSONResponse:
+        if stop_pending:
+            return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
         try:
             p = Decimal(body.price)
             engine.mark_to_market(body.symbol, p)
@@ -548,6 +584,8 @@ def mount_trading(
 
     @app.get("/api/trading/ai-status")
     async def ai_status() -> JSONResponse:
+        if stop_pending:
+            return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
         status, _, _ = gateway_state()
         status["last_ai_step"] = engine.latest_ai_step()
         status["attempt_available"] = status["connected"] and status["free_only"] and not ai_budget_used()
@@ -555,9 +593,13 @@ def mount_trading(
 
     @app.post("/api/trading/ai-analyze")
     async def ai_analyze(body: AIAnalyzeRequest) -> JSONResponse:
+        if stop_pending:
+            return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
         if body.symbol != "XAU/USD" or body.source != "synthetic-fixture" or body.price not in {"2645.00", "2650.00", "2655.00"}:
             return JSONResponse({"error": "synthetic_fixture_required"}, status_code=400)
         async with step_lock:
+            if stop_pending:
+                return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
             if ai_budget_used():
                 return JSONResponse({"error": "request_budget_exhausted"}, status_code=409)
             return JSONResponse(await to_thread(advise, body.symbol, body.price, body.source))
@@ -612,6 +654,8 @@ def mount_trading(
 
     @app.get("/api/trading/risk")
     async def get_risk() -> JSONResponse:
+        if stop_pending:
+            return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
         return JSONResponse(risk_payload())
 
     @app.post("/api/trading/risk")
@@ -622,6 +666,8 @@ def mount_trading(
             body = json.loads(await request.body())
         except (ValueError, UnicodeDecodeError):
             body = None
+        if stop_pending:
+            return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
         # Values must be JSON strings so a float literal can never be silently rounded.
         if not isinstance(body, dict) or not body or not all(isinstance(v, str) for v in body.values()):
             return JSONResponse({"error": "risk_limit_out_of_bounds"}, status_code=400)
@@ -746,10 +792,14 @@ def mount_trading(
 
     @app.get("/api/trading/autonomous/status")
     async def autonomous_status() -> JSONResponse:
+        if stop_pending:
+            return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
         return JSONResponse({**runner.status(), "feed_source": "synthetic"})
 
     @app.post("/api/trading/autonomous/start")
     async def autonomous_start(body: RunnerStartRequest) -> JSONResponse:
+        if stop_pending:
+            return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
         try:
             qty = Decimal(body.qty)
             if not qty.is_finite() or qty <= 0:
@@ -764,6 +814,8 @@ def mount_trading(
             if body.feed_source != "synthetic" or body.symbol != "XAU/USD" or body.strategy != "S2":
                 return JSONResponse({"error": "ai_requires_synthetic_xauusd"}, status_code=400)
             async with step_lock:
+                if stop_pending:
+                    return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
                 if ai_budget_used():
                     return JSONResponse({"error": "request_budget_exhausted"}, status_code=409)
                 status, _, _ = gateway_state()
@@ -789,22 +841,32 @@ def mount_trading(
 
     @app.post("/api/trading/autonomous/pause")
     async def autonomous_pause() -> JSONResponse:
+        if stop_pending:
+            return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
         return JSONResponse(runner.pause())
 
     @app.post("/api/trading/autonomous/resume")
     async def autonomous_resume() -> JSONResponse:
+        if stop_pending:
+            return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
         return JSONResponse(runner.resume())
 
     @app.post("/api/trading/autonomous/stop")
     async def autonomous_stop() -> JSONResponse:
+        if stop_pending:
+            return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
         return JSONResponse(await to_thread(runner.stop))
 
     @app.post("/api/trading/autonomous/step")
     async def autonomous_step() -> JSONResponse:
+        if stop_pending:
+            return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
         if step_lock.locked() or runner.status()["state"] != "stopped":
             return JSONResponse({"error": "runner_busy"}, status_code=409)
         if engine.get_summary()["emergency_stopped"]:
             return JSONResponse({"error": "emergency_stop_active"}, status_code=409)
         async with step_lock:
+            if stop_pending:
+                return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
             rec = await to_thread(runner.step_once, symbol="XAU/USD")
         return JSONResponse({"step": rec, "runner": runner.status(), "summary": engine.get_summary()})
