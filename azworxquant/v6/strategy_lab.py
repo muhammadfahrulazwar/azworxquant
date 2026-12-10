@@ -160,7 +160,7 @@ def software_identity():
 
 def experiment_manifest(config, recipe, sessions):
     from azworxquant.v6.strategy_features import registry
-    policy = {**asdict(RiskPolicy()), "max_entries": RiskPolicy.max_entries, "stop_usd": STOP,
+    policy = {**asdict(RiskPolicy()), "stop_usd": STOP,
               "cooldown_s": COOLDOWN.total_seconds(), "max_hold_s": MAX_HOLD.total_seconds(),
               "signal_ttl_s": SIGNAL_TTL.total_seconds()}
     return {
