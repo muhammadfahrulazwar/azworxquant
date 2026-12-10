@@ -1,2 +1,6 @@
 fixtures/*.json text eol=lf
 fixtures/*.jsonl text eol=lf
+
+# Preserve byte identity of packaged immutable JSON resources on Windows.
+configs/ai_gateway.example.json text eol=lf
+azworxquant/v6/resources/*.json text eol=lf
