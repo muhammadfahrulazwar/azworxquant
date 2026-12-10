@@ -2,6 +2,7 @@
 import json
 from math import isfinite
 import os
+import stat
 from pathlib import Path
 import tempfile
 from threading import RLock
@@ -40,19 +41,47 @@ def _reject_constant(token: str) -> Any:
     raise ValueError("nonstandard settings number")
 
 
+MAX_SETTINGS_BYTES = 256 * 1024
+
+
+def _read_text(path: Path) -> str:
+    metadata = path.lstat()
+    if (not stat.S_ISREG(metadata.st_mode)
+            or getattr(metadata, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+            or metadata.st_size > MAX_SETTINGS_BYTES):
+        raise ValueError("unsafe settings file")
+    with path.open("rb") as handle:
+        raw = handle.read(MAX_SETTINGS_BYTES + 1)
+    if len(raw) > MAX_SETTINGS_BYTES:
+        raise ValueError("settings file too large")
+    return raw.decode("utf-8")
+
+
+def read_risk_projection(path: Path) -> SettingsObject:
+    """Legacy numeric projection only. Never use this object for authorization."""
+    with _LOCK:
+        try:
+            # Preserve individually valid risk fields alongside nonfinite siblings.
+            # Duplicate keys are ambiguous, even if they have identical values.
+            raw = json.loads(_read_text(path), object_pairs_hook=_unique_object)
+            return {"risk": raw.get("risk")} if isinstance(raw, dict) else {}
+        except (OSError, ValueError, RecursionError):
+            return {}
+
+
 def read_settings(path: Path) -> SettingsObject:
     """Read a complete settings object; only a missing file means defaults."""
     with _LOCK:
         try:
             try:
-                data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_object,
+                data = json.loads(_read_text(path), object_pairs_hook=_unique_object,
                                   parse_float=_finite_float, parse_constant=_reject_constant)
             except FileNotFoundError:
                 data = {}
             if not isinstance(data, dict):
                 raise ValueError()
             return data
-        except (OSError, ValueError):
+        except (OSError, ValueError, RecursionError):
             raise SettingsReadError("settings_read_failed") from None
 
 

@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from azworxquant.v6.autonomous_runner import AutonomousStrategyRunner, RunnerConfig
 from azworxquant.v6.paper_engine import EngineConfig, OperatingMode, PaperTradingEngine
-from azworxquant.v6.settings_storage import SettingsPersistError, SettingsReadError, mutate_settings, read_settings
+from azworxquant.v6.settings_storage import SettingsPersistError, SettingsReadError, mutate_settings, read_settings, read_risk_projection
 from azworxquant.v6.settings_urls import validate_ai_base_url, validate_http_url as _validate_http_url
 from azworxquant.v6.terminal_broker import accounting_history
 from azworxquant.v6.trading_ai import _build_session_cfg, request_ai_trading_decision
@@ -107,29 +107,8 @@ class SettingsUpdate(_StrictModel):
 _SECRET_KEYS = ("ai_api_key", "mt5_password", "ccxt_api_key", "ccxt_api_secret")
 
 
-def _strip_legacy_plaintext_secrets(path: Path) -> bool:
-    """Remove legacy plaintext secrets with the same atomic writer as settings updates."""
-    def strip(raw: dict[str, Any]) -> dict[str, Any] | None:
-        if any(bool(raw.get(k)) for k in _SECRET_KEYS):
-            return {k: v for k, v in raw.items() if k not in _SECRET_KEYS}
-        return None
-
-    try:
-        return mutate_settings(path, strip)
-    except SettingsReadError:
-        # Never overwrite corrupt input; the strict loader rejects it.
-        return False
-
-
-def _load_settings(path: Path) -> dict[str, Any]:
-    _strip_legacy_plaintext_secrets(path)
-    defaults = SettingsUpdate().model_dump()
-    for k in _SECRET_KEYS:
-        defaults.pop(k, None)
-    try:
-        loaded = read_settings(path)
-    except SettingsReadError:
-        raise ValueError("settings_read_failed") from None
+def _validate_operational_settings(loaded: Mapping[str, Any]) -> dict[str, Any]:
+    """Validate trusted connector fields; clamp risk separately per Requirement 11.5."""
     for key, validator in (("ai_base_url", validate_ai_base_url), ("solana_rpc_url", _validate_http_url)):
         if key in loaded:
             value = loaded[key]
@@ -139,10 +118,54 @@ def _load_settings(path: Path) -> dict[str, Any]:
                 validator(value, allow_empty=True)
             except ValueError:
                 raise ValueError("invalid persisted settings endpoint") from None
-    for k in _SECRET_KEYS:
-        loaded.pop(k, None)
-    defaults.update(loaded)
+    try:
+        known = {key: value for key, value in loaded.items() if key != "risk"}
+        defaults = SettingsUpdate.model_validate(known, strict=True).model_dump()
+        balance = Decimal(defaults["starting_balance"])
+        if not balance.is_finite() or balance <= 0:
+            raise ValueError()
+    except (InvalidOperation, ValueError, TypeError):
+        raise ValueError("invalid persisted settings fields") from None
+    for key in _SECRET_KEYS:
+        defaults.pop(key, None)
+    stored = loaded.get("risk")
+    if isinstance(stored, dict):
+        # Preserve the valid risk values; do not echo arbitrary nested junk.
+        defaults["risk"] = {key: value for key, value in stored.items()
+                            if key in RISK_CEILINGS and _parse_limit(key, value) is not None}
     return defaults
+
+
+def _load_operational_settings(path: Path) -> dict[str, Any]:
+    """Strict, side-effect-free trusted read. No compatibility fallback."""
+    try:
+        loaded = read_settings(path)
+    except SettingsReadError:
+        raise ValueError("settings_read_failed") from None
+    return _validate_operational_settings(loaded)
+
+
+def _validate_for_mutation(raw: dict[str, Any]) -> None:
+    try:
+        _validate_operational_settings(raw)
+    except ValueError:
+        raise SettingsReadError("settings_read_failed") from None
+
+
+def _strip_legacy_plaintext_secrets(path: Path) -> bool:
+    """Migrate only a trusted document, under the same RMW lock."""
+    def strip(raw: dict[str, Any]) -> dict[str, Any] | None:
+        _validate_for_mutation(raw)
+        if any(bool(raw.get(k)) for k in _SECRET_KEYS):
+            return {k: v for k, v in raw.items() if k not in _SECRET_KEYS}
+        return None
+
+    return mutate_settings(path, strip)
+
+
+def _load_settings(path: Path) -> dict[str, Any]:
+    """Compatibility risk projection for P10/P9, not operational settings."""
+    return {"risk": _risk_to_json(load_risk(read_risk_projection(path)))}
 
 
 def _redact_settings(raw: dict[str, Any], session_secrets: dict[str, str] | None = None) -> dict[str, Any]:
@@ -253,6 +276,7 @@ class RiskPersistError(Exception):
 def _persist_risk(path: Path, limits: Mapping[str, Decimal]) -> None:
     """Write Risk_Limits without clobbering other settings or persisting secret keys."""
     def update(raw: dict[str, Any]) -> dict[str, Any]:
+        _validate_for_mutation(raw)
         data = {k: v for k, v in raw.items() if k not in _SECRET_KEYS}
         data[RISK_SETTINGS_KEY] = _risk_to_json(limits)
         return data
@@ -266,6 +290,7 @@ def _persist_risk(path: Path, limits: Mapping[str, Decimal]) -> None:
 def _persist_connector_settings(path: Path, updated: dict[str, Any]) -> None:
     """Preserve the latest risk object inside the same read/modify/write lock."""
     def update(raw: dict[str, Any]) -> dict[str, Any]:
+        _validate_for_mutation(raw)
         persisted_risk = raw.get(RISK_SETTINGS_KEY)
         if isinstance(persisted_risk, dict):
             updated[RISK_SETTINGS_KEY] = persisted_risk
@@ -322,8 +347,9 @@ def mount_trading(
     db_path = workspace / "paper_trading.sqlite3"
     settings_path = workspace / "trading_settings.json"
     secrets: dict[str, str] = session_secrets if session_secrets is not None else {}
+    _load_operational_settings(settings_path)
     legacy_migrated = _strip_legacy_plaintext_secrets(settings_path)
-    risk = load_risk(_load_settings(settings_path))
+    risk = load_risk(_load_operational_settings(settings_path))
     engine = PaperTradingEngine(
         db_path=db_path,
         config=EngineConfig(allow_short=False, **{key: risk[key] for key in _ENGINE_RISK_KEYS}),
@@ -396,7 +422,7 @@ def mount_trading(
 
     @app.get("/api/trading/connectors")
     def list_connectors() -> JSONResponse:
-        s = _load_settings(settings_path)
+        s = _load_operational_settings(settings_path)
         connectors = [
             PaperConnector(starting_balance=Decimal(s.get("starting_balance", "10000.00"))).status().to_dict(),
             MT5Connector(
@@ -419,7 +445,7 @@ def mount_trading(
 
     @app.get("/api/trading/settings")
     async def get_settings() -> JSONResponse:
-        data = _redact_settings(_load_settings(settings_path), secrets)
+        data = _redact_settings(_load_operational_settings(settings_path), secrets)
         data["storage_mode"] = "session-memory-only"
         data["restart_credentials_required"] = not any(bool(secrets.get(k)) for k in _SECRET_KEYS)
         data["legacy_plaintext_migrated"] = legacy_migrated
@@ -548,7 +574,7 @@ def mount_trading(
 
     @app.get("/api/trading/market-quote/mt5")
     def mt5_quote():
-        s = _load_settings(settings_path)
+        s = _load_operational_settings(settings_path)
         connector = MT5Connector(login=s.get("mt5_login", ""), server=s.get("mt5_server", ""),
                                  password=secrets.get("mt5_password", ""))
         try:
@@ -654,7 +680,7 @@ def mount_trading(
             return fetch_ccxt_public_quote("binance", symbol, testnet=False, exchange=binance_exchange)
 
     def demo_connector() -> MT5Connector:
-        settings = _load_settings(settings_path)
+        settings = _load_operational_settings(settings_path)
         return MT5Connector(login=settings.get("mt5_login", ""), server=settings.get("mt5_server", ""),
                             password=secrets.get("mt5_password", ""))
 

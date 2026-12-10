@@ -14,7 +14,8 @@ class LegacySettingsBoundaryTests(unittest.TestCase):
                 self.fail('pinned terminal dependencies required')
             self.skipTest('optional terminal dependencies unavailable')
         from azworxquant.v6 import terminal_trading
-        self.load = terminal_trading._load_settings
+        self.load = terminal_trading._load_operational_settings
+        self.migrate = terminal_trading._strip_legacy_plaintext_secrets
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name) / 'settings.json'
@@ -44,6 +45,8 @@ class LegacySettingsBoundaryTests(unittest.TestCase):
                 'ai_api_key': 'fixture-legacy'}
         self.path.write_text(json.dumps(data), encoding='utf-8')
         result = self.load(self.path)
+        self.assertEqual(self.path.read_text(encoding='utf-8'), json.dumps(data))
+        self.assertTrue(self.migrate(self.path))
         self.assertEqual(result['ai_base_url'], data['ai_base_url'])
         self.assertEqual(result['risk'], data['risk'])
         self.assertNotIn('ai_api_key', result)
