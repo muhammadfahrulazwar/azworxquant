@@ -34,7 +34,7 @@ jobs:
   build:
     needs: publication-age
     if: needs.publication-age.outputs.eligible == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
       REV: 09d9233f940a52eeba235063367dc3338cd15313
@@ -70,7 +70,14 @@ jobs:
       - name: Build isolated candidate wheel
         if: ${{ !inputs.inventory_only }}
         timeout-minutes: 27
+        env:
+          CARGO_PROFILE_RELEASE_LTO: thin
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '8'
         run: |
+          {
+            getconf GNU_LIBC_VERSION
+            printf 'release LTO=%s, codegen-units=%s\n' "$CARGO_PROFILE_RELEASE_LTO" "$CARGO_PROFILE_RELEASE_CODEGEN_UNITS"
+          } > evidence/build-platform.txt
           echo 'maturin==1.10.2 --hash=sha256:efcd496a3202ffe0d0489df1f83d08b91399782fb2dd545d5a1e7bf6fd81af39' > evidence/maturin-requirements.txt
           python -m pip install --require-hashes --only-binary=:all: -r evidence/maturin-requirements.txt
           cd upstream/python
