@@ -6,9 +6,7 @@ from asyncio import Lock, gather, to_thread
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 import json
-import os
 from pathlib import Path
-import tempfile
 from threading import Lock as ThreadLock
 from time import monotonic
 from typing import Any, Callable, Literal, Mapping
@@ -19,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from azworxquant.v6.autonomous_runner import AutonomousStrategyRunner, RunnerConfig
 from azworxquant.v6.paper_engine import EngineConfig, OperatingMode, PaperTradingEngine
+from azworxquant.v6.settings_storage import SettingsPersistError, SettingsReadError, mutate_settings
 from azworxquant.v6.settings_urls import validate_http_url as _validate_http_url
 from azworxquant.v6.terminal_broker import accounting_history
 from azworxquant.v6.trading_ai import _build_session_cfg, request_ai_trading_decision
@@ -109,20 +108,17 @@ _SECRET_KEYS = ("ai_api_key", "mt5_password", "ccxt_api_key", "ccxt_api_secret")
 
 
 def _strip_legacy_plaintext_secrets(path: Path) -> bool:
-    """Detect and safely remove legacy plaintext secrets from trading_settings.json without logging values."""
-    if not path.exists():
-        return False
+    """Remove legacy plaintext secrets with the same atomic writer as settings updates."""
+    def strip(raw: dict[str, Any]) -> dict[str, Any] | None:
+        if any(bool(raw.get(k)) for k in _SECRET_KEYS):
+            return {k: v for k, v in raw.items() if k not in _SECRET_KEYS}
+        return None
+
     try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
+        return mutate_settings(path, strip)
+    except SettingsReadError:
+        # Preserve the historical load fallback; never overwrite corrupt input.
         return False
-    if not isinstance(raw, dict):
-        return False
-    had_secrets = any(bool(raw.get(k)) for k in _SECRET_KEYS)
-    if had_secrets:
-        cleaned = {k: v for k, v in raw.items() if k not in _SECRET_KEYS}
-        path.write_text(json.dumps(cleaned, indent=2), encoding="utf-8")
-    return had_secrets
 
 
 def _load_settings(path: Path) -> dict[str, Any]:
@@ -248,37 +244,27 @@ class RiskPersistError(Exception):
 
 
 def _persist_risk(path: Path, limits: Mapping[str, Decimal]) -> None:
-    """Write ``limits`` under ``risk`` in the settings file, keeping every other key.
+    """Write Risk_Limits without clobbering other settings or persisting secret keys."""
+    def update(raw: dict[str, Any]) -> dict[str, Any]:
+        data = {k: v for k, v in raw.items() if k not in _SECRET_KEYS}
+        data[RISK_SETTINGS_KEY] = _risk_to_json(limits)
+        return data
 
-    Fails closed: an unreadable or non-object settings file is never overwritten.
-    Secret keys are dropped defensively. The write is atomic (temp file in the
-    same directory, then ``os.replace``).
-    """
-    data: dict[str, Any] = {}
-    if path.exists():
-        try:
-            loaded = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as exc:
-            raise RiskPersistError("risk_persist_failed") from exc
-        if not isinstance(loaded, dict):
-            raise RiskPersistError("risk_persist_failed")
-        data = {k: v for k, v in loaded.items() if k not in _SECRET_KEYS}
-    data[RISK_SETTINGS_KEY] = _risk_to_json(limits)
-    temp: Path | None = None
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(
-            "w", encoding="utf-8", dir=path.parent, prefix=".trading_settings.", suffix=".tmp", delete=False,
-        ) as handle:
-            temp = Path(handle.name)
-            handle.write(json.dumps(data, indent=2))
-        os.replace(temp, path)
-        temp = None
-    except OSError as exc:
-        raise RiskPersistError("risk_persist_failed") from exc
-    finally:
-        if temp is not None:
-            temp.unlink(missing_ok=True)
+        mutate_settings(path, update)
+    except SettingsPersistError:
+        raise RiskPersistError("risk_persist_failed") from None
+
+
+def _persist_connector_settings(path: Path, updated: dict[str, Any]) -> None:
+    """Preserve the latest risk object inside the same read/modify/write lock."""
+    def update(raw: dict[str, Any]) -> dict[str, Any]:
+        persisted_risk = raw.get(RISK_SETTINGS_KEY)
+        if isinstance(persisted_risk, dict):
+            updated[RISK_SETTINGS_KEY] = persisted_risk
+        return updated
+
+    mutate_settings(path, update)
 
 
 # Initial watchlist entries before the operator adds or removes instruments.
@@ -446,9 +432,14 @@ def mount_trading(
         updated["ai_base_url"] = ai_url or "http://localhost:20128/v1"
         updated["solana_rpc_url"] = sol_url or "https://api.mainnet-beta.solana.com"
 
-        # Store secrets in session memory only; never persist to disk
-        for secret_key in _SECRET_KEYS:
-            val = updated.pop(secret_key, "")
+        # Keep secrets out of the serialized object. Update memory only after disk commits.
+        supplied = {key: updated.pop(key, "") for key in _SECRET_KEYS}
+        try:
+            _persist_connector_settings(settings_path, updated)
+        except SettingsPersistError:
+            return JSONResponse(status_code=500, content={"status": "error", "error": "settings_persist_failed"})
+
+        for secret_key, val in supplied.items():
             if val and val != "***":
                 secrets[secret_key] = val
                 if secret_key == "ai_api_key":
@@ -458,13 +449,6 @@ def mount_trading(
                 if secret_key == "ai_api_key":
                     secrets.pop("gateway", None)
 
-        # Connector settings must not drop persisted Risk_Limits written elsewhere.
-        persisted_risk = _read_persisted_risk(settings_path)
-        if persisted_risk is not None:
-            updated[RISK_SETTINGS_KEY] = persisted_risk
-
-        settings_path.parent.mkdir(parents=True, exist_ok=True)
-        settings_path.write_text(json.dumps(updated, indent=2), encoding="utf-8")
         data = _redact_settings(updated, secrets)
         data["storage_mode"] = "session-memory-only"
         data["restart_credentials_required"] = not any(bool(secrets.get(k)) for k in _SECRET_KEYS)

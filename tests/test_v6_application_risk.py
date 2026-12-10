@@ -123,6 +123,36 @@ class RiskMountTests(unittest.TestCase):
             self.assertEqual(on_disk["risk"], risk)
             self.assertEqual(on_disk["mt5_login"], "12345")
 
+    def test_settings_write_failure_preserves_disk_and_session_secrets(self):
+        from unittest.mock import patch
+
+        from fastapi import FastAPI
+
+        from azworxquant.v6 import settings_storage, terminal_trading
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            path = ws / "trading_settings.json"
+            old = '{"risk":{"max_drawdown_pct":"10"},"mt5_login":"fixture"}'
+            path.write_text(old, encoding="utf-8")
+            secrets = {"ai_api_key": "fixture-old", "gateway": "fixture-old"}
+            app = FastAPI()
+            terminal_trading.mount_trading(app, ws, session_secrets=secrets)
+            save = _endpoint(app, "/api/trading/settings", "POST")
+            with patch.object(settings_storage.os, "replace", side_effect=OSError("fixture failure")):
+                response = run(save(terminal_trading.SettingsUpdate(ai_api_key="fixture-new")))
+            self.assertEqual(response.status_code, 500)
+            self.assertEqual(json.loads(response.body)["error"], "settings_persist_failed")
+            self.assertEqual(path.read_text(encoding="utf-8"), old)
+            self.assertEqual(secrets, {"ai_api_key": "fixture-old", "gateway": "fixture-old"})
+            self.assertEqual(list(ws.glob(".trading_settings.*.tmp")), [])
+
+            path.write_text("{broken", encoding="utf-8")
+            response = run(save(terminal_trading.SettingsUpdate(ai_api_key="fixture-new")))
+            self.assertEqual(response.status_code, 500)
+            self.assertEqual(path.read_text(encoding="utf-8"), "{broken")
+            self.assertEqual(secrets, {"ai_api_key": "fixture-old", "gateway": "fixture-old"})
+
     def test_mount_builds_configs_from_load_risk(self):
         from fastapi import FastAPI
 
