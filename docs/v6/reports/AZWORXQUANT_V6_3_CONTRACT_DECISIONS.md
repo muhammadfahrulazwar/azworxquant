@@ -7,3 +7,9 @@
 5. Engine dispatch: explicit unsupported ditolak sebelum masuk reference, selaras terminal_jobs; auto dan isi simulator tidak diubah. Source-hash hasil baru dapat berubah, artefak lama tetap terpisah. Tidak membuka engine native yang belum diadmisikan.
 
 Keputusan owner yang tetap ditahan: D01 accounting, exposure, jurnal dan penyatuan semantik; D02 evaluasi/seleksi; D03 native RC10 dan data nyata; D04 provider eksternal/biaya; D05 lisensi, relokasi evidence atau API incompatible; D06 target PR/merge. Tidak ada merge atau deploy. Perubahan di atas adalah hardening software, bukan perubahan strategi atau penambahan fitur.
+
+## Continuation 02 — keputusan tambahan
+
+6. Field max_entries memakai init=False, default dan constructor lama dipertahankan, policy digest default identik. Tidak menambah parameter strategi atau mengubah artefak lama.
+7. Helper job database menyerialisasi transaksi dalam satu proses hingga close; URI mode=ro dan query_only/trusted_schema dipertahankan/diperketat. Tidak mengganti ownership fail-fast, timeout, journal mode, SQL reservation atau kontrak budget. Belum ada jaminan lintas proses/semua domain.
+8. Runner generation invalidation menyelaraskan stop dengan mutasi lokal, tidak menunggu inference. State stopping dan field stop_requested/termination_confirmed ditambahkan; clear ketika worker belum selesai dan step saat latch aktif ditolak. Audit cancellation boleh dipertahankan; bukan fill. Kontrak biaya/accounting tidak diubah. Skenario direct engine lintas instance/proses, approval dan browser final tetap perlu review. Lihat laporan Continuation 02.

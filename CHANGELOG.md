@@ -5,6 +5,9 @@
 - Explicit fail-closed manifest and engine identity checks (1.3, V62-04).
 - Redacted URL validation and process-local atomic settings updates (V62-05, CR-04).
 - Package-owned analytical evidence reader with compatible CLI import (2.1).
+- Serialized mutable job database transactions in one process, retaining ownership and timeout contracts (3.1).
+- Serialized the fixed policy cap as a dataclass field without a new constructor input (1.2).
+- Invalidated obsolete runner work during stop; distinguish stopping from confirmed termination and block clear while work is pending (V62-02, CR-02).
 - Added focused regression tests and an independent-review report index. Final acceptance pending; no merge or deployment.
 
 ## V6.2 Professional Terminal (2026-12-10)

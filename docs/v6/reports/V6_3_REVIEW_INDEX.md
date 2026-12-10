@@ -7,6 +7,7 @@ Laporan baru (snapshot; bukan acceptance):
 - [Contract decisions](AZWORXQUANT_V6_3_CONTRACT_DECISIONS.md)
 - [Verification report](AZWORXQUANT_V6_3_VERIFICATION_REPORT.md)
 - [Final implementation report](AZWORXQUANT_V6_3_FINAL_IMPLEMENTATION_REPORT.md)
+- [Continuation 02 — bukti terbaru](AZWORXQUANT_V6_3_CONTINUATION_02_REPORT.md)
 
 Dokumen aktif/kontrak: [AGENTS](../../../AGENTS.md), [Project state](../../../PROJECT_STATE.md), [V6 architecture](../ARCHITECTURE_V6.1.md), [Mission 27 runbook](../MISSION_27_RUNBOOK.md), [Strategy lab ADR](../ADR-0005-bounded-strategy-research.md), [Foundation CI](../../../.github/workflows/ci.yml).
 
