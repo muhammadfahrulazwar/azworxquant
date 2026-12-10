@@ -27,3 +27,7 @@ Head implementasi/tes terbaru `b114359d3803814918ab196f90f348637852cf4e`, lima c
 ## Continuation 03 — checkpoint
 
 Head kode/tes `50a670e4711d4b67ddf89e8ac5127c78ff8413df`. Enam commit lanjutan sejak f798fe1: strict JSON, cross-process SQLite tests, core packaging/CLI, Windows diagnostics, clean-wheel CI, saved AI URL syntax. [Laporan Continuation 03](AZWORXQUANT_V6_3_CONTINUATION_03_REPORT.md) berisi SHA, hasil per platform, 73 protected blobs, blockers dan status fase. **PARTIAL / BLOCKED — NOT ACCEPTED.**
+
+## Continuation 05 — stabilization checkpoint
+
+Test head `c444d585440c53d3068962c6997567eeb93f4d1c`. Existing f330725 correction fast-forwarded and all four Intelligence profiles passed. New test-only sanitized Mission20 diagnostics. 92ad1c2 strict startup conflicts with original Property 10; no runtime changes in this batch. [D07](AZWORXQUANT_V6_3_D07_SETTINGS_CONTRACT.md) pending owner approval. [Continuation 05 report](AZWORXQUANT_V6_3_CONTINUATION_05_REPORT.md) records regression evidence and remaining blockers. **PARTIAL / BLOCKED — NOT ACCEPTED.**

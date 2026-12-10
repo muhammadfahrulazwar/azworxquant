@@ -39,3 +39,7 @@ Lihat [Continuation 02](AZWORXQUANT_V6_3_CONTINUATION_02_REPORT.md) untuk tabel 
 ## Continuation 03 — update
 
 Lihat [Continuation 03](AZWORXQUANT_V6_3_CONTINUATION_03_REPORT.md) untuk konfirmasi 17/17 b114359, kegagalan docs-only f798fe1, strict JSON 17/17 pada 4e1b269, clean-wheel terpin tiga profil dan snapshot seluruh run per SHA. Status final masih terbuka; tidak menghapus catatan sebelumnya.
+
+## Continuation 05 — recovery and regression matrix
+
+[Continuation 05](AZWORXQUANT_V6_3_CONTINUATION_05_REPORT.md) records actual completed C04 runs (17/17, 12/17, 12/17, 9/17, 8/17), restored Intelligence 4/4 on f330725 and c444d58, deterministic P10 regression, Candidate log unavailable and later success, Windows lifecycle findings, Chromium dependency setup failure. Current browser matrix remains open. Historical snapshots retained. [D07](AZWORXQUANT_V6_3_D07_SETTINGS_CONTRACT.md) is pending, not a test waiver.

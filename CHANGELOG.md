@@ -11,6 +11,9 @@
 - Reject ambiguous/nonfinite settings JSON and gateway-incompatible saved AI URL syntax without changing authorization (V62-05, CR-04).
 - Verify cross-process job database rollback and contention; retain Windows test diagnostics without relaxing timeouts (3.1, 6.1).
 - Add explicit wheel metadata, packaged foundation config, CLI entry point, static allowlist and pinned clean-wheel CI (2.2, 2.3); optional installed Terminal pending.
+- Add exception-safe workspace ownership cleanup and package-owned no-input admission status (3.1, CR-03, 2.1).
+- Record strict legacy read behavior and its verified Property 10 incompatibility (V62-05); D07 approval pending, not accepted.
+- Restore qualified/discovery imports of test helper and add bounded sanitized Mission 20 HTTP diagnostics (6.1); original timeouts/assertions preserved.
 - Added focused regression tests and an independent-review report index. Final acceptance pending; no merge or deployment.
 
 ## V6.2 Professional Terminal (2026-12-10)
