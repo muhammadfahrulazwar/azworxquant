@@ -4,6 +4,7 @@ from hashlib import sha256
 from decimal import Decimal
 import json
 import os
+import sqlite3
 from time import monotonic, perf_counter
 from types import SimpleNamespace
 from urllib.parse import urlsplit
