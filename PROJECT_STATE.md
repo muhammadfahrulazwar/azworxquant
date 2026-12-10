@@ -6,6 +6,8 @@ The terminal redesign builds on `9256b89` on `codex/application-completion` for 
 
 Final acceptance exercised the Windows Edge terminal, read-only Binance and Solana, and model discovery through a loopback 9Router. The RC10 publication-age gate passed, and the isolated workflow applies the exact serde_json lock update. RC10 admission and the private HistData pilot remain gated on reviewed native evidence and data-owner permission.
 
+Trading now discovers active Binance USDT spot and authorized MT5 demo instruments. The browser saves up to six watchlist entries. MT5 rows remain read-only and the runner stays on synthetic XAU/USD. The optional Windows CPython 3.13 MT5 wheel and NumPy are hash-pinned in `requirements-v6-mt5-windows-cp313.txt`. The MT5 terminal and demo account must be configured by the operator.
+
 ## V6.1 Application Integration — 10 December 2026
 
 The integrated workstation is under review in draft [PR #10](https://github.com/muhammadfahrulazwar/azworxquant/pull/10), based on `codex/trading-completion` at `0286112`. The application combines the deterministic research workflows with paper order handling. The paper execution chart uses the fill ledger and actual execution timestamps. Authorized historical admission and external provider acceptance remain open gates. See the [Indonesian verification report](docs/v6/reports/AZWORXQUANT_V6_1_FINAL_INTEGRATION_REPORT.md).

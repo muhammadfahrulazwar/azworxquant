@@ -4,6 +4,11 @@ on:
     branches: [feature/v6-integration-mvp]
     paths: ['.github/workflows/v6-native-review.yml', 'tools/v6_native_validation.py']
   workflow_dispatch:
+    inputs:
+      inventory_only:
+        description: Collect the dependency inventory without compiling a wheel
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -59,9 +64,11 @@ jobs:
           git diff --binary > ../evidence/source.patch
           cp Cargo.lock ../evidence/Cargo.lock
           cargo metadata --locked --filter-platform x86_64-unknown-linux-gnu --manifest-path crates/pyo3/Cargo.toml --no-default-features --features extension-module,arrow,high-precision > ../evidence/cargo-metadata.json
+          cargo tree --locked --target x86_64-unknown-linux-gnu --manifest-path crates/pyo3/Cargo.toml -p nautilus-pyo3 --no-default-features --features extension-module,arrow,high-precision --edges normal,build --prefix none --format '{p}' > ../evidence/target-tree.txt
           python ../tools/v6_native_candidate.py --inventory ../evidence
           python ../tools/v6_native_validation.py audit ../evidence
       - name: Build isolated candidate wheel
+        if: ${{ !inputs.inventory_only }}
         timeout-minutes: 27
         run: |
           echo 'maturin==1.10.2 --hash=sha256:efcd496a3202ffe0d0489df1f83d08b91399782fb2dd545d5a1e7bf6fd81af39' > evidence/maturin-requirements.txt
@@ -72,6 +79,7 @@ jobs:
           cd ../../evidence
           sha256sum wheels/*.whl > wheel-sha256.txt
       - name: Validate the rebuilt wheel in an isolated interpreter
+        if: ${{ !inputs.inventory_only }}
         env:
           AQ_MODE: paper
         run: |

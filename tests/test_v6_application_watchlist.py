@@ -31,7 +31,7 @@ class WatchlistEntryTests(unittest.TestCase):
         self.tt = terminal_trading
         self.adapter = SyntheticMarketAdapter
 
-    def test_allowlist_is_fixed(self):
+    def test_defaults_are_available_before_catalog_discovery(self):
         self.assertEqual(self.tt.WATCHLIST, (("XAU/USD", "synthetic"), ("BTC/USDT", "binance")))
 
     def test_ok_synthetic_entry_copies_quote_verbatim(self):

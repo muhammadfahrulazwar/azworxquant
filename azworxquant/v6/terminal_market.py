@@ -14,13 +14,14 @@ from pydantic import BaseModel, ConfigDict
 from azworxquant.v6.candles import CandleAggregator
 from azworxquant.v6.market_captures import ingest, snapshot
 from azworxquant.v6.market_metadata import spot_metadata
+from azworxquant.v6.trading_gateway import BINANCE_TIMEFRAMES
 
 # Only these (source, symbol, timeframe-minutes) combinations are served.
 CANDLE_ALLOWLIST = frozenset({
     ("synthetic", "XAU/USD", 1), ("synthetic", "XAU/USD", 5), ("synthetic", "XAU/USD", 15),
     ("binance", "BTC/USDT", 1),
 })
-CANDLE_PROVENANCE = {"synthetic": "SYNTHETIC", "binance": "READ-ONLY MARKET"}
+CANDLE_PROVENANCE = {"synthetic": "SYNTHETIC", "binance": "READ-ONLY MARKET", "mt5": "READ-ONLY MARKET"}
 MAX_CANDLES = 200
 _EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
@@ -30,7 +31,8 @@ class CaptureRequest(BaseModel):
     month: Literal["2025-01", "2025-02", "2025-03"]
 
 
-def validate_candle_request(source: Any, symbol: Any, timeframe: Any, limit: Any = MAX_CANDLES) -> tuple:
+def validate_candle_request(source: Any, symbol: Any, timeframe: Any, limit: Any = MAX_CANDLES,
+                            *, catalog=None) -> tuple:
     """Return ``(source, symbol, minutes, limit)`` or raise ``ValueError('unsupported_candle_request')``.
 
     ``timeframe`` and ``limit`` may be ints or plain decimal-digit strings (query values).
@@ -43,8 +45,10 @@ def validate_candle_request(source: Any, symbol: Any, timeframe: Any, limit: Any
         raise ValueError("unsupported_candle_request")
 
     minutes, count = whole(timeframe), whole(limit)
-    if (not isinstance(source, str) or not isinstance(symbol, str)
-            or (source, symbol, minutes) not in CANDLE_ALLOWLIST or not 1 <= count <= MAX_CANDLES):
+    if not isinstance(source, str) or not isinstance(symbol, str) or not 1 <= count <= MAX_CANDLES:
+        raise ValueError("unsupported_candle_request")
+    if ((source, symbol, minutes) not in CANDLE_ALLOWLIST
+            and not (source == "binance" and catalog and minutes in catalog.get(symbol, ()))):
         raise ValueError("unsupported_candle_request")
     return source, symbol, minutes, count
 
@@ -70,17 +74,22 @@ def synthetic_candles(timeframe: int, limit: int = MAX_CANDLES) -> list[dict[str
              "low": str(bar.low), "close": str(bar.close)} for bar in bars[-limit:]]
 
 
-def public_candles(exchange, timeframe: int, limit: int, now: datetime) -> list[dict[str, str]]:
-    """Closed, OHLC-valid public BTC/USDT bars from an injected read-only CCXT exchange.
+def public_candles(exchange, timeframe: int, limit: int, now: datetime, symbol="BTC/USDT") -> list[dict[str, str]]:
+    """Closed, OHLC-valid public spot bars from an injected read-only CCXT exchange.
 
     Open bars, malformed rows and duplicated timestamps are dropped. Returns at most
     ``min(limit, 200)`` newest bars in ascending time order.
     """
+    count = max(0, min(limit, MAX_CANDLES))
+    interval = BINANCE_TIMEFRAMES[timeframe]
+    rows = exchange.fetch_ohlcv(symbol, interval, limit=min(count + 1, MAX_CANDLES + 1))
+    return closed_candles(rows, timeframe, count, now)
+
+
+def closed_candles(rows, timeframe: int, count: int, now: datetime) -> list[dict[str, str]]:
     width = timeframe * 60_000
     delta = now - _EPOCH
     now_ms = (delta.days * 86_400 + delta.seconds) * 1000 + delta.microseconds // 1000
-    count = max(0, min(limit, MAX_CANDLES))
-    rows = exchange.fetch_ohlcv("BTC/USDT", f"{timeframe}m", limit=min(count + 1, MAX_CANDLES + 1))
     valid: dict[int, dict[str, str]] = {}
     duplicate: set[int] = set()
     for row in rows or ():
@@ -114,7 +123,7 @@ def candle_response(source: str, symbol: str, timeframe: int, limit: int, *, exc
 
             def exchange_factory():
                 return _ccxt_public_exchange("binance", False)  # public, spot, no keys
-        bars = public_candles(exchange_factory(), timeframe, limit, observed)
+        bars = public_candles(exchange_factory(), timeframe, limit, observed, symbol)
     return {"source": source, "symbol": symbol, "timeframe": timeframe,
             "provenance": CANDLE_PROVENANCE[source], "observed_utc": _iso(observed), "bars": bars}
 
@@ -124,12 +133,43 @@ def mount_market(app, root: Path):
 
     @app.get("/api/v1/market/candles")
     def candles(source: str = "", symbol: str = "", timeframe: str = "", limit: str = str(MAX_CANDLES)):
+        if source == "mt5":
+            from azworxquant.v6.trading_gateway import MT5_TIMEFRAMES, _MT5_SYMBOL, mt5_demo_bars
+
+            allowed = symbol.startswith("MT5:") and _MT5_SYMBOL.fullmatch(symbol[4:])
+            if (not allowed or timeframe not in {str(m) for m in MT5_TIMEFRAMES}
+                    or not re.fullmatch(r"[0-9]{1,4}", limit) or not 1 <= int(limit) <= MAX_CANDLES):
+                return JSONResponse({"error": "unsupported_candle_request"}, status_code=400)
+            minutes, count = int(timeframe), int(limit)
+            now = datetime.now(timezone.utc)
+            try:
+                rates = mt5_demo_bars(app.state.mt5_demo_connector(), symbol[4:], minutes, count)
+                bars = closed_candles(rates, minutes, count, now)
+            except Exception:
+                return JSONResponse({"error": "candles_unavailable"}, status_code=503)
+            return {"source": source, "symbol": symbol, "timeframe": minutes,
+                    "provenance": CANDLE_PROVENANCE[source], "observed_utc": _iso(now), "bars": bars}
+        exchange = None
         try:
             request = validate_candle_request(source, symbol, timeframe, limit)
         except ValueError:
-            return JSONResponse({"error": "unsupported_candle_request"}, status_code=400)
+            from azworxquant.v6.trading_gateway import _BINANCE_SYMBOL, _ccxt_public_exchange, binance_spot_catalog
+
+            if (source != "binance" or not _BINANCE_SYMBOL.fullmatch(symbol)
+                    or not re.fullmatch(r"[0-9]{1,4}", timeframe) or int(timeframe) not in BINANCE_TIMEFRAMES
+                    or not re.fullmatch(r"[0-9]{1,4}", limit) or not 1 <= int(limit) <= MAX_CANDLES):
+                return JSONResponse({"error": "unsupported_candle_request"}, status_code=400)
+            try:
+                exchange = _ccxt_public_exchange("binance", False)
+                catalog = binance_spot_catalog(exchange)
+            except Exception:
+                return JSONResponse({"error": "candles_unavailable"}, status_code=503)
+            try:
+                request = validate_candle_request(source, symbol, timeframe, limit, catalog=catalog)
+            except ValueError:
+                return JSONResponse({"error": "unsupported_candle_request"}, status_code=400)
         try:
-            return candle_response(*request)
+            return candle_response(*request, **({"exchange_factory": lambda: exchange} if exchange is not None else {}))
         except Exception:  # dependency missing, network, integrity or malformed upstream
             return JSONResponse({"error": "candles_unavailable"}, status_code=503)
 

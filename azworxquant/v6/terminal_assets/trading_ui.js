@@ -36,9 +36,7 @@
     autonomous: 'Eligible orders fill on the paper account.',
   };
   const WATCH_POLL_MS = 5000;
-  // Allowlisted candle instruments -> (backend source, selectable timeframes in minutes).
-  // Mirrors CANDLE_ALLOWLIST in terminal_market.py.
-  const CANDLE_SOURCES = {
+  const DEFAULT_INSTRUMENTS = {
     'XAU/USD': {source: 'synthetic', timeframes: [1, 5, 15]},
     'BTC/USDT': {source: 'binance', timeframes: [1]},
   };
@@ -270,8 +268,10 @@
     let latestBar = null;
     let paperMarkers = [];
 
+    const instruments = new Map(Object.entries(DEFAULT_INSTRUMENTS));
+    const quotes = new Map();
     const instrumentSelect = select(
-      Object.keys(CANDLE_SOURCES).map(sym => [sym, sym]), {id: nextId('instrument')});
+      [...instruments.keys()].map(sym => [sym, sym]), {id: nextId('instrument')});
     instrumentSelect.value = chartSymbol;
     const timeframeSelect = select([], {id: nextId('timeframe')});
     const chartSource = select([['market', 'Market candles'], ['paper', 'Paper fills']], {id: nextId('chart-source')});
@@ -301,7 +301,7 @@
     }
 
     function syncTimeframeOptions() {
-      const frames = CANDLE_SOURCES[chartSymbol].timeframes;
+      const frames = instruments.get(chartSymbol).timeframes;
       if (!frames.includes(chartTimeframe)) chartTimeframe = frames[0];
       timeframeSelect.replaceChildren(...frames.map(m => el('option', {text: `${m}m`, attrs: {value: String(m)}})));
       timeframeSelect.value = String(chartTimeframe);
@@ -310,7 +310,7 @@
 
     function chartAccessibleName() {
       if (chartSource.value === 'paper') return `${chartSymbol} ${chartTimeframe}m paper execution candlestick chart`;
-      const kind = CANDLE_SOURCES[chartSymbol].source === 'binance' ? 'read-only market' : 'synthetic';
+      const kind = instruments.get(chartSymbol).source === 'synthetic' ? 'synthetic' : 'read-only market';
       return `${chartSymbol} ${chartTimeframe}m candlestick chart, ${kind}`;
     }
 
@@ -478,11 +478,19 @@
       const version = ++chartGeneration;
       paperMarkers = [];
       chartFrame.dataset.fillMarkers = '0';
+      const cfg = instruments.get(chartSymbol);
+      if (!cfg.timeframes.length) {
+        clearFrame();
+        setChartProvenance('UNAVAILABLE');
+        renderReadout(null);
+        chartSummary.textContent = '';
+        AQ.panelState(chartFrame, 'empty', {message: 'Candles are unavailable for this instrument.'});
+        return;
+      }
       if (chartSource.value === 'paper') {
         renderChart(paperSeries());
         return;
       }
-      const cfg = CANDLE_SOURCES[chartSymbol];
       clearFrame();
       AQ.panelState(chartFrame, 'loading', {message: `Loading ${chartSymbol} ${chartTimeframe}m candles…`});
       let data;
@@ -492,7 +500,7 @@
       } catch (err) {
         if (!alive() || version !== chartGeneration) return;
         clearFrame();
-        setChartProvenance(cfg.source === 'binance' ? 'READ-ONLY MARKET' : 'SYNTHETIC');
+        setChartProvenance(cfg.source === 'synthetic' ? 'SYNTHETIC' : 'READ-ONLY MARKET');
         renderReadout(null);
         renderChartSummary(null);
         AQ.panelState(chartFrame, 'error', {error: err, retry: loadChart});
@@ -503,14 +511,10 @@
     }
 
     chartSource.addEventListener('change', loadChart);
-    instrumentSelect.addEventListener('change', () => {
-      chartSymbol = instrumentSelect.value;
-      syncTimeframeOptions();
-      loadChart();
-    });
+    instrumentSelect.addEventListener('change', () => selectInstrument(instrumentSelect.value));
     timeframeSelect.addEventListener('change', () => {
       const value = Number(timeframeSelect.value);
-      chartTimeframe = Number.isFinite(value) ? value : CANDLE_SOURCES[chartSymbol].timeframes[0];
+      chartTimeframe = Number.isFinite(value) ? value : instruments.get(chartSymbol).timeframes[0];
       loadChart();
     });
     syncTimeframeOptions();
@@ -548,7 +552,7 @@
     const modeGroup = modeSegment.querySelector('[role="radiogroup"]');
     if (modeGroup) modeGroup.setAttribute('aria-describedby', `${modeList.id} ${modeNote.id}`);
 
-    const symbolInput = textInput('XAU/USD', {maxlength: '32'});
+    const symbolInput = textInput('XAU/USD', {maxlength: '32', readonly: ''});
     symbolInput.id = 'aq-ticket-symbol';
     const priceInput = textInput('2650.00', {inputmode: 'decimal', maxlength: '32'});
     priceInput.id = 'aq-ticket-price';
@@ -633,7 +637,75 @@
     renderWatchPauseButton();
     const watchControls = el('div', null, 'control-group');
     watchControls.append(watchPauseBtn);
-    watch.body.append(watchList, watchControls, watchStatus);
+    const search = textInput('', {maxlength: '32'});
+    const matches = select([], {id: nextId('watch-matches')});
+    const searchStatus = el('p', null, 'muted');
+    searchStatus.setAttribute('role', 'status');
+    let watchSymbols = null;
+    let searchGeneration = 0;
+    let catalogRows = [];
+    const storageKey = 'aq-trading-watchlist-v1';
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      if (Array.isArray(saved) && saved.length <= 6 && saved.every(s => typeof s === 'string')) watchSymbols = saved;
+    } catch (_) { /* Browser storage is optional. */ }
+    const currentWatch = () => watchSymbols || Object.keys(DEFAULT_INSTRUMENTS);
+    function saveWatch(symbols) {
+      watchSymbols = symbols;
+      try { localStorage.setItem(storageKey, JSON.stringify(symbols)); } catch (_) { /* Optional storage. */ }
+      loadWatchlist();
+    }
+    async function findInstruments() {
+      const query = search.value.trim();
+      if (!query) return;
+      const generation = ++searchGeneration;
+      matches.replaceChildren();
+      catalogRows = [];
+      searchStatus.textContent = 'Searching instrument catalogs…';
+      try {
+        const data = await api(`/api/trading/watchlist?q=${encodeURIComponent(query)}`);
+        if (!alive() || generation !== searchGeneration) return;
+        catalogRows = data.matches || [];
+        matches.replaceChildren(...catalogRows.map(row => el('option', {
+          text: `${row.symbol} · ${row.source_kind}`, attrs: {value: row.symbol},
+        })));
+        const unavailable = Object.entries(data.catalog_available || {}).filter(([, available]) => !available)
+          .map(([source]) => source === 'mt5' ? 'MT5 demo' : 'Binance');
+        searchStatus.textContent = [catalogRows.length ? '' : 'No matching instruments.',
+          unavailable.length ? `Catalog unavailable: ${unavailable.join(', ')}.` : ''].filter(Boolean).join(' ');
+      } catch (err) {
+        if (alive() && generation === searchGeneration) searchStatus.textContent = AQ.errorMessage(err).message;
+      }
+    }
+    function addInstrument() {
+      const row = catalogRows.find(result => result.symbol === matches.value);
+      if (!row) return;
+      const symbols = currentWatch();
+      if (!symbols.includes(row.symbol) && symbols.length >= 6) {
+        searchStatus.textContent = 'Watchlist limit is six instruments.';
+        return;
+      }
+      instruments.set(row.symbol, {source: row.source_kind, timeframes: row.timeframes});
+      syncInstrumentOptions();
+      selectInstrument(row.symbol);
+      saveWatch(symbols.includes(row.symbol) ? symbols : [...symbols, row.symbol]);
+    }
+    function removeInstrument() {
+      if (!currentWatch().includes(chartSymbol)) return;
+      const remaining = currentWatch().filter(symbol => symbol !== chartSymbol);
+      saveWatch(remaining);
+    }
+    search.addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); findInstruments(); }
+    });
+    const catalogControls = el('div', null, 'control-group');
+    catalogControls.append(button('Search', findInstruments, {variant: 'ghost'}),
+      button('Add to watchlist', addInstrument, {variant: 'ghost'}),
+      button('Remove selected', removeInstrument, {variant: 'ghost'}));
+    const catalog = el('details');
+    catalog.append(el('summary', 'Find instruments'), field('Instrument search', search),
+      field('Search results', matches), catalogControls, searchStatus);
+    watch.body.append(catalog, watchList, watchControls, watchStatus);
     AQ.panelState(watchList, 'loading');
 
     function markSelectedRow() {
@@ -668,22 +740,31 @@
       }
       row.append(symbolCell, priceCell, meta);
       row.setAttribute('aria-pressed', String(symbol === selectedSymbol));
-      row.addEventListener('click', () => selectInstrument(symbol, entry));
+      row.addEventListener('click', () => selectInstrument(symbol));
       return row;
     }
 
-    function selectInstrument(symbol, entry) {
-      if (!symbol) return;
+    function syncInstrumentOptions() {
+      instrumentSelect.replaceChildren(...[...instruments.keys()].map(symbol => el('option', {
+        text: symbol, attrs: {value: symbol},
+      })));
+      instrumentSelect.value = chartSymbol;
+    }
+
+    function selectInstrument(symbol) {
+      if (!instruments.has(symbol)) return;
+      const entry = quotes.get(symbol);
+      const changed = chartSymbol !== symbol;
       selectedSymbol = symbol;
       markSelectedRow();
+      if (changed) priceInput.value = '';
       const price = entry && entry.status !== 'unavailable' && entry.price != null ? String(entry.price) : undefined;
       setTicket({symbol, price, provenanceLabel: AQ.provenance(entry)});
-      if (Object.prototype.hasOwnProperty.call(CANDLE_SOURCES, symbol)) {
-        chartSymbol = symbol;
-        instrumentSelect.value = symbol;
-        syncTimeframeOptions();
-        loadChart();
-      }
+      chartSymbol = symbol;
+      instrumentSelect.value = symbol;
+      syncTimeframeOptions();
+      loadChart();
+      syncSelectionControls();
     }
 
     function updateWatchStatus() {
@@ -694,6 +775,19 @@
     function renderWatchlist(data) {
       const rows = Array.isArray(data && data.instruments) ? data.instruments : [];
       watchObserved = data && data.observed_utc;
+      quotes.clear();
+      const previousFrames = instruments.get(chartSymbol).timeframes.join(',');
+      for (const row of rows) {
+        quotes.set(row.symbol, row);
+        if (Array.isArray(row.timeframes)) {
+          instruments.set(row.symbol, {source: row.source_kind, timeframes: row.timeframes});
+        }
+      }
+      syncInstrumentOptions();
+      if (instruments.get(chartSymbol).timeframes.join(',') !== previousFrames) {
+        syncTimeframeOptions();
+        loadChart();
+      }
       if (!rows.length) {
         AQ.panelState(watchList, 'empty', {message: 'No instruments are configured.'});
         updateWatchStatus();
@@ -714,7 +808,8 @@
     async function loadWatchlist() {
       const version = ++watchGeneration;
       try {
-        const data = await api('/api/trading/watchlist');
+        const query = watchSymbols === null ? '' : `?symbols=${encodeURIComponent(watchSymbols.join(','))}`;
+        const data = await api('/api/trading/watchlist' + query);
         if (!alive() || version !== watchGeneration) return;
         renderWatchlist(data);
       } catch (err) {
@@ -747,9 +842,11 @@
     decisionSelect.setAttribute('aria-describedby', decisionNote.id);
     decisionField.append(decisionNote);
     const runnerFields = el('div', null, 'form-grid');
+    const runnerInstrument = el('p', null, 'field-help');
     runnerFields.append(
       field('Runner feed', feedSelect, 'SYNTHETIC feed only. Forward paper trading on external feeds is not admitted.'),
       decisionField,
+      runnerInstrument,
     );
     const startBtn = button('Start Runner', event => startRunner(event.currentTarget), {variant: 'primary', icon: 'play'});
     startBtn.id = 'aq-auto-start';
@@ -831,8 +928,7 @@
       if (!modeSegment.contains(document.activeElement)) modeSegment.setValue(mode);
       modeNote.textContent = MODE_NOTES[mode] || 'The operating mode is unavailable.';
       stopNote.hidden = !stopped;
-      buyBtn.disabled = stopped;
-      sellBtn.disabled = stopped;
+      syncSelectionControls();
 
       const open = Array.isArray(summary.open_positions) ? summary.open_positions : [];
       const orderRows = Array.isArray(summary.orders) ? summary.orders : [];
@@ -932,6 +1028,22 @@
       }
     }
 
+    function syncSelectionControls() {
+      const readOnly = instruments.get(chartSymbol).source === 'mt5';
+      const latched = Boolean(state.summary && state.summary.emergency_stopped === true);
+      buyBtn.disabled = readOnly || latched;
+      sellBtn.disabled = readOnly || latched;
+      holdBtn.disabled = readOnly;
+      const eligible = chartSymbol === 'XAU/USD';
+      const stopped = state.runner && state.runner.state === 'stopped';
+      startBtn.disabled = !eligible || !stopped || latched;
+      stepBtn.disabled = !eligible || !stopped;
+      const active = state.runner && ['running', 'paused'].includes(state.runner.state);
+      runnerInstrument.textContent = active ? `Runner instrument: ${state.runner.symbol || 'XAU/USD'} synthetic.`
+        : eligible ? 'Runner instrument: XAU/USD synthetic.'
+        : `${chartSymbol} is outside the synthetic runner scope. Select XAU/USD to start or step.`;
+    }
+
     function drawRunner(runner, ai) {
       state.runner = runner;
       state.ai = ai;
@@ -940,10 +1052,7 @@
       // start and step require `stopped` (both 409 runner_busy otherwise, and
       // start also refuses while the Emergency Stop latch is set); pause needs
       // `running`, resume needs `paused`, stop needs a running or paused runner.
-      const stoppedState = runState === 'stopped';
-      const latched = Boolean(state.summary && state.summary.emergency_stopped === true);
-      startBtn.disabled = !stoppedState || latched;
-      stepBtn.disabled = !stoppedState;
+      syncSelectionControls();
       pauseBtn.disabled = runState !== 'running';
       resumeBtn.disabled = runState !== 'paused';
       stopRunnerBtn.disabled = runState !== 'running' && runState !== 'paused';
@@ -1070,6 +1179,7 @@
     }
 
     function submitSignal(decision, control) {
+      if (instruments.get(chartSymbol).source === 'mt5') return undefined;
       // Client decimal gate (Req 7.5): the same acceptance rule as the
       // Paper_Engine, checked before any request. Errors sit below each field.
       const checks = [
@@ -1168,13 +1278,14 @@
     }
 
     function startRunner(control) {
+      if (chartSymbol !== 'XAU/USD') return undefined;
       AQ.clearAlert(qtyInput);
       if (!AQ.validTicketNumber(qtyInput.value || '0.5')) {
         AQ.alertNear(qtyInput, 'Enter the quantity as a positive decimal, for example 0.5.');
         return undefined;
       }
       return act(control, () => api('/api/trading/autonomous/start', {
-        symbol: symbolInput.value || 'XAU/USD',
+        symbol: chartSymbol,
         strategy: 'S2',
         qty: qtyInput.value || '0.5',
         feed_source: feedSelect.value,
@@ -1185,6 +1296,7 @@
     // One deterministic S2 observation while the runner is stopped (Req 9.2);
     // the button is disabled in every other state (Req 9.3).
     function stepRunner(control) {
+      if (chartSymbol !== 'XAU/USD') return undefined;
       return act(control, () => api('/api/trading/autonomous/step', {}), outcome => {
         const step = (outcome && outcome.step) || {};
         return `Deterministic step: ${fmt(step.decision)} · ${fmt(step.execution && step.execution.status)}.`;

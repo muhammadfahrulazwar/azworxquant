@@ -42,6 +42,41 @@ def _bundle_args():
 
 
 class TradingChartBrowserTests(unittest.TestCase):
+    def test_catalog_selection_clears_stale_price_and_cannot_retarget_runner(self):
+        _require_browser(self)
+        from playwright.sync_api import expect, sync_playwright
+
+        with TemporaryDirectory() as tmp, sync_playwright() as pw, \
+                pw.chromium.launch(**_launch_options()) as browser, live(Path(tmp)) as (origin, token):
+            page = browser.new_page()
+            entry = {"symbol": "ETH/USDT", "source_kind": "binance", "timeframes": [1, 60],
+                     "status": "unavailable", "error": "quote_unavailable"}
+
+            def watchlist(route):
+                url = route.request.url
+                if "?q=" in url:
+                    route.fulfill(json={"matches": [entry], "catalog_available": {"binance": True}})
+                elif "?symbols=" in url:
+                    route.fulfill(json={"instruments": [entry] if "ETH" in url else []})
+                else:
+                    route.continue_()
+
+            page.route("**/api/trading/watchlist**", watchlist)
+            page.goto(f"{origin}/#{token}")
+            page.locator(".ws-watchlist").get_by_text("Find instruments", exact=True).click()
+            page.get_by_label("Instrument search").fill("ETH")
+            page.get_by_label("Instrument search").press("Enter")
+            expect(page.get_by_label("Search results")).to_have_value("ETH/USDT")
+            page.get_by_role("button", name="Add to watchlist").click()
+            expect(page.get_by_label("Instrument", exact=True)).to_have_value("ETH/USDT")
+            expect(page.locator("#aq-ticket-symbol")).to_have_value("ETH/USDT")
+            expect(page.locator("#aq-ticket-price")).to_have_value("")
+            expect(page.get_by_role("button", name="Deterministic Step")).to_be_disabled()
+            expect(page.get_by_label("Timeframe").locator("option")).to_have_count(2)
+            expect(page.get_by_role("button", name="ETH/USDT, unavailable")).to_be_visible()
+            page.reload()
+            expect(page.get_by_role("button", name="ETH/USDT, unavailable")).to_be_visible()
+
     def test_chart_watchlist_and_fill_markers(self):
         _require_browser(self)
         extra = _bundle_args()

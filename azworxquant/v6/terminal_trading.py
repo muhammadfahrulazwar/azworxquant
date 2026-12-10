@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from asyncio import Lock, to_thread
+from asyncio import Lock, gather, to_thread
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 import json
@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import tempfile
 from threading import Lock as ThreadLock
+from time import monotonic
 from typing import Any, Callable, Literal, Mapping
 
 from urllib.parse import urlparse
@@ -24,12 +25,18 @@ from azworxquant.v6.trading_ai import _build_session_cfg, request_ai_trading_dec
 from azworxquant.v6.trading_gateway import (
     CCXTConnector,
     MT5Connector,
+    MT5_TIMEFRAMES,
     PaperConnector,
     SolanaRPCConnector,
     SyntheticMarketAdapter,
+    _BINANCE_SYMBOL,
+    _MT5_SYMBOL,
+    _ccxt_public_exchange,
+    binance_spot_catalog,
     fetch_binance_last_closed_bar,
     fetch_ccxt_public_quote,
     fetch_mt5_demo_quote,
+    mt5_demo_catalog,
 )
 
 
@@ -286,8 +293,7 @@ def _persist_risk(path: Path, limits: Mapping[str, Decimal]) -> None:
             temp.unlink(missing_ok=True)
 
 
-# Allowlisted Watchlist instruments: (symbol, source kind). Synthetic quotes come
-# from a watchlist-owned adapter; market quotes from the CCXT public read-only path.
+# Initial watchlist entries before the operator adds or removes instruments.
 WATCHLIST: tuple[tuple[str, str], ...] = (("XAU/USD", "synthetic"), ("BTC/USDT", "binance"))
 _WATCHLIST_QUOTE_FIELDS = ("price", "bid", "ask", "timestamp_utc", "source", "provenance", "synthetic")
 
@@ -359,6 +365,8 @@ def mount_trading(
 
     @app.post("/api/trading/signal")
     async def submit_signal(body: SignalRequest) -> JSONResponse:
+        if body.symbol.upper().startswith("MT5:"):
+            return JSONResponse({"error": "monitoring_only_instrument"}, status_code=400)
         try:
             price, qty = Decimal(body.price), Decimal(body.qty)
             if not all(value.is_finite() and value > 0 for value in (price, qty)):
@@ -640,9 +648,92 @@ def mount_trading(
         "binance": lambda symbol: fetch_ccxt_public_quote("binance", symbol, testnet=False),
     }
 
+    catalog_lock = ThreadLock()
+    binance_cache: dict[str, tuple[int, ...]] = {}
+    catalog_until = 0.0
+    binance_exchange = None
+
+    def binance_catalog() -> dict[str, tuple[int, ...]]:
+        nonlocal binance_cache, catalog_until, binance_exchange
+        with catalog_lock:
+            if monotonic() >= catalog_until:
+                try:
+                    binance_exchange = _ccxt_public_exchange("binance", False)
+                    binance_cache = binance_spot_catalog(binance_exchange)
+                except Exception:
+                    binance_exchange = None
+                    binance_cache = {}
+                    catalog_until = monotonic() + 10
+                else:
+                    catalog_until = monotonic() + 120
+            return binance_cache
+
+    def listed_binance_quote(symbol: str) -> Mapping[str, Any]:
+        with catalog_lock:
+            if binance_exchange is None or symbol not in binance_cache:
+                raise ValueError("Binance instrument unavailable")
+            return fetch_ccxt_public_quote("binance", symbol, testnet=False, exchange=binance_exchange)
+
+    def demo_connector() -> MT5Connector:
+        settings = _load_settings(settings_path)
+        return MT5Connector(login=settings.get("mt5_login", ""), server=settings.get("mt5_server", ""),
+                            password=secrets.get("mt5_password", ""))
+
+    app.state.mt5_demo_connector = demo_connector
+
+    def search_catalog(query: str) -> dict[str, Any]:
+        exchange = binance_catalog()
+        try:
+            broker = mt5_demo_catalog(demo_connector())
+        except Exception:
+            broker = ()
+        rows = [
+            {"symbol": symbol, "source_kind": kind, "timeframes": list(frames)}
+            for kind, entries in (("synthetic", {"XAU/USD": (1, 5, 15)}),
+                                  ("binance", exchange), ("mt5", {f"MT5:{s}": MT5_TIMEFRAMES for s in broker}))
+            for symbol, frames in entries.items() if query in symbol.upper().replace("/", "")
+        ]
+        return {"matches": sorted(rows, key=lambda row: row["symbol"])[:24],
+                "catalog_available": {"binance": bool(exchange), "mt5": bool(broker)}}
+
     @app.get("/api/trading/watchlist")
-    async def trading_watchlist() -> JSONResponse:
-        return JSONResponse(await to_thread(build_watchlist, watchlist_readers))
+    async def trading_watchlist(q: str | None = None, symbols: str | None = None) -> JSONResponse:
+        if q is not None:
+            if symbols is not None or not 1 <= len(q.strip()) <= 32:
+                return JSONResponse({"error": "invalid_watchlist_request"}, status_code=400)
+            return JSONResponse(await to_thread(search_catalog, q.strip().upper().replace("/", "")))
+        if symbols is None:
+            result = await to_thread(build_watchlist, watchlist_readers)
+            for entry in result["instruments"]:
+                if entry["source_kind"] == "binance" and entry["status"] == "ok":
+                    exchange = await to_thread(binance_catalog)
+                    entry["timeframes"] = list(exchange.get(entry["symbol"], (1,)))
+            return JSONResponse(result)
+        selected = symbols.split(",") if symbols else []
+        if len(selected) > 6 or len(set(selected)) != len(selected) or any(
+                symbol != "XAU/USD" and not _BINANCE_SYMBOL.fullmatch(symbol)
+                and not (symbol.startswith("MT5:") and _MT5_SYMBOL.fullmatch(symbol[4:])) for symbol in selected):
+            return JSONResponse({"error": "invalid_watchlist_request"}, status_code=400)
+        exchange = await to_thread(binance_catalog) if any(
+            _BINANCE_SYMBOL.fullmatch(symbol) for symbol in selected) else {}
+        readers = {**watchlist_readers, "binance": listed_binance_quote,
+                   "mt5": lambda symbol: fetch_mt5_demo_quote(demo_connector(), symbol[4:])}
+
+        def read(symbol: str) -> dict[str, Any]:
+            if symbol == "XAU/USD":
+                kind, frames = "synthetic", (1, 5, 15)
+            elif symbol.startswith("MT5:"):
+                kind, frames = "mt5", MT5_TIMEFRAMES
+            else:
+                kind, frames = "binance", exchange.get(symbol, ())
+                if symbol not in exchange and symbol != "BTC/USDT":
+                    return {**watchlist_entry(symbol, kind, {}), "timeframes": []}
+                if symbol == "BTC/USDT" and not frames:
+                    frames = (1,)
+            return {**watchlist_entry(symbol, kind, readers), "timeframes": list(frames)}
+
+        rows = await gather(*(to_thread(read, symbol) for symbol in selected))
+        return JSONResponse({"instruments": rows, "observed_utc": datetime.now(timezone.utc).isoformat()})
 
     @app.get("/api/trading/autonomous/status")
     async def autonomous_status() -> JSONResponse:
@@ -683,6 +774,8 @@ def mount_trading(
                 return JSONResponse({"step": step, "runner": runner.status()})
         if body.feed_source != "synthetic":
             return JSONResponse({"error": "forward_paper_not_admitted"}, status_code=409)
+        if body.symbol != "XAU/USD":
+            return JSONResponse({"error": "runner_requires_synthetic_xauusd"}, status_code=400)
         return JSONResponse(runner.start(symbol=body.symbol, strategy=body.strategy, qty=qty))
 
     @app.post("/api/trading/autonomous/pause")
@@ -702,5 +795,5 @@ def mount_trading(
         if step_lock.locked() or runner.status()["state"] != "stopped":
             return JSONResponse({"error": "runner_busy"}, status_code=409)
         async with step_lock:
-            rec = await to_thread(runner.step_once)
+            rec = await to_thread(runner.step_once, symbol="XAU/USD")
         return JSONResponse({"step": rec, "runner": runner.status(), "summary": engine.get_summary()})

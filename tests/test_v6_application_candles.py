@@ -107,6 +107,29 @@ class CandleFunctionTests(unittest.TestCase):
         self.assertEqual(bars[-1]["start_utc"],
                          datetime.fromtimestamp(LAST_CLOSED / 1000, timezone.utc).isoformat())
 
+    def test_mt5_catalog_and_closed_bars_require_matching_demo_identity(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from azworxquant.v6.trading_gateway import MT5Connector, mt5_demo_bars, mt5_demo_catalog
+
+        connector = MT5Connector(login="42", server="Fixture-Demo", password="fixture")
+        info = SimpleNamespace(login=42, server="Fixture-Demo", trade_mode=0)
+        mt5 = Mock(TIMEFRAME_M5=5)
+        mt5.account_info.return_value = info
+        mt5.symbols_get.return_value = [SimpleNamespace(name="XAUUSD.demo"), SimpleNamespace(name="bad/symbol")]
+        mt5.copy_rates_from_pos.return_value = [
+            {"time": LAST_CLOSED // 1000, "open": 10, "high": 11, "low": 9, "close": 10}
+        ]
+        with patch.dict("sys.modules", {"MetaTrader5": mt5}):
+            self.assertEqual(mt5_demo_catalog(connector), ("XAUUSD.demo",))
+            self.assertEqual(mt5_demo_bars(connector, "XAUUSD.demo", 5, 3)[0][0], LAST_CLOSED)
+            mt5.copy_rates_from_pos.assert_called_once_with("XAUUSD.demo", 5, 1, 3)
+            info.trade_mode = 2
+            with self.assertRaisesRegex(RuntimeError, "verified DEMO"):
+                mt5_demo_bars(connector, "XAUUSD.demo", 5, 3)
+            self.assertEqual(mt5.copy_rates_from_pos.call_count, 1)
+            self.assertEqual(mt5.shutdown.call_count, 3)
+
 
 class CandleEndpointTests(unittest.TestCase):
     def test_live_endpoint_allowlist_synthetic_and_unavailable_market(self):
@@ -151,8 +174,21 @@ class CandleEndpointTests(unittest.TestCase):
             response = route(source="binance", symbol="BTC/USDT", timeframe="1", limit="200")
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.body, b'{"error":"candles_unavailable"}')
-        response = route(source="binance", symbol="BTC/USDT", timeframe="5", limit="200")
+        response = route(source="binance", symbol="BTC/USDT", timeframe="2", limit="200")
         self.assertEqual(response.status_code, 400)
+
+        exchange = FakeExchange([])
+        exchange.timeframes = {"1h": "1h"}
+        exchange.load_markets = lambda: {
+            "ETH/USDT": {"spot": True, "active": True, "quote": "USDT"},
+            "SOL/USDT": {"spot": True, "active": False, "quote": "USDT"},
+        }
+        with patch("azworxquant.v6.trading_gateway._ccxt_public_exchange", return_value=exchange):
+            available = route(source="binance", symbol="ETH/USDT", timeframe="60", limit="2")
+            inactive = route(source="binance", symbol="SOL/USDT", timeframe="60", limit="2")
+        self.assertEqual(available["symbol"], "ETH/USDT")
+        self.assertEqual(exchange.calls, [("ETH/USDT", "1h", 3)])
+        self.assertEqual(inactive.status_code, 400)
 
 
 if __name__ == "__main__":

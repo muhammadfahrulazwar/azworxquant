@@ -2,6 +2,9 @@
 
 ## V6.2 Professional Terminal (2026-12-10)
 
+- Added instrument search and a persistent browser watchlist for active Binance USDT spot and authorized MT5 demo catalogs, with source-specific closed candles.
+- Synchronized the chart and paper ticket selection, clearing the prior price on instrument changes and limiting the runner to the synthetic XAU/USD fixture.
+- Verified and retained the MIT license from the locked implied-vol crate for the RC10 audit.
 - Serialized forecast journal schema initialization across connections to prevent a SQLite lock-upgrade race on Windows.
 - Pinned the isolated RC10 review build to the upstream Cargo dependency graph with the reviewed serde_json 1.0.157 change.
 - Made Trading the default workspace and consolidated navigation into Trading, Intelligence, Portfolio, and Settings.
