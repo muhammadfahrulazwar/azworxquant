@@ -23,3 +23,7 @@ Baca baseline, register seluruh 29 ID, keputusan kontrak dan verification report
 ## Continuation 02 — checkpoint berikutnya
 
 Head implementasi/tes terbaru `b114359d3803814918ab196f90f348637852cf4e`, lima commit lanjutan dari d82fb46. Finding 1.2, 3.1, V62-02 dan CR-02 memperoleh perubahan terfokus. CI commit 1105874 lulus 17/17; head kode terbaru masih pending matriks lengkap. [Laporan Continuation 02](AZWORXQUANT_V6_3_CONTINUATION_02_REPORT.md) mencatat SHA, bukti, regresi, keterbatasan dan rollback. **PARTIAL / BLOCKED — NOT ACCEPTED.** Tidak ada merge/deploy.
+
+## Continuation 03 — checkpoint
+
+Head kode/tes `50a670e4711d4b67ddf89e8ac5127c78ff8413df`. Enam commit lanjutan sejak f798fe1: strict JSON, cross-process SQLite tests, core packaging/CLI, Windows diagnostics, clean-wheel CI, saved AI URL syntax. [Laporan Continuation 03](AZWORXQUANT_V6_3_CONTINUATION_03_REPORT.md) berisi SHA, hasil per platform, 73 protected blobs, blockers dan status fase. **PARTIAL / BLOCKED — NOT ACCEPTED.**

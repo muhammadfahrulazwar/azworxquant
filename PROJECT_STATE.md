@@ -2,7 +2,7 @@
 
 ## V6.3 Engineering Hardening (partial) — 10 December 2026
 
-Branch `codex/v6.3-engineering-hardening`, code/test head `b114359d3803814918ab196f90f348637852cf4e`. **PARTIAL / BLOCKED — not accepted.** Manifest identity, explicit engine rejection, settings persistence/URL validation, and a package-owned evidence reader were hardened. Continuation 02 adds fixed-policy schema serialization, job database coordination, and runner stop invalidation; CI 1105874 passed 17/17, final matrix remains pending. No strategy/accounting contract or admission gate changed. The [V6.3 review index](docs/v6/reports/V6_3_REVIEW_INDEX.md) links the 29-finding register, CI evidence and open acceptance gates. Earlier V6.2/V6.1 entries below are historical snapshots.
+Branch `codex/v6.3-engineering-hardening`, code/test head `50a670e4711d4b67ddf89e8ac5127c78ff8413df`. **PARTIAL / BLOCKED — not accepted.** Manifest identity, explicit engine rejection, settings persistence/URL validation, and a package-owned evidence reader were hardened. Continuation 02 adds fixed-policy schema serialization, job database coordination, and runner stop invalidation; CI 1105874 passed 17/17, final matrix remains pending. Continuation 03 adds strict settings JSON/AI URL syntax, cross-process SQLite tests, unchanged-timeout Windows diagnostics, and clean foundation wheel verification. Three pinned hosted wheel profiles passed on 6a0d553; optional installed Terminal and final CI remain open. No strategy/accounting contract or admission gate changed. The [V6.3 review index](docs/v6/reports/V6_3_REVIEW_INDEX.md) links the 29-finding register, CI evidence and open acceptance gates. Earlier V6.2/V6.1 entries below are historical snapshots.
 
 ## V6.2 Professional Terminal — 10 December 2026
 

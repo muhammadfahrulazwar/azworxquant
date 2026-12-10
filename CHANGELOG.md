@@ -8,6 +8,9 @@
 - Serialized mutable job database transactions in one process, retaining ownership and timeout contracts (3.1).
 - Serialized the fixed policy cap as a dataclass field without a new constructor input (1.2).
 - Invalidated obsolete runner work during stop; distinguish stopping from confirmed termination and block clear while work is pending (V62-02, CR-02).
+- Reject ambiguous/nonfinite settings JSON and gateway-incompatible saved AI URL syntax without changing authorization (V62-05, CR-04).
+- Verify cross-process job database rollback and contention; retain Windows test diagnostics without relaxing timeouts (3.1, 6.1).
+- Add explicit wheel metadata, packaged foundation config, CLI entry point, static allowlist and pinned clean-wheel CI (2.2, 2.3); optional installed Terminal pending.
 - Added focused regression tests and an independent-review report index. Final acceptance pending; no merge or deployment.
 
 ## V6.2 Professional Terminal (2026-12-10)

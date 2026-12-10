@@ -35,3 +35,7 @@ Full local checkout, clean wheel, Pyrefly terpin, stress lintas proses dan resta
 ## Continuation 02 — pembaruan 10 Desember 2026
 
 Lihat [Continuation 02](AZWORXQUANT_V6_3_CONTINUATION_02_REPORT.md) untuk tabel CI per SHA, error import yang direproduksi, perbaikan 1105874 (17/17), timeout Mission 21 Windows pada 388c556, dan tes core terbaru b114359. Snapshot di atas tetap catatan historis; penerimaan final masih terbuka.
+
+## Continuation 03 — update
+
+Lihat [Continuation 03](AZWORXQUANT_V6_3_CONTINUATION_03_REPORT.md) untuk konfirmasi 17/17 b114359, kegagalan docs-only f798fe1, strict JSON 17/17 pada 4e1b269, clean-wheel terpin tiga profil dan snapshot seluruh run per SHA. Status final masih terbuka; tidak menghapus catatan sebelumnya.
