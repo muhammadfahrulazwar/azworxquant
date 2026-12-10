@@ -1,7 +1,7 @@
 """Restart-safe, bounded synthetic terminal jobs. No user-provided command strings."""
 
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing, contextmanager
+from contextlib import ExitStack, closing, contextmanager
 from dataclasses import asdict
 from datetime import datetime, timezone
 import json
@@ -170,22 +170,28 @@ class Jobs:
         except OSError:
             self._owner.close()
             raise ValueError("terminal already owns this workspace") from None
-        self._lock = threading.Lock()
-        self._shutdown = threading.Event()
-        self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="synthetic-research")
-        self._broker_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="terminal-broker")
-        self._broker_future = None
-        self.db("""CREATE TABLE IF NOT EXISTS jobs(
-            id TEXT PRIMARY KEY, spec TEXT NOT NULL, state TEXT NOT NULL, stage TEXT NOT NULL,
-            created TEXT NOT NULL, started TEXT, ended TEXT, duration REAL, error TEXT,
-            cancel_requested INTEGER NOT NULL DEFAULT 0)""")
-        self.db("""CREATE TABLE IF NOT EXISTS job_events(
-            sequence INTEGER PRIMARY KEY, job_id TEXT NOT NULL, utc TEXT NOT NULL, stage TEXT NOT NULL,
-            detail TEXT)""")
-        for interrupted in self.db("SELECT id FROM jobs WHERE state IN ('queued','running')"):
-            self.log(interrupted["id"], "failed", "interrupted_by_restart")
-        self.db("""UPDATE jobs SET state='failed', stage='failed', ended=?, error='interrupted_by_restart'
-                   WHERE state IN ('queued','running')""", (now(),))
+        with ExitStack() as cleanup:
+            cleanup.callback(self._owner.close)
+            self._lock = threading.Lock()
+            self._shutdown = threading.Event()
+            self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="synthetic-research")
+            cleanup.callback(self._executor.shutdown, wait=True, cancel_futures=True)
+            self._broker_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="terminal-broker")
+            cleanup.callback(self._broker_executor.shutdown, wait=True, cancel_futures=True)
+            self._broker_future = None
+            self.db("""CREATE TABLE IF NOT EXISTS jobs(
+                id TEXT PRIMARY KEY, spec TEXT NOT NULL, state TEXT NOT NULL, stage TEXT NOT NULL,
+                created TEXT NOT NULL, started TEXT, ended TEXT, duration REAL, error TEXT,
+                cancel_requested INTEGER NOT NULL DEFAULT 0)""")
+            self.db("""CREATE TABLE IF NOT EXISTS job_events(
+                sequence INTEGER PRIMARY KEY, job_id TEXT NOT NULL, utc TEXT NOT NULL, stage TEXT NOT NULL,
+                detail TEXT)""")
+            for interrupted in self.db("SELECT id FROM jobs WHERE state IN ('queued','running')"):
+                self.log(interrupted["id"], "failed", "interrupted_by_restart")
+            self.db("""UPDATE jobs SET state='failed', stage='failed', ended=?, error='interrupted_by_restart'
+                       WHERE state IN ('queued','running')""", (now(),))
+            cleanup.pop_all()
+
 
     def db(self, query, args=()):
         with job_connection(self.database) as db:
@@ -414,13 +420,8 @@ class Jobs:
         self._shutdown.set()
         self._executor.shutdown(wait=True, cancel_futures=True)
         self._broker_executor.shutdown(wait=True, cancel_futures=True)
-        self.db("""UPDATE jobs SET state='failed',stage='failed',ended=?,error='terminal_stopped'
-                   WHERE state='queued'""", (now(),))
-        if os.name == "nt":
-            import msvcrt
-            try:
-                self._owner.seek(0)
-                msvcrt.locking(self._owner.fileno(), msvcrt.LK_UNLCK, 1)
-            except OSError:
-                pass
-        self._owner.close()
+        try:
+            self.db("""UPDATE jobs SET state='failed',stage='failed',ended=?,error='terminal_stopped'
+                       WHERE state='queued'""", (now(),))
+        finally:
+            self._owner.close()
