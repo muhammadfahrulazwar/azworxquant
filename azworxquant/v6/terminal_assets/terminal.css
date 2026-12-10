@@ -1538,6 +1538,9 @@ summary {
   .account-strip .stat-tile:nth-child(3) { border-left: 0; }
   .account-strip .stat-tile:nth-child(n+3) { border-top: 1px solid var(--border); }
   .portfolio-charts, .intelligence-summary { grid-template-columns: minmax(0, 1fr); }
+  #portfolio-balances .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  #portfolio-balances .stat-tile { padding-inline: 6px; }
+  #portfolio-balances .stat-value { font-size: clamp(15px, 4.5vw, 20px); overflow-wrap: anywhere; }
 }
 .ws-watchlist .watch-row { min-width: 0; font-size: 12px; }
 .ws-watchlist .watch-symbol { overflow: visible; white-space: nowrap; }

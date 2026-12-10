@@ -1230,8 +1230,7 @@ const RISK_FIELDS = [
 function renderPreferencesSection(parent) {
   const AQ = window.AQ;
   const section = AQ.panel(parent, 'Display preferences', {id: 'settings-preferences'});
-  section.body.append(AQ.el('p', 'Saved in this browser only and applied immediately, without a page reload. ' +
-    'Only these three display preferences are stored.', 'field-help'));
+  section.body.append(AQ.el('p', 'Display preferences are saved in this browser.', 'field-help'));
   let prefs = AQ.loadPrefs();
   const save = partial => { prefs = AQ.savePrefs(partial); sync(); };
 
