@@ -85,10 +85,13 @@ def digest(data):
 
 
 def initialize(db):
-    ensure_prediction_journal(db)
-    db.execute("""CREATE TABLE IF NOT EXISTS forecast_lab_runs (
-        id TEXT PRIMARY KEY, summary TEXT NOT NULL, digest TEXT NOT NULL
-    )""")
+    # Acquire the writer lock before any schema read can trigger a lock upgrade.
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        ensure_prediction_journal(db)
+        db.execute("""CREATE TABLE IF NOT EXISTS forecast_lab_runs (
+            id TEXT PRIMARY KEY, summary TEXT NOT NULL, digest TEXT NOT NULL
+        )""")
 
 
 def metrics(rows):

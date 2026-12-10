@@ -4,6 +4,8 @@
 
 The terminal redesign builds on `9256b89` on `codex/application-completion` for draft [PR #10](https://github.com/muhammadfahrulazwar/azworxquant/pull/10). Trading is the default workspace. Intelligence, Portfolio, and Settings group the existing workflows without changing the engine or storage contracts. See the [implementation report](docs/v6/reports/AZWORXQUANT_V6_2_TERMINAL_REPORT.md).
 
+Final acceptance exercised the Windows Edge terminal, read-only Binance and Solana, and model discovery through a loopback 9Router. The RC10 publication-age gate passed, and the isolated workflow applies the exact serde_json lock update. RC10 admission and the private HistData pilot remain gated on reviewed native evidence and data-owner permission.
+
 ## V6.1 Application Integration — 10 December 2026
 
 The integrated workstation is under review in draft [PR #10](https://github.com/muhammadfahrulazwar/azworxquant/pull/10), based on `codex/trading-completion` at `0286112`. The application combines the deterministic research workflows with paper order handling. The paper execution chart uses the fill ledger and actual execution timestamps. Authorized historical admission and external provider acceptance remain open gates. See the [Indonesian verification report](docs/v6/reports/AZWORXQUANT_V6_1_FINAL_INTEGRATION_REPORT.md).

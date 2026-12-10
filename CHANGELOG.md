@@ -2,6 +2,8 @@
 
 ## V6.2 Professional Terminal (2026-12-10)
 
+- Serialized forecast journal schema initialization across connections to prevent a SQLite lock-upgrade race on Windows.
+- Pinned the isolated RC10 review build to the upstream Cargo dependency graph with the reviewed serde_json 1.0.157 change.
 - Made Trading the default workspace and consolidated navigation into Trading, Intelligence, Portfolio, and Settings.
 - Rebuilt the Trading layout around the price chart, watchlist, paper balances, order entry, bot controls, and a tabbed activity ledger.
 - Put Council conclusions and recent decisions ahead of research evidence. Added open positions to Portfolio and grouped configuration in Settings.
