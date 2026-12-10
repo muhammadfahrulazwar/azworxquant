@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from azworxquant.v6.autonomous_runner import AutonomousStrategyRunner, RunnerConfig
 from azworxquant.v6.paper_engine import EngineConfig, OperatingMode, PaperTradingEngine
-from azworxquant.v6.settings_storage import SettingsPersistError, SettingsReadError, mutate_settings
+from azworxquant.v6.settings_storage import SettingsPersistError, SettingsReadError, mutate_settings, read_settings
 from azworxquant.v6.settings_urls import validate_ai_base_url, validate_http_url as _validate_http_url
 from azworxquant.v6.terminal_broker import accounting_history
 from azworxquant.v6.trading_ai import _build_session_cfg, request_ai_trading_decision
@@ -117,7 +117,7 @@ def _strip_legacy_plaintext_secrets(path: Path) -> bool:
     try:
         return mutate_settings(path, strip)
     except SettingsReadError:
-        # Preserve the historical load fallback; never overwrite corrupt input.
+        # Never overwrite corrupt input; the strict loader rejects it.
         return False
 
 
@@ -126,15 +126,22 @@ def _load_settings(path: Path) -> dict[str, Any]:
     defaults = SettingsUpdate().model_dump()
     for k in _SECRET_KEYS:
         defaults.pop(k, None)
-    if path.exists():
-        try:
-            loaded = json.loads(path.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict):
-                for k in _SECRET_KEYS:
-                    loaded.pop(k, None)
-                defaults.update(loaded)
-        except Exception:
-            pass
+    try:
+        loaded = read_settings(path)
+    except SettingsReadError:
+        raise ValueError("settings_read_failed") from None
+    for key, validator in (("ai_base_url", validate_ai_base_url), ("solana_rpc_url", _validate_http_url)):
+        if key in loaded:
+            value = loaded[key]
+            if not isinstance(value, str):
+                raise ValueError("invalid persisted settings endpoint")
+            try:
+                validator(value, allow_empty=True)
+            except ValueError:
+                raise ValueError("invalid persisted settings endpoint") from None
+    for k in _SECRET_KEYS:
+        loaded.pop(k, None)
+    defaults.update(loaded)
     return defaults
 
 

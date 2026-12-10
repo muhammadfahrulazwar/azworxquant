@@ -40,8 +40,8 @@ def _reject_constant(token: str) -> Any:
     raise ValueError("nonstandard settings number")
 
 
-def mutate_settings(path: Path, transform: Callable[[SettingsObject], SettingsObject | None]) -> bool:
-    """Serialize read/modify/replace; None means no write. Never replace corrupt input."""
+def read_settings(path: Path) -> SettingsObject:
+    """Read a complete settings object; only a missing file means defaults."""
     with _LOCK:
         try:
             try:
@@ -51,8 +51,15 @@ def mutate_settings(path: Path, transform: Callable[[SettingsObject], SettingsOb
                 data = {}
             if not isinstance(data, dict):
                 raise ValueError()
+            return data
         except (OSError, ValueError):
             raise SettingsReadError("settings_read_failed") from None
+
+
+def mutate_settings(path: Path, transform: Callable[[SettingsObject], SettingsObject | None]) -> bool:
+    """Serialize read/modify/replace; None means no write. Never replace corrupt input."""
+    with _LOCK:
+        data = read_settings(path)
         replacement = transform(data)
         if replacement is None:
             return False
