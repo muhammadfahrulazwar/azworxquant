@@ -17,6 +17,7 @@ from pathlib import Path
 import sqlite3
 import tempfile
 
+from azworxquant.v6.package_resources import bundled_resource
 from azworxquant.market_data.core import checksum, publish
 from azworxquant.v6.ai_provider import (
     APPROVED_SYNTHETIC_FIXTURE_HASHES,
@@ -44,7 +45,7 @@ from azworxquant.v6.quotes import QuoteTick, parse_fixture
 from azworxquant.v6.scalping import EmaCross, RiskPolicy, START_CASH
 from azworxquant.v6.structure import MarketStructure
 
-DEFAULT_FIXTURE = Path(__file__).resolve().parents[2] / "fixtures/synthetic_xauusd_mission01.csv"
+DEFAULT_FIXTURE = bundled_resource("synthetic_xauusd_mission01.csv")
 
 CANDIDATE_LLM_ARTIFACT = {
     "model": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",

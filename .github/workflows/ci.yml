@@ -41,7 +41,7 @@ jobs:
       - run: python -m azworxquant doctor
       - run: python -m azworxquant replay fixtures/synthetic_btc_idr_1h.jsonl
       - name: Verify private local wheel in clean environment
-        run: python tools/verify_core_wheel.py --download-build-tool
+        run: python tools/verify_core_wheel.py --download-build-tool --verify-terminal
   candidate-fixtures:
     strategy:
       fail-fast: false

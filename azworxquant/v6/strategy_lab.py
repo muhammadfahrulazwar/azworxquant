@@ -10,6 +10,7 @@ import sqlite3
 import sys
 from time import perf_counter
 
+from azworxquant.v6.package_resources import bundled_resource
 from azworxquant.market_data.core import checksum
 from azworxquant.v6.ledger import encode
 from azworxquant.v6.quotes import parse_fixture, EST
@@ -17,7 +18,7 @@ from azworxquant.v6.scalping import RiskPolicy, STOP, COOLDOWN, MAX_HOLD, SIGNAL
 from azworxquant.v6.strategy_execution import SCENARIOS
 from azworxquant.v6.strategy_features import FEATURES, STRATEGIES, LOOKBACKS, DIPS, OPTIONAL_FEATURES
 
-FIXTURE = Path(__file__).resolve().parents[2] / "fixtures/strategy_lab_v1.json"
+FIXTURE = bundled_resource("strategy_lab_v1.json")
 FIXTURE_SHA = "121d3e3df0ca8ce8c0bdc68248e2e5b106b5c499ed8e88a7bcac2aec11d2bad2"
 BASELINES = ("S0", "S1", "S2")
 SESSION_COUNT = 4

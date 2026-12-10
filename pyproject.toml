@@ -18,7 +18,7 @@ include-package-data = false
 
 [tool.setuptools.package-data]
 azworxquant = ["paper.toml"]
-"azworxquant.v6" = ["terminal_assets/index.html", "terminal_assets/terminal.css", "terminal_assets/terminal.js", "terminal_assets/trading_ui.js", "terminal_assets/ui.js"]
+"azworxquant.v6" = ["terminal_assets/index.html", "terminal_assets/terminal.css", "terminal_assets/terminal.js", "terminal_assets/trading_ui.js", "terminal_assets/ui.js", "resources/ai_gateway.example.json", "resources/macro_development_v1.json", "resources/synthetic_xauusd_mission01.csv", "resources/synthetic_xauusd_ticks.csv", "resources/strategy_lab_v1.json", "resources/research_aligned_v2.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

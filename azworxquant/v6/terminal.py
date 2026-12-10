@@ -19,6 +19,7 @@ try:
 except ImportError:
     raise SystemExit("Install requirements-v6-terminal.txt in the optional terminal environment.") from None
 
+from azworxquant.v6.package_resources import bundled_resource
 from azworxquant.market_data.core import checksum
 from azworxquant.v6.dashboard import BUNDLE_SHA256, LICENSE_SHA256
 from azworxquant.v6.macro import seed_fixture
@@ -356,7 +357,7 @@ def _build_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
                         "partitions": "only sealed synthetic development evidence"})
 
     def read_providers():
-        path = provider_config or Path(__file__).resolve().parents[2] / "configs" / "ai_gateway.example.json"
+        path = provider_config or bundled_resource("ai_gateway.example.json")
         try:
             if provider_config:
                 path = safe_file(path.parent.resolve(), path.name, limit=256 * 1024)

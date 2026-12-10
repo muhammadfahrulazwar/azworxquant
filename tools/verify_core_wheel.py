@@ -17,6 +17,7 @@ import venv
 from zipfile import ZipFile
 
 from check_release_privacy import issues
+from verify_installed_terminal import verify_terminal
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = {"azworxquant", "azworxquant/market_data", "azworxquant/v6"}
@@ -24,6 +25,16 @@ DATA = {"azworxquant/paper.toml"} | {
     "azworxquant/v6/terminal_assets/" + name for name in
     ("index.html", "terminal.css", "terminal.js", "trading_ui.js", "ui.js")
 }
+
+RESOURCE_SOURCES = {
+    "azworxquant/v6/resources/ai_gateway.example.json": "configs/ai_gateway.example.json",
+    "azworxquant/v6/resources/macro_development_v1.json": "fixtures/macro_development_v1.json",
+    "azworxquant/v6/resources/synthetic_xauusd_mission01.csv": "fixtures/synthetic_xauusd_mission01.csv",
+    "azworxquant/v6/resources/synthetic_xauusd_ticks.csv": "fixtures/synthetic_xauusd_ticks.csv",
+    "azworxquant/v6/resources/strategy_lab_v1.json": "fixtures/strategy_lab_v1.json",
+    "azworxquant/v6/resources/research_aligned_v2.json": "fixtures/research_aligned_v2.json",
+}
+DATA |= set(RESOURCE_SOURCES)
 
 
 def require(condition, message):
@@ -72,6 +83,7 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--wheelhouse', type=Path)
     source.add_argument('--download-build-tool', action='store_true')
+    parser.add_argument('--verify-terminal', action='store_true')
     args = parser.parse_args()
     metadata = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))
     pin = metadata['build-system']['requires']
@@ -93,6 +105,8 @@ def main():
         expected[name] = data
     require(expected['azworxquant/paper.toml'] == (ROOT / 'configs/paper.toml').read_bytes(),
             'packaged default config differs from checkout')
+    for packaged, original in RESOURCE_SOURCES.items():
+        require(expected[packaged] == (ROOT / original).read_bytes(), 'packaged resource differs from original')
     with tempfile.TemporaryDirectory(prefix='aq-core-wheel-') as tmp:
         root = Path(tmp).resolve()
         require(not root.is_relative_to(ROOT), 'wheel verification must be outside checkout')
@@ -115,6 +129,10 @@ def main():
                  '--require-hashes', '-r', str(lock_path), '-d', str(wheelhouse)], outside, env=env)
         else:
             wheelhouse = args.wheelhouse.resolve()
+        if args.verify_terminal and args.download_build_tool:
+            run([sys.executable, '-m', 'pip', 'download', '--only-binary=:all:', '--no-deps',
+                 '--require-hashes', '-r', str(ROOT / 'requirements-v6-terminal.txt'),
+                 '-d', str(wheelhouse)], outside, env=env)
         env['PIP_NO_INDEX'] = '1'
         build = root / 'build-env'
         installed = root / 'installed-env'
@@ -152,7 +170,11 @@ def main():
                                       env={**env, 'AQ_MODE': mode}, capture_output=True, text=True, timeout=30)
             require(rejected.returncode == 2 and 'HALTED:' in rejected.stderr, 'invalid scope not rejected')
         print('PASS: clean installed foundation CLI, synthetic replay, config, static asset bytes and privacy allowlist')
-        print('NOT_RUN: optional installed Terminal startup and checkout-dependent V6 resources')
+        if args.verify_terminal:
+            verify_terminal(py, outside, installed, expected, wheelhouse, ROOT / 'requirements-v6-terminal.txt', env)
+        else:
+            print('NOT_RUN: optional installed Terminal startup')
+        print('NOT_RUN: protected admission resources and native/historical gates; excluded from wheel')
 
 
 if __name__ == '__main__':
