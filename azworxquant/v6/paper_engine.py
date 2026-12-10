@@ -120,6 +120,10 @@ class PaperTradingEngine:
                 );
                 """
             )
+            conn.execute("BEGIN IMMEDIATE")
+            columns = {row["name"] for row in conn.execute("PRAGMA table_info(orders)")}
+            if "filled_utc" not in columns:
+                conn.execute("ALTER TABLE orders ADD COLUMN filled_utc TEXT")
             row = conn.execute("SELECT id FROM account_state WHERE id = 1").fetchone()
             if row is None:
                 bal = str(_q(self.config.starting_balance))
@@ -370,13 +374,13 @@ class PaperTradingEngine:
 
             if approval_id:
                 conn.execute(
-                    "UPDATE orders SET qty=?, price=?, fee=?, status='FILLED' WHERE order_id=?",
-                    (str(qty), str(fill_price), str(fee), order_id),
+                    "UPDATE orders SET qty=?, price=?, fee=?, status='FILLED', filled_utc=? WHERE order_id=?",
+                    (str(qty), str(fill_price), str(fee), now, order_id),
                 )
             else:
                 conn.execute(
-                    "INSERT INTO orders (order_id, client_order_id, symbol, side, order_type, qty, price, fee, strategy, status, reason, created_utc) VALUES (?, ?, ?, ?, 'MARKET', ?, ?, ?, ?, 'FILLED', ?, ?)",
-                    (order_id, client_order_id, symbol, side, str(qty), str(fill_price), str(fee), strategy, reason, now),
+                    "INSERT INTO orders (order_id, client_order_id, symbol, side, order_type, qty, price, fee, strategy, status, reason, created_utc, filled_utc) VALUES (?, ?, ?, ?, 'MARKET', ?, ?, ?, ?, 'FILLED', ?, ?, ?)",
+                    (order_id, client_order_id, symbol, side, str(qty), str(fill_price), str(fee), strategy, reason, now, now),
                 )
             conn.execute(
                 "UPDATE account_state SET cash_balance=?, updated_utc=? WHERE id=1",

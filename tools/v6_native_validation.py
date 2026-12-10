@@ -3,8 +3,10 @@ import argparse
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
+from io import BytesIO
 import json
 from pathlib import Path
+import tarfile
 import tomllib
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
@@ -13,6 +15,7 @@ PIN = "1.0.157"
 CHECKSUM = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 PUBLISHED = datetime.fromisoformat("2026-12-07T03:08:15.108030+00:00")
 ELIGIBLE = PUBLISHED + timedelta(days=3)
+IMPLIED_VOL_LICENSE_SHA256 = "78be2e81200c02372a841027e71a117b377e42318f801e3f60c1cd1b6a87b1db"
 
 
 def age():
@@ -26,6 +29,32 @@ def age():
         print(f"Publication-age gate closed until {ELIGIBLE.isoformat()}")
         raise SystemExit(3)
     print(f"Publication-age preflight passed: {ELIGIBLE.isoformat()}")
+
+
+def verified_implied_vol_license(locked, evidence):
+    """Resolve the exact license file identified as MIT in upstream deny.toml."""
+    name, version = "implied-vol", "2.1.0"
+    (package,) = (row for row in locked if row["name"] == name and row["version"] == version)
+    if package["source"] != "registry+https://github.com/rust-lang/crates.io-index":
+        raise ValueError("unexpected implied-vol registry")
+    url = f"https://static.crates.io/crates/{name}/{name}-{version}.crate"
+    with urlopen(url, timeout=30) as response:
+        body = response.read(2 * 1024 * 1024 + 1)
+    if len(body) > 2 * 1024 * 1024 or sha256(body).hexdigest() != package["checksum"]:
+        raise ValueError("implied-vol source checksum mismatch")
+    with tarfile.open(fileobj=BytesIO(body), mode="r:gz") as archive:
+        member = archive.getmember(f"{name}-{version}/LICENSE")
+        if not member.isfile() or member.size > 16 * 1024:
+            raise ValueError("unexpected implied-vol license member")
+        license_file = archive.extractfile(member)
+        if license_file is None:
+            raise ValueError("missing implied-vol license file")
+        with license_file:
+            license_text = license_file.read()
+    if sha256(license_text).hexdigest() != IMPLIED_VOL_LICENSE_SHA256:
+        raise ValueError("implied-vol license checksum mismatch")
+    (evidence / "implied-vol-2.1.0-LICENSE").write_bytes(license_text)
+    return {"name": "aq:license-file-sha256", "value": IMPLIED_VOL_LICENSE_SHA256}
 
 
 def audit(evidence):
@@ -48,9 +77,14 @@ def audit(evidence):
     packages = []
     registry = []
     for row in closure:
+        license_expression = row["license"] or "UNRESOLVED"
         component = {"type": "library", "name": row["name"], "version": row["version"],
                      "properties": [{"name": "aq:features", "value": ",".join(row["features"])},
-                                    {"name": "aq:license-expression", "value": row["license"] or "UNRESOLVED"}]}
+                                    {"name": "aq:license-expression", "value": license_expression}]}
+        if (row["name"], row["version"], row["source"]) == (
+                "implied-vol", "2.1.0", "registry+https://github.com/rust-lang/crates.io-index"):
+            component["properties"].append(verified_implied_vol_license(after, evidence))
+            component["properties"][1]["value"] = "MIT"
         packages.append(component)
         if (row["source"] or "").startswith("registry+"):
             component["purl"] = f"pkg:cargo/{row['name']}@{row['version']}"

@@ -4,6 +4,7 @@ from decimal import Decimal
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from azworxquant.v6.paper_engine import EngineConfig, PaperTradingEngine
 from azworxquant.v6.trading_gateway import (
@@ -46,14 +47,20 @@ class PaperTradingEngineTests(unittest.TestCase):
             path = Path(tmp) / "paper.sqlite3"
             engine = PaperTradingEngine(path, EngineConfig(allow_short=False))
             engine.set_operating_mode("semi-auto")
-            first = engine.submit_signal(
-                symbol="XAU/USD", decision="BUY", price=Decimal("2000"), qty=Decimal("0.5"),
-                client_order_id="pending-1",
-            )
+            created = "2026-12-10T01:00:00+00:00"
+            filled = "2026-12-10T01:05:00+00:00"
+            with patch("azworxquant.v6.paper_engine._utc_now", return_value=created):
+                first = engine.submit_signal(
+                    symbol="XAU/USD", decision="BUY", price=Decimal("2000"), qty=Decimal("0.5"),
+                    client_order_id="pending-1",
+                )
             order_id = first["order_id"]
             self.assertEqual(engine.approve_order(order_id, Decimal("NaN"))["status"], "rejected")
             self.assertEqual(engine.get_summary()["orders"][0]["status"], "PENDING_APPROVAL")
-            self.assertEqual(engine.approve_order(order_id)["order_id"], order_id)
+            with patch("azworxquant.v6.paper_engine._utc_now", return_value=filled):
+                self.assertEqual(engine.approve_order(order_id)["order_id"], order_id)
+            order = engine.get_summary()["orders"][0]
+            self.assertEqual((order["created_utc"], order["filled_utc"]), (created, filled))
             self.assertEqual(engine.approve_order(order_id)["status"], "not_found")
 
             engine.set_operating_mode("autonomous")

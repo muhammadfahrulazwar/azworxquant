@@ -12,7 +12,7 @@ from unittest.mock import patch
 from azworxquant.v6 import orchestrator as research, research_evidence as evidence
 from azworxquant.v6.ledger import encode
 from azworxquant.v6.terminal_jobs import Jobs
-from test_v6_mission18 import Client, live, poll
+from test_v6_mission18 import open_context, Client, live, poll
 
 
 ALIGNED = {"dataset": evidence.DATASET, "max_cycles": 1,
@@ -322,7 +322,7 @@ class BrowserTests(unittest.TestCase):
                 security_route = []
                 page.route("**/api/v1/security", lambda route: security_route.append(route))
                 with page.expect_request("**/api/v1/security"):
-                    page.get_by_role("link", name="Research Orchestrator", exact=True).click()
+                    open_context(page, "Intelligence", "Research Orchestrator")
                 launch = page.get_by_role("button", name="Start synthetic session")
                 expect(launch).to_be_disabled()
                 security_route.pop().continue_()

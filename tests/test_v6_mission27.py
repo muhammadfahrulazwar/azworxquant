@@ -22,7 +22,7 @@ from azworxquant.v6.ai_gateway import AIGateway, AttemptError, OpenAICompatibleA
 from azworxquant.v6.prediction import verified_predictions
 from azworxquant.v6.learning import verified_episodes
 from azworxquant.v6.terminal_broker import TerminalBroker, accounting_history, build_gateway_config
-from test_v6_mission18 import Client, poll, require_terminal
+from test_v6_mission18 import open_context, Client, poll, require_terminal
 from test_v6_mission22b import _fake_external_transport, _write_gateway_config
 
 SPEC = {"mode": "configured-external", "external_authorized": True, "request_budget": 7,
@@ -709,13 +709,13 @@ class BrowserTests(unittest.TestCase):
                        for cookie in handler.cookiejar]
             page.context.add_cookies([{"name": cookie.name, "value": cookie.value, "url": origin}])
             page.goto(origin)
-            page.get_by_role("link", name="Provider Settings").click()
+            open_context(page, "Settings", "Provider Settings")
             page.get_by_text("Advanced Settings", exact=True).click()
             expect(page.get_by_label("Council output tokens")).to_have_value("1024")
             expect(page.get_by_label("Proposal output tokens")).to_have_value("2048")
             expect(page.get_by_label("Gateway output limit parameter")).to_have_value("max_tokens")
             expect(page.get_by_label("Gateway reasoning effort")).to_have_value("")
-            page.get_by_role("link", name="Research Orchestrator").click()
+            open_context(page, "Intelligence", "Research Orchestrator")
             page.get_by_label("Evidence dataset").select_option(research_evidence.DATASET)
             page.get_by_label("Council mode").select_option("configured-external")
             page.get_by_label("Maximum cycles").fill("1")

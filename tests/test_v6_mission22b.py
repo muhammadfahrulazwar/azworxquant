@@ -16,7 +16,7 @@ from azworxquant.v6.ai_gateway import AttemptError
 from azworxquant.v6.research_intelligence import external_profile_binding
 from azworxquant.v6.terminal_broker import TerminalBroker
 from azworxquant.v6.terminal_jobs import Jobs, JobError
-from test_v6_mission18 import require_terminal
+from test_v6_mission18 import open_context, require_terminal
 
 
 def _write_gateway_config(path: Path, *, mode="free-only", tier="free", paid_price=0, port=None, registry_limits=None, provider_limits=None):
@@ -605,7 +605,7 @@ class Mission22BTests(unittest.TestCase):
                         page.goto(origin)
                         page.locator("input").first.fill(token)
                         page.locator("form button").first.click()
-                        page.get_by_role("link", name="Provider Settings", exact=True).click()
+                        open_context(page, "Settings", "Provider Settings")
                         page.get_by_label("API Base URL").fill(gw_url)
                         page.get_by_label("API Key (session-only)").fill("fixture-credential-for-edge")
                         page.get_by_role("button", name="Test Connection").click()
@@ -613,7 +613,7 @@ class Mission22BTests(unittest.TestCase):
                         page.get_by_role("button", name="Save & Connect").click()
                         page.get_by_text("Gateway connected and active for AI research features (session-only).").wait_for(timeout=5000)
                         self.assertEqual(page.get_by_label("API Key (session-only)").input_value(), "")
-                        page.get_by_role("link", name="Research Orchestrator", exact=True).click()
+                        open_context(page, "Intelligence", "Research Orchestrator")
                         page.get_by_label("Evidence dataset").select_option("strategy-lab-aligned-v2")
                         page.get_by_label("Council mode").select_option("configured-external")
                         page.get_by_role("button", name="Start synthetic session").click()
@@ -898,7 +898,7 @@ class Mission22BTests(unittest.TestCase):
                         page.goto(origin)
                         page.locator("input").first.fill(token)
                         page.locator("form button").first.click()
-                        page.get_by_role("link", name="Provider Settings", exact=True).click()
+                        open_context(page, "Settings", "Provider Settings")
                         page.get_by_label("API Base URL").fill(gw_url)
                         page.get_by_label("API Key (session-only)").fill("fixture-credential-for-edge")
                         page.get_by_role("button", name="Test Connection").click()
@@ -908,7 +908,7 @@ class Mission22BTests(unittest.TestCase):
                         page.get_by_role("button", name="Save & Connect").click()
                         page.get_by_text("Gateway connected and active for AI research features (session-only).").wait_for(timeout=5000)
                         self.assertEqual(page.get_by_label("API Key (session-only)").input_value(), "")
-                        page.get_by_role("link", name="Research Orchestrator", exact=True).click()
+                        open_context(page, "Intelligence", "Research Orchestrator")
                         page.get_by_label("Evidence dataset").select_option("strategy-lab-aligned-v2")
                         page.get_by_label("Council mode").select_option("configured-external")
                         page.get_by_role("button", name="Start synthetic session").click()

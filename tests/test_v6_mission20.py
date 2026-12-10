@@ -21,7 +21,7 @@ from azworxquant.v6.strategy_execution import replay_lab
 from azworxquant.v6.strategy_features import FeatureStream, LabSignals, registry
 from azworxquant.v6.strategy_lab import (DEFAULT_CONFIG, build_experiment, configuration, digest, execute,
                                         fixture, read_experiment, validate_fold)
-from test_v6_mission18 import Client, live, poll
+from test_v6_mission18 import open_context, Client, live, poll
 
 
 class StrategyCoreTests(unittest.TestCase):
@@ -217,12 +217,20 @@ class StrategyBrowserTests(unittest.TestCase):
             errors = []
             page.on("pageerror", lambda err: errors.append(str(err)))
             page.goto(origin + "/#" + token)
-            page.get_by_role("link", name="Strategy Research Lab").click()
+            open_context(page, "Intelligence", "Strategy Research Lab")
             expect(page.get_by_role("heading", name="Strategy Research Lab", exact=True)).to_be_visible()
             page.get_by_role("button", name="Run synthetic batch").click()
             page.get_by_role("button", name="Load verified result").click(timeout=17000)
             expect(page.get_by_role("heading", name="Verified baseline comparison")).to_be_visible()
             expect(page.get_by_text("93", exact=True)).to_be_visible()
+            # Requirements 3.7, 14.3: Design_System panels carry the manifest-derived Provenance_Label.
+            baseline = page.locator("section.panel").filter(
+                has=page.get_by_role("heading", name="Verified baseline comparison"))
+            expect(baseline.locator('.panel-header [data-provenance="SYNTHETIC"]')).to_have_text("SYNTHETIC")
+            expect(baseline.get_by_text("Synthetic · not evidence of real-market performance",
+                                        exact=True)).to_be_visible()
+            expect(baseline.locator(".stat-tile")).to_have_count(4)
+            expect(page.locator('.table-wrap[aria-label="Walk-forward strategy rankings"] table')).to_be_visible()
             expect(page.locator(".chart")).to_have_count(2)
             expect(page.get_by_text("1,250", exact=True).first).to_be_visible()
             expect(page.get_by_text("ReflectionArchivist", exact=True)).to_be_visible()

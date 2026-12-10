@@ -1,5 +1,24 @@
 # Changelog
 
+## V6.2 Professional Terminal (2026-12-10)
+
+- Added instrument search and a persistent browser watchlist for active Binance USDT spot and authorized MT5 demo catalogs, with source-specific closed candles.
+- Synchronized the chart and paper ticket selection, clearing the prior price on instrument changes and limiting the runner to the synthetic XAU/USD fixture.
+- Verified and retained the MIT license from the locked implied-vol crate for the RC10 audit.
+- Serialized forecast journal schema initialization across connections to prevent a SQLite lock-upgrade race on Windows.
+- Pinned the isolated RC10 review build to the upstream Cargo dependency graph with the reviewed serde_json 1.0.157 change.
+- Made Trading the default workspace and consolidated navigation into Trading, Intelligence, Portfolio, and Settings.
+- Rebuilt the Trading layout around the price chart, watchlist, paper balances, order entry, bot controls, and a tabbed activity ledger.
+- Put Council conclusions and recent decisions ahead of research evidence. Added open positions to Portfolio and grouped configuration in Settings.
+- Added responsive layout and interaction checks for the new shell and updated the screenshot capture tool for the four destinations.
+
+## V6.1 Application Integration (2026-12-10)
+
+- Integrated the Kiro workstation with the existing Intelligence and paper Trading components on the PR #9 baseline.
+- Corrected Council observation labels in Overview and Intelligence Hub.
+- Added a paper execution chart that derives candles and markers from recorded fills of the selected instrument. The market chart retains its own data source.
+- Recorded fill creation time in UTC for new fills and kept older orders in the journal.
+
 ## V6.1 Mission 29 — Working Product (2026-12-09)
 
 - Added a one-click offline research preview to the Terminal overview using the existing Orchestrator.

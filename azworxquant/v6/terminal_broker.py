@@ -270,6 +270,38 @@ def accounting_history(database, job_id):
         return [dict(row) for row in rows]
 
 
+USAGE_FIELDS = ("requests", "reserved_tokens", "charged_tokens", "reasoning_tokens", "charged_nano_usd")
+
+
+def usage_summary(database):
+    """Aggregate reservations per provider across all jobs from a read-only ledger.
+
+    The caller must check that the database exists; ``mode=ro`` never creates it.
+    Legacy tables without reconciliation columns fall back to reserved values.
+    """
+    with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True, timeout=3)) as db:
+        db.execute("PRAGMA query_only=ON")
+        db.execute("PRAGMA trusted_schema=OFF")
+        columns = {row[1] for row in db.execute("PRAGMA table_info(broker_reservations)")}
+        if not columns:
+            return []
+
+        def reconciled(name, fallback):
+            return f"coalesce({name},{fallback})" if name in columns else fallback
+
+        rows = db.execute(f"""SELECT provider, count(*), coalesce(sum(tokens),0),
+                                     coalesce(sum({reconciled('charged_tokens', 'tokens')}),0),
+                                     coalesce(sum({reconciled('reasoning_tokens', '0')}),0),
+                                     coalesce(sum({reconciled('charged_nano_usd', 'cost')}),0)
+                              FROM broker_reservations GROUP BY provider ORDER BY provider""").fetchall()
+    summary = []
+    for provider, *values in rows:
+        if (provider is not None and not isinstance(provider, str)) or any(type(v) is not int for v in values):
+            raise ValueError("usage ledger contains non-integer accounting")
+        summary.append({"provider": provider, **dict(zip(USAGE_FIELDS, values))})
+    return summary
+
+
 def test_gateway_connection(base_url, api_key, *, requested_model=None, timeout=5):
     """Test an OpenAI-compatible gateway and resolve its supported routing model."""
     try:

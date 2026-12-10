@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
-from asyncio import Lock, to_thread
+from asyncio import Lock, gather, to_thread
+from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 import json
+import os
 from pathlib import Path
-from typing import Any, Literal
+import tempfile
+from threading import Lock as ThreadLock
+from time import monotonic
+from typing import Any, Callable, Literal, Mapping
 
 from urllib.parse import urlparse
 from fastapi import FastAPI, Request
@@ -20,12 +25,18 @@ from azworxquant.v6.trading_ai import _build_session_cfg, request_ai_trading_dec
 from azworxquant.v6.trading_gateway import (
     CCXTConnector,
     MT5Connector,
+    MT5_TIMEFRAMES,
     PaperConnector,
     SolanaRPCConnector,
     SyntheticMarketAdapter,
+    _BINANCE_SYMBOL,
+    _MT5_SYMBOL,
+    _ccxt_public_exchange,
+    binance_spot_catalog,
     fetch_binance_last_closed_bar,
     fetch_ccxt_public_quote,
     fetch_mt5_demo_quote,
+    mt5_demo_catalog,
 )
 
 
@@ -153,6 +164,174 @@ def _redact_settings(raw: dict[str, Any], session_secrets: dict[str, str] | None
     return safe
 
 
+# Risk limits are tighten-only. Each ceiling is the shipped dataclass default, so
+# no persisted value or submission can ever exceed what the engine ships with.
+_ENGINE_DEFAULTS = EngineConfig()
+_RUNNER_DEFAULTS = RunnerConfig()
+RISK_CEILINGS: dict[str, Decimal] = {
+    "max_drawdown_pct": _ENGINE_DEFAULTS.max_drawdown_pct,
+    "max_position_pct": _ENGINE_DEFAULTS.max_position_pct,
+    "max_aggregate_exposure_pct": _ENGINE_DEFAULTS.max_aggregate_exposure_pct,
+    "stop_loss_pct": _RUNNER_DEFAULTS.stop_loss_pct,
+    "take_profit_pct": _RUNNER_DEFAULTS.take_profit_pct,
+}
+_ENGINE_RISK_KEYS = ("max_drawdown_pct", "max_position_pct", "max_aggregate_exposure_pct")
+_RUNNER_RISK_KEYS = ("stop_loss_pct", "take_profit_pct")
+
+# Persisted layout in trading_settings.json: a nested object of decimal strings,
+#   "risk": {"max_drawdown_pct": "10", "stop_loss_pct": "0.01", ...}
+# The "risk" object is the only authoritative source for Risk_Limits. The legacy
+# top-level "max_drawdown_pct" connector-settings field is ignored for risk.
+RISK_SETTINGS_KEY = "risk"
+
+
+def _parse_limit(key: str, value: object) -> Decimal | None:
+    """Return the limit as a Decimal iff finite, > 0 and <= its ceiling; else None."""
+    ceiling = RISK_CEILINGS.get(key)
+    if ceiling is None or isinstance(value, bool):
+        return None
+    if isinstance(value, float):
+        value = str(value)
+    if not isinstance(value, (str, int, Decimal)):
+        return None
+    try:
+        parsed = Decimal(value)
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+    if not parsed.is_finite() or parsed <= 0 or parsed > ceiling:
+        return None
+    return parsed
+
+
+def clamp_risk(raw: Mapping[str, object], current: Mapping[str, Decimal] | None = None) -> dict[str, Decimal]:
+    """Validate a submitted partial limit map and merge it over ``current``.
+
+    Every submitted key must be a known Risk_Limit whose value is a finite
+    decimal with ``0 < v <= ceiling``; otherwise ``ValueError("risk_limit_out_of_bounds")``
+    is raised and nothing is applied. Missing keys keep the ``current`` value
+    (itself clamped to the ceiling). Pure: inputs are not mutated.
+    """
+    if not isinstance(raw, Mapping):
+        raise ValueError("risk_limit_out_of_bounds")
+    merged = load_risk({RISK_SETTINGS_KEY: dict(current or {})})
+    for key, value in raw.items():
+        parsed = _parse_limit(key, value) if isinstance(key, str) else None
+        if parsed is None:
+            raise ValueError("risk_limit_out_of_bounds")
+        merged[key] = parsed
+    return merged
+
+
+def load_risk(settings: Mapping[str, Any]) -> dict[str, Decimal]:
+    """Return startup Risk_Limits from persisted settings.
+
+    For each key the value under ``settings["risk"]`` is used iff it is a
+    str/int/float/Decimal (not bool) parsing to a finite decimal with
+    ``0 < v <= ceiling``; any missing or invalid value falls back to the ceiling.
+    """
+    stored = settings.get(RISK_SETTINGS_KEY) if isinstance(settings, Mapping) else None
+    if not isinstance(stored, Mapping):
+        stored = {}
+    limits: dict[str, Decimal] = {}
+    for key, ceiling in RISK_CEILINGS.items():
+        parsed = _parse_limit(key, stored.get(key))
+        limits[key] = parsed if parsed is not None else ceiling
+    return limits
+
+
+def _risk_to_json(limits: Mapping[str, Decimal]) -> dict[str, str]:
+    return {key: str(limits[key]) for key in RISK_CEILINGS}
+
+
+def _read_persisted_risk(path: Path) -> dict[str, Any] | None:
+    """Return the raw persisted ``risk`` object from the settings file, if any."""
+    if not path.exists():
+        return None
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    stored = raw.get(RISK_SETTINGS_KEY) if isinstance(raw, dict) else None
+    return stored if isinstance(stored, dict) else None
+
+
+class RiskPersistError(Exception):
+    """Raised when Risk_Limits cannot be written without clobbering the settings file."""
+
+
+def _persist_risk(path: Path, limits: Mapping[str, Decimal]) -> None:
+    """Write ``limits`` under ``risk`` in the settings file, keeping every other key.
+
+    Fails closed: an unreadable or non-object settings file is never overwritten.
+    Secret keys are dropped defensively. The write is atomic (temp file in the
+    same directory, then ``os.replace``).
+    """
+    data: dict[str, Any] = {}
+    if path.exists():
+        try:
+            loaded = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise RiskPersistError("risk_persist_failed") from exc
+        if not isinstance(loaded, dict):
+            raise RiskPersistError("risk_persist_failed")
+        data = {k: v for k, v in loaded.items() if k not in _SECRET_KEYS}
+    data[RISK_SETTINGS_KEY] = _risk_to_json(limits)
+    temp: Path | None = None
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            "w", encoding="utf-8", dir=path.parent, prefix=".trading_settings.", suffix=".tmp", delete=False,
+        ) as handle:
+            temp = Path(handle.name)
+            handle.write(json.dumps(data, indent=2))
+        os.replace(temp, path)
+        temp = None
+    except OSError as exc:
+        raise RiskPersistError("risk_persist_failed") from exc
+    finally:
+        if temp is not None:
+            temp.unlink(missing_ok=True)
+
+
+# Initial watchlist entries before the operator adds or removes instruments.
+WATCHLIST: tuple[tuple[str, str], ...] = (("XAU/USD", "synthetic"), ("BTC/USDT", "binance"))
+_WATCHLIST_QUOTE_FIELDS = ("price", "bid", "ask", "timestamp_utc", "source", "provenance", "synthetic")
+
+QuoteReader = Callable[[str], Mapping[str, Any]]
+
+
+def watchlist_entry(symbol: str, kind: str, readers: Mapping[str, QuoteReader]) -> dict[str, Any]:
+    """Build one Watchlist entry by reading a quote with the reader for ``kind``.
+
+    On success the quote fields are copied verbatim (missing bid/ask stay None).
+    On any failure the entry carries ``status: "unavailable"`` and an error code
+    only: ``ccxt_unavailable`` when the dependency cannot be imported, otherwise
+    ``quote_unavailable``. No price fields and no exception text are returned.
+    """
+    base: dict[str, Any] = {"symbol": symbol, "source_kind": kind}
+    reader = readers.get(kind)
+    error = "quote_unavailable"
+    quote: Any = None
+    if reader is not None:
+        try:
+            quote = reader(symbol)
+        except ImportError:
+            error = "ccxt_unavailable"
+        except Exception:  # noqa: BLE001 - message may contain URLs; never surface it
+            quote = None
+    if not isinstance(quote, Mapping) or quote.get("price") is None:
+        return {**base, "status": "unavailable", "error": error}
+    return {**base, "status": "ok", **{key: quote.get(key) for key in _WATCHLIST_QUOTE_FIELDS}}
+
+
+def build_watchlist(readers: Mapping[str, QuoteReader]) -> dict[str, Any]:
+    """Return the Watchlist payload with one entry per allowlisted instrument."""
+    return {
+        "instruments": [watchlist_entry(symbol, kind, readers) for symbol, kind in WATCHLIST],
+        "observed_utc": datetime.now(timezone.utc).isoformat(),
+    }
+
+
 def mount_trading(
     app: FastAPI,
     workspace: Path,
@@ -163,7 +342,11 @@ def mount_trading(
     settings_path = workspace / "trading_settings.json"
     secrets: dict[str, str] = session_secrets if session_secrets is not None else {}
     legacy_migrated = _strip_legacy_plaintext_secrets(settings_path)
-    engine = PaperTradingEngine(db_path=db_path, config=EngineConfig(allow_short=False))
+    risk = load_risk(_load_settings(settings_path))
+    engine = PaperTradingEngine(
+        db_path=db_path,
+        config=EngineConfig(allow_short=False, **{key: risk[key] for key in _ENGINE_RISK_KEYS}),
+    )
 
     step_lock = Lock()
     ai_work = workspace / "trading_ai_single_attempt"
@@ -182,6 +365,8 @@ def mount_trading(
 
     @app.post("/api/trading/signal")
     async def submit_signal(body: SignalRequest) -> JSONResponse:
+        if body.symbol.upper().startswith("MT5:"):
+            return JSONResponse({"error": "monitoring_only_instrument"}, status_code=400)
         try:
             price, qty = Decimal(body.price), Decimal(body.qty)
             if not all(value.is_finite() and value > 0 for value in (price, qty)):
@@ -284,6 +469,11 @@ def mount_trading(
                 secrets.pop(secret_key, None)
                 if secret_key == "ai_api_key":
                     secrets.pop("gateway", None)
+
+        # Connector settings must not drop persisted Risk_Limits written elsewhere.
+        persisted_risk = _read_persisted_risk(settings_path)
+        if persisted_risk is not None:
+            updated[RISK_SETTINGS_KEY] = persisted_risk
 
         settings_path.parent.mkdir(parents=True, exist_ok=True)
         settings_path.write_text(json.dumps(updated, indent=2), encoding="utf-8")
@@ -388,7 +578,162 @@ def mount_trading(
             return JSONResponse({"error": "mt5_demo_quote_unavailable"}, status_code=503)
 
     synthetic_adapter = SyntheticMarketAdapter()
-    runner = AutonomousStrategyRunner(engine, synthetic_adapter.fetch_quote, config=RunnerConfig())
+    runner = AutonomousStrategyRunner(
+        engine,
+        synthetic_adapter.fetch_quote,
+        config=RunnerConfig(**{key: risk[key] for key in _RUNNER_RISK_KEYS}),
+    )
+
+    def current_risk() -> dict[str, Decimal]:
+        with runner._lock:
+            return {
+                **{key: getattr(engine.config, key) for key in _ENGINE_RISK_KEYS},
+                **{key: getattr(runner.config, key) for key in _RUNNER_RISK_KEYS},
+            }
+
+    def risk_payload() -> dict[str, Any]:
+        return {
+            "limits": _risk_to_json(current_risk()),
+            "ceilings": _risk_to_json(RISK_CEILINGS),
+            "fee_bps": str(engine.config.fee_bps),
+            "slippage_bps": str(engine.config.slippage_bps),
+            "allow_short": False,
+            "editable": "tighten-only",
+        }
+
+    @app.get("/api/trading/risk")
+    async def get_risk() -> JSONResponse:
+        return JSONResponse(risk_payload())
+
+    @app.post("/api/trading/risk")
+    async def update_risk(request: Request) -> JSONResponse:
+        # Parsed manually (no pydantic coercion): every invalid shape, key or value
+        # is the single fail-closed code risk_limit_out_of_bounds.
+        try:
+            body = json.loads(await request.body())
+        except (ValueError, UnicodeDecodeError):
+            body = None
+        # Values must be JSON strings so a float literal can never be silently rounded.
+        if not isinstance(body, dict) or not body or not all(isinstance(v, str) for v in body.values()):
+            return JSONResponse({"error": "risk_limit_out_of_bounds"}, status_code=400)
+        try:
+            accepted = clamp_risk(body, current_risk())
+        except ValueError:
+            return JSONResponse({"error": "risk_limit_out_of_bounds"}, status_code=400)
+        # Persist first; memory changes only after the file write succeeded, so a
+        # failed write leaves both disk and the mounted configs untouched.
+        try:
+            _persist_risk(settings_path, accepted)
+        except RiskPersistError:
+            return JSONResponse({"error": "risk_persist_failed"}, status_code=500)
+        # Applied as one unit under the runner lock. The handler runs on the event
+        # loop, so no other route interleaves; allow_short is never touched.
+        with runner._lock:
+            for key in _ENGINE_RISK_KEYS:
+                setattr(engine.config, key, accepted[key])
+            for key in _RUNNER_RISK_KEYS:
+                setattr(runner.config, key, accepted[key])
+        return JSONResponse(risk_payload())
+
+    # Watchlist-owned synthetic adapter: polling it never advances the runner feed.
+    watchlist_adapter = SyntheticMarketAdapter()
+    watchlist_lock = ThreadLock()
+
+    def watchlist_synthetic(symbol: str) -> Mapping[str, Any]:
+        with watchlist_lock:
+            return watchlist_adapter.fetch_quote(symbol)
+
+    watchlist_readers: dict[str, QuoteReader] = {
+        "synthetic": watchlist_synthetic,
+        "binance": lambda symbol: fetch_ccxt_public_quote("binance", symbol, testnet=False),
+    }
+
+    catalog_lock = ThreadLock()
+    binance_cache: dict[str, tuple[int, ...]] = {}
+    catalog_until = 0.0
+    binance_exchange = None
+
+    def binance_catalog() -> dict[str, tuple[int, ...]]:
+        nonlocal binance_cache, catalog_until, binance_exchange
+        with catalog_lock:
+            if monotonic() >= catalog_until:
+                try:
+                    binance_exchange = _ccxt_public_exchange("binance", False)
+                    binance_cache = binance_spot_catalog(binance_exchange)
+                except Exception:
+                    binance_exchange = None
+                    binance_cache = {}
+                    catalog_until = monotonic() + 10
+                else:
+                    catalog_until = monotonic() + 120
+            return binance_cache
+
+    def listed_binance_quote(symbol: str) -> Mapping[str, Any]:
+        with catalog_lock:
+            if binance_exchange is None or symbol not in binance_cache:
+                raise ValueError("Binance instrument unavailable")
+            return fetch_ccxt_public_quote("binance", symbol, testnet=False, exchange=binance_exchange)
+
+    def demo_connector() -> MT5Connector:
+        settings = _load_settings(settings_path)
+        return MT5Connector(login=settings.get("mt5_login", ""), server=settings.get("mt5_server", ""),
+                            password=secrets.get("mt5_password", ""))
+
+    app.state.mt5_demo_connector = demo_connector
+
+    def search_catalog(query: str) -> dict[str, Any]:
+        exchange = binance_catalog()
+        try:
+            broker = mt5_demo_catalog(demo_connector())
+        except Exception:
+            broker = ()
+        rows = [
+            {"symbol": symbol, "source_kind": kind, "timeframes": list(frames)}
+            for kind, entries in (("synthetic", {"XAU/USD": (1, 5, 15)}),
+                                  ("binance", exchange), ("mt5", {f"MT5:{s}": MT5_TIMEFRAMES for s in broker}))
+            for symbol, frames in entries.items() if query in symbol.upper().replace("/", "")
+        ]
+        return {"matches": sorted(rows, key=lambda row: row["symbol"])[:24],
+                "catalog_available": {"binance": bool(exchange), "mt5": bool(broker)}}
+
+    @app.get("/api/trading/watchlist")
+    async def trading_watchlist(q: str | None = None, symbols: str | None = None) -> JSONResponse:
+        if q is not None:
+            if symbols is not None or not 1 <= len(q.strip()) <= 32:
+                return JSONResponse({"error": "invalid_watchlist_request"}, status_code=400)
+            return JSONResponse(await to_thread(search_catalog, q.strip().upper().replace("/", "")))
+        if symbols is None:
+            result = await to_thread(build_watchlist, watchlist_readers)
+            for entry in result["instruments"]:
+                if entry["source_kind"] == "binance" and entry["status"] == "ok":
+                    exchange = await to_thread(binance_catalog)
+                    entry["timeframes"] = list(exchange.get(entry["symbol"], (1,)))
+            return JSONResponse(result)
+        selected = symbols.split(",") if symbols else []
+        if len(selected) > 6 or len(set(selected)) != len(selected) or any(
+                symbol != "XAU/USD" and not _BINANCE_SYMBOL.fullmatch(symbol)
+                and not (symbol.startswith("MT5:") and _MT5_SYMBOL.fullmatch(symbol[4:])) for symbol in selected):
+            return JSONResponse({"error": "invalid_watchlist_request"}, status_code=400)
+        exchange = await to_thread(binance_catalog) if any(
+            _BINANCE_SYMBOL.fullmatch(symbol) for symbol in selected) else {}
+        readers = {**watchlist_readers, "binance": listed_binance_quote,
+                   "mt5": lambda symbol: fetch_mt5_demo_quote(demo_connector(), symbol[4:])}
+
+        def read(symbol: str) -> dict[str, Any]:
+            if symbol == "XAU/USD":
+                kind, frames = "synthetic", (1, 5, 15)
+            elif symbol.startswith("MT5:"):
+                kind, frames = "mt5", MT5_TIMEFRAMES
+            else:
+                kind, frames = "binance", exchange.get(symbol, ())
+                if symbol not in exchange and symbol != "BTC/USDT":
+                    return {**watchlist_entry(symbol, kind, {}), "timeframes": []}
+                if symbol == "BTC/USDT" and not frames:
+                    frames = (1,)
+            return {**watchlist_entry(symbol, kind, readers), "timeframes": list(frames)}
+
+        rows = await gather(*(to_thread(read, symbol) for symbol in selected))
+        return JSONResponse({"instruments": rows, "observed_utc": datetime.now(timezone.utc).isoformat()})
 
     @app.get("/api/trading/autonomous/status")
     async def autonomous_status() -> JSONResponse:
@@ -429,6 +774,8 @@ def mount_trading(
                 return JSONResponse({"step": step, "runner": runner.status()})
         if body.feed_source != "synthetic":
             return JSONResponse({"error": "forward_paper_not_admitted"}, status_code=409)
+        if body.symbol != "XAU/USD":
+            return JSONResponse({"error": "runner_requires_synthetic_xauusd"}, status_code=400)
         return JSONResponse(runner.start(symbol=body.symbol, strategy=body.strategy, qty=qty))
 
     @app.post("/api/trading/autonomous/pause")
@@ -448,5 +795,5 @@ def mount_trading(
         if step_lock.locked() or runner.status()["state"] != "stopped":
             return JSONResponse({"error": "runner_busy"}, status_code=409)
         async with step_lock:
-            rec = await to_thread(runner.step_once)
+            rec = await to_thread(runner.step_once, symbol="XAU/USD")
         return JSONResponse({"step": rec, "runner": runner.status(), "summary": engine.get_summary()})

@@ -258,6 +258,10 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
     def trading_script():
         return Response((ASSETS / "trading_ui.js").read_bytes(), media_type="text/javascript")
 
+    @app.get("/assets/ui.js", include_in_schema=False)
+    def ui_script():
+        return Response((ASSETS / "ui.js").read_bytes(), media_type="text/javascript")
+
     @app.get("/assets/charts.js", include_in_schema=False)
     def chart_script():
         return Response(charts, media_type="text/javascript") if charts is not None else Response(status_code=404)
@@ -309,6 +313,19 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
     @app.get("/api/v1/providers", response_model=Evidence)
     def provider_settings():
         return read_providers()
+
+    @app.get("/api/v1/providers/usage")
+    def provider_usage():
+        from azworxquant.v6.terminal_broker import usage_summary
+
+        ledger = workspace / "jobs.sqlite"
+        if not ledger.exists() and not ledger.is_symlink():
+            return {"status": "empty", "providers": []}
+        try:
+            rows = usage_summary(safe_file(workspace, ledger.name))
+        except (OSError, ValueError, TypeError, sqlite3.Error):
+            return error(409, "artifact_integrity_failed")
+        return {"status": "verified" if rows else "empty", "providers": rows}
 
     @app.post("/api/v1/providers/validate", response_model=Evidence)
     def validate_provider_settings():
