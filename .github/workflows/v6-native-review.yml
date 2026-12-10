@@ -30,7 +30,7 @@ jobs:
     needs: publication-age
     if: needs.publication-age.outputs.eligible == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     env:
       REV: 09d9233f940a52eeba235063367dc3338cd15313
     steps:
@@ -62,7 +62,7 @@ jobs:
           python ../tools/v6_native_candidate.py --inventory ../evidence
           python ../tools/v6_native_validation.py audit ../evidence
       - name: Build isolated candidate wheel
-        timeout-minutes: 12
+        timeout-minutes: 27
         run: |
           echo 'maturin==1.10.2 --hash=sha256:efcd496a3202ffe0d0489df1f83d08b91399782fb2dd545d5a1e7bf6fd81af39' > evidence/maturin-requirements.txt
           python -m pip install --require-hashes --only-binary=:all: -r evidence/maturin-requirements.txt
