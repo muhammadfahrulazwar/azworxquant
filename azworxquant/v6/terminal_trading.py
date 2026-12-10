@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from azworxquant.v6.autonomous_runner import AutonomousStrategyRunner, RunnerConfig
 from azworxquant.v6.paper_engine import EngineConfig, OperatingMode, PaperTradingEngine
 from azworxquant.v6.settings_storage import SettingsPersistError, SettingsReadError, mutate_settings
-from azworxquant.v6.settings_urls import validate_http_url as _validate_http_url
+from azworxquant.v6.settings_urls import validate_ai_base_url, validate_http_url as _validate_http_url
 from azworxquant.v6.terminal_broker import accounting_history
 from azworxquant.v6.trading_ai import _build_session_cfg, request_ai_trading_decision
 from azworxquant.v6.trading_gateway import (
@@ -421,7 +421,7 @@ def mount_trading(
     @app.post("/api/trading/settings")
     async def save_settings(body: SettingsUpdate) -> JSONResponse:
         try:
-            ai_url = _validate_http_url(body.ai_base_url, allow_empty=True)
+            ai_url = validate_ai_base_url(body.ai_base_url, allow_empty=True)
             sol_url = _validate_http_url(body.solana_rpc_url, allow_empty=True)
         except ValueError as exc:
             return JSONResponse(status_code=400, content={"status": "error", "error": str(exc)})

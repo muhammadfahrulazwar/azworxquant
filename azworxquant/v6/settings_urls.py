@@ -1,5 +1,6 @@
 """Syntax and credential checks for saved endpoint settings, not network authorization."""
-from urllib.parse import urlparse
+import re
+from urllib.parse import urlparse, urlsplit
 
 
 def validate_http_url(url: str, *, allow_empty: bool = False) -> str:
@@ -19,4 +20,19 @@ def validate_http_url(url: str, *, allow_empty: bool = False) -> str:
     except ValueError:
         # Never reflect raw URL text (it may contain credentials) or parser errors.
         raise ValueError("Invalid HTTP(S) URL") from None
+    return val
+
+
+def validate_ai_base_url(url: str, *, allow_empty: bool = False) -> str:
+    """Match the saved AI base URL syntax to the existing gateway path boundary.
+
+    This is not origin approval and must not substitute for gateway authorization.
+    """
+    val = validate_http_url(url, allow_empty=allow_empty)
+    if not val:
+        return val
+    path = urlsplit(val).path
+    if (len(val) > 512 or not val.isascii() or any(c in val for c in "? #@%\\")
+            or (path and not re.fullmatch(r"(?:/[A-Za-z0-9_-]+)+", path.rstrip("/")))):
+        raise ValueError("Invalid HTTP(S) URL")
     return val
