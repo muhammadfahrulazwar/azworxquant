@@ -376,9 +376,7 @@ def mount_trading(
 
     @app.post("/api/trading/emergency-stop")
     async def emergency_stop() -> JSONResponse:
-        summary = engine.emergency_stop()
-        await to_thread(runner.stop)
-        return JSONResponse(summary)
+        return JSONResponse(runner.emergency_stop())
 
     @app.post("/api/trading/reset")
     async def reset_account(body: ResetRequest) -> JSONResponse:
@@ -465,6 +463,8 @@ def mount_trading(
     async def clear_emergency_stop() -> JSONResponse:
         if step_lock.locked():
             return JSONResponse({"error": "ai_step_in_progress"}, status_code=409)
+        if not runner.status()["termination_confirmed"]:
+            return JSONResponse({"error": "runner_busy"}, status_code=409)
         return JSONResponse(engine.clear_emergency_stop())
 
     @app.post("/api/trading/tick")
@@ -760,12 +760,14 @@ def mount_trading(
 
     @app.post("/api/trading/autonomous/stop")
     async def autonomous_stop() -> JSONResponse:
-        return JSONResponse(runner.stop())
+        return JSONResponse(await to_thread(runner.stop))
 
     @app.post("/api/trading/autonomous/step")
     async def autonomous_step() -> JSONResponse:
         if step_lock.locked() or runner.status()["state"] != "stopped":
             return JSONResponse({"error": "runner_busy"}, status_code=409)
+        if engine.get_summary()["emergency_stopped"]:
+            return JSONResponse({"error": "emergency_stop_active"}, status_code=409)
         async with step_lock:
             rec = await to_thread(runner.step_once, symbol="XAU/USD")
         return JSONResponse({"step": rec, "runner": runner.status(), "summary": engine.get_summary()})

@@ -915,7 +915,7 @@
 
     function schedulePoll() {
       clearTimeout(pollTimer);
-      if (!alive() || !state.runner || state.runner.state !== 'running') return;
+      if (!alive() || !state.runner || !['running', 'stopping'].includes(state.runner.state)) return;
       pollTimer = setTimeout(() => { if (alive()) refresh().catch(() => {}); }, RUNNER_POLL_MS);
     }
 
@@ -1037,7 +1037,7 @@
       const eligible = chartSymbol === 'XAU/USD';
       const stopped = state.runner && state.runner.state === 'stopped';
       startBtn.disabled = !eligible || !stopped || latched;
-      stepBtn.disabled = !eligible || !stopped;
+      stepBtn.disabled = !eligible || !stopped || latched;
       const active = state.runner && ['running', 'paused'].includes(state.runner.state);
       runnerInstrument.textContent = active ? `Runner instrument: ${state.runner.symbol || 'XAU/USD'} synthetic.`
         : eligible ? 'Runner instrument: XAU/USD synthetic.'
