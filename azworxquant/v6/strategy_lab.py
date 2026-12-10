@@ -196,7 +196,8 @@ def build_experiment(config, *, deadline=None, before_trial=lambda: None):
         engine, outcome = _run_reference_slice(session.ticks, [], strategy, engine_mode="stdlib-reference", lab_profile={
             "parameters": params, "features": config.features, "scenario": scenario, "deadline": deadline,
         })
-        assert engine == manifest["engine"]
+        if engine != manifest["engine"]:
+            raise ValueError("engine manifest mismatch")
         feature_seconds = outcome.pop("feature_seconds")
         spec = {"session": session.id, "session_sha256": session.ticks[0].source_sha256,
                 "partition": partition, "strategy": strategy, "strategy_version": "1",
