@@ -59,7 +59,7 @@ class TradingChartBrowserTests(unittest.TestCase):
             root = Path(tmp)
             with live(root, extra) as (origin, token):
                 page.goto(f"{origin}/#{token}")
-                page.get_by_role("link", name="Trading Workstation", exact=True).click()
+                page.get_by_role("link", name="Trading", exact=True).click()
 
                 chart = page.locator(".ws-chart")
                 # Default XAU/USD synthetic candlestick renders with the verified bundle.
@@ -102,8 +102,9 @@ class TradingChartBrowserTests(unittest.TestCase):
                 # A FILLED BUY for the charted symbol records a fill marker on the chart.
                 # Operating_Mode is a segmented radiogroup (task 9.3); pick Semi-auto by role.
                 page.get_by_role("radio", name="Semi-auto", exact=True).click()
-                expect(page.get_by_text("MODE: SEMI-AUTO")).to_be_visible()
+                expect(page.get_by_role("radio", name="Semi-auto", exact=True)).to_have_attribute("aria-checked", "true")
                 page.get_by_role("button", name="BUY", exact=True).click()
+                page.get_by_role("button", name="Orders", exact=True).click()
                 page.get_by_role("button", name="Approve", exact=True).click()
                 frame = chart.locator(".chart-frame")
                 expect(frame).to_have_attribute("data-fill-markers", "0")
@@ -137,7 +138,7 @@ class TradingChartBrowserTests(unittest.TestCase):
             # OHLC table (Req 6.7). The synthetic candle endpoint still returns bars.
             with live(root) as (origin, token):
                 page.goto(f"{origin}/#{token}")
-                page.get_by_role("link", name="Trading Workstation", exact=True).click()
+                page.get_by_role("link", name="Trading", exact=True).click()
                 chart = page.locator(".ws-chart")
                 expect(chart.get_by_text("Interactive charts are unavailable.")).to_be_visible()
                 expect(chart.get_by_role("columnheader", name="Open")).to_be_visible()

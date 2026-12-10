@@ -19,7 +19,7 @@ from tempfile import TemporaryDirectory
 import threading
 import unittest
 
-from test_v6_mission18 import live, require_terminal
+from test_v6_mission18 import open_context, live, require_terminal
 
 
 FIXTURE_KEY = "fixture-gateway-key-connections-13-1"
@@ -85,7 +85,8 @@ class ConnectionsGatewayBrowserTests(unittest.TestCase):
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(origin + "/#" + token)
-            page.get_by_role("link", name="Connections", exact=True).click()
+            open_context(page, "Settings", "Connections")
+            page.locator("summary", has_text="AI Gateway").click()
             expect(page.get_by_role("heading", level=1, name="Connections", exact=True)).to_be_visible()
             section = page.locator("#connections-ai-gateway")
             expect(section.get_by_role("heading", name="AI Gateway", exact=True)).to_be_visible()
@@ -163,6 +164,7 @@ class ConnectionsGatewayBrowserTests(unittest.TestCase):
 
             # A reload shows the connected status from the backend, never the key.
             page.reload()
+            page.locator("summary", has_text="AI Gateway").click()
             expect(page.get_by_role("heading", level=1, name="Connections", exact=True)).to_be_visible()
             expect(page.get_by_label("Gateway base URL")).to_have_value(gateway_url)
             expect(page.get_by_label("Gateway API key")).to_have_value("")
@@ -201,7 +203,8 @@ class ConnectionsGatewayBrowserTests(unittest.TestCase):
             page.on("request", lambda r: reads.append(r.url)
                     if r.method == "GET" and r.url.endswith("/api/trading/connectors") else None)
             page.goto(origin + "/#" + token)
-            page.get_by_role("link", name="Connections", exact=True).click()
+            open_context(page, "Settings", "Connections")
+            page.locator("summary", has_text="AI Gateway").click()
             expect(page.get_by_role("heading", level=1, name="Connections", exact=True)).to_be_visible()
 
             # Connect the AI Gateway first so its session key can be checked after connector saves.
@@ -285,6 +288,7 @@ class ConnectionsGatewayBrowserTests(unittest.TestCase):
 
             # Reload: the backend still holds both secrets; nothing is prefilled.
             page.reload()
+            page.locator("summary", has_text="AI Gateway").click()
             expect(page.get_by_role("heading", level=1, name="Connections", exact=True)).to_be_visible()
             expect(page.locator("#connector-mt5-password-held")).to_contain_text("Session secret held")
             expect(page.get_by_label("MT5 demo password", exact=True)).to_have_value("")

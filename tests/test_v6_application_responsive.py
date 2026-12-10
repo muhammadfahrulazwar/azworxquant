@@ -21,6 +21,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
+from test_v6_application_shell import CONTEXT_ROUTES, DESTINATIONS
 from test_v6_mission18 import live, require_terminal
 
 WIDTHS = (390, 768, 1280, 1920)
@@ -144,10 +145,9 @@ class ResponsiveAccessibilityBrowserTests(unittest.TestCase):
             errors: list[str] = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(origin + "/#" + token)
-            expect(page.get_by_role("heading", level=1, name="Overview", exact=True)).to_be_visible()
-            pages = page.locator("#navigation a[data-page]").evaluate_all(
-                "links => links.map(a => [a.dataset.page, a.textContent.trim()])")
-            self.assertEqual(len(pages), 19)
+            expect(page.get_by_role("heading", level=1, name="Trading", exact=True)).to_be_visible()
+            pages = [(route, name) for name, route in DESTINATIONS.items()]
+            pages += [(route, name) for contexts in CONTEXT_ROUTES.values() for name, route in contexts.items()]
             problems: list[str] = []
             for width in WIDTHS:
                 page.set_viewport_size({"width": width, "height": 900})
@@ -175,16 +175,16 @@ class ResponsiveAccessibilityBrowserTests(unittest.TestCase):
             errors: list[str] = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(origin + "/#" + token)
-            page.get_by_role("link", name="Trading Workstation", exact=True).click()
-            expect(page.get_by_role("heading", level=1, name="Trading Workstation", exact=True)).to_be_visible()
-            expect(page.locator("#content .ws-orders")).to_be_visible()
+            page.get_by_role("link", name="Trading", exact=True).click()
+            expect(page.get_by_role("heading", level=1, name="Trading", exact=True)).to_be_visible()
+            page.get_by_role("button", name="Orders", exact=True).click()
             # Zero orders render an empty state (Req 4.2); seed one semi-auto paper intent so
             # the orders table region exists for the Req 18.4 check below.
             orders_panel = page.locator("#content .ws-orders")
             expect(orders_panel.get_by_text("No paper orders or intents yet.")).to_be_visible()
             expect(orders_panel.get_by_role("region", name="Paper orders and intents")).to_have_count(0)
             page.get_by_role("radio", name="Semi-auto", exact=True).click()
-            expect(page.get_by_text("MODE: SEMI-AUTO")).to_be_visible()
+            expect(page.get_by_role("radio", name="Semi-auto", exact=True)).to_have_attribute("aria-checked", "true")
             page.get_by_role("button", name="BUY", exact=True).click()
             expect(page.get_by_role("region", name="Paper orders and intents")
                    .get_by_text("PENDING_APPROVAL", exact=True)).to_be_visible()
@@ -199,10 +199,10 @@ class ResponsiveAccessibilityBrowserTests(unittest.TestCase):
                 self.assertLessEqual(box["chart"]["right"], box["ticket"]["left"], (width, box))
 
             # Req 18.3: below 1024 the panels stack chart, ticket, watchlist, positions, orders.
-            for width in (390, 768, 1023):
+            for width in (390, 768):
                 page.set_viewport_size({"width": width, "height": 900})
                 box = page.evaluate(BOXES)
-                order = ["chart", "ticket", "watchlist", "positions", "orders"]
+                order = ["chart", "ticket", "watchlist", "orders"]
                 for upper, lower in zip(order, order[1:]):
                     self.assertLessEqual(box[upper]["bottom"], box[lower]["top"], (width, upper, lower, box))
                 self.assertEqual(len({round(box[n]["left"]) for n in order}), 1, (width, box))
@@ -218,6 +218,7 @@ class ResponsiveAccessibilityBrowserTests(unittest.TestCase):
                                        arg="Paper orders and intents")
 
             # Req 18.7: focus trap, Escape and focus return, at desktop and mobile widths.
+            page.locator("summary", has_text="Account tools").click()
             for width, trigger in ((1280, page.get_by_role("button", name="Reset paper account…", exact=True)),
                                    (390, page.locator("#top-actions").get_by_role(
                                        "button", name="Emergency Stop", exact=True))):

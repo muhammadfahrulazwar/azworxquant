@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from azworxquant.market_data.core import GateBlocked, QualityError
 from azworxquant.v6 import macro_bls, market_captures as market, prospective_cpi
-from test_v6_mission18 import Client, live
+from test_v6_mission18 import open_context, Client, live
 from test_v6_mission23 import ACQUIRED, offline_capture, fixture
 
 RELEASE = datetime(2026, 12, 10, 13, 30, tzinfo=timezone.utc)
@@ -168,7 +168,7 @@ class TerminalTests(unittest.TestCase):
         with sync_playwright() as p, p.chromium.launch(**options) as browser:
             page = browser.new_page(timezone_id="Asia/Jakarta", viewport={"width": 1440, "height": 1000})
             page.goto(origin + "/#" + token)
-            page.get_by_role("link", name="Market Data", exact=True).click()
+            open_context(page, "Trading", "Market Data")
             expect(page.get_by_role("heading", name="Imported BTC/USDT spot metadata")).to_be_visible()
             with page.expect_response("**/api/v1/market/fixture-capture", timeout=30000) as capture:
                 page.get_by_role("button", name="Capture synthetic month").click()

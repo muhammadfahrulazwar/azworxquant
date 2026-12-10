@@ -87,6 +87,13 @@ def live(root, extra=()):
                         sleep(.05)
 
 
+def open_context(page, destination, section):
+    link = page.locator("#context-navigation").get_by_title(section, exact=True)
+    if not link.count():
+        page.locator("#navigation").get_by_role("link", name=destination, exact=True).click()
+    link.click()
+
+
 class Client:
     def __init__(self, origin):
         self.origin = origin
@@ -315,10 +322,11 @@ class TerminalBrowserTests(unittest.TestCase):
             errors = []
             page.on("pageerror", lambda err: errors.append(str(err)))
             page.goto(origin + "/#" + token)
-            expect(page.get_by_role("heading", name="Overview")).to_be_visible()
+            expect(page.get_by_role("heading", name="Trading")).to_be_visible()
+            open_context(page, "Intelligence", "Research Overview")
             expect(page.get_by_text("No jobs yet.", exact=False)).to_be_visible()
             self.assertNotIn(token, page.url)
-            page.get_by_role("link", name="Research Workspace").click()
+            open_context(page, "Intelligence", "Research Workspace")
             expect(page.get_by_text("Holdout remains separate.", exact=False)).to_be_visible()
             page.get_by_label("Engine").select_option("nautilus")
             page.get_by_label("Strategy").select_option("S2")
@@ -343,7 +351,7 @@ class TerminalBrowserTests(unittest.TestCase):
             self.assertGreater(simulations.count(), 0)
             expect(benchmark.locator('tbody [data-provenance="SYNTHETIC"]')).to_have_count(simulations.count())
             expect(comparison.locator(".stat-tile")).to_have_count(4)
-            page.get_by_role("link", name="Forecasting Lab").click()
+            open_context(page, "Intelligence", "Forecasting Lab")
             page.get_by_role("button", name="Start synthetic job").click()
             page.get_by_role("button", name="Load verified result").click(timeout=result_timeout)
             forecast_benchmark = page.locator("section").filter(
@@ -351,20 +359,20 @@ class TerminalBrowserTests(unittest.TestCase):
             )
             moving_average = forecast_benchmark.get_by_role("cell", name="moving-average", exact=True)
             expect(moving_average).to_be_visible()
-            page.get_by_role("link", name="AI Research Council").click()
+            open_context(page, "Intelligence", "AI Research Council")
             page.get_by_role("button", name="Start synthetic job").click()
             page.get_by_role("button", name="Load verified result").click(timeout=result_timeout)
             expect(page.get_by_text("PredictionAnalyst", exact=True)).to_be_visible()
-            page.get_by_role("link", name="Experiment History").click()
+            open_context(page, "Intelligence", "Experiment History")
             page.get_by_label("Search jobs").fill("forecast")
             expect(page.get_by_role("cell", name="forecast", exact=True)).to_be_visible()
-            page.get_by_role("link", name="Data Engine Lab").click()
+            open_context(page, "Intelligence", "Data Engine Lab")
             expect(page.get_by_text("Data Engine Lab is unavailable", exact=False)).to_be_visible()
-            page.get_by_role("link", name="Provider Settings").click()
+            open_context(page, "Settings", "Provider Settings")
             page.get_by_role("button", name="Validate saved configuration").click()
             expect(page.get_by_text("Configuration verified locally.")).to_be_visible()
             self.assertNotIn(SECRET, page.content())
-            page.get_by_role("link", name="Security & Admission").click()
+            open_context(page, "Settings", "Security & Admission")
             expect(page.get_by_text("human-owner-approval")).to_be_visible()
             # The publication-age gate opens at NATIVE_GATE_UTC, so its expected state comes from
             # the real gate rule evaluated now. Approval and admission evidence stay CLOSED, and
@@ -388,13 +396,13 @@ class TerminalBrowserTests(unittest.TestCase):
             if shot:
                 root = Path(shot)
                 root.mkdir(parents=True, exist_ok=True)
-                page.get_by_role("link", name="Backtesting Terminal").click()
+                open_context(page, "Intelligence", "Backtesting Terminal")
                 expect(page.get_by_role("heading", name="Development strategy comparison")).to_be_visible()
                 page.screenshot(path=root / "desktop.png", full_page=True)
                 page.set_viewport_size({"width": 390, "height": 844})
                 # At 760px or less the navigation is an overlay opened from the menu button.
                 page.get_by_role("button", name="Open navigation").click()
-                page.get_by_role("link", name="Forecasting Lab").click()
+                open_context(page, "Intelligence", "Forecasting Lab")
                 expect(moving_average).to_be_visible()
                 self.assertEqual(page.locator("body").evaluate("(body) => body.scrollWidth"), 390)
                 page.screenshot(path=root / "mobile.png", full_page=True)
@@ -413,5 +421,5 @@ class TerminalBrowserTests(unittest.TestCase):
             with live(root, ("--bundle", bundle, "--license", license_file)) as (origin, token),                     sync_playwright() as playwright, playwright.chromium.launch(**({"channel": os.environ["AQ_PLAYWRIGHT_CHANNEL"]} if os.environ.get("AQ_PLAYWRIGHT_CHANNEL") else {})) as browser:
                 page = browser.new_page()
                 page.goto(origin + "/#" + token)
-                page.get_by_role("link", name="Experiment History").click()
+                open_context(page, "Intelligence", "Experiment History")
                 expect(page.get_by_text("The offline worker failed.", exact=False)).to_be_visible()

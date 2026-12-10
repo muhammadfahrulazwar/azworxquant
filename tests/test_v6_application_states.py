@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from urllib.parse import urlparse
 
-from test_v6_mission18 import live, require_terminal
+from test_v6_mission18 import open_context, live, require_terminal
 
 
 class ResearchStateTests(unittest.TestCase):
@@ -37,6 +37,7 @@ class ResearchStateTests(unittest.TestCase):
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(origin + "/#" + token)
+            open_context(page, "Intelligence", "Research Overview")
             expect(page.get_by_role("button", name="Run complete research preview")).to_be_visible()
 
             # Req 4.4: ai-status reports connected: false -> disconnected state with the
@@ -82,7 +83,7 @@ class ResearchStateTests(unittest.TestCase):
 
             page.on("request", count)
             page.route("**/api/v1/evidence/experiments*", fail_once)
-            page.get_by_role("link", name="Experiment History", exact=True).click()
+            open_context(page, "Intelligence", "Experiment History")
             alert = page.locator("#content [role=alert]").filter(has_text="artifact_integrity_failed")
             expect(alert).to_be_visible()
             expect(alert.get_by_text("Blocked · The selected artifact failed verification.", exact=True)) \
@@ -99,7 +100,7 @@ class ResearchStateTests(unittest.TestCase):
             page.remove_listener("request", count)
 
             # Req 3.1/3.2: the Market Data candle panel label follows the capture snapshot.
-            page.get_by_role("link", name="Market Data", exact=True).click()
+            open_context(page, "Trading", "Market Data")
             candles = page.locator("section.panel").filter(
                 has=page.get_by_role("heading", name="BTC/USDT hourly candles", exact=True))
             expect(candles.locator(".panel-provenance")).to_have_text("UNAVAILABLE")

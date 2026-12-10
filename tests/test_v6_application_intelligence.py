@@ -17,12 +17,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from test_v6_mission18 import Client, live, require_terminal
+from test_v6_mission18 import open_context, Client, live, require_terminal
 
 
 # The six Intelligence navigation links the Intelligence Hub groups (Req 12.1).
 INTELLIGENCE_LINKS = (
-    "Intelligence Hub", "AI Research Council", "Forecasting Lab",
+    "Summary", "AI Research Council", "Forecasting Lab",
     "Research Orchestrator", "Macro Intelligence", "Economic Calendar & Event Research",
 )
 
@@ -75,13 +75,12 @@ class IntelligenceHubBrowserTests(unittest.TestCase):
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(origin + "/#" + token)
 
-            # The Intelligence section groups all six pages (Requirement 12.1).
+            page.get_by_role("link", name="Intelligence", exact=True).click()
+            # Contextual links group the Intelligence workflows.
             for name in INTELLIGENCE_LINKS:
-                expect(page.get_by_role("link", name=name, exact=True)).to_be_visible()
+                expect(page.locator("#context-navigation").get_by_title(name, exact=True)).to_be_visible()
 
-            # Navigate via the exact "Intelligence Hub" link (Requirement 1.4/1.5).
-            page.get_by_role("link", name="Intelligence Hub", exact=True).click()
-            expect(page.get_by_role("heading", name="Intelligence Hub", exact=True, level=1)).to_be_visible()
+            expect(page.get_by_role("heading", name="Intelligence", exact=True, level=1)).to_be_visible()
 
             # Council roles empty state links to the AI Research Council page (Req 12.2).
             council = page.locator(".panel").filter(
@@ -90,6 +89,7 @@ class IntelligenceHubBrowserTests(unittest.TestCase):
                 timeout=15000)
 
             # Token consumption empty state (Requirement 12.5).
+            page.locator("summary", has_text="Gateway usage and limits").click()
             usage = page.locator(".panel").filter(
                 has=page.get_by_role("heading", name="AI token consumption", exact=True))
             expect(usage.get_by_text("No AI usage recorded yet.", exact=False)).to_be_visible()
@@ -130,10 +130,11 @@ class IntelligenceHubBrowserTests(unittest.TestCase):
                 headers: {'Content-Type': 'application/json', 'X-AQ-Local': '1'}, body: '{}'})
                 .then(r => r.status)""")
             self.assertEqual(status, 200)
-            page.get_by_role("link", name="Overview", exact=True).click()
-            page.get_by_role("link", name="Intelligence Hub", exact=True).click()
+            open_context(page, "Intelligence", "Research Overview")
+            page.get_by_role("link", name="Intelligence", exact=True).click()
             decisions = page.locator(".panel").filter(
                 has=page.get_by_role("heading", name="Decision history", exact=True))
+            decisions.locator("summary", has_text="Full decision history").click()
             row = decisions.get_by_role("row").filter(has_text="Runner")
             expect(row.first).to_be_visible(timeout=15000)
             expect(row.first.locator(".badge", has_text="Deterministic")).to_be_visible()

@@ -13,7 +13,7 @@ import unittest
 from azworxquant.v6 import orchestrator, prospective_cpi, strategy_lab as lab
 from azworxquant.v6.quantitative_benchmark import aligned_forecast_comparison, strategy_comparison
 from azworxquant.v6.terminal_jobs import Jobs
-from test_v6_mission18 import Client, live
+from test_v6_mission18 import open_context, Client, live
 from test_v6_mission22 import artifact, start
 from test_v6_mission23 import fixture, offline_capture
 from test_v6_mission25 import PERIOD, RELEASE
@@ -116,7 +116,7 @@ class BrowserTests(unittest.TestCase):
                 self.assertEqual(Client(origin).call("/forecasts/aligned-comparison")[0], 401)
                 page = browser.new_page(viewport={"width": 1440, "height": 1000})
                 page.goto(origin + "/#" + token)
-                page.get_by_role("link", name="Strategy Research Lab", exact=True).click()
+                open_context(page, "Intelligence", "Strategy Research Lab")
                 page.get_by_role("button", name="Run synthetic batch").click()
                 # The default batch may use its full 20-second budget on a busy runner.
                 expect(page.get_by_role("status").filter(has_text="completed")).to_be_visible(timeout=30000)
@@ -125,7 +125,7 @@ class BrowserTests(unittest.TestCase):
                 page.get_by_label("Ranking metric").select_option("drawdown_usd")
                 expect(page.get_by_role("heading", name="Fixed-fill slippage sensitivity")).to_be_visible()
                 self.capture(page, "strategy")
-                page.get_by_role("link", name="Forecasting Lab", exact=True).click()
+                open_context(page, "Intelligence", "Forecasting Lab")
                 expect(page.get_by_role("heading", name="Matched-origin CPU forecast comparison")).to_be_visible()
                 expect(page.locator(".chart canvas").first).to_be_visible()
                 self.capture(page, "forecast")

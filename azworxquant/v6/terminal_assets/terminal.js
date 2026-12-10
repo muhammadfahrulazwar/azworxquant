@@ -1,52 +1,27 @@
 'use strict';
-// Grouped navigation (Requirement 1.1-1.4). Each section is [key, title, entries];
-// each entry is [page id, accessible link name, icon registry name]. Research page
-// ids and link names are unchanged; the five new pages are Trading Workstation,
-// Intelligence Hub, Portfolio & History, Connections and Settings.
-const navSections = [
-  ['overview', 'Overview', [['overview', 'Overview', 'overview']]],
+// Primary destinations own their contextual routes. Existing hashes keep working.
+const destinations = [
   ['trading', 'Trading', [
-    ['trading', 'Trading Workstation', 'trading'], ['market-data', 'Market Data', 'market-data']]],
+    ['trading', 'Workspace', 'trading'], ['market-data', 'Market Data', 'market-data']]],
   ['intelligence', 'Intelligence', [
-    ['intelligence', 'Intelligence Hub', 'intelligence'], ['council', 'AI Research Council', 'council'],
-    ['forecasting', 'Forecasting Lab', 'forecasting'], ['orchestrator', 'Research Orchestrator', 'orchestrator'],
-    ['macro', 'Macro Intelligence', 'macro'],
-    ['economic-events', 'Economic Calendar & Event Research', 'economic-events']]],
-  ['portfolio', 'Portfolio', [['portfolio', 'Portfolio & History', 'portfolio']]],
-  ['strategy', 'Strategy & Backtesting', [
-    ['strategy-lab', 'Strategy Research Lab', 'strategy-lab'], ['backtesting', 'Backtesting Terminal', 'backtesting'],
-    ['workspace', 'Research Workspace', 'workspace'], ['history', 'Experiment History', 'history']]],
-  ['data', 'Data', [['data-engine', 'Data Engine Lab', 'data-engine']]],
-  ['settings', 'Connections & Settings', [
-    ['connections', 'Connections', 'connections'], ['providers', 'Provider Settings', 'providers'],
-    ['settings', 'Settings', 'settings'], ['security', 'Security & Admission', 'security']]],
+    ['intelligence', 'Summary', 'intelligence'], ['council', 'AI Research Council', 'council', 'Council'],
+    ['macro', 'Macro Intelligence', 'macro', 'Macro'], ['economic-events', 'Economic Calendar & Event Research', 'calendar', 'Calendar'],
+    ['forecasting', 'Forecasting Lab', 'forecasting', 'Forecasts'], ['orchestrator', 'Research Orchestrator', 'orchestrator', 'Research'],
+    ['strategy-lab', 'Strategy Research Lab', 'strategy', 'Strategies'], ['backtesting', 'Backtesting Terminal', 'backtest', 'Backtests'],
+    ['history', 'Experiment History', 'history', 'Experiments'], ['workspace', 'Research Workspace', 'workspace', 'Workspace'],
+    ['data-engine', 'Data Engine Lab', 'data', 'Benchmarks'], ['overview', 'Research Overview', 'overview', 'Overview']]],
+  ['portfolio', 'Portfolio', [['portfolio', 'Portfolio', 'portfolio']]],
+  ['settings', 'Settings', [
+    ['settings', 'Preferences', 'settings'], ['connections', 'Connections', 'connections'],
+    ['providers', 'Provider Settings', 'providers'], ['risk', 'Risk management', 'security'],
+    ['diagnostics', 'Diagnostics', 'data'], ['security', 'Security & Admission', 'security']]],
 ];
-// Flat [id, label, icon] list used by byId() and the router.
-const pages = navSections.flatMap(section => section[2]);
-const descriptions = {
-  overview: 'Run quantitative research and inspect verified results from one workspace.',
-  workspace: 'Inspect the approved fixture and choose an offline research workflow.',
-  orchestrator: 'Run bounded research cycles on the verified synthetic Strategy Lab fixture.',
-  'strategy-lab': 'Run bounded synthetic strategy comparisons with chronological validation.',
-  backtesting: 'Compare sealed development simulations and inspect simulated fills.',
-  council: 'Inspect verified opinions from the seven research roles.',
-  'economic-events': 'Inspect official release timing and synthetic event research.',
-  'market-data': 'Review verified hourly BTC/USDT candle captures.',
-  macro: 'Inspect release timing, revisions, and macro evidence available at a research timestamp.',
-  forecasting: 'Compare matched development outcomes and forecast errors.',
-  'data-engine': 'Compare the verified reference, Polars, and DuckDB benchmarks.',
-  history: 'Search job state, configurations, and verified experiment records.',
-  providers: 'Inspect server-side profiles, routing, budgets, and credential readiness.',
-  security: 'Inspect independent historical gates and local execution restrictions.',
-  trading: 'Chart quotes, submit paper signals, and supervise the autonomous paper runner.',
-  intelligence: 'Supervise council opinions, provider usage, research memory, and decision history.',
-  portfolio: 'Review paper balances, positions, orders, journal, and performance.',
-  connections: 'Configure the AI Gateway, MT5 demo, crypto exchange, and Solana monitoring connections.',
-  settings: 'Set display preferences, tighten paper risk limits, and review system diagnostics.',
-};
+const pages = destinations.flatMap(([id, label, entries]) => entries.map(entry =>
+  entry[0] === id ? [id, label, entry[2]] : entry));
+const destinationOf = page => destinations.find(([, , entries]) => entries.some(([id]) => id === page));
 const main = document.querySelector('#content');
 const navigation = document.querySelector('#navigation');
-let current = 'overview', generation = 0, chartHandles = [], selectedJob = null;
+let current = 'trading', generation = 0, chartHandles = [], selectedJob = null;
 let refreshTimer;
 const byId = id => pages.find(p => p[0] === id);
 const jobViews = {backtest: 'backtesting', council: 'council', forecast: 'forecasting', 'strategy-lab': 'strategy-lab', orchestrator: 'orchestrator'};
@@ -189,7 +164,7 @@ function chart(parent, series, labels = null, opts = {}) {
   const latest = [];
   const view = LightweightCharts.createChart(area, {
     height: 228, autoSize: true,
-    layout: {background: {color: '#111b2b'}, textColor: '#9aacc5'},
+    layout: {background: {color: '#181a1d'}, textColor: '#adb6ba'},
     grid: {vertLines: {color: '#243249'}, horzLines: {color: '#243249'}},
     timeScale: labels ? {tickMarkFormatter: time => labels[time - 1] || ''} : {timeVisible: true},
     localization: labels ? {timeFormatter: time => labels[time - 1] || ''} : {},
@@ -348,7 +323,7 @@ function header(parent, page) {
   const node = el('div', null, 'heading');
   const title = el('h1', byId(page)[1]);
   title.tabIndex = -1; // focus target after navigation (Requirement 1.7)
-  node.append(title, el('p', descriptions[page]));
+  node.append(title);
   parent.append(node);
 }
 function cards(parent, items) {
@@ -604,7 +579,7 @@ const GATEWAY_TIERS = [['free', 'Free'], ['subscription', 'Subscription'], ['pai
 const PAID_AUTH_NOTE = 'Paid inference requires launch-time authorization. Restart the terminal with paid ' +
   'inference authorized to connect a paid tier.';
 
-async function renderAiGatewaySection(parent) {
+async function renderAiGatewaySection(parent, events) {
   const AQ = window.AQ;
   const section = AQ.panel(parent, 'AI Gateway', {id: 'connections-ai-gateway'});
   const body = section.body;
@@ -829,7 +804,7 @@ async function renderAiGatewaySection(parent) {
 
   // "Disconnect all credentials" (Req 16.5) also clears the gateway key; re-read
   // the backend summary so this section never claims a credential it lost.
-  parent.addEventListener('aq:credentials-changed', async () => {
+  events.addEventListener('aq:credentials-changed', async () => {
     try {
       const again = await AQ.api('/providers');
       if (parent.isConnected) renderStatus(again.data || {});
@@ -1228,7 +1203,12 @@ function renderConnectorSection(parent) {
 
 async function connectionsView(parent) {
   // Both sections append their panels synchronously, then load in parallel.
-  await Promise.all([renderAiGatewaySection(parent), renderConnectorSection(parent)]);
+  const gateway = el('details', null, 'technical-details');
+  gateway.append(el('summary', 'AI Gateway'));
+  const gatewayBody = el('div');
+  gateway.append(gatewayBody);
+  parent.append(gateway);
+  await Promise.all([renderAiGatewaySection(gatewayBody, parent), renderConnectorSection(parent)]);
 }
 
 // Settings page (Requirements 11.6, 11.7 and 17). Display preferences live only in
@@ -1267,7 +1247,7 @@ function renderPreferencesSection(parent) {
     ['compact', 'Compact', 'Tighter table rows and panels.'],
   ], prefs.density, value => save({density: value}), {label: 'Table density'});
   const refresh = AQ.segmented([
-    [true, 'On', 'The Trading Workstation watchlist refreshes every 5 seconds.'],
+    [true, 'On', 'Refresh watchlist quotes every five seconds.'],
     [false, 'Off', 'The watchlist opens paused; resume it on the Trading Workstation when needed.'],
   ], prefs.autoRefresh, value => save({autoRefresh: value}), {label: 'Automatic market refresh'});
 
@@ -1425,9 +1405,21 @@ async function renderDiagnosticsSection(parent) {
   }
 }
 
-async function settingsView(parent) {
+function settingsView(parent) {
   renderPreferencesSection(parent);
-  await Promise.all([renderRiskSection(parent), renderDiagnosticsSection(parent)]);
+  const bot = AQ.panel(parent, 'Bot preferences');
+  const links = el('div', null, 'control-group');
+  const risk = navLink('risk', 'Risk limits', 'security');
+  risk.className = 'inline-link';
+  links.append(AQ.button('Open bot settings', async () => {
+    await go('trading');
+    const settings = main.querySelector('.runner-details');
+    if (settings) {
+      settings.open = true;
+      settings.querySelector('summary').focus();
+    }
+  }, {variant: 'secondary', icon: 'trading'}), risk);
+  bot.body.append(links);
 }
 
 // Portfolio & History page (Requirement 13). Every value comes from the Paper_Engine
@@ -1515,8 +1507,12 @@ async function portfolioView(parent) {
   const executionsPanel = AQ.panel(null, 'Execution history', {provenance: 'PAPER', id: 'portfolio-executions'});
   const closedPanel = AQ.panel(null, 'Closed positions', {provenance: 'PAPER', id: 'portfolio-closed'});
   const connectorsPanel = AQ.panel(null, 'External connector accounts', {id: 'portfolio-connectors'});
-  parent.append(balances, equityPanel, drawdownPanel, metricsPanel, journalPanel, executionsPanel, closedPanel,
-    connectorsPanel);
+  const openPanel = AQ.panel(null, 'Open positions', {id: 'portfolio-open'});
+  const charts = el('div', null, 'portfolio-charts');
+  charts.append(equityPanel, drawdownPanel);
+  const accountDetails = el('details', null, 'technical-details');
+  accountDetails.append(el('summary', 'External accounts'), connectorsPanel);
+  parent.append(balances, charts, openPanel, metricsPanel, journalPanel, executionsPanel, closedPanel, accountDetails);
 
   // Each read owns its panels' loading/error states; Retry re-invokes the stored thunk (Req 4.x).
   const withLoad = (targets, thunk, render) => {
@@ -1544,6 +1540,12 @@ async function portfolioView(parent) {
     // Balances (Req 13.1). Unrealized PnL is the exact sum of the open positions'
     // unrealized_pnl values; '—' when any value is missing or invalid.
     const unrealized = P.sumDecimal(open.map(p => p && p.unrealized_pnl));
+    if (open.length) {
+      AQ.table(openPanel.body, ['Symbol', 'Side', 'Quantity', 'Entry price', 'Current price', 'Unrealized PnL'],
+        open.map(position => [fmt(position.symbol), portfolioSide(position.side), fmt(position.qty),
+          AQ.money(position.entry_price), AQ.money(position.current_price), portfolioPnl(position.unrealized_pnl)]),
+        {label: 'Open paper positions'});
+    } else AQ.emptyState(openPanel.body, {icon: 'portfolio', message: 'No open paper positions.'});
     AQ.cards(balances.body, [
       ['Starting balance', AQ.money(summary.starting_balance), {provenance: 'PAPER'}],
       ['Cash balance', AQ.money(summary.cash_balance), {provenance: 'PAPER'}],
@@ -1553,7 +1555,7 @@ async function portfolioView(parent) {
         hint: open.length + ' open position' + (open.length === 1 ? '' : 's')}],
       ['Drawdown', pct(summary.drawdown_pct), {provenance: 'PAPER'}],
     ]);
-    balances.body.append(el('p', 'Paper account · simulated balances, not real money.', 'muted'));
+
 
     // Equity and drawdown charts from equity_curve (Req 13.2).
     portfolioCurve(equityPanel.body, {label: 'Paper equity (USD)', ariaLabel: 'Paper equity curve in US dollars',
@@ -1705,7 +1707,7 @@ async function portfolioView(parent) {
   };
 
   await Promise.all([
-    withLoad([balances, equityPanel, drawdownPanel, metricsPanel, executionsPanel, closedPanel],
+    withLoad([balances, equityPanel, drawdownPanel, metricsPanel, executionsPanel, closedPanel, openPanel],
       () => AQ.api('/api/trading/summary'), renderSummary),
     withLoad([journalPanel], () => Promise.all([AQ.api('/api/trading/summary'),
       AQ.api('/api/trading/autonomous/status')]), renderJournal),
@@ -1714,6 +1716,8 @@ async function portfolioView(parent) {
 }
 
 const views = {
+  risk: renderRiskSection,
+  diagnostics: renderDiagnosticsSection,
   async trading(parent) {
     const view = window.AQTradingView;
     if (view && typeof view.render === 'function') return view.render(parent);
@@ -1735,7 +1739,11 @@ const views = {
     const experimentsPanel = AQ.panel(null, 'Research memory and experiments', {provenance: 'SYNTHETIC'});
     const decisionsPanel = AQ.panel(null, 'Decision history');
     const forecastPanel = AQ.panel(null, 'Matched-origin forecast comparison', {provenance: 'SYNTHETIC'});
-    parent.append(councilPanel, usagePanel, limitsPanel, experimentsPanel, decisionsPanel, forecastPanel);
+    const summary = el('div', null, 'intelligence-summary');
+    summary.append(councilPanel, decisionsPanel, forecastPanel, experimentsPanel);
+    const diagnostics = el('details', null, 'technical-details');
+    diagnostics.append(el('summary', 'Gateway usage and limits'), usagePanel, limitsPanel);
+    parent.append(summary, diagnostics);
 
     // A stored read thunk drives the Retry button in the error state (Req 4.3).
     const withLoad = (targets, thunk, render) => {
@@ -1804,9 +1812,27 @@ const views = {
     };
     const observationCell = opinion => {
       const detail = el('details', null, 'summary');
-      detail.append(el('summary', opinion.summary || !opinion.error ? 'View observation' : 'View error'),
-        el('pre', opinion.summary || opinion.error || '—'));
+      detail.append(el('summary', opinion.error ? 'View error' : 'View observation'),
+        el('p', opinion.summary || opinion.error || '—'));
       return detail;
+    };
+
+    const councilConclusion = (role, opinion) => {
+      const summary = String(opinion.summary);
+      if (!String(opinion.mode).startsWith('deterministic')) return summary.split(/(?<=[.!?])\s/)[0];
+      if (role === 'ChallengerProposer') {
+        const match = /^Strategy (\S+) proposed from dev observation /.exec(summary);
+        return match ? `Strategy ${match[1]} proposed for evaluation.` : null;
+      }
+      if (role === 'Evaluator') {
+        const match = /returned status=([a-z_-]+)/.exec(summary);
+        return match ? `Evaluation status: ${match[1].replace(/[-_]/g, ' ')}.` : null;
+      }
+      const match = /^Rejections=(\d+), limits_mutable=(True|False)/.exec(summary);
+      if (!match) return null;
+      const count = Number(match[1]);
+      const limits = match[2] === 'False' ? 'Risk limits remained fixed.' : 'Risk limits were adjustable.';
+      return `${count} risk ${count === 1 ? 'rejection' : 'rejections'}. ${limits}`;
     };
 
     // Council roles (Req 12.2): the latest verified run's role opinions, or an
@@ -1822,10 +1848,23 @@ const views = {
       const latest = [...runs].sort((a, b) =>
         String(b.created_utc || '').localeCompare(String(a.created_utc || '')))[0];
       const opinions = latest.opinions || [];
-      councilPanel.body.append(el('p', 'Latest run ' + short(latest.id) + ' · ' + fmt(latest.created_utc) +
-        ' · experiment ' + short(latest.experiment_id) + ' · ' + opinions.length + ' of ' + ROLE_COUNT +
-        ' roles.', 'muted'));
-      AQ.table(councilPanel.body, ['Role', 'Mode', 'Model', 'Tokens', 'Observation'],
+      const highlights = el('div', null, 'research-highlights');
+      for (const role of ['ChallengerProposer', 'Evaluator', 'RiskReviewer']) {
+        const finding = opinions.find(opinion => opinion.role === role && opinion.summary);
+        const conclusion = finding && councilConclusion(role, finding);
+        if (!conclusion) continue;
+        const label = {ChallengerProposer: 'Proposal', Evaluator: 'Evaluation', RiskReviewer: 'Risk review'}[role];
+        const row = el('div');
+        row.append(el('h3', label), el('p', conclusion));
+        highlights.append(row);
+      }
+      if (highlights.childElementCount) councilPanel.body.append(highlights);
+      const details = el('details', null, 'technical-details');
+      details.append(el('summary', 'Council evidence · ' + opinions.length + ' of ' + ROLE_COUNT + ' roles'),
+        el('p', 'Run ' + short(latest.id) + ' · ' + fmt(latest.created_utc) + ' · experiment ' +
+          short(latest.experiment_id), 'muted'));
+      councilPanel.body.append(details);
+      AQ.table(details, ['Role', 'Mode', 'Model', 'Tokens', 'Observation'],
         opinions.map(o => [o.role, modeBadge(o.mode, o.model), fmt(o.model), o.tokens == null ? null : o.tokens,
           observationCell(o)]), {label: 'Latest Council role opinions'});
     });
@@ -1912,10 +1951,10 @@ const views = {
       // connected: false -> disconnected state with the reported reason and a link (Req 4.4).
       const reason = AQ.gatewayReason(ai);
       if (reason) {
-        const note = el('div', null, 'gateway-disconnected');
-        decisionsPanel.body.append(note);
-        AQ.panelState(note, 'disconnected', {message: 'AI gateway not connected. ' + reason +
-          ' AI decisions are unavailable until it is connected.'});
+        const link = el('a', 'AI gateway offline', 'inline-link');
+        link.href = '#connections';
+        link.title = reason;
+        decisionsPanel.body.append(link);
       }
       const rows = [];
       const runnerKeys = new Set();
@@ -1963,7 +2002,16 @@ const views = {
         return;
       }
       rows.sort((a, b) => timeOf(b.time) - timeOf(a.time));
-      AQ.table(decisionsPanel.body, ['Time', 'Source', 'Decision', 'Mode', 'Validation / execution'],
+      const recent = el('ul', null, 'recent-decisions');
+      for (const row of rows.slice(0, 3)) {
+        const item = el('li');
+        item.append(el('strong', row.decision), el('span', [row.source, row.status].filter(Boolean).join(' · '), 'muted'));
+        recent.append(item);
+      }
+      const history = el('details', null, 'technical-details');
+      history.append(el('summary', 'Full decision history'));
+      decisionsPanel.body.append(recent, history);
+      AQ.table(history, ['Time', 'Source', 'Decision', 'Mode', 'Validation / execution'],
         rows.map(r => [AQ.formatTime(r.time), AQ.badge(r.source, 'info'), r.decision, r.mode, fmt(r.status)]),
         {label: 'Combined decision history, newest first'});
     });
@@ -2283,7 +2331,7 @@ const views = {
         b.rss_bytes == null ? null : b.rss_bytes / 1048576, d.compression,d.parity ? 'Verified' : 'Failed'])));
     const throughput = panel(parent, 'Warm aggregation throughput');
     chart(throughput, ['reference','polars','duckdb'].map((name, index) => ({
-      label: name, color: ['#9aacc5','#6c9cff','#6ce2ca'][index],
+      label: name, color: ['#adb6ba','#6c9cff','#6ce2ca'][index],
       points: [...data].sort((a,b) => a.rows - b.rows).map((d, i) => ({
         x: i + 1, y: d.backends.find(b => b.backend === name)?.throughput
       })),
@@ -2752,7 +2800,7 @@ const views = {
       if (window.LightweightCharts) {
         display.append(area);
         chartHandle = LightweightCharts.createChart(area, {height: 240, autoSize: true,
-          layout: {background: {color: '#111b2b'}, textColor: '#9aacc5'},
+          layout: {background: {color: '#181a1d'}, textColor: '#adb6ba'},
           grid: {vertLines: {color: '#243249'}, horzLines: {color: '#243249'}},
           timeScale: {timeVisible: true}});
         chartHandles.push(chartHandle);
@@ -3173,7 +3221,7 @@ function focusHeading(body) {
   if (heading && heading.isConnected) heading.focus({preventScroll: false});
 }
 async function go(page, keepJob = false, {focus = true, replay = false} = {}) {
-  if (!byId(page)) page = 'overview';
+  if (!byId(page)) page = 'trading';
   if (!keepJob) selectedJob = null;
   // Only a Retry of the same page replays its successful reads (see api()).
   replayReads = replay && page === current ? pageReads : new Map();
@@ -3186,13 +3234,28 @@ async function go(page, keepJob = false, {focus = true, replay = false} = {}) {
   for (const handle of chartHandles) handle.remove();
   chartHandles = [];
   if (location.hash !== '#' + page) history.replaceState(null, '', '#' + page);
+  const [destination, label, entries] = destinationOf(page);
+  document.documentElement.dataset.destination = destination;
   for (const a of navigation.querySelectorAll('a[data-page]')) {
-    if (a.dataset.page === page) a.setAttribute('aria-current', 'page');
+    if (a.dataset.page === destination) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
-  document.querySelector('#breadcrumb').textContent = byId(page)[1];
+  document.querySelector('#breadcrumb').textContent = label;
+  const context = document.querySelector('#context-navigation');
+  context.replaceChildren();
+  context.hidden = entries.length < 2;
+  if (!context.hidden) {
+    context.setAttribute('aria-label', label + ' sections');
+    for (const [id, name, icon, caption = name] of entries) {
+      const link = navLink(id, caption, icon);
+      link.title = name;
+      if (id === page) link.setAttribute('aria-current', 'page');
+      context.append(link);
+    }
+  }
   emergency.sync(); // keep the Emergency Stop banner current on every navigation (Req 10.4)
-  const body = el('div');
+  const body = el('div', null, 'destination-page');
+  body.dataset.view = page;
   header(body, page);
   main.replaceChildren(body);
   main.setAttribute('aria-busy', 'true');
@@ -3211,7 +3274,6 @@ async function go(page, keepJob = false, {focus = true, replay = false} = {}) {
 function loginView(errorMessage) {
   mobileNav.disable();
   emergency.disable();
-  envStatus.disable();
   navigation.replaceChildren();
   main.replaceChildren();
   main.setAttribute('aria-busy', 'false');
@@ -3246,6 +3308,7 @@ function navLink(id, label, icon) {
   const link = el('a');
   link.href = '#' + id;
   link.dataset.page = id;
+  link.title = label;
   link.append(navIcon(icon), el('span', label));
   link.addEventListener('click', event => {
     // Keep modified clicks (new tab or window) as native deep links.
@@ -3464,57 +3527,18 @@ const emergency = (() => {
 // shown only after GET /api/v1/providers (terminal_inference) or, if that fails,
 // GET /api/v1/security (provider_inference) returns a known value, and is removed
 // when the state is unknown or the session is locked.
-const envStatus = (() => {
-  const container = document.getElementById('env-badges');
-  const PROVIDER_LABELS = {'offline-only': 'AI: offline', 'configured-external': 'AI: external gateway configured'};
-  const SECURITY_LABELS = {'offline-only': 'AI: offline', 'authorized-external-broker': 'AI: external gateway authorized'};
-  let node = null, sequence = 0, enabled = false;
-  function show(label) {
-    if (node) { node.remove(); node = null; }
-    if (!label || !container || !window.AQ) return;
-    node = window.AQ.badge(label, label === 'AI: offline' ? 'neutral' : 'info');
-    node.classList.add('env-badge');
-    node.dataset.env = 'ai';
-    node.prepend(window.AQ.icon('providers', {size: 14}));
-    container.append(node);
-  }
-  async function read(path, field, labels) {
-    try {
-      const {data} = await api(path);
-      const value = data && data[field];
-      return Object.prototype.hasOwnProperty.call(labels, value) ? labels[value] : null;
-    } catch (_) { return null; }
-  }
-  async function refresh() {
-    if (!enabled) return;
-    const version = ++sequence;
-    const label = await read('/providers', 'terminal_inference', PROVIDER_LABELS)
-      || await read('/security', 'provider_inference', SECURITY_LABELS);
-    if (enabled && version === sequence) show(label);
-  }
-  // Provider changes (gateway connect/disconnect) dispatch this event; re-read then.
-  window.addEventListener('aq:providers-changed', () => { refresh(); });
-  return {
-    enable() { enabled = true; refresh(); },
-    disable() { enabled = false; ++sequence; show(null); },
-    refresh,
-  };
-})();
+const collapseNavigation = document.querySelector('#collapse-navigation');
+collapseNavigation.append(navIcon('menu'));
+collapseNavigation.addEventListener('click', () => {
+  const collapsed = document.documentElement.classList.toggle('sidebar-collapsed');
+  collapseNavigation.setAttribute('aria-expanded', String(!collapsed));
+  collapseNavigation.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+});
 function initPages(focus = false) {
   mobileNav.enable();
   emergency.enable();
-  envStatus.enable();
   navigation.replaceChildren();
-  for (const [key, title, entries] of navSections) {
-    const section = el('div', null, 'nav-section');
-    section.dataset.section = key;
-    // Section titles are plain visible text read in order before their links. They are
-    // neither headings nor accessible names (aria-label/labelledby), so heading and
-    // label lookups such as "Overview" or "Strategy" stay unambiguous.
-    section.append(el('span', title, 'nav-section-title'));
-    for (const [id, label, icon] of entries) section.append(navLink(id, label, icon));
-    navigation.append(section);
-  }
+  for (const [id, label] of destinations) navigation.append(navLink(id, label, byId(id)[2]));
   go(byId(location.hash.slice(1)) ? location.hash.slice(1) : current, false, {focus});
 }
 // Hash routing for edited URLs and back/forward entries. Unknown fragments

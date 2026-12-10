@@ -1,9 +1,9 @@
-"""Capture desktop and mobile screenshots of the major Workstation_App pages.
+"""Capture desktop and mobile screenshots of the four Terminal destinations.
 
 Requirement 20.5 of the application-completion spec. The script starts the local
 terminal on loopback with a temporary workspace, unlocks it with the one-time
 launch token, seeds synthetic research results and paper trades through the
-running app, and saves full-page PNGs of eight pages at 1280 and 390 CSS pixels.
+running app, and saves PNGs across three viewport sizes.
 
 Safety:
 - Only synthetic fixtures and the paper engine are used. No credential is ever
@@ -52,19 +52,13 @@ BUNDLE_NAME = "lightweight-charts.standalone.production.js"
 
 # (page id, level-1 heading / navigation link name, file stem)
 PAGES = (
-    ("overview", "Overview", "overview"),
-    ("trading", "Trading Workstation", "trading-workstation"),
-    ("intelligence", "Intelligence Hub", "intelligence-hub"),
-    ("portfolio", "Portfolio & History", "portfolio-history"),
-    ("strategy-lab", "Strategy Research Lab", "strategy-research-lab"),
-    ("backtesting", "Backtesting Terminal", "backtesting-terminal"),
-    ("connections", "Connections", "connections"),
+    ("trading", "Trading", "trading"),
+    ("intelligence", "Intelligence", "intelligence"),
+    ("portfolio", "Portfolio", "portfolio"),
     ("settings", "Settings", "settings"),
 )
-# (suffix, viewport width, viewport height)
-VIEWPORTS = (("desktop", 1280, 900), ("mobile", 390, 844))
-# Pages whose verified data always renders at least one chart when the bundle is served.
-CHART_PAGES = {"overview", "trading", "portfolio", "backtesting"}
+VIEWPORTS = (("wide", 1920, 1080), ("desktop", 1366, 768), ("mobile", 390, 844))
+CHART_PAGES = {"trading", "portfolio"}
 MIN_PNG_BYTES = 20_000
 CREDENTIAL_NAME = re.compile(r"KEY|SECRET|TOKEN|PASSWORD|PASSPHRASE|CREDENTIAL|^AZWORX_", re.I)
 JOB_TIMEOUT_MS = 180_000
@@ -251,7 +245,7 @@ def seed_research(app: App) -> None:
     app.open("strategy-lab", "Strategy Research Lab")
     page.get_by_role("button", name="Run synthetic batch", exact=True).click()
     app.wait_job(page.locator("#content"))
-    app.open("overview", "Overview")
+    app.open("overview", "Research Overview")
     page.get_by_role("button", name="Run complete research preview", exact=True).click()
     page.get_by_role("heading", name="Simulated trades and equity").wait_for(timeout=JOB_TIMEOUT_MS)
     app.settle()
@@ -270,25 +264,19 @@ def capture(app: App, output: Path) -> list[dict]:
         page.set_viewport_size({"width": width, "height": height})
         for page_id, name, stem in PAGES:
             app.open(page_id, name)
-            if page_id == "trading":
-                chart = page.locator(".ws-chart")
-                chart.get_by_label("Series", exact=True).select_option("paper")
-                chart.locator(".chart-frame[data-fill-markers]:not([data-fill-markers='0'])").wait_for()
-            if page_id == "intelligence":
-                row = page.get_by_text("View observation", exact=True).first
-                row.wait_for()
-                row.click()
-                if page.get_by_text("View error", exact=True).count():
-                    raise CaptureError("the deterministic Council displayed an error label")
             if app.charts and page_id in CHART_PAGES:
                 page.locator("#content .chart canvas, #content .ws-chart canvas").first.wait_for(
                     state="visible", timeout=20_000)
-            page.wait_for_timeout(800)  # let charts finish their first paint
+            if page_id == "trading" and width >= 1200:
+                for selector in (".ws-chart canvas", ".ws-ticket .form-actions", ".ws-runner .control-group"):
+                    box = page.locator(selector).first.bounding_box()
+                    if not box or box["y"] < 0 or box["y"] + box["height"] > height:
+                        raise CaptureError(f"{selector} is outside the initial desktop viewport at {width}px")
             if page.evaluate("document.scrollingElement.scrollWidth > document.scrollingElement.clientWidth"):
                 raise CaptureError(f"{name} scrolls horizontally at {width}px")
             app.check_page(f"{name} at {width}px")
             path = output / f"{stem}-{suffix}.png"
-            page.screenshot(path=str(path), full_page=True, animations="disabled")
+            page.screenshot(path=str(path), full_page=False, animations="disabled")
             size = path.stat().st_size
             dims = png_size(path)
             if size < MIN_PNG_BYTES or dims[0] != width or dims[1] < height:
@@ -312,14 +300,14 @@ def write_readme(output: Path, shots: list[dict], meta: dict) -> None:
     lines = [
         "# Workstation_App screenshots",
         "",
-        "Desktop and mobile captures of the eight major pages (Requirement 20.5), produced by",
+        "Captures of the four Terminal destinations, produced by",
         "`tools/capture_application_screenshots.py` from the running local terminal.",
         "",
         f"- Captured: {meta['captured']} UTC",
         f"- Code base: {meta['base']} on branch `{meta['branch']}`",
         f"- Browser: {meta['browser']} (Playwright {meta['playwright']}), reduced motion, device scale factor 1",
         f"- Chart bundle: {meta['charts']}",
-        "- Viewports: desktop 1280×900, mobile 390×844; every PNG is a full-page capture",
+        "- Viewports: 1920×1080, 1366×768, and 390×844; each PNG shows the initial viewport",
         "- Terminal: loopback `127.0.0.1`, temporary workspace, no provider configuration, "
         "no `--allow-external`, no `--allow-paid`, no credential entered",
         "",
@@ -337,8 +325,7 @@ def write_readme(output: Path, shots: list[dict], meta: dict) -> None:
         f"(decisions: {', '.join(f'{k} {v}' for k, v in meta['paper']['decisions'].items())}); then one semi-auto",
         "  BUY 0.25 intent left pending approval. Intent prices are synthetic fixture levels; paper fills",
         "  include the configured fee and slippage.",
-        "- Trading Workstation shows the Paper fills series, built from filled orders of the selected",
-        "  instrument using execution prices and execution-time UTC buckets.",
+        "- Trading shows the synthetic XAU/USD candle series. Paper fills are available from the series selector.",
         f"- Paper account at capture: equity {summary.get('equity', '—')} USD, cash "
         f"{summary.get('cash_balance', '—')} USD, mode {summary.get('operating_mode', '—')}.",
         "- Watchlist BTC/USDT: read by the app's own public read-only market path; it shows",
@@ -376,7 +363,7 @@ def run(args: argparse.Namespace) -> int:
                 page = context.new_page()
                 app = App(page, origin, token, charts=assets is not None)
                 page.goto(f"{origin}/#{token}")
-                page.get_by_role("heading", level=1, name="Overview", exact=True).wait_for(timeout=30_000)
+                page.get_by_role("heading", level=1, name="Trading", exact=True).wait_for(timeout=30_000)
                 app.settle()
                 print("Seeding paper trades…", flush=True)
                 paper = seed_paper(app)

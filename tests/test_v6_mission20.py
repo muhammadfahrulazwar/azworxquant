@@ -21,7 +21,7 @@ from azworxquant.v6.strategy_execution import replay_lab
 from azworxquant.v6.strategy_features import FeatureStream, LabSignals, registry
 from azworxquant.v6.strategy_lab import (DEFAULT_CONFIG, build_experiment, configuration, digest, execute,
                                         fixture, read_experiment, validate_fold)
-from test_v6_mission18 import Client, live, poll
+from test_v6_mission18 import open_context, Client, live, poll
 
 
 class StrategyCoreTests(unittest.TestCase):
@@ -217,7 +217,7 @@ class StrategyBrowserTests(unittest.TestCase):
             errors = []
             page.on("pageerror", lambda err: errors.append(str(err)))
             page.goto(origin + "/#" + token)
-            page.get_by_role("link", name="Strategy Research Lab").click()
+            open_context(page, "Intelligence", "Strategy Research Lab")
             expect(page.get_by_role("heading", name="Strategy Research Lab", exact=True)).to_be_visible()
             page.get_by_role("button", name="Run synthetic batch").click()
             page.get_by_role("button", name="Load verified result").click(timeout=17000)

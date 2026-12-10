@@ -16,7 +16,7 @@ from tempfile import TemporaryDirectory
 import unittest
 import urllib.request
 
-from test_v6_mission18 import live, require_terminal
+from test_v6_mission18 import open_context, live, require_terminal
 
 
 def _trading_call(client, path, body=None):
@@ -54,6 +54,7 @@ class OverviewOperationalTests(unittest.TestCase):
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(origin + "/#" + token)
+            open_context(page, "Intelligence", "Research Overview")
 
             # The preserved research dashboard still renders its one-click control and
             # its empty "No jobs yet." state on a fresh workspace (Requirement 5.7).
@@ -126,7 +127,7 @@ class OverviewOperationalTests(unittest.TestCase):
         """API-level guard: a semi-auto signal is persisted and surfaced by the
         summary the Overview recent-orders panel reads (Requirement 5.6)."""
         require_terminal()
-        from test_v6_mission18 import Client
+        from test_v6_mission18 import open_context, Client
 
         with TemporaryDirectory() as temp, live(Path(temp)) as (origin, token):
             client = Client(origin)

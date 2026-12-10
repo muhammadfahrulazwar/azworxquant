@@ -31,9 +31,9 @@
 
   const RUNNER_POLL_MS = 2000;
   const MODE_NOTES = {
-    manual: 'Manual: submissions are recorded as signals without a paper fill.',
-    'semi-auto': 'Semi-auto: submissions create order intents that need approval in the Orders panel.',
-    autonomous: 'Autonomous: submissions fill on the paper account without approval.',
+    manual: 'Records a signal for review.',
+    'semi-auto': 'Approve pending intents in Orders.',
+    autonomous: 'Eligible orders fill on the paper account.',
   };
   const WATCH_POLL_MS = 5000;
   // Allowlisted candle instruments -> (backend source, selectable timeframes in minutes).
@@ -95,35 +95,6 @@
     return match[1] === '-' ? -1 : 1;
   }
   const tone = value => ({1: 'positive', '-1': 'negative'})[decSign(value)] || 'neutral';
-  const pct = (value, digits = 2) => {
-    const text = fmt(value, {digits});
-    return text === '—' ? text : `${text}%`;
-  };
-
-  /** Closed-position labels (Req 3.5, 3.6): never show a ratio the data cannot support. */
-  function closedTradeLabels(summary) {
-    const closed = Array.isArray(summary.closed_positions) ? summary.closed_positions : [];
-    if (!closed.length) {
-      return {winRate: 'No closed trades', profitFactor: 'No closed trades', hint: 'No position has been closed yet.'};
-    }
-    const signs = closed.map(p => decSign(p.realized_pnl));
-    const hasLoss = signs.includes(-1);
-    const hasWin = signs.includes(1);
-    let profitFactor;
-    if (hasLoss) profitFactor = fmt(summary.profit_factor, {digits: 2});
-    else if (hasWin) profitFactor = 'No losing trades';
-    else profitFactor = '—';
-    return {
-      winRate: pct(summary.win_rate_pct),
-      profitFactor,
-      hint: `${closed.length} closed position${closed.length === 1 ? '' : 's'} (latest 50)`,
-    };
-  }
-
-  // ---------------------------------------------------------------------------
-  // DOM helpers
-  // ---------------------------------------------------------------------------
-  /** Labelled field: <div.field><label for>...</label>control<p.field-help></div>. */
   function field(labelText, control, help) {
     const wrap = el('div', null, 'field');
     if (!control.id) control.id = nextId('field');
@@ -223,39 +194,59 @@
     const state = {summary: null, runner: null, ai: null};
 
     // --- Account strip ---------------------------------------------------------
-    const account = el('div', null, 'grid');
+    const account = el('div', null, 'account-strip');
     account.setAttribute('aria-label', 'Paper account summary');
     account.setAttribute('role', 'group');
 
-    // --- Page toolbar ----------------------------------------------------------
-    const modeBadge = badge('MODE: —', 'accent');
-    modeBadge.setAttribute('role', 'status');
-    // The ellipsis marks an action that opens a dialog (confirmation + starting
-    // balance, Req 8.6) and keeps its name distinct from the dialog's own
-    // "Reset paper account" confirm button.
     const resetBtn = button('Reset paper account…', () => resetAccount(), {variant: 'secondary', icon: 'refresh'});
-    const toolbar = el('div', null, 'controls');
-    toolbar.append(modeBadge, resetBtn);
+    const riskLink = el('a', 'Risk limits', 'inline-link');
+    riskLink.href = '#risk';
 
     // --- Grid areas ------------------------------------------------------------
     const grid = el('div', null, 'ws-grid');
     const chart = panel(grid, 'Price chart', {provenance: 'UNAVAILABLE', id: nextId('chart')});
     chart.classList.add('ws-chart');
-    const ticket = panel(grid, 'Order ticket', {provenance: 'PAPER', id: nextId('ticket')});
+    const ticket = panel(grid, 'Order ticket', {id: nextId('ticket')});
     ticket.classList.add('ws-ticket');
     // Watchlist rows carry their own per-instrument Provenance_Labels, so the
     // panel header does not claim a single provenance for the mixed list.
     const watch = panel(grid, 'Watchlist', {id: nextId('watch')});
     watch.classList.add('ws-watchlist');
-    const positions = panel(grid, 'Open positions', {provenance: 'PAPER', id: nextId('positions')});
+    const positions = panel(null, 'Open positions', {id: nextId('positions')});
     positions.classList.add('ws-positions');
-    const orders = panel(grid, 'Orders & intents', {provenance: 'PAPER', id: nextId('orders')});
+    const orders = panel(null, 'Orders & intents', {id: nextId('orders')});
     orders.classList.add('ws-orders');
-    const runnerPanel = panel(grid, 'Autonomous runner', {provenance: 'SYNTHETIC', id: nextId('runner')});
+    const runnerPanel = panel(grid, 'Bot controls', {provenance: 'SYNTHETIC', id: nextId('runner')});
     runnerPanel.classList.add('ws-runner');
     const connectors = panel(null, 'Broker & exchange connectors', {id: nextId('connectors')});
 
-    parent.append(account, toolbar, grid, connectors);
+    orders.classList.add('ws-orders');
+    positions.classList.add('ws-positions');
+    const history = panel(null, 'Paper transactions', {id: nextId('transactions')});
+    const ledger = el('section', null, 'trading-ledger');
+    ledger.setAttribute('aria-label', 'Paper activity');
+    const ledgerControls = el('div', null, 'ledger-tabs');
+    ledgerControls.setAttribute('role', 'group');
+    ledgerControls.setAttribute('aria-label', 'Paper activity views');
+    const ledgerViews = [
+      ['Positions', positions], ['Orders', orders], ['Transactions', history],
+    ].map(([name, section]) => {
+      const control = button(name, () => selectLedger(section), {variant: 'ghost'});
+      control.setAttribute('aria-controls', section.id);
+      ledgerControls.append(control);
+      return [control, section];
+    });
+    function selectLedger(selected) {
+      for (const [control, section] of ledgerViews) {
+        section.hidden = section !== selected;
+        control.setAttribute('aria-pressed', String(section === selected));
+      }
+    }
+    selectLedger(positions);
+    ledger.append(ledgerControls, positions, orders, history);
+    const accountTools = el('details', null, 'technical-details');
+    accountTools.append(el('summary', 'Account tools'), resetBtn, connectors);
+    parent.append(account, grid, ledger, accountTools);
 
     // --- Price chart -----------------------------------------------------------
     // The canvas cannot read CSS variables, so Design_System colour tokens are
@@ -419,7 +410,7 @@
       chartFrame.append(area);
       const LWC = window.LightweightCharts;
       chartHandle = LWC.createChart(area, {
-        autoSize: true, height: 320,
+        autoSize: true,
         layout: {background: {color: chartColors.surface}, textColor: chartColors.muted},
         grid: {vertLines: {color: chartColors.border}, horzLines: {color: chartColors.border}},
         timeScale: {timeVisible: true, borderColor: chartColors.border},
@@ -584,7 +575,13 @@
     const shortNote = el('p', 'Short selling is disabled. SELL reduces or closes an existing long paper position.', 'field-help');
     const prefillNote = el('p', null, 'field-help');
     prefillNote.setAttribute('role', 'status');
-    ticket.body.append(modeSegment, modeList, modeNote, form, stopNote, actions, shortNote, prefillNote, resultLine);
+    const ticketHelp = el('details', null, 'ticket-help');
+    ticketHelp.append(el('summary', 'Order rules'), modeList, shortNote);
+    const ticketLinks = el('div', null, 'ticket-links');
+    ticketLinks.append(ticketHelp, riskLink);
+    ticket.body.append(modeSegment, modeNote, form, stopNote, actions, prefillNote, resultLine, ticketLinks);
+    buyBtn.classList.add('ticket-buy');
+    sellBtn.classList.add('ticket-sell');
 
     // A price typed by the operator no longer carries the prefilled quote's
     // Provenance_Label (Req 7.10), so the prefill note is cleared on edit.
@@ -636,11 +633,7 @@
     renderWatchPauseButton();
     const watchControls = el('div', null, 'control-group');
     watchControls.append(watchPauseBtn);
-    watch.body.append(
-      el('p', 'Allowlisted instruments. Synthetic quotes are deterministic; market quotes are public read-only.',
-        'field-help'),
-      watchControls, watchList, watchStatus,
-    );
+    watch.body.append(watchList, watchControls, watchStatus);
     AQ.panelState(watchList, 'loading');
 
     function markSelectedRow() {
@@ -660,7 +653,7 @@
       const priceCell = el('span', null, 'price');
       const meta = el('span', null, 'watch-meta');
       if (unavailable) {
-        priceCell.append(AQ.icon('alert', {size: 12}), document.createTextNode(' Unavailable'));
+        priceCell.textContent = '—';
         const mapped = AQ.errorMessage(entry && entry.error);
         meta.append(AQ.provenanceBadge('UNAVAILABLE'), document.createTextNode(` ${mapped.message}`));
         row.setAttribute('aria-label', `${symbol}, unavailable`);
@@ -780,10 +773,17 @@
     const runnerHistory = el('div', null, 'ws-runner-history');
     runnerHistory.body = el('div');
     runnerHistory.append(el('h3', 'Runner decision history'), runnerHistory.body);
-    runnerPanel.body.append(runnerFields, runnerControls, runnerStatus, runnerHistory);
+    const decisionPanel = panel(null, 'Decision', {id: nextId('decision-panel')});
+    decisionPanel.body.setAttribute('aria-live', 'polite');
+    watch.after(decisionPanel);
+    decisionPanel.classList.add('ws-decision');
+    const runnerDetails = el('details', null, 'runner-details');
+    const runnerInfo = el('p', null, 'muted');
+    runnerDetails.append(el('summary', 'Bot settings and history'), runnerFields, runnerInfo, runnerHistory);
+    runnerPanel.body.append(runnerControls, runnerStatus, runnerDetails);
 
     // Loading states until the first refresh lands.
-    for (const section of [positions, orders, connectors, runnerHistory]) AQ.panelState(section, 'loading');
+    for (const section of [positions, orders, history, connectors, runnerHistory, decisionPanel]) AQ.panelState(section, 'loading');
     AQ.panelState(runnerStatus, 'loading');
 
     // -------------------------------------------------------------------------
@@ -803,7 +803,11 @@
       if (conn.status === 'fulfilled') drawConnectors(conn.value);
       else AQ.panelState(connectors, 'error', {error: conn.reason, retry: refresh});
       if (runner.status === 'fulfilled' && ai.status === 'fulfilled') drawRunner(runner.value, ai.value);
-      else AQ.panelState(runnerStatus, 'error', {error: runner.reason || ai.reason, retry: refresh});
+      else {
+        const error = runner.reason || ai.reason;
+        AQ.panelState(runnerStatus, 'error', {error, retry: refresh});
+        AQ.panelState(decisionPanel, 'error', {error, retry: refresh});
+      }
       if (runner.status === 'fulfilled') {
         // Keep polling keyed to the runner state even when ai-status failed (Req 9.6).
         state.runner = runner.value;
@@ -822,8 +826,6 @@
       state.summary = summary;
       const mode = String(summary.operating_mode || '');
       const stopped = summary.emergency_stopped === true;
-      modeBadge.textContent = `MODE: ${(mode || '—').toUpperCase()}${stopped ? ' (EMERGENCY STOPPED)' : ''}`;
-      modeBadge.className = stopped ? 'badge badge-danger' : 'badge badge-accent';
       // Reflect the server mode without clobbering an in-progress keyboard
       // selection inside the segmented group.
       if (!modeSegment.contains(document.activeElement)) modeSegment.setValue(mode);
@@ -832,17 +834,18 @@
       buyBtn.disabled = stopped;
       sellBtn.disabled = stopped;
 
-      const labels = closedTradeLabels(summary);
+      const open = Array.isArray(summary.open_positions) ? summary.open_positions : [];
+      const orderRows = Array.isArray(summary.orders) ? summary.orders : [];
+      const unrealized = AQ.portfolio.sumDecimal(open.map(position => position.unrealized_pnl));
       account.replaceChildren(
-        statTile('Equity', money(summary.equity), {provenance: 'PAPER'}),
-        statTile('Cash balance', money(summary.cash_balance), {provenance: 'PAPER'}),
-        statTile('Realized PnL', money(summary.realized_pnl), {provenance: 'PAPER', tone: tone(summary.realized_pnl)}),
-        statTile('Drawdown', pct(summary.drawdown_pct), {provenance: 'PAPER'}),
-        statTile('Win rate', labels.winRate, {provenance: 'PAPER', hint: labels.hint}),
-        statTile('Profit factor', labels.profitFactor, {provenance: 'PAPER'}),
+        statTile('Cash balance', money(summary.cash_balance)),
+        statTile('Equity', money(summary.equity)),
+        statTile('Realized PnL', money(summary.realized_pnl), {tone: tone(summary.realized_pnl)}),
+        statTile('Unrealized PnL', money(unrealized), {tone: tone(unrealized)}),
       );
-      drawPositions(Array.isArray(summary.open_positions) ? summary.open_positions : []);
-      drawOrders(Array.isArray(summary.orders) ? summary.orders : []);
+      drawPositions(open);
+      drawOrders(orderRows);
+      drawTransactions(orderRows);
       if (chartSource.value === 'paper') {
         const series = paperSeries();
         if (JSON.stringify(series.markers) !== JSON.stringify(paperMarkers)) renderChart(series);
@@ -850,13 +853,13 @@
     }
 
     function drawSummaryError(error) {
-      modeBadge.textContent = 'MODE: —';
       const {message} = AQ.errorMessage(error);
       // role="alert" error with the raw code as secondary text and a Retry (Req 4.3, 4.8).
       account.replaceChildren();
       AQ.panelState(account, 'error', {error, message: `Paper account unavailable. ${message}`, retry: refresh});
       AQ.panelState(positions, 'error', {error, retry: refresh});
       AQ.panelState(orders, 'error', {error, retry: refresh});
+      AQ.panelState(history, 'error', {error, retry: refresh});
     }
 
     function drawPositions(rows) {
@@ -890,6 +893,18 @@
             : '—',
         ]), {label: 'Paper orders and intents'});
       fill(orders, wrap);
+    }
+
+    function drawTransactions(rows) {
+      const fills = rows.filter(order => order.status === 'FILLED');
+      if (!fills.length) {
+        AQ.panelState(history, 'empty', {message: 'No simulated fills yet.'});
+        return;
+      }
+      fill(history);
+      table(history.body, ['Time', 'Instrument', 'Side', 'Quantity', 'Fill price', 'Fee'],
+        fills.map(order => [AQ.formatTime(order.created_utc), fmt(order.symbol), sideText(order.side),
+          fmt(order.qty), money(order.price), money(order.fee)]), {label: 'Paper transactions'});
     }
 
     function drawConnectors(data) {
@@ -946,35 +961,34 @@
       decisionNote.textContent = reason;
 
       AQ.panelState(runnerStatus, 'success');
-      const lines = [
-        el('p', `Runner ${runState.toUpperCase() || '—'} · ${fmt(runner.symbol)} · ${fmt(runner.strategy)} · `
-          + `Qty ${fmt(runner.qty)} · Interval ${fmt(runner.interval_seconds)} s · Ticks: ${fmt(runner.ticks_processed)}`),
-      ];
-      if (runner.last_error) lines.push(el('p', `Last error: ${runner.last_error}`, 'message error'));
-      const gateway = `AI gateway: ${ai.connected ? 'Configured · credential ready' : 'Unavailable'}`
-        + `${ai.combo ? ` · ${ai.combo}` : ''}`;
-      lines.push(el('p', gateway, 'muted'));
-      // connected: false -> disconnected state with the reported reason and a link (Req 4.4).
-      const gatewayReason = AQ.gatewayReason(ai);
-      if (gatewayReason) {
-        const note = el('div', null, 'gateway-disconnected');
-        AQ.panelState(note, 'disconnected', {message: `AI gateway not connected. ${gatewayReason}`});
-        lines.push(note);
+      runnerStatus.replaceChildren(el('p', runState ? runState[0].toUpperCase() + runState.slice(1) : 'Unavailable',
+        'runner-state'));
+      runnerInfo.textContent = [fmt(runner.symbol), fmt(runner.strategy), `Qty ${fmt(runner.qty)}`,
+        `Interval ${fmt(runner.interval_seconds)} s`, `Ticks: ${fmt(runner.ticks_processed)}`].join(' · ');
+      if (runner.last_error) runnerStatus.append(el('p', runner.last_error, 'message error'));
+
+      const last = ai.last_ai_step || runner.last_decision;
+      fill(decisionPanel);
+      if (!last) {
+        decisionPanel.body.append(el('p', 'No decision yet.', 'muted'));
+      } else {
+        const execution = last.execution || {};
+        decisionPanel.body.append(
+          el('strong', `${fmt(last.decision)} · ${fmt(last.symbol)}`),
+          el('p', [last.decision_source, last.model].filter(Boolean).join(' · '), 'muted'),
+          el('p', last.reason || execution.reason || 'Reason unavailable.'),
+        );
+        if (Number.isFinite(last.confidence) && last.confidence >= 0 && last.confidence <= 1) {
+          const confidence = new Intl.NumberFormat(undefined, {style: 'percent', maximumFractionDigits: 1});
+          decisionPanel.body.append(el('p', `Confidence: ${confidence.format(last.confidence)}`));
+        }
+        if (execution.status) decisionPanel.body.append(el('p', `Paper outcome: ${fmt(execution.status)}`, 'muted'));
       }
-      const last = runner.last_decision;
-      if (last) {
-        const exec = last.execution ? last.execution.status : 'hold';
-        lines.push(el('p', `Last decision: ${fmt(last.decision)} ${fmt(last.symbol)} @ ${fmt(last.price)} `
-          + `(${fmt(last.source)}) · ${fmt(last.reason)} · Execution: ${fmt(exec)}`));
+      if (!ai.connected) {
+        const link = el('a', 'AI gateway offline', 'inline-link');
+        link.href = '#connections';
+        decisionPanel.body.append(link);
       }
-      const lastAI = ai.last_ai_step;
-      if (lastAI) {
-        const exec = lastAI.execution || {};
-        lines.push(el('p', `Last AI step: ${fmt(lastAI.decision)} ${fmt(lastAI.symbol)} @ ${fmt(lastAI.price)} · `
-          + `${fmt(lastAI.decision_source)} · ${lastAI.model ? `model ${lastAI.model}` : 'no model'} · `
-          + `Paper: ${fmt(exec.status)}${exec.reason ? ` (${exec.reason})` : ''}`));
-      }
-      runnerStatus.replaceChildren(...lines);
     }
 
     // Runner decision history (Req 9.5), newest first as the runner returns it.

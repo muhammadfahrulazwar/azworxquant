@@ -38,12 +38,13 @@ class TradingManageBrowserTests(unittest.TestCase):
             with live(Path(tmp)) as (origin, token):
                 summary = lambda: page.request.get(origin + "/api/trading/summary").json()  # noqa: E731
                 page.goto(f"{origin}/#{token}")
-                page.get_by_role("link", name="Trading Workstation", exact=True).click()
+                page.get_by_role("link", name="Trading", exact=True).click()
                 page.get_by_role("radio", name="Semi-auto", exact=True).click()
-                expect(page.get_by_text("MODE: SEMI-AUTO")).to_be_visible()
+                expect(page.get_by_role("radio", name="Semi-auto", exact=True)).to_have_attribute("aria-checked", "true")
                 page.get_by_role("button", name="BUY", exact=True).click()
 
                 # Orders table columns and a pending intent with Approve (Req 8.3, 8.4).
+                page.get_by_role("button", name="Orders", exact=True).click()
                 orders = page.get_by_role("region", name="Paper orders and intents")
                 for name in ORDER_COLUMNS:
                     expect(orders.get_by_role("columnheader", name=name, exact=True)).to_be_visible()
@@ -51,11 +52,15 @@ class TradingManageBrowserTests(unittest.TestCase):
                 orders.get_by_role("button", name="Approve", exact=True).click()
 
                 # Approval refreshes positions and orders (Req 8.5).
+                expect(orders.get_by_text("FILLED", exact=True).first).to_be_visible()
+                expect(orders.get_by_role("button", name="Approve", exact=True)).to_have_count(0)
+                page.get_by_role("button", name="Transactions", exact=True).click()
+                expect(page.get_by_role("region", name="Paper transactions").get_by_role("cell", name="XAU/USD")
+                       ).to_be_visible()
+                page.get_by_role("button", name="Positions", exact=True).click()
                 positions = page.get_by_role("region", name="Open paper positions")
                 for name in POSITION_COLUMNS:
                     expect(positions.get_by_role("columnheader", name=name, exact=True)).to_be_visible()
-                expect(orders.get_by_text("FILLED", exact=True).first).to_be_visible()
-                expect(orders.get_by_role("button", name="Approve", exact=True)).to_have_count(0)
 
                 # Close confirms in a dialog; Cancel sends nothing (Req 8.2).
                 dialog = page.get_by_role("alertdialog")
@@ -74,6 +79,7 @@ class TradingManageBrowserTests(unittest.TestCase):
                 page.get_by_role("button", name="Start Runner", exact=True).click()
                 poll(lambda: page.request.get(origin + "/api/trading/autonomous/status").json(),
                      lambda status: status["state"] == "running")
+                page.locator("summary", has_text="Account tools").click()
                 reset = page.get_by_role("button", name="Reset paper account…", exact=True)
                 reset.click()
                 balance = dialog.get_by_label("Starting balance", exact=True)
@@ -95,6 +101,7 @@ class TradingManageBrowserTests(unittest.TestCase):
                 expect(page.get_by_text("Paper account reset to", exact=False).first).to_be_visible()
                 poll(summary, lambda s: Decimal(s["cash_balance"]) == Decimal("5000.00"))
                 expect(page.get_by_text("No open positions")).to_be_visible()
+                page.get_by_role("button", name="Orders", exact=True).click()
                 expect(page.get_by_text("No paper orders or intents yet.")).to_be_visible()
             self.assertEqual(errors, [])
 

@@ -52,7 +52,7 @@ class PortfolioBrowserTests(unittest.TestCase):
             errors: list[str] = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(origin + "/#" + token)
-            expect(page.get_by_role("heading", level=1, name="Overview", exact=True)).to_be_visible()
+            expect(page.get_by_role("heading", level=1, name="Trading", exact=True)).to_be_visible()
             headers = {"Origin": origin, "X-AQ-Local": "1", "Content-Type": "application/json"}
 
             def post(path: str, body: dict) -> dict:
@@ -74,8 +74,8 @@ class PortfolioBrowserTests(unittest.TestCase):
                     has=page.get_by_role("heading", name=label, exact=True))
 
             def open_portfolio() -> None:
-                page.get_by_role("link", name="Portfolio & History", exact=True).click()
-                expect(page.get_by_role("heading", level=1, name="Portfolio & History", exact=True)).to_be_visible()
+                page.get_by_role("link", name="Portfolio", exact=True).click()
+                expect(page.get_by_role("heading", level=1, name="Portfolio", exact=True)).to_be_visible()
                 expect(page.locator("#content")).to_have_attribute("aria-busy", "false", timeout=15000)
 
             # --- Fresh workspace: honest empty states and labels (Req 3.6, 13.3).
@@ -107,7 +107,7 @@ class PortfolioBrowserTests(unittest.TestCase):
                                                 "qty": "0.5", "strategy": "S2", "reason": "portfolio sell"})
             self.assertEqual(sell["result"]["status"], "filled", sell)
             page.reload()
-            expect(page.get_by_role("heading", level=1, name="Portfolio & History", exact=True)).to_be_visible()
+            expect(page.get_by_role("heading", level=1, name="Portfolio", exact=True)).to_be_visible()
             metrics = panel("Performance metrics")
             expect(tile(metrics, "Profit factor").locator(".stat-value")).to_have_text("No losing trades",
                                                                                    timeout=15000)
@@ -136,7 +136,7 @@ class PortfolioBrowserTests(unittest.TestCase):
             average = (sum(pnls) / len(pnls)).quantize(Decimal("0.01"), rounding="ROUND_HALF_UP")
 
             page.reload()
-            expect(page.get_by_role("heading", level=1, name="Portfolio & History", exact=True)).to_be_visible()
+            expect(page.get_by_role("heading", level=1, name="Portfolio", exact=True)).to_be_visible()
             expect(page.locator("#content")).to_have_attribute("aria-busy", "false", timeout=15000)
 
             # Balances from the summary (Req 13.1).
@@ -219,6 +219,7 @@ class PortfolioBrowserTests(unittest.TestCase):
             self.assertEqual(len(page.evaluate("() => AQ.portfolio.displayedJournal().rows")), body_rows.count())
 
             # External connectors: only connected:true summaries, labeled by mode (Req 13.8).
+            page.locator("summary", has_text="External accounts").click()
             accounts = panel("External connector accounts")
             external = [c for c in connectors if c["kind"] != "paper"]
             for connector in external:
@@ -245,7 +246,8 @@ class PortfolioBrowserTests(unittest.TestCase):
             page.route("**/api/trading/connectors", lambda route: route.fulfill(
                 status=200, content_type="application/json", body=json.dumps(stub)))
             page.reload()
-            expect(page.get_by_role("heading", level=1, name="Portfolio & History", exact=True)).to_be_visible()
+            expect(page.get_by_role("heading", level=1, name="Portfolio", exact=True)).to_be_visible()
+            page.locator("summary", has_text="External accounts").click()
             accounts = panel("External connector accounts")
             mt5 = accounts.locator('[data-connector="mt5"]')
             expect(mt5).to_be_visible(timeout=15000)
@@ -280,7 +282,7 @@ class PortfolioBrowserTests(unittest.TestCase):
             page.on("console", lambda msg: errors.append(msg.text)
                     if msg.type == "error" and "Content Security Policy" in msg.text else None)
             page.goto(origin + "/#" + token)
-            expect(page.get_by_role("heading", level=1, name="Overview", exact=True)).to_be_visible()
+            expect(page.get_by_role("heading", level=1, name="Trading", exact=True)).to_be_visible()
             headers = {"Origin": origin, "X-AQ-Local": "1", "Content-Type": "application/json"}
 
             def post(path: str, body: dict) -> dict:
@@ -294,7 +296,7 @@ class PortfolioBrowserTests(unittest.TestCase):
             reason = page.locator("#portfolio-journal-export-reason")
 
             # Empty journal: the export is disabled with a stated reason.
-            page.get_by_role("link", name="Portfolio & History", exact=True).click()
+            page.get_by_role("link", name="Portfolio", exact=True).click()
             expect(page.locator("#content")).to_have_attribute("aria-busy", "false", timeout=15000)
             expect(export).to_be_disabled()
             expect(reason).to_have_text("Nothing to export: no journal rows are shown.")
@@ -310,7 +312,7 @@ class PortfolioBrowserTests(unittest.TestCase):
                 post("/api/trading/signal", {"symbol": symbol, "decision": decision, "price": price, "qty": qty,
                                              "strategy": "S2", "reason": why})
             page.reload()
-            expect(page.get_by_role("heading", level=1, name="Portfolio & History", exact=True)).to_be_visible()
+            expect(page.get_by_role("heading", level=1, name="Portfolio", exact=True)).to_be_visible()
             expect(page.locator("#content")).to_have_attribute("aria-busy", "false", timeout=15000)
             body_rows = journal.locator("tbody tr")
             expect(body_rows).to_have_count(3)

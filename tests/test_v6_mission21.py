@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from azworxquant.v6 import orchestrator as research
 from azworxquant.v6.terminal_jobs import Jobs
-from test_v6_mission18 import Client, live, poll
+from test_v6_mission18 import open_context, Client, live, poll
 
 
 class Interrupted(Exception):
@@ -228,7 +228,7 @@ class TerminalTests(unittest.TestCase):
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(origin + "/#" + token)
-            page.get_by_role("link", name="Research Orchestrator", exact=True).click()
+            open_context(page, "Intelligence", "Research Orchestrator")
             launch = page.get_by_role("button", name="Start synthetic session")
             # Reproduce the transient 409 independently of Windows checkpoint timing.
             # The polling request is read-only and the real session must still finish.

@@ -1,4 +1,8 @@
-# Project state — 9 December 2026
+# Project state — 10 December 2026
+
+## V6.2 Professional Terminal — 10 December 2026
+
+The terminal redesign builds on `9256b89` on `codex/application-completion` for draft [PR #10](https://github.com/muhammadfahrulazwar/azworxquant/pull/10). Trading is the default workspace. Intelligence, Portfolio, and Settings group the existing workflows without changing the engine or storage contracts. See the [implementation report](docs/v6/reports/AZWORXQUANT_V6_2_TERMINAL_REPORT.md).
 
 ## V6.1 Application Integration — 10 December 2026
 

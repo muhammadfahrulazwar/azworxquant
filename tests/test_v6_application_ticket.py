@@ -38,7 +38,7 @@ class OrderTicketBrowserTests(unittest.TestCase):
     @staticmethod
     def _open_workstation(page, origin, token):
         page.goto(f"{origin}/#{token}")
-        page.get_by_role("link", name="Trading Workstation", exact=True).click()
+        page.get_by_role("link", name="Trading", exact=True).click()
 
     def test_modes_validation_manual_signal_and_short_note(self):
         _require_browser(self)
@@ -57,8 +57,9 @@ class OrderTicketBrowserTests(unittest.TestCase):
                 qty = page.locator("#aq-ticket-qty")
 
                 # Req 7.1/7.6: the mode starts manual with its one-line behaviour.
-                expect(page.get_by_text("MODE: MANUAL", exact=False)).to_be_visible()
-                expect(ticket.get_by_text("no paper fill", exact=False)).to_be_visible()
+                expect(page.get_by_role("radio", name="Manual", exact=True)).to_have_attribute("aria-checked", "true")
+                expect(ticket.get_by_text("Records a signal for review.", exact=True)).to_be_visible()
+                ticket.locator("summary", has_text="Order rules").click()
                 # Req 7.9: short selling note is visible.
                 expect(ticket.get_by_text("Short selling is disabled.", exact=False)).to_be_visible()
                 # Req 7.1: every mode's one-line behaviour is visible before selection.
@@ -88,7 +89,6 @@ class OrderTicketBrowserTests(unittest.TestCase):
                 # Req 7.1: the segmented control selects the mode with the arrow keys.
                 page.get_by_role("radio", name="Manual", exact=True).focus()
                 page.keyboard.press("ArrowRight")
-                expect(page.get_by_text("MODE: SEMI-AUTO", exact=False)).to_be_visible()
                 expect(page.get_by_role("radio", name="Semi-auto", exact=True)).to_have_attribute(
                     "aria-checked", "true")
 
@@ -125,7 +125,7 @@ class OrderTicketBrowserTests(unittest.TestCase):
                 # ticket refreshes and disables BUY/SELL while leaving HOLD available (Req 7.8).
                 page.get_by_role("button", name="Emergency Stop", exact=True).click()
                 page.get_by_role("button", name="Activate Emergency Stop", exact=True).click()
-                expect(page.get_by_text("MODE: MANUAL (EMERGENCY STOPPED)")).to_be_visible()
+                expect(page.get_by_text("Emergency Stop is active. Clear Emergency Stop before submitting BUY or SELL.")).to_be_visible()
                 expect(buy).to_be_disabled()
                 expect(sell).to_be_disabled()
                 expect(hold).to_be_enabled()

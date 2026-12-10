@@ -67,11 +67,11 @@ class EmergencyStopBrowserTests(unittest.TestCase):
                 login.context.close()
 
                 page.goto(origin + "/#" + token)
-                expect(page.get_by_role("heading", level=1, name="Overview", exact=True)).to_be_visible()
+                expect(page.get_by_role("heading", level=1, name="Trading", exact=True)).to_be_visible()
 
                 # Req 10.1, 10.6: one control in the top bar on every page, danger styled and
                 # separated from the navigation links.
-                for name in ["Overview", "Trading Workstation", "Settings"]:
+                for name in ["Trading", "Intelligence", "Settings"]:
                     page.get_by_role("link", name=name, exact=True).click()
                     expect(page.get_by_role("heading", level=1, name=name, exact=True)).to_be_visible()
                     expect(estop).to_be_visible()
@@ -118,17 +118,17 @@ class EmergencyStopBrowserTests(unittest.TestCase):
                 expect(page.get_by_text("Emergency Stop activated.", exact=False)).to_be_visible()
                 self.assertTrue(summary(origin)["emergency_stopped"])
                 expect(page.locator("#estop-status")).to_have_attribute("role", "status")
-                page.get_by_role("link", name="Trading Workstation", exact=True).click()
-                expect(page.get_by_text("MODE: MANUAL (EMERGENCY STOPPED)")).to_be_visible()
+                page.get_by_role("link", name="Trading", exact=True).click()
+                expect(page.get_by_text("Emergency Stop is active. Clear Emergency Stop before submitting BUY or SELL.")).to_be_visible()
                 expect(banner).to_be_visible()
-                page.get_by_role("link", name="Portfolio & History", exact=True).click()
-                expect(page.get_by_role("heading", level=1, name="Portfolio & History", exact=True)).to_be_visible()
+                page.get_by_role("link", name="Portfolio", exact=True).click()
+                expect(page.get_by_role("heading", level=1, name="Portfolio", exact=True)).to_be_visible()
                 expect(banner).to_be_visible()
 
             # Restart with the same workspace: the persisted latch shows the banner again.
             with live(root) as (origin, token):
                 page.goto(origin + "/#" + token)
-                expect(page.get_by_role("heading", level=1, name="Overview", exact=True)).to_be_visible()
+                expect(page.get_by_role("heading", level=1, name="Trading", exact=True)).to_be_visible()
                 expect(banner).to_be_visible()
                 self.assertTrue(summary(origin)["emergency_stopped"])
 

@@ -79,7 +79,7 @@ class SettingsBrowserTests(unittest.TestCase):
             self.assertEqual(page.evaluate("Object.keys(localStorage)"), ["aq.prefs"])
 
             # The Trading Workstation picks up auto-refresh off and the Jakarta zone, still without reload.
-            page.get_by_role("link", name="Trading Workstation", exact=True).click()
+            page.get_by_role("link", name="Trading", exact=True).click()
             watch_status = page.get_by_role("status").filter(has_text="auto-refresh")
             expect(watch_status).to_contain_text("auto-refresh paused")
             expect(watch_status).to_contain_text("GMT+7")
@@ -95,6 +95,7 @@ class SettingsBrowserTests(unittest.TestCase):
             self.assertEqual(page.evaluate("document.documentElement.dataset.density"), "compact")
 
             # Req 11.6: each limit with its ceiling and the tighten-only statement.
+            page.get_by_role("link", name="Risk management", exact=True).click()
             risk = page.locator("#settings-risk")
             expect(risk).to_contain_text("Limits can only be tightened.")
             drawdown = page.get_by_label("Maximum drawdown (%)")
@@ -140,6 +141,7 @@ class SettingsBrowserTests(unittest.TestCase):
             self.assertEqual(len(risk_posts), 2)
 
             # Req 17.5: diagnostics from /api/v1/health and a link to Security & Admission.
+            page.get_by_role("link", name="Diagnostics", exact=True).click()
             diag = page.locator("#settings-diagnostics")
             expect(diag).to_contain_text("ready")
             expect(diag.get_by_role("region", name="Engine availability")).to_contain_text("stdlib-reference")

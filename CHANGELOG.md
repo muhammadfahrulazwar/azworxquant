@@ -1,5 +1,12 @@
 # Changelog
 
+## V6.2 Professional Terminal (2026-12-10)
+
+- Made Trading the default workspace and consolidated navigation into Trading, Intelligence, Portfolio, and Settings.
+- Rebuilt the Trading layout around the price chart, watchlist, paper balances, order entry, bot controls, and a tabbed activity ledger.
+- Put Council conclusions and recent decisions ahead of research evidence. Added open positions to Portfolio and grouped configuration in Settings.
+- Added responsive layout and interaction checks for the new shell and updated the screenshot capture tool for the four destinations.
+
 ## V6.1 Application Integration (2026-12-10)
 
 - Integrated the Kiro workstation with the existing Intelligence and paper Trading components on the PR #9 baseline.

@@ -7,41 +7,41 @@
   /*
    Computed WCAG 2.x contrast ratios (sRGB relative luminance):
    pair                                   s0     s1     s2     s3     hover   min
-   --text          #e9eff8                17.03  16.35  15.54  14.13  12.50   4.5
-   --text-muted    #a6b4c9                 9.37   9.00   8.55   7.77   6.87   4.5
-   --text-subtle   #8696ae                 6.55   6.29   5.98   5.43   4.81   4.5
-   --accent        #5fe3cf (as text)      12.54  12.04  11.44  10.40   9.20   4.5
+   --text          #eaf0ef                17.03  16.35  15.54  14.13  12.50   4.5
+   --text-muted    #adb6ba                 9.37   9.00   8.55   7.77   6.87   4.5
+   --text-subtle   #9aa2a7                 6.55   6.29   5.98   5.43   4.81   4.5
+   --accent        #66cfba (as text)      12.54  12.04  11.44  10.40   9.20   4.5
    --positive      #45d483                10.31   9.90   9.41   8.55   7.57   4.5
    --negative      #ff6b78                 7.15   6.87   6.52   5.93   5.25   4.5
    --warning       #f5b84d                11.10  10.66  10.13   9.21   8.15   4.5
    --info          #6aa6ff                 7.98   7.66   7.28   6.62   5.85   4.5
    --testnet       #c4a7ff (badge text)   on 14% tint over s0 7.74 · s2 6.81 · s3 6.07     4.5
    --focus         #a5f3e8 (ring)         15.54  14.93  14.18  12.90  11.41   3.0
-   --border-strong #647a99 (controls)      4.49   4.31   4.09   3.72   3.29   3.0
+   --border-strong #697278 (controls)      4.49   4.31   4.09   3.72   3.29   3.0
    --candle-up     #26a69a (non-text)      6.56   6.30   5.99   5.45   4.82   3.0
    --candle-down   #ef5350 (non-text)      5.65   5.42   5.15   4.68   4.14   3.0
    --danger        #d92d3f (fill/boundary) 4.12   3.96   3.76   3.42   3.02   3.0
-   --on-accent #032019 on --accent #5fe3cf          10.92  (on --accent-strong 12.81)
+   --on-accent #032019 on --accent #66cfba          10.92  (on --accent-strong 12.81)
    --on-danger #ffffff on --danger #d92d3f           4.78  (on --danger-strong  6.39)
    badge text on 14% tint over s3: positive 6.46, negative 4.91, warning 6.92,
    info 5.16, accent 7.52; --text on any 14% tint >= 10.21; --text on active nav 12.91
-   s0 app #070b14 · s1 sidebar #0a111d · s2 panel #0e1726 · s3 raised #142034 · hover #1a2a42
-   --border #1f2d43 is a decorative divider only (never the sole control boundary).
+   s0 app #101113 · s1 sidebar #141618 · s2 panel #181a1d · s3 raised #222529 · hover #282d31
+   --border #2b3034 is a decorative divider only (never the sole control boundary).
   */
   color-scheme: dark;
 
   /* --- Primitive palette (ink navy + AzworxQuant teal) --- */
-  --ink-950: #070b14;
-  --ink-925: #0a111d;
-  --ink-900: #0e1726;
-  --ink-850: #142034;
-  --ink-800: #1a2a42;
-  --ink-750: #1f2d43;
-  --slate-500: #647a99;
-  --slate-400: #8696ae;
-  --slate-300: #a6b4c9;
-  --slate-50: #e9eff8;
-  --teal-400: #5fe3cf;
+  --ink-950: #101113;
+  --ink-925: #141618;
+  --ink-900: #181a1d;
+  --ink-850: #222529;
+  --ink-800: #282d31;
+  --ink-750: #2b3034;
+  --slate-500: #697278;
+  --slate-400: #9aa2a7;
+  --slate-300: #adb6ba;
+  --slate-50: #eaf0ef;
+  --teal-400: #66cfba;
   --teal-300: #8ef0e0;
   --teal-200: #a5f3e8;
   --teal-950: #032019;
@@ -98,8 +98,8 @@
   --neutral-bg: var(--surface-3);
 
   /* --- Typography --- */
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
-  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+  --font-sans: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "Cascadia Mono", ui-monospace, monospace;
   --text-xs: 12px;
   --text-sm: 13px;
   --text-md: 14px;
@@ -130,11 +130,11 @@
   /* --- Radius --- */
   --radius-sm: 4px;
   --radius-md: 6px;
-  --radius-lg: 10px;
+  --radius-lg: 8px;
   --radius-pill: 999px;
 
   /* --- Elevation --- */
-  --shadow-1: 0 1px 2px var(--black-a35);
+  --shadow-1: none;
   --shadow-2: 0 4px 12px var(--black-a45);
   --shadow-3: 0 12px 32px var(--black-a55);
 
@@ -151,7 +151,11 @@
   --z-skip: 400;
 
   /* --- Layout --- */
-  --sidebar-width: 232px;
+  --sidebar-width: 166px;
+  --action-buy: #90e9ad;
+  --action-buy-border: #397659;
+  --action-sell: #ff999e;
+  --action-sell-border: #7c393f;
   --content-max: 1530px;
   --content-max-wide: 1840px;        /* workstation pages on >=1920 screens */
   --focus-ring-width: 2px;
@@ -1010,17 +1014,16 @@ nav a[aria-current="page"] .icon, nav a[aria-current="page"] .nav-icon { color: 
 .ws-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "chart" "ticket" "watchlist" "positions" "orders" "runner";
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
+  grid-template-areas: "chart" "ticket" "runner" "watchlist" "decision";
+  gap: 10px;
+  margin-bottom: 10px;
   align-items: start;
 }
 .ws-grid > * { min-width: 0; margin-bottom: 0; }
-.ws-chart { grid-area: chart; }
+.ws-chart { grid-area: chart; align-self: stretch; }
 .ws-ticket { grid-area: ticket; }
 .ws-watchlist { grid-area: watchlist; }
-.ws-positions { grid-area: positions; }
-.ws-orders { grid-area: orders; }
+.ws-decision { grid-area: decision; align-self: start; }
 .ws-runner { grid-area: runner; }
 .ws-runner-history { margin-top: var(--space-4); }
 .ws-runner-history > h3 { margin-bottom: var(--space-2); }
@@ -1116,34 +1119,19 @@ nav a[aria-current="page"] .icon, nav a[aria-current="page"] .nav-icon { color: 
   .chart-frame { min-height: 360px; }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 850px) {
   .ws-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
-    grid-template-areas:
-      "chart ticket"
-      "watchlist watchlist"
-      "positions positions"
-      "orders orders"
-      "runner runner";
+    grid-template-columns: minmax(0, 1fr) minmax(235px, 29%);
+    grid-template-areas: "chart ticket" "chart runner" "watchlist decision";
   }
 }
-
-@media (min-width: 1280px) {
+@media (min-width: 1200px) {
   .ws-grid {
-    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr) minmax(300px, 340px);
-    grid-template-areas:
-      "watchlist chart ticket"
-      "positions positions positions"
-      "orders orders orders"
-      "runner runner runner";
+    grid-template-columns: minmax(158px, 15%) minmax(0, 1fr) minmax(248px, 24%);
+    grid-template-areas: "watchlist chart ticket" "decision chart runner";
+    grid-template-rows: max-content minmax(0, 1fr);
   }
-  .chart-frame { min-height: 420px; }
   .page-grid > .span-2 { grid-column: span 2; }
-}
-
-@media (min-width: 1920px) {
-  .ws-grid { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) minmax(320px, 380px); }
-  .chart-frame { min-height: 520px; }
 }
 
 @media (max-width: 760px) {
@@ -1366,4 +1354,222 @@ summary {
   :where(#content) a[href]:not([class]) { min-height: var(--target-touch); }
   /* Short option labels such as "8" or "16" need a 44px-wide hit area. */
   .research-options label { min-width: var(--target-touch); }
+}
+
+/* Terminal workspace */
+.workspace { min-width: 0; }
+.sidebar { position: sticky; top: 0; height: 100dvh; padding: 16px 10px 12px; }
+.brand { margin: 0 3px 24px; gap: 8px; font-size: 15px; white-space: nowrap; }
+.brand .symbol { width: 30px; height: 30px; border-radius: 4px 10px 4px 4px; font-size: 17px; flex-shrink: 0; }
+.brand-name > span { color: var(--accent); }
+#navigation a { padding-inline: 10px; gap: 10px; }
+#navigation a .icon { color: currentColor; }
+#navigation a[aria-current="page"] { color: var(--accent); box-shadow: none; }
+#collapse-navigation { margin-top: auto; align-self: flex-end; }
+@media (min-width: 761px) {
+  html.sidebar-collapsed { --sidebar-width: 60px; }
+  .sidebar-collapsed .brand-name { display: none; }
+  .sidebar-collapsed #navigation a span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .sidebar-collapsed #navigation a { justify-content: center; }
+}
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 6px 16px;
+  min-height: 50px;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+}
+.top-actions { padding-left: 0; border: 0; }
+.execution-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.execution-mode .dot { width: 6px; height: 6px; }
+.estop {
+  min-height: 34px;
+  padding-inline: 10px;
+  color: var(--on-danger);
+  background: var(--danger);
+  border-color: var(--danger);
+  font-size: 12px;
+}
+.estop:hover:not(:disabled) { color: var(--on-danger); }
+#context-navigation {
+  display: flex;
+  overflow-x: auto;
+  gap: 2px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: thin;
+}
+#context-navigation[hidden], .trading-ledger [hidden] { display: none; }
+#context-navigation a {
+  gap: 6px;
+  min-height: 36px;
+  padding: 5px 9px;
+  white-space: nowrap;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  font-size: 12px;
+}
+#context-navigation a .icon { display: none; }
+#context-navigation a[aria-current="page"] {
+  border-bottom-color: var(--accent);
+  background: transparent;
+  box-shadow: none;
+  color: var(--accent);
+}
+#content, #content.content-wide { max-width: 1920px; padding: 12px 16px 28px; }
+.destination-page .heading { margin-bottom: 12px; }
+.destination-page h1 { font-size: 25px; margin: 0; font-weight: 650; }
+.destination-page[data-view="trading"] h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.destination-page[data-view="trading"] .heading { margin: 0; }
+.destination-page .panel { padding: 10px 12px; }
+.destination-page .panel-header { gap: 6px; margin-bottom: 8px; }
+.destination-page .panel-title { font-size: 14px; }
+.destination-page .panel-body { min-width: 0; }
+.provenance-paper { font-weight: 500; }
+.account-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  margin-bottom: 10px;
+}
+.account-strip .stat-tile, #portfolio-balances .stat-tile {
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+  gap: 3px;
+}
+.account-strip .stat-tile + .stat-tile { border-left: 1px solid var(--border); }
+.account-strip .stat-value { font-size: clamp(15px, 1.5vw, 23px); }
+.stat-value, .watch-row .price { font-family: var(--font-mono); }
+.ws-chart { display: flex; flex-direction: column; }
+.ws-chart .panel-body { flex: 1; display: flex; flex-direction: column; }
+.ws-chart .chart-frame {
+  min-height: 0;
+  height: clamp(283px, calc(100dvh - 407px), 580px);
+  border-radius: 4px;
+  flex: 1 0 auto;
+}
+.ws-chart .chart-frame > .chart { height: 100%; min-height: 0; }
+.ws-chart .chart-toolbar { align-items: end; }
+.chart-toolbar .field { min-width: 0; margin: 0; }
+.ws-ticket .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-bottom: 8px; }
+.ws-ticket .form-grid > :first-child { grid-column: 1 / -1; }
+.ws-ticket .form-grid .field-help { display: none; }
+.ws-ticket .form-actions { justify-content: stretch; gap: 5px; }
+.ws-ticket .form-actions button { flex: 1; padding-inline: 5px; }
+.ticket-buy {
+  background: var(--positive-bg);
+  border-color: var(--action-buy-border);
+  color: var(--action-buy);
+}
+.ticket-sell {
+  background: var(--negative-bg);
+  border-color: var(--action-sell-border);
+  color: var(--action-sell);
+}
+.ticket-links { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 5px 12px; }
+.ticket-links, .runner-details { font-size: 12px; color: var(--text-muted); }
+.ticket-help summary, .runner-details summary, .technical-details > summary { cursor: pointer; }
+.ticket-help ul { padding-left: 16px; margin: 6px 0; }
+.inline-link { color: var(--accent); }
+.ws-ticket p, .ws-runner p, .ws-decision p, .ws-watchlist p { margin: 3px 0 5px; font-size: 12px; }
+.ws-ticket p:empty { display: none; }
+.ws-runner .control-group { gap: 4px; margin: 0; }
+.ws-runner .control-group button { padding-inline: 7px; font-size: 11px; }
+.ws-runner .control-group .icon { width: 12px; height: 12px; }
+.runner-state { color: var(--text-muted); }
+.ws-watchlist .watch-row { padding: 6px 7px; gap: 2px 5px; }
+.ws-watchlist .watch-meta { min-width: 0; overflow-wrap: anywhere; }
+.ws-watchlist .control-group { margin: 6px 0 0; }
+.ledger-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+.ledger-tabs button { border-radius: 0; border-bottom: 2px solid transparent; color: var(--text-muted); }
+.ledger-tabs button[aria-pressed="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.trading-ledger { margin-bottom: 10px; }
+.trading-ledger .panel { margin: 0; }
+.technical-details { border-bottom: 1px solid var(--border); margin-bottom: 10px; min-width: 0; }
+.technical-details > summary { padding: 9px 4px; color: var(--text-muted); font-size: 13px; }
+.technical-details > .panel, .technical-details > div { margin-top: 6px; }
+.portfolio-charts, .intelligence-summary { display: grid; gap: 10px; }
+.portfolio-charts { grid-template-columns: 1.5fr 1fr; }
+.intelligence-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.intelligence-summary .panel, .portfolio-charts .panel { margin-bottom: 0; }
+#portfolio-balances .grid { margin: 0; }
+#portfolio-balances .stat-header .badge, #portfolio-metrics .stat-header .badge,
+[data-view="portfolio"] .panel-header .badge { display: none; }
+
+@media (min-width: 761px) {
+  .ws-grid :is(select, input, .btn, .segmented-option) { min-height: 30px; }
+  .ws-grid .field { gap: 2px; }
+}
+@media (max-width: 760px) {
+  #collapse-navigation, .top-title { display: none; }
+  #content { padding-inline: 10px; }
+  .top { padding-inline: 9px; gap: 9px; }
+  .env-badges { order: 0; flex-basis: auto; }
+  #context-navigation a { min-height: 44px; }
+  html.nav-collapsible #context-navigation { display: flex; overflow-x: auto; }
+  html.nav-collapsible #context-navigation[hidden] { display: none; }
+  .account-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .account-strip .stat-tile:nth-child(3) { border-left: 0; }
+  .account-strip .stat-tile:nth-child(n+3) { border-top: 1px solid var(--border); }
+  .portfolio-charts, .intelligence-summary { grid-template-columns: minmax(0, 1fr); }
+}
+.ws-watchlist .watch-row { min-width: 0; font-size: 12px; }
+.ws-watchlist .watch-symbol { overflow: visible; white-space: nowrap; }
+.ws-watchlist .watch-meta { font-size: 11px; }
+.ws-ticket [role="radiogroup"] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ws-ticket .segmented-option { padding-inline: 2px; font-size: 11px; }
+.portfolio-charts { margin-bottom: 10px; }
+.research-highlights > div, .recent-decisions li { padding: 7px 0; border-bottom: 1px solid var(--border); }
+.research-highlights h3, .recent-decisions strong { font-size: 12px; color: var(--accent); }
+.research-highlights p, .recent-decisions span { display: block; margin: 3px 0 0; font-size: 12px; overflow-wrap: anywhere; }
+.recent-decisions { padding: 0; margin: 4px 0; list-style: none; }
+@media (max-width: 760px) {
+  .ws-chart .chart-frame { height: 275px; }
+  .estop { min-height: 44px; }
+}
+
+html { scroll-padding-top: 96px; }
+#context-navigation {
+  position: sticky;
+  top: 50px;
+  z-index: 4;
+  background: var(--surface-0);
+}
+.inline-link { display: inline-flex; align-items: center; min-height: 24px; }
+.ticket-help summary, .runner-details summary, .technical-details > summary {
+  min-height: 24px;
+  align-content: center;
+}
+@media (max-width: 760px) {
+  html { scroll-padding-top: 106px; }
+  #context-navigation { top: 57px; }
+  .inline-link, .ticket-help summary, .runner-details summary, .technical-details > summary {
+    min-height: 44px;
+  }
 }

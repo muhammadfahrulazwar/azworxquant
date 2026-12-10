@@ -41,8 +41,9 @@ class RunnerControlsBrowserTests(unittest.TestCase):
             with live(Path(tmp)) as (origin, token):
                 runner_status = lambda: page.request.get(origin + "/api/trading/autonomous/status").json()  # noqa: E731
                 page.goto(f"{origin}/#{token}")
-                page.get_by_role("link", name="Trading Workstation", exact=True).click()
-                panel = page.get_by_role("region", name="Autonomous runner", exact=True)
+                page.get_by_role("link", name="Trading", exact=True).click()
+                panel = page.get_by_role("region", name="Bot controls", exact=True)
+                panel.locator("summary", has_text="Bot settings and history").click()
                 buttons = {name: panel.get_by_role("button", name=name, exact=True) for name in CONTROLS}
 
                 def expect_enabled(*enabled):
@@ -55,7 +56,7 @@ class RunnerControlsBrowserTests(unittest.TestCase):
                                          exact=True)).to_be_visible()
 
                 # Status line and stopped-state controls (Req 9.1, 9.3).
-                expect(panel.get_by_text("Runner STOPPED", exact=False)).to_be_visible()
+                expect(panel.get_by_text("Stopped", exact=True)).to_be_visible()
                 expect(panel.get_by_text("Interval 2", exact=False)).to_be_visible()
                 expect_enabled("Start Runner", "Deterministic Step")
                 expect(panel.get_by_text("No runner decisions yet.", exact=True)).to_be_visible()
@@ -86,7 +87,7 @@ class RunnerControlsBrowserTests(unittest.TestCase):
                 decision.select_option("deterministic")
                 buttons["Start Runner"].click()
                 poll(runner_status, lambda s: s["state"] == "running")
-                expect(panel.get_by_text("Runner RUNNING", exact=False)).to_be_visible()
+                expect(panel.get_by_text("Running", exact=True)).to_be_visible()
                 expect_enabled("Pause", "Stop Runner")
 
                 # Polling refreshes history without interaction, never faster than 2 s (Req 9.6).
@@ -112,7 +113,7 @@ class RunnerControlsBrowserTests(unittest.TestCase):
 
                 buttons["Stop Runner"].click()
                 poll(runner_status, lambda s: s["state"] == "stopped")
-                expect(panel.get_by_text("Runner STOPPED", exact=False)).to_be_visible()
+                expect(panel.get_by_text("Stopped", exact=True)).to_be_visible()
                 expect_enabled("Start Runner", "Deterministic Step")
             self.assertEqual(errors, [])
 
