@@ -20,6 +20,8 @@ from unittest.mock import patch
 import urllib.error
 import urllib.request
 
+from terminal_launch_support import wait_for_launch
+
 from azworxquant.v6.admission import require_research_source
 from azworxquant.v6.runtime import DEFAULT_FIXTURE
 from azworxquant.v6.terminal_jobs import WALL_LIMIT, Jobs, controlled_root, open_readonly, safe_file
@@ -63,9 +65,8 @@ def live(root, extra=()):
         "--port", str(port), "--no-browser", "--provider-config", str(config), *map(str, extra),
     ], cwd=REPO, env=env, stdout=handle, stderr=subprocess.STDOUT) as process:
         try:
-            token = poll(lambda: re.search(r"http://127\.0\.0\.1:\d+/#([A-Za-z0-9_-]+)",
-                                           log.read_text(encoding="utf-8", errors="replace")), bool)
-            yield f"http://127.0.0.1:{port}", token[1]
+            token = wait_for_launch(process, log, port)
+            yield f"http://127.0.0.1:{port}", token
         finally:
             process.terminate()
             try:
