@@ -2,6 +2,8 @@
 
 ## V6.3 Engineering Hardening (partial, 2026-12-10)
 
+- C06: D07 approved, pure projection / strict operational validation, authenticated read-only recovery, explicit repair, persistent latch and startup ownership. Original P10 unchanged. 79b0be8 completed 17/17; dd42f37 17/17 PASS, 0 FAIL, 0 pending. No gate widening.
+
 - Explicit fail-closed manifest and engine identity checks (1.3, V62-04).
 - Redacted URL validation and process-local atomic settings updates (V62-05, CR-04).
 - Package-owned analytical evidence reader with compatible CLI import (2.1).

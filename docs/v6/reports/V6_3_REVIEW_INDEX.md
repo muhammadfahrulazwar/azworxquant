@@ -10,7 +10,10 @@ Laporan baru (snapshot; bukan acceptance):
 - [Continuation 02](AZWORXQUANT_V6_3_CONTINUATION_02_REPORT.md)
 - [Continuation 03](AZWORXQUANT_V6_3_CONTINUATION_03_REPORT.md)
 - [Continuation 05 — regression recovery / C04 completed results](AZWORXQUANT_V6_3_CONTINUATION_05_REPORT.md)
-- [D07 settings contract — pending approval](AZWORXQUANT_V6_3_D07_SETTINGS_CONTRACT.md)
+- [D07 settings contract — C05 historical proposal](AZWORXQUANT_V6_3_D07_SETTINGS_CONTRACT.md)
+
+- [Continuation 06](AZWORXQUANT_V6_3_CONTINUATION_06_REPORT.md)
+- [D07 approved decision](AZWORXQUANT_V6_3_D07_APPROVED_DECISION.md)
 
 Dokumen aktif/kontrak: [AGENTS](../../../AGENTS.md), [Project state](../../../PROJECT_STATE.md), [V6 architecture](../ARCHITECTURE_V6.1.md), [Mission 27 runbook](../MISSION_27_RUNBOOK.md), [Strategy lab ADR](../ADR-0005-bounded-strategy-research.md), [Foundation CI](../../../.github/workflows/ci.yml).
 

@@ -43,3 +43,7 @@ Lihat [Continuation 03](AZWORXQUANT_V6_3_CONTINUATION_03_REPORT.md) untuk konfir
 ## Continuation 05 — recovery and regression matrix
 
 [Continuation 05](AZWORXQUANT_V6_3_CONTINUATION_05_REPORT.md) records actual completed C04 runs (17/17, 12/17, 12/17, 9/17, 8/17), restored Intelligence 4/4 on f330725 and c444d58, deterministic P10 regression, Candidate log unavailable and later success, Windows lifecycle findings, Chromium dependency setup failure. Current browser matrix remains open. Historical snapshots retained. [D07](AZWORXQUANT_V6_3_D07_SETTINGS_CONTRACT.md) is pending, not a test waiver.
+
+## Continuation 06 — approved D07
+
+Option A approved before implementation; D01–D06 unchanged. [Approved decision](AZWORXQUANT_V6_3_D07_APPROVED_DECISION.md), [C06 report](AZWORXQUANT_V6_3_CONTINUATION_06_REPORT.md). P10/11.5 unchanged, P10 4/4 profiles passed on 79134b7; 79b0be8 completed 17/17; dd42f37 17/17 PASS, 0 FAIL, 0 pending. Startup read-only recovery and explicit repair implemented, continuous external-edit quarantine not verified. PARTIAL / BLOCKED — NOT ACCEPTED.

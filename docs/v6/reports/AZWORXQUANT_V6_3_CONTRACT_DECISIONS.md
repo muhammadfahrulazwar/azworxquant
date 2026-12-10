@@ -24,3 +24,7 @@ Keputusan owner yang tetap ditahan: D01 accounting, exposure, jurnal dan penyatu
 
 12. 92ad1c2 changed startup read behavior incompatibly with original Requirement 11.5 / Property 10. Strict writer remains valid; do not silently replace original fallback or weaken security. [D07 settings contract](AZWORXQUANT_V6_3_D07_SETTINGS_CONTRACT.md): options A (separate risk projection and strict trusted operation, recommended explicit read-only recovery) and B (versioned strict startup), pending owner approval. No runtime change or P10 changes in C05.
 13. 7ca3c80 releases Jobs lock after initialization/finalization fault; fail-fast ownership unchanged. af1ef1f only extracts no-input gate status. f330725 restores both import modes and c444d58 collects bounded sanitized browser diagnostic labels with unchanged timeouts. No authorization/strategy/accounting changes.
+
+## Continuation 06 — approved D07
+
+Option A approved before implementation; D01–D06 unchanged. [Approved decision](AZWORXQUANT_V6_3_D07_APPROVED_DECISION.md), [C06 report](AZWORXQUANT_V6_3_CONTINUATION_06_REPORT.md). P10/11.5 unchanged, P10 4/4 profiles passed on 79134b7; 79b0be8 completed 17/17; dd42f37 17/17 PASS, 0 FAIL, 0 pending. Startup read-only recovery and explicit repair implemented, continuous external-edit quarantine not verified. PARTIAL / BLOCKED — NOT ACCEPTED.
