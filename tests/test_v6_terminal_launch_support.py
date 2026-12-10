@@ -4,7 +4,10 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-import terminal_launch_support as support
+if __package__:
+    from . import terminal_launch_support as support
+else:
+    import terminal_launch_support as support
 
 
 class LaunchSupportTests(unittest.TestCase):

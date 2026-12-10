@@ -20,7 +20,10 @@ from unittest.mock import patch
 import urllib.error
 import urllib.request
 
-from terminal_launch_support import wait_for_launch
+if __package__:
+    from .terminal_launch_support import wait_for_launch
+else:
+    from terminal_launch_support import wait_for_launch
 
 from azworxquant.v6.admission import require_research_source
 from azworxquant.v6.runtime import DEFAULT_FIXTURE
