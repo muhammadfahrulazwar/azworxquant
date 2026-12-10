@@ -122,6 +122,8 @@ def _run_reference_slice(
     has_nautilus = importlib.util.find_spec("nautilus_trader") is not None
     if engine_mode == "nautilus" and not has_nautilus:
         raise RuntimeError("nautilus_trader is not installed; cannot satisfy explicit --engine nautilus")
+    if engine_mode == "nautilus" and strategy not in {"S0", "S1"}:
+        raise ValueError("unsupported strategy for explicit nautilus engine")
     if engine_mode != "stdlib-reference" and has_nautilus and strategy in {"S0", "S1"}:
         from azworxquant.v6.backtest import _run as nautilus_run
 
