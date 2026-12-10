@@ -1,5 +1,12 @@
 # Changelog
 
+## V6.3 Engineering Hardening (partial, 2026-12-10)
+
+- Explicit fail-closed manifest and engine identity checks (1.3, V62-04).
+- Redacted URL validation and process-local atomic settings updates (V62-05, CR-04).
+- Package-owned analytical evidence reader with compatible CLI import (2.1).
+- Added focused regression tests and an independent-review report index. Final acceptance pending; no merge or deployment.
+
 ## V6.2 Professional Terminal (2026-12-10)
 
 - Added instrument search and a persistent browser watchlist for active Binance USDT spot and authorized MT5 demo catalogs, with source-specific closed candles.

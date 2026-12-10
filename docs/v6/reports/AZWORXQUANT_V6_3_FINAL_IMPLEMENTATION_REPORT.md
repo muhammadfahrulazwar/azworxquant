@@ -1,0 +1,21 @@
+# V6.3 — Laporan implementasi lanjutan
+
+**Verdict: PARTIAL / BLOCKED — NOT ACCEPTED.** Implementation gate dan final acceptance terpisah. Branch `codex/v6.3-engineering-hardening`; base `ce1e6133a59784f3b29db4c32fda85311e641840`. Head implementasi `2f3d173338b27e4d5b4fdcd162da879bae267c47`; laporan dipisahkan dalam commit dokumentasi (SHA laporan tidak dapat direferensikan sendiri). Tidak ada merge/deploy.
+
+## Commit kode
+
+- `7b51f2e9ceb07898aa1723f0e515635cc82439ef` — manifest fail-closed (1.3, sesi sebelumnya).
+- `823bab5fd2ccaf520e3e35ea2fae53702bf90704` — URL credential reflection dan syntax (V62-05/CR-04).
+- `146035109d7ef4829dae5efb12d2335477d09436` — atomic settings/RMW (V62-05).
+- `e6b49805621d955d484a0770bfffef3213dffc95` — package-owned analytical evidence reader (2.1).
+- `2f3d173338b27e4d5b4fdcd162da879bae267c47` — reject unsupported explicit engine (V62-04).
+
+[Compare base...head](https://github.com/muhammadfahrulazwar/azworxquant/compare/ce1e6133a59784f3b29db4c32fda85311e641840...2f3d173338b27e4d5b4fdcd162da879bae267c47): 5 ahead, 0 behind, 14 file kode/tes/tools berubah; tidak ada fixture/lock/admission/historical evidence path berubah. Verifikasi digest keseluruhan belum dijalankan. Tidak ada perubahan strategi, real money, akses provider, gate atau dependency baru. Paper-only/offline-by-default tetap batas misi; audit guardrail lengkap masih pending.
+
+## Status fase
+
+0 PARTIAL — base/ref dan CI diperiksa, full local checkout tidak tersedia; 1 PARTIAL — dua perbaikan integritas, kontrak accounting dan stop lifecycle terbuka; 2 PARTIAL — settings/URL, SQLite/observability/type checks terbuka; 3 UNVERIFIED — tidak ada perubahan seleksi atau benchmark kapasitas baru; 4 PARTIAL — satu tools import dihapus, clean wheel belum lulus; 5 PARTIAL — ekstraksi kecil, refaktor luas ditunda; 6 PARTIAL — tes dan dokumentasi baru, profil/digest lengkap belum; 7 PARTIAL — CI antar-SHA diperiksa, final acceptance dan review independen belum.
+
+## Handoff reviewer
+
+Baca baseline, register seluruh 29 ID, keputusan kontrak dan verification report melalui indeks. Periksa diff setiap commit dan log CI terkait; prioritaskan final mandatory CI, race stop/jurnal virtual, ownership lintas proses, verifikasi historis, URL legacy dan packaging. Tinjau failure Windows Mission 22 secara deterministik, bukan mengubah expected value. Jangan menyamakan full CI suatu commit sebelumnya dengan penerimaan final. Tidak mengajukan draft PR baru tanpa target yang disetujui. Keputusan D01–D06 masih berlaku. Review ChatGPT dan Gemini belum dilaksanakan oleh reviewer independen.

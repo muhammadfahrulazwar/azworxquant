@@ -1,5 +1,9 @@
 # V6.1 Research Preview — documentation
 
+## Active V6.3 engineering review
+
+See the [V6.3 review index](reports/V6_3_REVIEW_INDEX.md) for the partial branch, implementation commits, finding register, CI evidence and unresolved decisions. It does not supersede the historical admission restrictions or indicate final acceptance.
+
 The integrated V6.1 platform is described in the [root README](../../README.md) and [current project state](../../PROJECT_STATE.md). The current full verification procedure is [Mission 27](MISSION_27_RUNBOOK.md); [Mission 22B](MISSION_22B_RUNBOOK.md) describes the external gateway. Real-provider acceptance and historical admission remain open/blocked respectively. The kickoff material below is historical, not the current application readiness status.
 
 ## Historical kickoff (candidate, not approved)

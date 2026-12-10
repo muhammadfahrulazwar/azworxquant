@@ -1,5 +1,9 @@
 # Project state — 10 December 2026
 
+## V6.3 Engineering Hardening (partial) — 10 December 2026
+
+Branch `codex/v6.3-engineering-hardening`, code head `2f3d173338b27e4d5b4fdcd162da879bae267c47`. **PARTIAL / BLOCKED — not accepted.** Manifest identity, explicit engine rejection, settings persistence/URL validation, and a package-owned evidence reader were hardened. No strategy/accounting contract or admission gate changed. The [V6.3 review index](docs/v6/reports/V6_3_REVIEW_INDEX.md) links the 29-finding register, CI evidence and open acceptance gates. Earlier V6.2/V6.1 entries below are historical snapshots.
+
 ## V6.2 Professional Terminal — 10 December 2026
 
 The terminal redesign builds on `9256b89` on `codex/application-completion` for draft [PR #10](https://github.com/muhammadfahrulazwar/azworxquant/pull/10). Trading is the default workspace. Intelligence, Portfolio, and Settings group the existing workflows without changing the engine or storage contracts. See the [implementation report](docs/v6/reports/AZWORXQUANT_V6_2_TERMINAL_REPORT.md).
