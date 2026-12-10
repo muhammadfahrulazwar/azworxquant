@@ -1,11 +1,9 @@
 """Supervisor-owned policy checks and durable reservations for Council calls."""
 
-from contextlib import closing
 from hashlib import sha256
 from decimal import Decimal
 import json
 import os
-import sqlite3
 from time import monotonic, perf_counter
 from types import SimpleNamespace
 from urllib.parse import urlsplit
@@ -14,6 +12,7 @@ from azworxquant.v6.ai_gateway import (
     AttemptError, LOOPBACK_HOSTS, OpenAICompatibleAdapter, http_transport, integer, strict_json,
     reasoning_tokens, reconcile_usage, reported_chat_cost, token_capacity,
 )
+from azworxquant.v6.job_database import job_connection
 from azworxquant.v6.research_intelligence import external_profile_binding
 
 
@@ -195,7 +194,7 @@ class TerminalBroker:
         return raw
 
     def reserve(self, database, job_id, fingerprint, profile, cfg, tokens, cost, subscription, *, estimated, model):
-        with closing(sqlite3.connect(database, timeout=3)) as db, db:
+        with job_connection(database) as db:
             db.execute("PRAGMA synchronous=FULL")
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS broker_reservations(
@@ -237,7 +236,7 @@ class TerminalBroker:
 
     @staticmethod
     def settle(database, job_id, fingerprint, accounting, returned_model, latency):
-        with closing(sqlite3.connect(database, timeout=3)) as db, db:
+        with job_connection(database) as db:
             db.execute("PRAGMA synchronous=FULL")
             db.execute("""UPDATE broker_reservations SET
                           overage=?, reported_tokens=?, reasoning_tokens=?, charged_tokens=?,
@@ -257,8 +256,7 @@ BROKER_COLUMNS = {
 
 
 def accounting_history(database, job_id):
-    with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as db:
-        db.execute("PRAGMA trusted_schema=OFF")
+    with job_connection(database, readonly=True, timeout=5) as db:
         db.row_factory = sqlite3.Row
         columns = {row[1] for row in db.execute("PRAGMA table_info(broker_reservations)")}
         if not columns:
@@ -279,9 +277,7 @@ def usage_summary(database):
     The caller must check that the database exists; ``mode=ro`` never creates it.
     Legacy tables without reconciliation columns fall back to reserved values.
     """
-    with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True, timeout=3)) as db:
-        db.execute("PRAGMA query_only=ON")
-        db.execute("PRAGMA trusted_schema=OFF")
+    with job_connection(database, readonly=True) as db:
         columns = {row[1] for row in db.execute("PRAGMA table_info(broker_reservations)")}
         if not columns:
             return []

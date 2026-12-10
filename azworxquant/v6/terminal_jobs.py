@@ -18,6 +18,7 @@ import threading
 from time import monotonic
 from uuid import uuid4
 
+from azworxquant.v6.job_database import job_connection
 from azworxquant.v6.ledger import encode
 from azworxquant.v6.tick_import import REPO
 
@@ -187,7 +188,7 @@ class Jobs:
                    WHERE state IN ('queued','running')""", (now(),))
 
     def db(self, query, args=()):
-        with closing(sqlite3.connect(self.database, timeout=3)) as db, db:
+        with job_connection(self.database) as db:
             db.row_factory = sqlite3.Row
             return [dict(row) for row in db.execute(query, args)]
 
