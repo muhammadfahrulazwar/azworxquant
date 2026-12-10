@@ -39,8 +39,8 @@
   // Allowlisted candle instruments -> (backend source, selectable timeframes in minutes).
   // Mirrors CANDLE_ALLOWLIST in terminal_market.py.
   const CANDLE_SOURCES = {
-    'XAU/USD': {source: 'synthetic', label: 'XAU/USD · Synthetic', timeframes: [1, 5, 15]},
-    'BTC/USDT': {source: 'binance', label: 'BTC/USDT · Read-only market', timeframes: [1]},
+    'XAU/USD': {source: 'synthetic', timeframes: [1, 5, 15]},
+    'BTC/USDT': {source: 'binance', timeframes: [1]},
   };
   let sequence = 0;
   let activeRoot = null;
@@ -280,7 +280,7 @@
     let paperMarkers = [];
 
     const instrumentSelect = select(
-      Object.keys(CANDLE_SOURCES).map(sym => [sym, CANDLE_SOURCES[sym].label]), {id: nextId('instrument')});
+      Object.keys(CANDLE_SOURCES).map(sym => [sym, sym]), {id: nextId('instrument')});
     instrumentSelect.value = chartSymbol;
     const timeframeSelect = select([], {id: nextId('timeframe')});
     const chartSource = select([['market', 'Market candles'], ['paper', 'Paper fills']], {id: nextId('chart-source')});
@@ -353,6 +353,7 @@
       const orders = summary && Array.isArray(summary.orders) ? summary.orders : [];
       const fills = orders.filter(order => order && order.status === 'FILLED' && order.symbol === chartSymbol)
         .map(order => ({order, stamp: Date.parse(order.filled_utc)}))
+        .filter(fill => Number.isFinite(fill.stamp))
         .sort((a, b) => a.stamp - b.stamp);
       const bars = new Map();
       const markers = [];
@@ -361,7 +362,7 @@
         const side = String(order.side || '').toUpperCase();
         if (side !== 'BUY' && side !== 'SELL') continue;
         const price = Number(order.price);
-        if (!Number.isFinite(stamp) || !Number.isFinite(price) || price <= 0) continue;
+        if (!Number.isFinite(price) || price <= 0) continue;
         const time = Math.floor(stamp / (width * 1000)) * width;
         const bar = bars.get(time);
         if (bar) {
