@@ -113,11 +113,10 @@ class IntelligenceHubBrowserTests(unittest.TestCase):
             # fabricating a row and without a page error (Requirement 12.8).
             forecast = page.locator(".panel").filter(
                 has=page.get_by_role("heading", name="Matched-origin forecast comparison", exact=True))
-            expect(forecast).to_be_visible()
-            has_table = forecast.get_by_role("columnheader", name="MAE", exact=True).count() > 0
-            has_state = forecast.locator(".state-block, .empty-state").count() > 0
-            self.assertTrue(has_table or has_state, "forecast panel showed neither a table nor a state block")
-            if has_table:
+            table_heading = forecast.get_by_role("columnheader", name="MAE", exact=True)
+            settled_state = forecast.locator(".state-block:not(.state-loading), .empty-state")
+            expect(table_heading.or_(settled_state).first).to_be_visible(timeout=15000)
+            if table_heading.is_visible():
                 # Built-in statistical baselines are labelled deterministic (Req 12.9).
                 expect(forecast.get_by_role("columnheader", name="Execution", exact=True)).to_be_visible()
                 expect(forecast.locator(".badge", has_text="Deterministic").first).to_be_visible()

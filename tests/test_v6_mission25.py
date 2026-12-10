@@ -170,8 +170,10 @@ class TerminalTests(unittest.TestCase):
             page.goto(origin + "/#" + token)
             page.get_by_role("link", name="Market Data", exact=True).click()
             expect(page.get_by_role("heading", name="Imported BTC/USDT spot metadata")).to_be_visible()
-            page.get_by_role("button", name="Capture synthetic month").click()
-            expect(page.locator(".chart canvas").first).to_be_visible()
+            with page.expect_response("**/api/v1/market/fixture-capture", timeout=30000) as capture:
+                page.get_by_role("button", name="Capture synthetic month").click()
+            self.assertEqual(capture.value.status, 200)
+            expect(page.locator(".chart canvas").first).to_be_visible(timeout=15000)
             expect(page.get_by_text("0.125", exact=True)).to_be_visible()
             for label, width, height in (("desktop", 1440, 1000), ("mobile", 390, 844)):
                 page.set_viewport_size({"width": width, "height": height})
