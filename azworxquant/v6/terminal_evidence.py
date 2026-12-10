@@ -170,7 +170,7 @@ def forecasts(root):
 def analytics(root, key):
     if root is None or key is None:
         return []
-    from tools.run_mission17_lab import read_benchmark as read_analytics
+    from azworxquant.v6.analytical_evidence import read_benchmark as read_analytics
 
     report = read_analytics(safe_file(root, "benchmark-" + key + ".json", limit=256 * 1024))
     result = []
