@@ -13,13 +13,13 @@ from threading import Lock as ThreadLock
 from time import monotonic
 from typing import Any, Callable, Literal, Mapping
 
-from urllib.parse import urlparse
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from azworxquant.v6.autonomous_runner import AutonomousStrategyRunner, RunnerConfig
 from azworxquant.v6.paper_engine import EngineConfig, OperatingMode, PaperTradingEngine
+from azworxquant.v6.settings_urls import validate_http_url as _validate_http_url
 from azworxquant.v6.terminal_broker import accounting_history
 from azworxquant.v6.trading_ai import _build_session_cfg, request_ai_trading_decision
 from azworxquant.v6.trading_gateway import (
@@ -106,18 +106,6 @@ class SettingsUpdate(_StrictModel):
 
 
 _SECRET_KEYS = ("ai_api_key", "mt5_password", "ccxt_api_key", "ccxt_api_secret")
-
-
-def _validate_http_url(url: str, *, allow_empty: bool = False) -> str:
-    val = (url or "").strip()
-    if not val:
-        if allow_empty:
-            return ""
-        raise ValueError("URL cannot be empty")
-    parsed = urlparse(val)
-    if parsed.scheme not in ("http", "https") or not parsed.netloc:
-        raise ValueError(f"Invalid HTTP(S) URL: {val}")
-    return val
 
 
 def _strip_legacy_plaintext_secrets(path: Path) -> bool:
