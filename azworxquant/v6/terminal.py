@@ -101,8 +101,8 @@ class Health(Contract):
 
 def gates():
     # Evaluate each existing gate with no approval, native interpreter or private inputs.
-    from tools.mission14_pilot import gates as existing_gates
-    return existing_gates(None)
+    from azworxquant.v6.gate_status import unconfigured_gates
+    return unconfigured_gates()
 
 
 def error(status, code):
