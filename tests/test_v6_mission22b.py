@@ -734,7 +734,9 @@ class Mission22BTests(unittest.TestCase):
                     if trace_resp["job"]["state"] in ("completed", "failed", "cancelled"):
                         break
                     threading.Event().wait(0.1)
-                self.assertEqual(trace_resp["job"]["state"], "completed")
+                self.assertEqual(trace_resp["job"]["state"], "completed",
+                                 f"stage={trace_resp['job']['stage']!r}; "
+                                 f"error={trace_resp['job']['error']!r}; mock_calls={len(received)}")
                 self.assertGreaterEqual(len(received), 1)
             finally:
                 server.should_exit = True
@@ -1034,7 +1036,9 @@ class Mission22BTests(unittest.TestCase):
                     if trace_resp["job"]["state"] in ("completed", "failed", "cancelled"):
                         break
                     threading.Event().wait(0.1)
-                self.assertEqual(trace_resp["job"]["state"], "completed")
+                self.assertEqual(trace_resp["job"]["state"], "completed",
+                                 f"stage={trace_resp['job']['stage']!r}; "
+                                 f"error={trace_resp['job']['error']!r}; mock_calls={len(received)}")
                 self.assertEqual(len(received), 7)
                 payloads = [json.loads(raw) for _, _, raw in received]
                 self.assertEqual([request["max_completion_tokens"] for request in payloads],

@@ -179,8 +179,15 @@ class SessionTests(unittest.TestCase):
         with JobsContext(self.root) as jobs:
             self.assertEqual(jobs.get(job["id"])["error"], "interrupted_by_restart")
             self.assertEqual(jobs.resume(job["id"])["id"], job["id"])
-            final = poll(lambda: jobs.get(job["id"]), lambda r: r["state"] not in ("queued", "running"))
-            self.assertEqual(final["state"], "completed")
+            try:
+                final = poll(lambda: jobs.get(job["id"]), lambda r: r["state"] not in ("queued", "running"))
+            except AssertionError as exc:
+                # Only supervisor-owned state codes; never dump the spec or provider data.
+                snapshot = jobs.get(job["id"])
+                self.fail(f"{exc}; state={snapshot['state']!r}; stage={snapshot['stage']!r}; "
+                          f"error={snapshot['error']!r}; cancel={snapshot['cancel_requested']!r}")
+            self.assertEqual(final["state"], "completed",
+                             f"stage={final['stage']!r}; error={final['error']!r}")
 
 
 class JobsContext:
