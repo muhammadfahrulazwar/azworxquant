@@ -1,5 +1,7 @@
 """Local-only D07 recovery: validated replacement, preserved original, explicit restart."""
+from hashlib import sha256
 import json
+import re
 import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -14,6 +16,7 @@ from azworxquant.v6.terminal_trading import (
 SETTINGS = "trading_settings.json"
 CANDIDATE = "trading_settings.recovery.json"
 BACKUP = "trading_settings.recovery-original.json"
+MARKER = ".settings-recovery-required.json"
 
 RECOVERY_HTML = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -65,6 +68,65 @@ def recovery_status(path: Path) -> dict:
     return {}
 
 
+def settings_identity(root: Path) -> str | None:
+    """Fingerprint a bounded regular file; absent is distinct from unsafe."""
+    path = root / SETTINGS
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return None
+    path = safe_file(root, SETTINGS, limit=MAX_SETTINGS_BYTES)
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def _marker_identity(root: Path) -> str | None:
+    path = safe_file(root, MARKER, limit=4096)
+    marker = read_settings(path)
+    value = marker.get("sha256")
+    if (set(marker) != {"schema", "sha256"} or type(marker.get("schema")) is not int
+            or marker["schema"] != 1
+            or (value is not None and (not isinstance(value, str) or not re.fullmatch(r"[a-f0-9]{64}", value)))):
+        raise ValueError("invalid recovery marker")
+    return value
+
+
+def startup_recovery_status(root: Path) -> dict:
+    """Called under workspace ownership. A local latch survives deletion/restart."""
+    marker = root / MARKER
+    original = root / SETTINGS
+    if marker.exists() or marker.is_symlink():
+        # Never clear a latch from an ordinary startup, even if the file is
+        # absent or was replaced out of band. Do not project a substituted file.
+        try:
+            expected = _marker_identity(root)
+            same = expected is not None and settings_identity(root) == expected
+        except (OSError, ValueError, SettingsReadError):
+            same = False
+        if same:
+            status = recovery_status(original)
+            if status:
+                return status
+        return {
+            "status": "recovery_read_only", "reason": "settings_recovery_latched",
+            "projected_limits": {}, "authorization": False, "restart_required": True,
+            "external_inference": False, "recovery": "local_cli",
+        }
+    status = recovery_status(original)
+    if status:
+        try:
+            identity = settings_identity(root)
+        except (OSError, ValueError):
+            identity = None
+        # Exclusive, private coordination metadata only. An incomplete marker
+        # also blocks startup; never unlink it automatically after an error.
+        with os.fdopen(os.open(marker, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w",
+                       encoding="ascii") as handle:
+            json.dump({"schema": 1, "sha256": identity}, handle)
+            handle.flush()
+            os.fsync(handle.fileno())
+    return status
+
+
 def recover_settings(directory: Path) -> None:
     """Repair an untrusted regular settings file; never start operational services.
 
@@ -75,12 +137,15 @@ def recover_settings(directory: Path) -> None:
     try:
         root = controlled_root(directory)
         with acquire_workspace_owner(root):
+            if not startup_recovery_status(root):
+                raise ValueError()
             original = safe_file(root, SETTINGS, limit=MAX_SETTINGS_BYTES)
             candidate = safe_file(root, CANDIDATE, limit=MAX_SETTINGS_BYTES)
             backup = root / BACKUP
-            if not recovery_status(original):
-                raise ValueError()
+            expected = _marker_identity(root)
             old_bytes = original.read_bytes()
+            if expected is None or sha256(old_bytes).hexdigest() != expected:
+                raise ValueError()
             raw = read_settings(candidate)
             if any(key in raw for key in _SECRET_KEYS):
                 raise ValueError()
@@ -110,6 +175,8 @@ def recover_settings(directory: Path) -> None:
                 raise ValueError()
             os.replace(temporary, original)
             temporary = None
+            # Last step only after verified preservation and atomic replacement.
+            (root / MARKER).unlink()
     except (OSError, ValueError, TypeError, SettingsReadError, RecursionError):
         raise ValueError("settings_recovery_failed") from None
     finally:

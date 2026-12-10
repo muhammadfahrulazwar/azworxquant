@@ -35,3 +35,11 @@ class SettingsReadBoundaryTests(unittest.TestCase):
                     storage.mutate_settings(self.path, transform)
                 transform.assert_not_called()
                 self.assertEqual(self.path.read_text(encoding='utf-8'), raw)
+
+
+    def test_writer_does_not_create_a_document_the_reader_cannot_load(self):
+        self.path.write_text('{"fixture":"original"}', encoding="utf-8")
+        original = self.path.read_bytes()
+        with self.assertRaisesRegex(storage.SettingsPersistError, "^settings_persist_failed$"):
+            storage.mutate_settings(self.path, lambda raw: {"fixture": "x" * storage.MAX_SETTINGS_BYTES})
+        self.assertEqual(self.path.read_bytes(), original)

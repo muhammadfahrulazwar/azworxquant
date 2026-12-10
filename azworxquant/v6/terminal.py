@@ -123,7 +123,27 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
                analytics_id=None, provider_config=None, bundle=None, license_path=None, macro_config=None,
                research_mock=None, research_chronos=None, external_authorized=False, paid_authorized=False,
                external_transport=None):
-    from azworxquant.v6.settings_recovery import RECOVERY_HTML, RECOVERY_JS, recovery_status
+    # Protect construction (including macro seed and trading mount) from a
+    # concurrent recovery/terminal owner, not just the later job lifespan.
+    workspace = controlled_root(directory)
+    workspace.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with acquire_workspace_owner(workspace):
+        return _build_app(workspace, port=port, bootstrap_token=bootstrap_token,
+                          evidence_root=evidence_root, analytics_root=analytics_root,
+                          analytics_id=analytics_id, provider_config=provider_config,
+                          bundle=bundle, license_path=license_path, macro_config=macro_config,
+                          research_mock=research_mock, research_chronos=research_chronos,
+                          external_authorized=external_authorized, paid_authorized=paid_authorized,
+                          external_transport=external_transport)
+
+
+def _build_app(directory, *, port, bootstrap_token, evidence_root=None, analytics_root=None,
+               analytics_id=None, provider_config=None, bundle=None, license_path=None, macro_config=None,
+               research_mock=None, research_chronos=None, external_authorized=False, paid_authorized=False,
+               external_transport=None):
+    from azworxquant.v6.settings_recovery import (
+        RECOVERY_HTML, RECOVERY_JS, settings_identity, startup_recovery_status,
+    )
 
     origin = f"http://127.0.0.1:{port}"
     host = f"127.0.0.1:{port}"
@@ -140,7 +160,7 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
         provider_config = Path(provider_config).absolute()
         controlled_root(provider_config.parent)
     workspace = controlled_root(directory)
-    recovery = recovery_status(workspace / "trading_settings.json")
+    recovery = startup_recovery_status(workspace)
     if not recovery:
         from azworxquant.v6.terminal_macro import mount_macro
 
@@ -182,7 +202,12 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
             with acquire_workspace_owner(workspace):
                 yield
             return
-        app.state.jobs = Jobs(workspace, research_sources=research_sources, external_broker=external_broker)
+        def check_startup():
+            if startup_recovery_status(workspace) or settings_identity(workspace) != settings_at_mount:
+                raise ValueError("settings changed before startup; restart required")
+
+        app.state.jobs = Jobs(workspace, research_sources=research_sources, external_broker=external_broker,
+                              startup_check=check_startup)
         try:
             yield
         finally:
@@ -626,6 +651,7 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
     from azworxquant.v6.terminal_trading import mount_trading
 
     mount_trading(app, workspace, session_secrets=session_secrets)
+    settings_at_mount = settings_identity(workspace)
     return app
 
 

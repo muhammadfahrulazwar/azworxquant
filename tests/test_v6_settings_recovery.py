@@ -33,6 +33,7 @@ class SettingsRecoveryTests(unittest.TestCase):
         self.original = self.workspace / recovery.SETTINGS
         self.candidate = self.workspace / recovery.CANDIDATE
         self.backup = self.workspace / recovery.BACKUP
+        self.marker = self.workspace / recovery.MARKER
         self.original.write_bytes(CORRUPT)
         self.candidate.write_text(json.dumps({"risk": LIMITS}), encoding="utf-8")
 
@@ -52,7 +53,7 @@ class SettingsRecoveryTests(unittest.TestCase):
         self.assertNotIn("/api/v1/providers/connect", routes)
         self.assertEqual(self.original.read_bytes(), CORRUPT)
         self.assertEqual({p.name for p in self.workspace.iterdir()},
-                         {self.recovery.SETTINGS, self.recovery.CANDIDATE})
+                         {self.recovery.SETTINGS, self.recovery.CANDIDATE, self.recovery.MARKER, ".owner.lock"})
 
     def test_invalid_replacements_and_existing_backup_cannot_overwrite(self):
         for payload in ({"risk": {}}, {"risk": {**LIMITS, "max_drawdown_pct": "6"}},
@@ -78,6 +79,34 @@ class SettingsRecoveryTests(unittest.TestCase):
         self.assertEqual(self.original.read_bytes(), CORRUPT)
         self.assertEqual(self.backup.read_bytes(), CORRUPT)
         self.assertFalse(list(self.workspace.glob(".settings-recovery.*.tmp")))
+
+    def test_latch_survives_missing_or_substituted_file_and_owner_conflict(self):
+        from azworxquant.v6 import terminal
+        from azworxquant.v6.terminal_jobs import acquire_workspace_owner
+
+        def construct():
+            return terminal.create_app(self.workspace, port=8765,
+                                       bootstrap_token="fixture-launch-token-123456")
+
+        self.assertTrue(construct().state.settings_recovery)
+        marker = self.marker.read_bytes()
+        self.original.unlink()
+        self.assertTrue(construct().state.settings_recovery)
+        self.original.write_text(json.dumps({"risk": LIMITS}), encoding="utf-8")
+        self.assertTrue(construct().state.settings_recovery)
+        with self.assertRaisesRegex(ValueError, "^settings_recovery_failed$"):
+            self.recovery.recover_settings(self.workspace)
+        self.assertEqual(self.marker.read_bytes(), marker)
+        self.assertFalse(self.backup.exists())
+        self.assertFalse((self.workspace / "paper_trading.sqlite3").exists())
+        self.original.write_bytes(CORRUPT)
+        with acquire_workspace_owner(self.workspace):
+            with self.assertRaisesRegex(ValueError, "^terminal already owns this workspace$"):
+                construct()
+        self.recovery.recover_settings(self.workspace)
+        self.assertFalse(self.marker.exists())
+        self.assertEqual(self.backup.read_bytes(), CORRUPT)
+        self.assertFalse(construct().state.settings_recovery)
 
     def test_live_auth_recovery_denies_operations_and_restart_is_explicit(self):
         # Recovery uses the existing real loopback auth guard, no provider transport.
@@ -119,6 +148,7 @@ class SettingsRecoveryTests(unittest.TestCase):
             self.original.write_bytes(CORRUPT)
         self.recovery.recover_settings(self.workspace)
         self.assertEqual(self.backup.read_bytes(), CORRUPT)
+        self.assertFalse(self.marker.exists())
         self.assertEqual(json.loads(self.original.read_text(encoding="utf-8")), {"risk": LIMITS})
         self.assertNotIn("fixture-private", self.original.read_text(encoding="utf-8"))
         with self.assertRaisesRegex(ValueError, "^settings_recovery_failed$"):

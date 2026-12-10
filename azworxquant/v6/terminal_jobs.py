@@ -167,7 +167,7 @@ def acquire_workspace_owner(root):
 
 
 class Jobs:
-    def __init__(self, directory, *, research_sources=None, external_broker=None):
+    def __init__(self, directory, *, research_sources=None, external_broker=None, startup_check=None):
         self.research_sources = research_sources or {}
         self.external_broker = external_broker
         self.root = controlled_root(directory)
@@ -181,6 +181,8 @@ class Jobs:
         self._owner = acquire_workspace_owner(self.root)
         with ExitStack() as cleanup:
             cleanup.callback(self._owner.close)
+            if startup_check is not None:
+                startup_check()
             self._lock = threading.Lock()
             self._shutdown = threading.Event()
             self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="synthetic-research")

@@ -97,6 +97,8 @@ def mutate_settings(path: Path, transform: Callable[[SettingsObject], SettingsOb
             if not isinstance(replacement, dict):
                 raise TypeError("expected settings object")
             body = json.dumps(replacement, indent=2, allow_nan=False)
+            if len(body.encode("utf-8")) > MAX_SETTINGS_BYTES:
+                raise ValueError("settings file too large")
             path.parent.mkdir(parents=True, exist_ok=True)
             with tempfile.NamedTemporaryFile(
                 "w", encoding="utf-8", dir=path.parent, prefix=".trading_settings.", suffix=".tmp", delete=False,
