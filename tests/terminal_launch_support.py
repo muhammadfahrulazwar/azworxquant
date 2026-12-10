@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 from subprocess import Popen
 from time import monotonic, sleep
+from urllib.parse import urlsplit
 
 
 def _category(output: str) -> str:
@@ -33,3 +34,24 @@ def wait_for_launch(process: Popen, log: Path, port: int, *, timeout: float = 15
         if monotonic() >= deadline:
             raise AssertionError(f'terminal condition timed out; process=running; category={_category(output)}')
         sleep(.06)
+
+
+def job_http_event(url: str, origin: str, method: str, status: int | None) -> str | None:
+    """Return a bounded, non-identifying event for the existing browser job test."""
+    try:
+        parsed, expected = urlsplit(url), urlsplit(origin)
+    except ValueError:
+        return None
+    if (parsed.scheme, parsed.netloc) != (expected.scheme, expected.netloc):
+        return None
+    if method == 'POST' and parsed.path == '/api/v1/strategy-lab/jobs':
+        label = 'submit'
+    elif method == 'GET' and re.fullmatch(r'/api/v1/jobs/[a-f0-9]{32}', parsed.path):
+        label = 'poll'
+    else:
+        return None
+    if status is None:
+        return label + ':transport_failed'
+    if type(status) is not int or not 100 <= status <= 599:
+        return None
+    return f'{label}:{status}'

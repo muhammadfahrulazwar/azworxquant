@@ -1,4 +1,5 @@
 """Synthetic strategy lab contracts, chronology, storage and browser journey."""
+from collections import deque
 from contextlib import closing
 from dataclasses import replace
 from datetime import datetime
@@ -22,6 +23,7 @@ from azworxquant.v6.strategy_features import FeatureStream, LabSignals, registry
 from azworxquant.v6.strategy_lab import (DEFAULT_CONFIG, build_experiment, configuration, digest, execute,
                                         fixture, read_experiment, validate_fold)
 from test_v6_mission18 import open_context, Client, live, poll
+from terminal_launch_support import job_http_event
 
 
 class StrategyCoreTests(unittest.TestCase):
@@ -208,7 +210,7 @@ class StrategyBrowserTests(unittest.TestCase):
             if os.environ.get("AQ_REQUIRE_BROWSER") == "1":
                 self.fail("Playwright and verified chart assets required")
             self.skipTest("Playwright and verified chart assets required")
-        from playwright.sync_api import expect, sync_playwright
+        from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, expect, sync_playwright
 
         with tempfile.TemporaryDirectory() as tmp, live(
             Path(tmp), ("--bundle", bundle, "--license", license_file)
@@ -219,8 +221,21 @@ class StrategyBrowserTests(unittest.TestCase):
             page.goto(origin + "/#" + token)
             open_context(page, "Intelligence", "Strategy Research Lab")
             expect(page.get_by_role("heading", name="Strategy Research Lab", exact=True)).to_be_visible()
+            trace = deque(maxlen=24)
+
+            def observe(url, method, status):
+                event = job_http_event(url, origin, method, status)
+                if event is not None:
+                    trace.append(event)
+
+            page.on("response", lambda response: observe(response.url, response.request.method, response.status))
+            page.on("requestfailed", lambda request: observe(request.url, request.method, None))
             page.get_by_role("button", name="Run synthetic batch").click()
-            page.get_by_role("button", name="Load verified result").click(timeout=17000)
+            try:
+                page.get_by_role("button", name="Load verified result").click(timeout=17000)
+            except PlaywrightTimeoutError as exc:
+                exc.add_note(f"Sanitized job HTTP events (last 24): {list(trace)!r}")
+                raise
             expect(page.get_by_role("heading", name="Verified baseline comparison")).to_be_visible()
             expect(page.get_by_text("93", exact=True)).to_be_visible()
             # Requirements 3.7, 14.3: Design_System panels carry the manifest-derived Provenance_Label.
