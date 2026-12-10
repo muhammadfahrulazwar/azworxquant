@@ -56,7 +56,6 @@ jobs:
         run: |
           cd upstream
           rustc --version --verbose | tee ../evidence/rustc.txt
-          cargo update -p serde_json --precise 1.0.157
           git diff --binary > ../evidence/source.patch
           cp Cargo.lock ../evidence/Cargo.lock
           cargo metadata --locked --filter-platform x86_64-unknown-linux-gnu --manifest-path crates/pyo3/Cargo.toml --no-default-features --features extension-module,arrow,high-precision > ../evidence/cargo-metadata.json

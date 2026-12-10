@@ -4,6 +4,8 @@ from pathlib import Path
 import re
 import sys
 
+from v6_native_validation import CHECKSUM, PIN
+
 
 def prepare(root, evidence):
     path = root / "Cargo.toml"
@@ -12,6 +14,20 @@ def prepare(root, evidence):
     if count != 1:
         raise ValueError("unexpected workspace serde_json pin")
     path.write_text(source)
+    path = root / "Cargo.lock"
+    original = (
+        'name = "serde_json"\n'
+        'version = "1.0.154"\n'
+        'source = "registry+https://github.com/rust-lang/crates.io-index"\n'
+        'checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"\n'
+    )
+    locked = path.read_text()
+    if locked.count(original) != 1:
+        raise ValueError("unexpected upstream serde_json lock entry")
+    pinned = original.replace('"1.0.154"', f'"{PIN}"').replace(
+        "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6", CHECKSUM
+    )
+    path.write_text(locked.replace(original, pinned))
     path = root / "python/pyproject.toml"
     source, count = re.subn(r'(?ms)(^\[tool\.maturin\].*?^features = )\[.*?^\]',
                            r'\1["extension-module", "arrow", "high-precision"]', path.read_text())
