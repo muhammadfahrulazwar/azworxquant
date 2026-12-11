@@ -97,11 +97,14 @@ class OrderTicketBrowserTests(unittest.TestCase):
                 price.fill("")
                 page.locator(".ws-watchlist .watch-row", has_text="XAU/USD").click()
                 expect(price).to_have_value(re.compile(r"^\d+(\.\d+)?$"))
-                prefill = ticket.get_by_text("Price prefilled from the XAU/USD quote", exact=False)
+                prefill = ticket.get_by_text("Paper reference prefilled from the XAU/USD watchlist quote", exact=False)
                 expect(prefill).to_be_visible()
                 expect(prefill.locator("[data-provenance='SYNTHETIC']")).to_be_visible()
                 price.fill("2650.00")
                 expect(prefill).to_have_count(0)
+                edited = ticket.get_by_text("Operator-entered paper reference", exact=False)
+                expect(edited).to_be_visible()
+                expect(edited.locator("[data-provenance]")).to_have_count(0)
             self.assertEqual(errors, [])
 
     def test_emergency_stop_disables_buy_and_sell_but_not_hold(self):

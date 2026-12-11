@@ -356,13 +356,31 @@ function jobForm(parent, defaultKind, defaultEngine) {
   const strategy = options('Strategy', [['S0','S0'], ['S1','S1', true], ['S2','S2 · research-only']]);
   const engine = options('Engine', [['stdlib-reference', 'Reference', defaultEngine !== 'nautilus'],
     ['nautilus', 'NautilusTrader 1.231.0', defaultEngine === 'nautilus']]);
+  const compatibility = el('p', '', 'field-help');
+  compatibility.setAttribute('role', 'status');
+  function syncCompatibility() {
+    const kind = workflow.select.value;
+    for (const option of strategy.select.options) option.disabled = kind !== 'backtest' && option.value !== 'S1';
+    if (strategy.select.selectedOptions[0]?.disabled) strategy.select.value = 'S1';
+    const referenceOnly = kind === 'forecast' || strategy.select.value === 'S2';
+    for (const option of engine.select.options) option.disabled = referenceOnly && option.value !== 'stdlib-reference';
+    if (engine.select.selectedOptions[0]?.disabled) engine.select.value = 'stdlib-reference';
+    compatibility.textContent = kind === 'forecast' ? 'Forecasting uses S1 with the reference engine.'
+      : kind === 'council' ? 'Council uses S1 development observations.'
+      : 'S2 is research-only and requires the reference engine.';
+  }
+  for (const control of [workflow.select, strategy.select, engine.select]) {
+    control.addEventListener('change', syncCompatibility);
+  }
+  syncCompatibility();
   const launch = el('button', 'Start synthetic job', 'primary');
   launch.type = 'submit';
   const status = el('div');
   status.setAttribute('aria-live', 'polite');
-  form.append(dataset.wrapper, workflow.wrapper, strategy.wrapper, engine.wrapper, launch);
+  form.append(dataset.wrapper, workflow.wrapper, strategy.wrapper, engine.wrapper, compatibility, launch);
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    syncCompatibility();
     launch.disabled = true;
     status.replaceChildren();
     // Log the selected configuration and use the fixed synthetic dataset.
@@ -1278,8 +1296,8 @@ function renderPreferencesSection(parent) {
 async function renderRiskSection(parent) {
   const AQ = window.AQ;
   const section = AQ.panel(parent, 'Risk limits', {id: 'settings-risk', provenance: 'PAPER'});
-  section.body.append(AQ.el('p', 'Limits can only be tightened. Each value must be greater than zero and no higher ' +
-    'than its shipped ceiling; the terminal rejects any value above the ceiling and keeps the current limits.',
+  section.body.append(AQ.el('p', 'Shipped ceilings are fixed. Active limits may be adjusted within those ceilings. ' +
+    'Each value must be greater than zero and no higher than its shipped ceiling; invalid updates keep the current limits.',
   'message settings-risk-note'));
   const host = AQ.el('div');
   section.body.append(host);
@@ -3219,7 +3237,7 @@ function focusHeading(body) {
   const heading = body.querySelector('h1');
   if (heading && heading.isConnected) heading.focus({preventScroll: false});
 }
-async function go(page, keepJob = false, {focus = true, replay = false} = {}) {
+async function go(page, keepJob = false, {focus = true, replay = false, replace = false} = {}) {
   if (!byId(page)) page = 'trading';
   if (!keepJob) selectedJob = null;
   // Only a Retry of the same page replays its successful reads (see api()).
@@ -3232,7 +3250,10 @@ async function go(page, keepJob = false, {focus = true, replay = false} = {}) {
   clearTimeout(refreshTimer);
   for (const handle of chartHandles) handle.remove();
   chartHandles = [];
-  if (location.hash !== '#' + page) history.replaceState(null, '', '#' + page);
+  if (location.hash !== '#' + page) {
+    if (replace) history.replaceState(null, '', '#' + page);
+    else history.pushState(null, '', '#' + page);
+  }
   const [destination, label, entries] = destinationOf(page);
   document.documentElement.dataset.destination = destination;
   for (const a of navigation.querySelectorAll('a[data-page]')) {
@@ -3538,7 +3559,7 @@ function initPages(focus = false) {
   emergency.enable();
   navigation.replaceChildren();
   for (const [id, label] of destinations) navigation.append(navLink(id, label, byId(id)[2]));
-  go(byId(location.hash.slice(1)) ? location.hash.slice(1) : current, false, {focus});
+  go(byId(location.hash.slice(1)) ? location.hash.slice(1) : current, false, {focus, replace: true});
 }
 // Hash routing for edited URLs and back/forward entries. Unknown fragments
 // (including #content from the skip link) never change the page.

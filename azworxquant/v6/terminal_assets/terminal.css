@@ -1533,6 +1533,16 @@ summary {
   .env-badges { order: 0; flex-basis: auto; }
   #context-navigation a { min-height: 44px; }
   html.nav-collapsible #context-navigation { display: flex; overflow-x: auto; }
+  html.nav-collapsible[data-destination="intelligence"] #context-navigation:not([hidden]) {
+    flex-wrap: wrap;
+    min-width: 0;
+    overflow-x: visible;
+    position: static;
+  }
+  html.nav-collapsible[data-destination="intelligence"] #context-navigation a {
+    min-width: 0;
+    white-space: normal;
+  }
   html.nav-collapsible #context-navigation[hidden] { display: none; }
   .account-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .account-strip .stat-tile:nth-child(3) { border-left: 0; }

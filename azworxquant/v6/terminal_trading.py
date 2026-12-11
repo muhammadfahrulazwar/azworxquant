@@ -841,7 +841,16 @@ def mount_trading(
             return JSONResponse({"error": "forward_paper_not_admitted"}, status_code=409)
         if body.symbol != "XAU/USD":
             return JSONResponse({"error": "runner_requires_synthetic_xauusd"}, status_code=400)
-        return JSONResponse(runner.start(symbol=body.symbol, strategy=body.strategy, qty=qty))
+        outcome = runner.start(symbol=body.symbol, strategy=body.strategy, qty=qty)
+        if outcome["state"] != "running":
+            if outcome["tick_budget_exhausted"]:
+                error = "runner_tick_budget_exhausted"
+            elif engine.get_summary()["emergency_stopped"]:
+                error = "emergency_stop_active"
+            else:
+                error = "runner_busy"
+            return JSONResponse({"error": error}, status_code=409)
+        return JSONResponse(outcome)
 
     @app.post("/api/trading/autonomous/pause")
     async def autonomous_pause() -> JSONResponse:

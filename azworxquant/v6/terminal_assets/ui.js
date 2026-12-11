@@ -335,6 +335,7 @@
     invalid_quantity: 'The quantity must be a positive number.',
     invalid_starting_balance: 'The starting balance must be a positive number.',
     runner_busy: 'Stop the autonomous runner first.',
+    runner_tick_budget_exhausted: 'Start blocked: the terminal process tick budget is exhausted.',
     emergency_stop_active: 'Emergency Stop is active. Clear it before trading.',
     ai_step_in_progress: 'An AI trading step is already running. Wait for it to finish.',
     request_budget_exhausted: 'The AI request budget for this session is used up.',

@@ -167,7 +167,7 @@
     const alive = () => root.isConnected;
 
     // terminal.js go() replaces #content children without touching its classes
-    // and changes the hash with history.replaceState (no hashchange event), so
+    // and changes the hash through the History API (no hashchange event), so
     // the wide layout is removed when this view's root leaves the document.
     if (content && typeof MutationObserver === 'function') {
       const observer = new MutationObserver(() => {
@@ -330,12 +330,15 @@
     }
 
     /** Req 18.8: a short text summary of the chart's latest value and provenance. */
-    function renderChartSummary(bar) {
+    function renderChartSummary(bar, data) {
       const prov = currentProvenance();
       const latest = chartSource.value === 'paper' ? 'latest fill price' : 'latest close';
+      const context = chartSource.value === 'paper' ? 'Paper fill ledger'
+        : data?.source === 'synthetic' ? 'Historical synthetic Strategy Lab fixture · latest fixture session · not a live quote'
+        : data?.source ? `Read-only candle source: ${data.source}` : 'Candle source unavailable';
       chartSummary.textContent = bar
-        ? `${chartSymbol} ${chartTimeframe}m · ${latest} ${fmt(bar.close)} · bucket ${AQ.formatTime(bar.start_utc, 'UTC')} · ${prov}.`
-        : `${chartSymbol} ${chartTimeframe}m · no closed bars · ${prov}.`;
+        ? `${chartSymbol} ${chartTimeframe}m · ${latest} ${fmt(bar.close)} · bucket ${AQ.formatTime(bar.start_utc, 'UTC')} · ${prov} · ${context}.`
+        : `${chartSymbol} ${chartTimeframe}m · no closed bars · ${prov} · ${context}.`;
     }
 
     /** Build both OHLC and markers from the same paper executions and UTC buckets. */
@@ -459,7 +462,7 @@
       latestBar = bars.length ? bars[bars.length - 1] : null;
       setChartProvenance(AQ.provenance(data));
       renderReadout(latestBar);
-      renderChartSummary(latestBar);
+      renderChartSummary(latestBar, data);
       if (!bars.length) {
         const message = chartSource.value === 'paper'
           ? `No timestamped paper fills for ${chartSymbol}.`
@@ -561,7 +564,7 @@
     const form = el('div', null, 'form-grid');
     form.append(
       field('Symbol', symbolInput),
-      field('Price', priceInput, 'Positive decimal, for example 2650.00.'),
+      field('Price', priceInput, 'Paper order reference price; not the chart close or a guaranteed fill price.'),
       field('Quantity', qtyInput, 'Positive decimal, for example 0.5.'),
     );
     const buyBtn = button('BUY', event => submitSignal('BUY', event.currentTarget), {variant: 'primary', icon: 'arrow-up'});
@@ -577,7 +580,7 @@
     const resultLine = el('p', null, 'muted');
     resultLine.setAttribute('role', 'status');
     const shortNote = el('p', 'Short selling is disabled. SELL reduces or closes an existing long paper position.', 'field-help');
-    const prefillNote = el('p', null, 'field-help');
+    const prefillNote = el('p', 'Default synthetic paper ticket reference; not a timestamped market quote.', 'field-help');
     prefillNote.setAttribute('role', 'status');
     const ticketHelp = el('details', null, 'ticket-help');
     ticketHelp.append(el('summary', 'Order rules'), modeList, shortNote);
@@ -588,8 +591,10 @@
     sellBtn.classList.add('ticket-sell');
 
     // A price typed by the operator no longer carries the prefilled quote's
-    // Provenance_Label (Req 7.10), so the prefill note is cleared on edit.
-    priceInput.addEventListener('input', () => prefillNote.replaceChildren());
+    // Provenance_Label (Req 7.10).
+    priceInput.addEventListener('input', () => {
+      prefillNote.textContent = 'Operator-entered paper reference; no quote timestamp applies.';
+    });
 
     // Register the setTicket bridge consumed by the Watchlist (task 9.2): a
     // Watchlist selection prefills the symbol and the quote price and shows the
@@ -609,7 +614,7 @@
           // Never claim a prefill that did not happen: an unavailable quote leaves
           // the price untouched and says so next to its label.
           const lead = hasPrice
-            ? `Price prefilled from the ${info.symbol} quote · `
+            ? `Paper reference prefilled from the ${info.symbol} watchlist quote · source ${fmt(info.source)} · quote time ${info.timestamp ? AQ.formatTime(info.timestamp, 'UTC') : 'unavailable'} · `
             : `${info.symbol} quote unavailable; price not prefilled · `;
           prefillNote.append(document.createTextNode(lead), AQ.provenanceBadge(info.provenanceLabel));
         }
@@ -731,10 +736,11 @@
         row.setAttribute('aria-label', `${symbol}, unavailable`);
       } else {
         priceCell.textContent = money(entry.price);
-        const bits = [];
+        const bits = [entry.source_kind === 'synthetic' ? 'Synthetic quote · not live' : 'Read-only quote',
+          `Source ${fmt(entry.source)}`];
         if (entry.bid != null) bits.push(`Bid ${fmt(entry.bid)}`);
         if (entry.ask != null) bits.push(`Ask ${fmt(entry.ask)}`);
-        bits.push(AQ.formatTime(entry.timestamp_utc));
+        bits.push(`Quote time ${entry.timestamp_utc ? AQ.formatTime(entry.timestamp_utc, 'UTC') : 'unavailable'}`);
         meta.append(AQ.provenanceBadge(label), document.createTextNode(` ${bits.join(' · ')}`));
         row.setAttribute('aria-label', `${symbol}, ${money(entry.price)}, ${label}`);
       }
@@ -759,7 +765,8 @@
       markSelectedRow();
       if (changed) priceInput.value = '';
       const price = entry && entry.status !== 'unavailable' && entry.price != null ? String(entry.price) : undefined;
-      setTicket({symbol, price, provenanceLabel: AQ.provenance(entry)});
+      setTicket({symbol, price, provenanceLabel: AQ.provenance(entry),
+        source: entry?.source, timestamp: entry?.timestamp_utc});
       chartSymbol = symbol;
       instrumentSelect.value = symbol;
       syncTimeframeOptions();
@@ -850,6 +857,7 @@
     );
     const startBtn = button('Start Runner', event => startRunner(event.currentTarget), {variant: 'primary', icon: 'play'});
     startBtn.id = 'aq-auto-start';
+    decisionSelect.addEventListener('change', syncSelectionControls);
     const stepBtn = button('Deterministic Step', event => stepRunner(event.currentTarget), {variant: 'secondary', icon: 'step'});
     stepBtn.id = 'aq-auto-step';
     const pauseBtn = button('Pause', event => runnerAction(event.currentTarget, 'pause', 'Runner paused.'),
@@ -1036,7 +1044,10 @@
       holdBtn.disabled = readOnly;
       const eligible = chartSymbol === 'XAU/USD';
       const stopped = state.runner && state.runner.state === 'stopped';
-      startBtn.disabled = !eligible || !stopped || latched;
+      const aiSelected = decisionSelect.value === 'ai';
+      const startUnavailable = aiSelected ? state.ai?.attempt_available !== true
+        : state.runner?.tick_budget_exhausted === true;
+      startBtn.disabled = !eligible || !stopped || latched || startUnavailable;
       stepBtn.disabled = !eligible || !stopped || latched;
       const active = state.runner && ['running', 'paused'].includes(state.runner.state);
       runnerInstrument.textContent = active ? `Runner instrument: ${state.runner.symbol || 'XAU/USD'} synthetic.`
@@ -1052,7 +1063,6 @@
       // start and step require `stopped` (both 409 runner_busy otherwise, and
       // start also refuses while the Emergency Stop latch is set); pause needs
       // `running`, resume needs `paused`, stop needs a running or paused runner.
-      syncSelectionControls();
       pauseBtn.disabled = runState !== 'running';
       resumeBtn.disabled = runState !== 'paused';
       stopRunnerBtn.disabled = runState !== 'running' && runState !== 'paused';
@@ -1061,6 +1071,7 @@
       const available = ai.attempt_available === true;
       aiOption.disabled = !available;
       if (!available && decisionSelect.value === 'ai') decisionSelect.value = 'deterministic';
+      syncSelectionControls();
       let reason = 'One external AI proposal is available for this session.';
       if (!available) {
         if (ai.connected !== true) reason = 'AI proposal unavailable: the AI gateway is not connected.';
@@ -1073,7 +1084,9 @@
       runnerStatus.replaceChildren(el('p', runState ? runState[0].toUpperCase() + runState.slice(1) : 'Unavailable',
         'runner-state'));
       runnerInfo.textContent = [fmt(runner.symbol), fmt(runner.strategy), `Qty ${fmt(runner.qty)}`,
-        `Interval ${fmt(runner.interval_seconds)} s`, `Ticks: ${fmt(runner.ticks_processed)}`].join(' · ');
+        `Interval ${fmt(runner.interval_seconds)} s`, `Ticks: ${fmt(runner.ticks_processed)} · Background cap: ${fmt(runner.max_ticks)}`].join(' · ');
+      if (runner.tick_budget_exhausted === true) runnerStatus.append(el('p',
+        'Deterministic runner tick budget exhausted. Single-step controls remain subject to their own limits.', 'message error'));
       if (runner.last_error) runnerStatus.append(el('p', runner.last_error, 'message error'));
 
       const last = ai.last_ai_step || runner.last_decision;
@@ -1290,7 +1303,10 @@
         qty: qtyInput.value || '0.5',
         feed_source: feedSelect.value,
         decision_mode: decisionSelect.value,
-      }), outcome => (outcome && outcome.step ? 'AI proposal step completed.' : 'Runner started.'));
+      }), outcome => {
+        if (outcome && outcome.step) return 'AI proposal step completed.';
+        return outcome && outcome.state === 'running' ? 'Runner started.' : '';
+      });
     }
 
     // One deterministic S2 observation while the runner is stopped (Req 9.2);

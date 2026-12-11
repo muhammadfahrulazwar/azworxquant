@@ -79,6 +79,8 @@ class AutonomousStrategyRunner:
                 "qty": str(self.config.qty),
                 "interval_seconds": self.config.interval_seconds,
                 "ticks_processed": self._ticks_processed,
+                "max_ticks": self.config.max_ticks,
+                "tick_budget_exhausted": self._ticks_processed >= self.config.max_ticks,
                 "last_error": self._last_error,
                 "last_error_category": self._last_error_category,
                 "last_decision": self._last_decision,
@@ -88,6 +90,8 @@ class AutonomousStrategyRunner:
     def start(self, *, symbol: str | None = None, strategy: str | None = None, qty: Decimal | None = None) -> dict[str, Any]:
         with self._lock:
             if not self._terminated() or self.engine.get_summary()["emergency_stopped"]:
+                return self.status()
+            if self._ticks_processed >= self.config.max_ticks:
                 return self.status()
             if symbol:
                 self.config.symbol = symbol
@@ -105,7 +109,7 @@ class AutonomousStrategyRunner:
             self._thread = threading.Thread(target=self._run_loop, args=(self._generation,),
                                             name="aq-autonomous-runner", daemon=True)
             self._thread.start()
-        return self.status()
+            return self.status()
 
     def pause(self) -> dict[str, Any]:
         with self._lock:

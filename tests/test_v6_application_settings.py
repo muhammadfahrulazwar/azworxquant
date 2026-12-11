@@ -3,7 +3,7 @@
 
 Browser test on the live loopback terminal (harness from test_v6_mission18):
 preferences apply without a reload and persist in the Preference_Store, the
-tighten-only Risk_Limits editor accepts a tighter value and rejects an
+ceiling-bounded Risk_Limits editor accepts a tighter value and rejects an
 above-ceiling value inline with every limit unchanged, short selling is shown
 as disabled with no control, and diagnostics come from GET /api/v1/health with
 a link to Security & Admission. Skips when Playwright is unavailable unless
@@ -32,7 +32,7 @@ class SettingsBrowserTests(unittest.TestCase):
                 self.fail("Playwright is required")
             self.skipTest("Playwright is required")
 
-    def test_preferences_apply_without_reload_and_risk_editor_is_tighten_only(self):
+    def test_preferences_apply_without_reload_and_risk_editor_respects_shipped_ceilings(self):
         require_terminal()
         self._browser_available()
         from playwright.sync_api import expect, sync_playwright
@@ -94,10 +94,10 @@ class SettingsBrowserTests(unittest.TestCase):
                    .get_by_role("radio", name="Compact")).to_have_attribute("aria-checked", "true")
             self.assertEqual(page.evaluate("document.documentElement.dataset.density"), "compact")
 
-            # Req 11.6: each limit with its ceiling and the tighten-only statement.
+            # Req 11.6: each limit with its ceiling and the fixed-ceiling statement.
             page.get_by_role("link", name="Risk management", exact=True).click()
             risk = page.locator("#settings-risk")
-            expect(risk).to_contain_text("Limits can only be tightened.")
+            expect(risk).to_contain_text("Shipped ceilings are fixed. Active limits may be adjusted within those ceilings.")
             drawdown = page.get_by_label("Maximum drawdown (%)")
             position = page.get_by_label("Maximum position size (% of cash)")
             expect(drawdown).to_have_value("15.0")
@@ -139,6 +139,15 @@ class SettingsBrowserTests(unittest.TestCase):
             expect(drawdown).to_have_value("15.01")  # kept for correction
             self.assertEqual(page.evaluate(READ_RISK)["limits"], {**CEILINGS, "max_position_pct": "20"})
             self.assertEqual(len(risk_posts), 2)
+
+            # EV-02: a valid value above the active limit can still be saved.
+            drawdown.fill("15.0")
+            position.fill("22")
+            save.click()
+            expect(page.locator("#risk-max_position_pct-limits")).to_have_text("Applied 22 · Ceiling 25.0")
+            self.assertEqual(page.evaluate(READ_RISK)["limits"], {**CEILINGS, "max_position_pct": "22"})
+            saved = json.loads((Path(temp) / "jobs" / "trading_settings.json").read_text(encoding="utf-8"))
+            self.assertEqual(saved["risk"]["max_position_pct"], "22")
 
             # Req 17.5: diagnostics from /api/v1/health and a link to Security & Admission.
             page.get_by_role("link", name="Diagnostics", exact=True).click()
