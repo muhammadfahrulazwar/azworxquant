@@ -42,7 +42,6 @@ from azworxquant.v6.terminal import create_app
 from azworxquant.v6.terminal_jobs import acquire_workspace_owner
 from azworxquant.v6.terminal_worker import deny_network
 
-sys.addaudithook(deny_network)
 workspace = Path(sys.argv[1])
 installed = Path(sys.argv[2])
 assert bundled_resource("macro_development_v1.json").resolve().is_relative_to(installed)
@@ -56,6 +55,15 @@ else:
     raise RuntimeError("protected resource unexpectedly available")
 
 async def exercise():
+    # Windows event-loop construction may use an internal loopback socketpair.
+    # Construct the loop first, then guard all application construction/lifespan work.
+    sys.addaudithook(deny_network)
+    try:
+        sys.audit("socket.connect", None, None)
+    except RuntimeError:
+        pass
+    else:
+        raise RuntimeError("offline audit hook did not reject network event")
     app = create_app(workspace, port=8765, bootstrap_token="synthetic-test-token-123456")
     async with app.router.lifespan_context(app):
         assert app.state.jobs.external_broker is None
@@ -70,8 +78,14 @@ async def exercise():
 
 asyncio.run(exercise())
 """
-    subprocess.run([py, "-I", "-c", program, str(outside / "lifespan-check"), str(installed)],
-                   cwd=outside, env=safe_env, check=True, capture_output=True, timeout=30)
+    probe = subprocess.run([py, "-I", "-c", program, str(outside / "lifespan-check"), str(installed)],
+                           cwd=outside, env=safe_env, capture_output=True, text=True, timeout=30)
+    if probe.returncode:
+        # Fixed classifications only; do not print stderr, paths or exception payloads.
+        category = "offline_audit" if "offline terminal worker" in probe.stderr else (
+            "assertion" if "AssertionError" in probe.stderr else (
+                "import" if "ImportError" in probe.stderr or "ModuleNotFoundError" in probe.stderr else "other"))
+        raise RuntimeError(f"installed lifespan probe failed: exit={probe.returncode}; category={category}")
     print("PASS: installed synthetic resources, protected resource rejection, offline lifespan and ownership release")
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
