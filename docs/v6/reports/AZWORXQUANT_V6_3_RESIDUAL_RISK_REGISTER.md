@@ -1,0 +1,7 @@
+# Residual risk register
+
+Confirmed limitations: legacy reporting sentinel and bounded metrics, duplicated settings preference/authoritative state, incomplete installed worker parity, no pinned checker. C07 async stop and explicit recovery fixes retained; full crash/safety stress unverified. Newly observed C08 count drift risk under concurrent writers addressed by single SELECT b678ebe; isolated SQL proof only until final CI.
+
+Hypotheses: Mission20 result-button timeout job 149286863724, Mission21 observations/critique 149264287992 and 149280373599, maximum cycle 149261073171, Mission22B PowerShell timeout 149326223289, Windows readiness 149264288332/149281992349. Prior reports identify symptoms; no deterministic root cause or fresh failure established by C08. No timeout increase, test weakening or blind retries. Distinguish browser/UI, child startup, worker stage, OS infrastructure. No raw tokens collected.
+
+D07 threat model: cooperative terminals share ownership; strict writer rejects malformed input; arbitrary filesystem owner can mutate files; continuous quarantine not verified. Process death tests are not OS-crash/power-loss evidence. Directory fsync support requires platform-specific validation; not implemented here. Pending stop failure gate in-process, durable latch only when confirmed; complete shutdown/restart boundaries remain open. D01–D06 and justified architecture deferrals remain.

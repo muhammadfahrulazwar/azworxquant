@@ -1,0 +1,3 @@
+# Historical integrity report
+
+Original audit ce1e6133a59784f3b29db4c32fda85311e641840 vs b678ebe70fb8fb971899ace78c789f47e9658a4d: 73/73 protected blobs path/mode/SHA identical, both Git trees untruncated. P10 55f24ad50f7bd3a48d27ae16e90b15d876c51c99; Requirement 11.5 a1014237057e7a744040d483f727181c8dea0099. C07 ZIP local recheck 31 readable files, CRC valid, 30/30 internal SHA256 matches, outer SHA256 3a9c7f9c922dfa7eee4934d36e39c45a4df66a4c97d4064e23950d8a0865505d. No protected receipt or private capture opened/resealed. Git identity is not receipt authenticity, complete manifest audit, or historical runtime execution. Full receipt/link audit remains open; private unavailable evidence not fabricated.
