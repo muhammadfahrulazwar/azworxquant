@@ -508,7 +508,13 @@ class PaperTradingEngine:
             open_pos = [dict(r) for r in conn.execute("SELECT * FROM positions WHERE status='OPEN' ORDER BY opened_utc DESC").fetchall()]
             for position in open_pos:
                 position["unrealized_pnl"] = str(_q(_position_pnl(position, Decimal(position["current_price"]))))
-            closed_pos = [dict(r) for r in conn.execute("SELECT * FROM positions WHERE status='CLOSED' ORDER BY closed_utc DESC LIMIT 50").fetchall()]
+            # Count and display rows share one SQLite statement/snapshot.
+            closed_pos = [dict(r) for r in conn.execute(
+                "SELECT *, COUNT(*) OVER () AS reporting_population FROM positions "
+                "WHERE status='CLOSED' ORDER BY closed_utc DESC LIMIT 50").fetchall()]
+            closed_population = closed_pos[0]["reporting_population"] if closed_pos else 0
+            for position in closed_pos:
+                position.pop("reporting_population")
             orders = [dict(r) for r in conn.execute("SELECT * FROM orders ORDER BY created_utc DESC LIMIT 50").fetchall()]
             curve = [dict(r) for r in conn.execute("SELECT * FROM equity_curve ORDER BY seq DESC LIMIT 100").fetchall()]
             curve.reverse()
@@ -516,7 +522,6 @@ class PaperTradingEngine:
             wins = [Decimal(p["realized_pnl"]) for p in closed_pos if Decimal(p["realized_pnl"]) > 0]
             losses = [abs(Decimal(p["realized_pnl"])) for p in closed_pos if Decimal(p["realized_pnl"]) < 0]
             total_closed = len(closed_pos)
-            closed_population = conn.execute("SELECT COUNT(*) FROM positions WHERE status='CLOSED'").fetchone()[0]
             win_rate = float(len(wins) / total_closed * 100) if total_closed > 0 else 0.0
             gross_win = sum(wins, Decimal("0"))
             gross_loss = sum(losses, Decimal("0"))
