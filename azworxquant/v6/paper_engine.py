@@ -516,6 +516,7 @@ class PaperTradingEngine:
             wins = [Decimal(p["realized_pnl"]) for p in closed_pos if Decimal(p["realized_pnl"]) > 0]
             losses = [abs(Decimal(p["realized_pnl"])) for p in closed_pos if Decimal(p["realized_pnl"]) < 0]
             total_closed = len(closed_pos)
+            closed_population = conn.execute("SELECT COUNT(*) FROM positions WHERE status='CLOSED'").fetchone()[0]
             win_rate = float(len(wins) / total_closed * 100) if total_closed > 0 else 0.0
             gross_win = sum(wins, Decimal("0"))
             gross_loss = sum(losses, Decimal("0"))
@@ -537,6 +538,16 @@ class PaperTradingEngine:
                 "drawdown_pct": latest_dd,
                 "win_rate_pct": round(win_rate, 2),
                 "profit_factor": round(profit_factor, 2),
+                # Preserve the legacy numeric API; this metadata explains its bounded population.
+                "reporting_scope": {
+                    "closed_positions_total": closed_population,
+                    "closed_positions_returned": total_closed,
+                    "closed_positions_truncated": closed_population > total_closed,
+                    "legacy_rate_and_factor_scope": "returned_closed_positions",
+                    "realized_pnl_scope": "all_positions",
+                    "win_rate_defined": total_closed > 0,
+                    "profit_factor_defined": gross_loss > 0,
+                },
                 "open_positions": open_pos,
                 "closed_positions": closed_pos,
                 "orders": orders,

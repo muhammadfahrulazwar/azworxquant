@@ -11,6 +11,7 @@ from collections import deque
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
+import sqlite3
 import threading
 import time
 from typing import Any, Callable
@@ -56,6 +57,7 @@ class AutonomousStrategyRunner:
         self._active_steps = 0
         self._ticks_processed: int = 0
         self._last_error: str = ""
+        self._last_error_category: str | None = None
         self._last_decision: dict[str, Any] | None = None
         self._price_window: deque[Decimal] = deque(maxlen=20)
         self._history: deque[dict[str, Any]] = deque(maxlen=100)
@@ -78,6 +80,7 @@ class AutonomousStrategyRunner:
                 "interval_seconds": self.config.interval_seconds,
                 "ticks_processed": self._ticks_processed,
                 "last_error": self._last_error,
+                "last_error_category": self._last_error_category,
                 "last_decision": self._last_decision,
                 "history": list(self._history),
             }
@@ -97,6 +100,7 @@ class AutonomousStrategyRunner:
             self._pause_event.clear()
             self._state = "running"
             self._last_error = ""
+            self._last_error_category = None
             self.engine.set_operating_mode("autonomous")
             self._thread = threading.Thread(target=self._run_loop, args=(self._generation,),
                                             name="aq-autonomous-runner", daemon=True)
@@ -280,9 +284,18 @@ class AutonomousStrategyRunner:
                 if record["execution"].get("reason") == "runner_stopped":
                     self.request_stop()
                     break
-            except Exception:
+            except Exception as exc:
                 with self._lock:
                     self._last_error = "market_or_execution_error"
+                    # Do not expose exception messages, payloads, URLs or paths.
+                    if isinstance(exc, sqlite3.Error):
+                        self._last_error_category = "storage_error"
+                    elif isinstance(exc, (ValueError, ArithmeticError)):
+                        self._last_error_category = "invalid_value"
+                    elif isinstance(exc, TimeoutError):
+                        self._last_error_category = "timeout"
+                    else:
+                        self._last_error_category = "operation_error"
                     self._state = "stopping"
                 break
             self._stop_event.wait(max(0.5, self.config.interval_seconds))

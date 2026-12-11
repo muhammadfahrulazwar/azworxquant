@@ -98,6 +98,10 @@ class Health(Contract):
     max_pending: int
     worker_limit: int
     external_inference: bool
+    # Diagnostic only: no field grants permission or asserts inference occurred.
+    settings_state: Literal["validated_at_startup", "recovery_required"]
+    external_authorized: bool
+    broker_configured: bool
 
 
 def gates():
@@ -302,7 +306,8 @@ def _build_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
         def recovery_health():
             return Health(version=VERSION, status="settings_recovery_required",
                           engines={"stdlib-reference": False, "nautilus": False, "verified-charts": False},
-                          dependencies={}, max_pending=0, worker_limit=0, external_inference=False)
+                          dependencies={}, max_pending=0, worker_limit=0, external_inference=False,
+                          settings_state="recovery_required", external_authorized=False, broker_configured=False)
 
         return app
 
@@ -340,7 +345,10 @@ def _build_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
         deps = {name: installed(name) for name in names}
         return Health(version=VERSION, status="ready", engines={"stdlib-reference": True,
                       "nautilus": deps["nautilus_trader"] == "1.231.0", "verified-charts": charts is not None},
-                      dependencies=deps, max_pending=4, worker_limit=1, external_inference=False)
+                      dependencies=deps, max_pending=4, worker_limit=1, external_inference=False,
+                      settings_state="validated_at_startup",
+                      external_authorized=bool(app.state.external_authorized),
+                      broker_configured=app.state.jobs.external_broker is not None)
 
     @app.get("/api/v1/datasets", response_model=Evidence)
     def datasets():
