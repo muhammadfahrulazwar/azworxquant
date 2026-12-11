@@ -43,3 +43,15 @@ class SettingsReadBoundaryTests(unittest.TestCase):
         with self.assertRaisesRegex(storage.SettingsPersistError, "^settings_persist_failed$"):
             storage.mutate_settings(self.path, lambda raw: {"fixture": "x" * storage.MAX_SETTINGS_BYTES})
         self.assertEqual(self.path.read_bytes(), original)
+
+    def test_invalid_utf8_cannot_authorize_or_mutate_settings(self):
+        raw = b'{"fixture":"\xff"}'
+        self.path.write_bytes(raw)
+        transform = Mock(return_value={})
+        with self.assertRaisesRegex(storage.SettingsReadError, "^settings_read_failed$"):
+            storage.read_settings(self.path)
+        with self.assertRaisesRegex(storage.SettingsReadError, "^settings_read_failed$"):
+            storage.mutate_settings(self.path, transform)
+        transform.assert_not_called()
+        self.assertEqual(storage.read_risk_projection(self.path), {})
+        self.assertEqual(self.path.read_bytes(), raw)
