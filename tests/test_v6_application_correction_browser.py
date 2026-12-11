@@ -7,6 +7,7 @@ import re
 from tempfile import TemporaryDirectory
 import unittest
 
+from azworxquant.v6.terminal_jobs import WALL_LIMIT
 from test_v6_mission18 import live, require_terminal
 
 
@@ -185,3 +186,7 @@ class ApplicationCorrectionBrowserTests(unittest.TestCase):
                 "kind": "backtest", "dataset": "xauusd-fixture",
                 "strategy": "S2", "engine": "stdlib-reference",
             })
+            # Wait for the worker to release its files before the live fixture tears down.
+            expect(page.get_by_role("button", name="Load verified result")).to_be_visible(
+                timeout=(WALL_LIMIT + 5) * 1000,
+            )
