@@ -29,6 +29,50 @@ def verify_terminal(py, outside, installed, expected, wheelhouse, lock, env):
                     TRANSFORMERS_OFFLINE="1")
     subprocess.run([py, "-I", "-m", "azworxquant.v6.terminal", "--help"],
                    cwd=outside, env=safe_env, check=True, capture_output=True, timeout=30)
+    # Exercise installed immutable resources and graceful ASGI lifespan without
+    # starting a strategy, worker job or provider transport.
+    program = """
+import asyncio
+from pathlib import Path
+import sys
+from azworxquant.v6.package_resources import bundled_resource
+from azworxquant.v6.macro import fixture_rows
+from azworxquant.v6.terminal_evidence import dataset
+from azworxquant.v6.terminal import create_app
+from azworxquant.v6.terminal_jobs import acquire_workspace_owner
+from azworxquant.v6.terminal_worker import deny_network
+
+sys.addaudithook(deny_network)
+workspace = Path(sys.argv[1])
+installed = Path(sys.argv[2])
+assert bundled_resource("macro_development_v1.json").resolve().is_relative_to(installed)
+assert fixture_rows()
+assert dataset()["scope"] == "synthetic"
+try:
+    bundled_resource("NATIVE_ADMISSION_PIN.json")
+except ValueError:
+    pass
+else:
+    raise RuntimeError("protected resource unexpectedly available")
+
+async def exercise():
+    app = create_app(workspace, port=8765, bootstrap_token="synthetic-test-token-123456")
+    async with app.router.lifespan_context(app):
+        assert app.state.jobs.external_broker is None
+        assert not app.state.external_authorized
+        try:
+            with acquire_workspace_owner(workspace):
+                raise RuntimeError("second owner admitted")
+        except ValueError as exc:
+            assert str(exc) == "terminal already owns this workspace"
+    with acquire_workspace_owner(workspace):
+        pass
+
+asyncio.run(exercise())
+"""
+    subprocess.run([py, "-I", "-c", program, str(outside / "lifespan-check"), str(installed)],
+                   cwd=outside, env=safe_env, check=True, capture_output=True, timeout=30)
+    print("PASS: installed synthetic resources, protected resource rejection, offline lifespan and ownership release")
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
