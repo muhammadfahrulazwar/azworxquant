@@ -35,3 +35,10 @@ Bukti historis: [V6.2 terminal report](AZWORXQUANT_V6_2_TERMINAL_REPORT.md), [V6
 - [RESIDUAL_RISK_REGISTER](AZWORXQUANT_V6_3_RESIDUAL_RISK_REGISTER.md)
 - [RELEASE_READINESS_REPORT](AZWORXQUANT_V6_3_RELEASE_READINESS_REPORT.md)
 - [INDEPENDENT_REVIEW_BRIEF](AZWORXQUANT_V6_3_INDEPENDENT_REVIEW_BRIEF.md)
+
+
+## Final closure reconciliation — 11 December 2026
+
+Historical sections above remain snapshots. Current verified offline scope is pinned to `a1a22375ac23c31bce88ed04edd117bb291c9cbe`: [Foundation CI 48697322301](https://github.com/muhammadfahrulazwar/azworxquant/actions/runs/48697322301), push attempt 1, completed 17/17 PASS. The previous [candidate run 48697153113](https://github.com/muhammadfahrulazwar/azworxquant/actions/runs/48697153113) at `ac29e90f9a7619fd7053cf285d9342855015049d` remains 16/17 PASS, one failure (Mission 27, Windows 3.13); no pending jobs. The intervening commit changed documentation only. All four installed probes passed on the verified HEAD. Full acceptance remains NOT ACCEPTED; no independent approval is asserted. **Verdict B: PARTIAL / BLOCKED — READY FOR INDEPENDENT REVIEW OF VERIFIED SCOPE.** Review is limited to pinned offline/synthetic evidence and is not release authorization. See [final verification addendum](AZWORXQUANT_V6_3_FINAL_VERIFICATION_ADDENDUM.md) for evidence, exclusions and outstanding risks.
+
+Current entry point: [final verification addendum](AZWORXQUANT_V6_3_FINAL_VERIFICATION_ADDENDUM.md). Earlier snapshots remain preserved. Review exact green HEAD and historical failed candidate; no independent approval or full acceptance.
