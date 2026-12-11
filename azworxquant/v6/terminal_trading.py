@@ -485,6 +485,8 @@ def mount_trading(
 
     @app.post("/api/trading/settings")
     async def save_settings(body: SettingsUpdate) -> JSONResponse:
+        if stop_pending:
+            return JSONResponse({"error": "emergency_stop_pending"}, status_code=409)
         try:
             ai_url = validate_ai_base_url(body.ai_base_url, allow_empty=True)
             sol_url = _validate_http_url(body.solana_rpc_url, allow_empty=True)
@@ -523,6 +525,8 @@ def mount_trading(
 
     @app.post("/api/trading/credentials/disconnect")
     async def disconnect_credentials() -> JSONResponse:
+        # Revocation is protective: keep it available during pending/failed stop.
+        # It removes session values only; it must not persist settings or clear the gate.
         for secret_key in _SECRET_KEYS:
             secrets.pop(secret_key, None)
         secrets.pop("gateway", None)

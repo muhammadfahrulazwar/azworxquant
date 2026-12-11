@@ -23,6 +23,7 @@ class EmergencyStopBoundaryTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.workspace = Path(temp.name)
         self.app = FastAPI()
+        self.session_secrets = {}
         captured = []
         real = tt.AutonomousStrategyRunner
 
@@ -32,13 +33,43 @@ class EmergencyStopBoundaryTests(unittest.TestCase):
             return runner
 
         with patch.object(tt, "AutonomousStrategyRunner", side_effect=build):
-            tt.mount_trading(self.app, self.workspace, session_secrets={})
+            tt.mount_trading(self.app, self.workspace, session_secrets=self.session_secrets)
         self.runner, = captured
         self.endpoints = {(route.path, method): route.endpoint for route in self.app.routes
                           if route.path.startswith("/api/trading/") for method in route.methods}
 
     def route(self, path, method="POST"):
         return self.endpoints[("/api/trading/" + path, method)]
+
+    async def seed_local_settings(self):
+        response = await self.route("settings")(self.tt.SettingsUpdate(
+            ai_combo="fixture-before", ai_api_key="fixture-before"))
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(self.session_secrets.get("ai_api_key"))
+        self.assertTrue(self.session_secrets.get("gateway"))
+
+    async def assert_local_mutation_boundary(self):
+        path = self.workspace / "trading_settings.json"
+        before = path.read_bytes()
+        memory_before = dict(self.session_secrets)
+        with patch.object(self.tt, "_persist_connector_settings",
+                          wraps=self.tt._persist_connector_settings) as persist:
+            blocked = await self.route("settings")(self.tt.SettingsUpdate(
+                ai_combo="fixture-after", ai_api_key="fixture-after"))
+            self.assertEqual(blocked.status_code, 409)
+            self.assertEqual(json.loads(blocked.body), {"error": "emergency_stop_pending"})
+            persist.assert_not_called()
+            self.assertEqual(path.read_bytes(), before)
+            self.assertEqual(self.session_secrets, memory_before)
+            revoked = await self.route("credentials/disconnect")()
+            self.assertEqual(revoked.status_code, 200)
+            self.assertEqual(json.loads(revoked.body), {
+                "status": "disconnected", "storage_mode": "session-memory-only"})
+            persist.assert_not_called()
+        self.assertEqual(path.read_bytes(), before)
+        for key in (*self.tt._SECRET_KEYS, "gateway"):
+            self.assertNotIn(key, self.session_secrets)
+        self.assertEqual((await self.route("emergency-stop/clear")()).status_code, 409)
 
     def test_waiting_stop_does_not_block_loop_or_allow_competing_clear(self):
         held, release, entered, expired = Event(), Event(), Event(), Event()
@@ -60,6 +91,7 @@ class EmergencyStopBoundaryTests(unittest.TestCase):
         prior = self.runner._generation
 
         async def exercise():
+            await self.seed_local_settings()
             task = asyncio.create_task(self.route("emergency-stop")())
             try:
                 self.assertTrue(await asyncio.to_thread(entered.wait, 10))
@@ -75,6 +107,7 @@ class EmergencyStopBoundaryTests(unittest.TestCase):
                     res = await self.route(endpoint)()
                     self.assertEqual(res.status_code, 409)
                     self.assertEqual(json.loads(res.body)["error"], "emergency_stop_pending")
+                await self.assert_local_mutation_boundary()
                 duplicate = asyncio.create_task(self.route("emergency-stop")())
                 await asyncio.sleep(0)
             finally:
@@ -129,12 +162,17 @@ class EmergencyStopBoundaryTests(unittest.TestCase):
         original = self.runner.emergency_stop
 
         async def exercise():
+            await self.seed_local_settings()
             with patch.object(self.runner, "emergency_stop", side_effect=OSError("private fixture")):
                 response = await self.route("emergency-stop")()
             self.assertEqual(response.status_code, 500)
             self.assertEqual(json.loads(response.body), {"error": "emergency_stop_failed"})
             self.assertEqual((await self.route("emergency-stop/clear")()).status_code, 409)
+            await self.assert_local_mutation_boundary()
             with patch.object(self.runner, "emergency_stop", side_effect=original) as retry:
                 self.assertTrue(json.loads((await self.route("emergency-stop")()).body)["emergency_stopped"])
                 retry.assert_called_once()
+            recovered = await self.route("settings")(self.tt.SettingsUpdate(ai_combo="fixture-recovered"))
+            self.assertEqual(recovered.status_code, 200)
+            self.assertTrue(json.loads((await self.route("summary", "GET")()).body)["emergency_stopped"])
         asyncio.run(exercise())

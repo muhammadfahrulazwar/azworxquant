@@ -568,6 +568,64 @@ def terminal(root, bundle=None, license_path=None, *, transport=response, output
         os.environ.pop("AQ_M27_TEST_SECRET", None)
 
 
+def supervisor_trace(client, route):
+    """Require the trace contract; report fixed diagnostics without raw payloads."""
+    status, payload = client.call(route)
+    if type(status) is not int or not 100 <= status <= 599:
+        raise AssertionError("orchestrator trace HTTP unknown: invalid_status")
+    if status != 200:
+        known = {"authentication_required", "invalid_host", "origin_rejected",
+                 "method_rejected", "job_not_found", "artifact_integrity_failed",
+                 "settings_recovery_required", "operation_failed", "invalid_request"}
+        code = payload.get("error") if isinstance(payload, dict) else None
+        category = code if isinstance(code, str) and code in known else "unexpected_error"
+        raise AssertionError(f"orchestrator trace HTTP {status}: {category}")
+    if (not isinstance(payload, dict) or not {"job", "trace", "broker_accounting",
+            "memory_limit_enforced", "latest_validation"} <= payload.keys()
+            or not isinstance(payload["job"], dict) or "state" not in payload["job"]
+            or not isinstance(payload["job"]["state"], str)
+            or not isinstance(payload["trace"], list)
+            or not isinstance(payload["broker_accounting"], list)):
+        raise AssertionError("orchestrator trace HTTP 200: invalid_success_schema")
+    return payload
+
+
+class SupervisorResponseTests(unittest.TestCase):
+    def test_successful_trace_contract_preserves_payload(self):
+        client = Client("http://127.0.0.1:1")
+        for state in ("queued", "running", "completed", "cancelled", "failed"):
+            with self.subTest(state=state):
+                payload = {"job": {"state": state}, "trace": [], "broker_accounting": [],
+                           "memory_limit_enforced": None, "latest_validation": None}
+                with patch.object(client, "call", return_value=(200, payload)) as request:
+                    self.assertIs(supervisor_trace(client, "/orchestrator/fixture"), payload)
+                    request.assert_called_once_with("/orchestrator/fixture")
+
+    def test_unexpected_trace_responses_fail_without_raw_payload(self):
+        client = Client("http://127.0.0.1:1")
+        cases = (
+            (401, {"error": "authentication_required"}, "401: authentication_required"),
+            (403, {"error": "invalid_host"}, "403: invalid_host"),
+            (404, {"error": "job_not_found"}, "404: job_not_found"),
+            (409, {"error": "artifact_integrity_failed"}, "409: artifact_integrity_failed"),
+            (409, {"error": "settings_recovery_required"}, "409: settings_recovery_required"),
+            (500, {"error": "operation_failed"}, "500: operation_failed"),
+            (500, {"error": "fixture-private"}, "500: unexpected_error"),
+            (500, {"error": ["fixture-private"]}, "500: unexpected_error"),
+            (500, ["fixture-private"], "500: unexpected_error"),
+            (200, {"error": "fixture-private"}, "200: invalid_success_schema"),
+            (200, {"job": {"state": "completed"}}, "200: invalid_success_schema"),
+            ("fixture-private", {}, "unknown: invalid_status"),
+        )
+        for index, (status, payload, expected) in enumerate(cases):
+            with self.subTest(case=index):
+                with patch.object(client, "call", return_value=(status, payload)) as request:
+                    with self.assertRaises(AssertionError) as caught:
+                        supervisor_trace(client, "/orchestrator/fixture")
+                    self.assertEqual(str(caught.exception), "orchestrator trace HTTP " + expected)
+                    request.assert_called_once_with("/orchestrator/fixture")
+
+
 class SupervisorTests(unittest.TestCase):
     def test_worker_ipc_accepts_response_after_old_30_second_cutoff(self):
         with TemporaryDirectory() as temp:
@@ -620,7 +678,7 @@ class SupervisorTests(unittest.TestCase):
                         if operator_cancel:
                             self.assertEqual(client.call("/jobs/" + job["id"] + "/cancel", {})[0], 200)
                         route = "/orchestrator/" + job["id"]
-                        result = poll(lambda: client.call(route)[1],
+                        result = poll(lambda: supervisor_trace(client, route),
                                       lambda r: r["job"]["state"] in ("completed", "cancelled"), timeout=20)
                         self.assertEqual(result["job"]["state"], "cancelled" if operator_cancel else "completed")
                         self.assertEqual(result["trace"][-1]["output"]["stop"],
