@@ -1,5 +1,5 @@
 """Closed-bar strategy and independent admission policy for fixture replay."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 from decimal import Decimal
 
@@ -74,7 +74,7 @@ class RiskPolicy:
     max_loss: Decimal = Decimal("5.00")
     max_drawdown: Decimal = Decimal("6.00")
     max_trade_risk: Decimal = Decimal("2.00")
-    max_entries = 4
+    max_entries: int = field(default=4, init=False)
 
     quantity: Decimal = Decimal(1)
     fee: Decimal = FEE

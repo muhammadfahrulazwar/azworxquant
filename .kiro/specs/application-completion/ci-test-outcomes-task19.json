@@ -1,0 +1,64 @@
+{
+  "tests_run": 478,
+  "skipped": [
+    {
+      "test": "test_v6_mission01.EngineTests.test_control_and_round_trip",
+      "reason": "isolated NautilusTrader candidate not installed"
+    },
+    {
+      "test": "test_v6_mission01.EngineTests.test_late_signal_is_not_filled",
+      "reason": "isolated NautilusTrader candidate not installed"
+    },
+    {
+      "test": "test_v6_mission01.EngineTests.test_risk_denies_entry_without_fill",
+      "reason": "isolated NautilusTrader candidate not installed"
+    },
+    {
+      "test": "test_v6_mission01.EngineTests.test_stop_gaps_fill_on_later_bid_and_remain_halted",
+      "reason": "isolated NautilusTrader candidate not installed"
+    },
+    {
+      "test": "test_v6_mission01.EngineTests.test_widened_spread_denies_entry",
+      "reason": "isolated NautilusTrader candidate not installed"
+    },
+    {
+      "test": "test_v6_mission03.Rc10Tests.test_quote_observer_error_fails_closed",
+      "reason": "isolated RC10 environment required"
+    },
+    {
+      "test": "test_v6_mission03.Rc10Tests.test_recover_after_durable_fill_and_detect_mismatch",
+      "reason": "isolated RC10 environment required"
+    },
+    {
+      "test": "test_v6_mission03.Rc10Tests.test_s2_risk_denial",
+      "reason": "isolated RC10 environment required"
+    },
+    {
+      "test": "test_v6_mission04.HistoricalTests.test_split_sensitivity_and_replay",
+      "reason": "isolated RC10 environment required"
+    },
+    {
+      "test": "test_v6_mission07.PrecisionTests.test_six_decimal_fill_and_native_accounting",
+      "reason": "isolated RC10 environment required"
+    },
+    {
+      "test": "test_v6_mission18.TerminalCoreTests.test_readonly_ledger_and_symlink_boundary",
+      "reason": "symlink creation unavailable"
+    },
+    {
+      "test": "test_v6_mission22.EvidenceTests.test_future_forecast_resolution_is_rejected_even_if_resealed",
+      "reason": "locally verified Chronos evidence artifact unavailable"
+    },
+    {
+      "test": "test_v6_mission24.EconomicEventsTests.test_official_revision_matches_and_restarts",
+      "reason": "official workbook capture unavailable"
+    },
+    {
+      "test": "test_v6_research.ResearchReplayTests.test_reopen_deduplicate_and_keep_risk_denial",
+      "reason": "optional engine unavailable"
+    }
+  ],
+  "failures": [],
+  "errors": [],
+  "unexpected_successes": []
+}

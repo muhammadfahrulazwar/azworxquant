@@ -1,0 +1,1146 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Add hash-pinned Hypothesis to the terminal/intelligence dev dependencies and confirm the baseline Regression_Suite passes on Windows with Edge before any UI change": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832618167
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832646187
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796833554168
+      }
+    ],
+    "2.1 Implement `RISK_CEILINGS`, `clamp_risk`, and `load_risk` in `terminal_trading.py`, and build `EngineConfig`/`RunnerConfig` from `load_risk(_load_settings(...))` at mount time": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832618498
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796833574447
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796834529109
+      }
+    ],
+    "2.2 Add `GET /api/trading/risk` (limits, ceilings, fee/slippage bps, `allow_short=false`) and `POST /api/trading/risk` (apply to engine+runner, persist to `trading_settings.json`, return current risk payload; 400 `risk_limit_out_of_bounds` on any invalid value leaving limits unchanged)": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832618619
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796834750130
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796849567028
+      }
+    ],
+    "2.3 Write Hypothesis property test P8: `clamp_risk` and sequenced POSTs never exceed ceilings and leave limits unchanged on rejection": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832618756
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796849587524
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796849948923
+      }
+    ],
+    "2.4 Write Hypothesis property test P9: accepted limits round-trip through POST then `load_risk`": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832618955
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796849587730
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796849949531
+      }
+    ],
+    "2.5 Write Hypothesis property test P10: `load_risk` clamps arbitrary persisted blobs to within ceilings": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832619044
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796849588349
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796849950949
+      }
+    ],
+    "3.1 Add `CANDLE_ALLOWLIST` and `GET /api/v1/market/candles` in `terminal_market.py`: validate allowlist (400 `unsupported_candle_request`), synthetic path aggregates `strategy_lab.fixture()` via `CandleAggregator` (label SYNTHETIC), Binance path reads ≤200 closed bars via CCXT public read-only (label READ-ONLY MARKET), external failure returns 503 `candles_unavailable`": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832619131
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796833576510
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796834529867
+      }
+    ],
+    "3.2 Write Hypothesis property test P3: synthetic bars satisfy OHLC bounds, strict ordering, timeframe alignment, closed-only": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832619226
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796834754005
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796849567887
+      }
+    ],
+    "3.3 Write Hypothesis property test P4: allowlist membership decides admission": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832619314
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796849589362
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796849951702
+      }
+    ],
+    "3.4 Write Hypothesis property test P5: synthetic service bars equal direct `CandleAggregator` output and are labeled SYNTHETIC": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832619408
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796849590251
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796849952553
+      }
+    ],
+    "3.5 Write Hypothesis property test P6 with a fake exchange: ≤200 bars, all closed and OHLC-valid, open/malformed rows excluded": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832619511
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796849961104
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796850171306
+      }
+    ],
+    "4.1 Add `WATCHLIST` and `GET /api/trading/watchlist` in `terminal_trading.py` using a watchlist-owned `SyntheticMarketAdapter` (separate from the runner) and `fetch_ccxt_public_quote`; per-entry `status:\"unavailable\"` with no price fields on failure": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832619614
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796834555511
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796834725722
+      }
+    ],
+    "4.2 Add `GET /api/v1/providers/usage` in `terminal.py` aggregating `accounting_history` read-only; empty status when `jobs.sqlite`/table absent": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832619714
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796833577427
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796834530913
+      }
+    ],
+    "4.3 Add `/assets/ui.js` static route in `terminal.py` mirroring the existing asset routes": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832619851
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796834556364
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796834726492
+      }
+    ],
+    "4.4 Write example test: watchlist polling does not advance the Autonomous_Runner tick counter": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832619949
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796849962758
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796850171856
+      }
+    ],
+    "4.5 Write Hypothesis property test P11: usage aggregation equals the reference model and leaves `jobs.sqlite` bytes unchanged": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832620058
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796834754915
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796849568207
+      }
+    ],
+    "5. Checkpoint: run backend unit/property tests and verify no security or admission regression": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832620208
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796851304577
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796852156116
+      }
+    ],
+    "6.1 Define semantic token custom properties (surface/text/border/accent/positive/negative/warning/info/focus), 4px spacing scale, type scale, radius scale, elevation scale; restrict raw color literals to `:root`; system font stack; tabular figures for numeric cells; reduced-motion media query; ≥2px focus ring": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832620294
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796833578932
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796834532456
+      }
+    ],
+    "6.2 Add component classes (buttons primary/secondary/ghost/danger, inputs, selects, segmented control, tables, badges, stat tiles, panels, toasts, dialogs, empty states) and responsive rules for 390/768/1280/1920 widths and the ≤760px mobile nav overlay": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832620384
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796834751836
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796849567295
+      }
+    ],
+    "6.3 Write a static smoke test asserting raw hex/rgb appear only within the `:root` block and the reduced-motion and focus rules exist": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832620480
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796849963613
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796850169950
+      }
+    ],
+    "7.1 Create `ui.js` with the SVG `icon()` registry, DOM helpers (`el`, `button`, `table`, `panel`, `cards`, `badge`, `statTile`, `segmented`, `dialog`, `toast`, `alertNear`, `emptyState`, `panelState`), and the shared `api()` wrapper (always `X-AQ-Local`/JSON on POST), rendering only via text nodes/attributes (no `innerHTML` of backend values)": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832621226
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796833580631
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796834534016
+      }
+    ],
+    "7.2 Implement pure `provenance()`, `fmt()`, `isPositiveDecimal()`, and the error-code→message table with raw code as secondary text": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832621417
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796834752833
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796849567552
+      }
+    ],
+    "7.3 Implement Preference_Store accessors (`loadPrefs`/`savePrefs`) normalizing arbitrary storage to the three allowed keys with defaults, storing only non-sensitive values": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832621585
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796849964330
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796850169533
+      }
+    ],
+    "7.4 Write Hypothesis property test P1 (provenance) via `page.evaluate` against a Python reference": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832621766
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796850198265
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796851276322
+      }
+    ],
+    "7.5 Write Hypothesis property test P2 (`fmt`) via `page.evaluate`": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832621918
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796850199677
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796851277857
+      }
+    ],
+    "7.6 Write Hypothesis property test P7 (`isPositiveDecimal` matches Python `Decimal` acceptance) via `page.evaluate`": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832622081
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796850200681
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796851281119
+      }
+    ],
+    "7.7 Write Hypothesis property test P15 (preference loader normalization) via `page.evaluate`": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832622241
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796850201413
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796851281383
+      }
+    ],
+    "8.1 Rebuild navigation into sections (Overview, Trading, Intelligence, Portfolio, Strategy & Backtesting, Data, Connections & Settings) with labelled links, decorative `aria-hidden` icons, preserved research-page names, and new page links; wire hash routing, `aria-current`, heading focus on navigation, top-bar page name, and skip link in `index.html`": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832622401
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796850197182
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796851275914
+      }
+    ],
+    "8.2 Implement the ≤760px menu button overlay with Escape/link/close dismissal and load `ui.js` before `terminal.js`": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832622572
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796852173791
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796852972562
+      }
+    ],
+    "8.3 Add the global Emergency Stop top-bar control, confirmation dialog defaulting focus to Cancel, active banner with Clear action, and danger styling/separation": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832622742
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796852974140
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796853623762
+      }
+    ],
+    "8.4 Add persistent environment badges (\"Paper trading only\", \"Live execution disabled\")": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832622903
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796853624048
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796854127822
+      }
+    ],
+    "9.1 Reduce `trading_ui.js` to the router-registered Trading Workstation view; remove the standalone nav-button injection and all inline styles in favor of Design_System classes": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832623088
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796852174747
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796852973426
+      }
+    ],
+    "9.2 Build chart + watchlist layout: candlestick chart via the verified bundle with crosshair/zoom/pan/reset and BUY/SELL fill markers, OHLC-table fallback when the bundle is absent, watchlist with provenance, select-to-load-and-prefill, ≥5s pausable refresh": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832623250
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796854168347
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796855287957
+      }
+    ],
+    "9.3 Build the Order_Ticket and Operating_Mode segmented control: labelled inputs, BUY/SELL/HOLD, mode notes, client decimal validation, Emergency-Stop disabling, short-selling note, quote prefill": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832623445
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796855302968
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796856643479
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796856644105
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796856670622
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796869510746
+      }
+    ],
+    "9.4 Build positions and orders management: columns, confirm-dialog close, approve pending intents, reset-account with confirmation and `runner_busy` handling, refresh after every action": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832623618
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796856177859
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796856643718
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796856644275
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796869518529
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796870156604
+      }
+    ],
+    "9.5 Build Autonomous_Runner controls: status, start/pause/resume/step/stop with state-valid enabling, decision-source selector with AI disabled reason, decision history, ≥2s polling while running, synthetic feed label": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832623929
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796870161929
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796870807498
+      }
+    ],
+    "10. Overview page": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832624144
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796854168993
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796855286587
+      }
+    ],
+    "11. Intelligence Hub page": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832624284
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796855303908
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796856643934
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796856644475
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796856671310
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796869512195
+      }
+    ],
+    "12.1 Build balances, equity/drawdown charts, performance metrics, trading journal with filters, execution history, closed positions, connected-only connector summaries": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832624440
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796871389832
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796872387094
+      }
+    ],
+    "12.2 Implement CSV export using the displayed rows/values exactly": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832624604
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796872391438
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796872831590
+      }
+    ],
+    "12.3 Write Hypothesis property test P12 (performance metrics partition + profit-factor/win-rate labels) via `page.evaluate`": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832624762
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796872842456
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796874689588
+      }
+    ],
+    "12.4 Write Hypothesis property test P13 (journal filter soundness/completeness + descending order) via `page.evaluate`": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832624915
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796872843508
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796874690933
+      }
+    ],
+    "12.5 Write Hypothesis property test P14 (CSV export round trips through a standard CSV reader) via `page.evaluate`": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832625079
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796872844953
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796874691914
+      }
+    ],
+    "13.1 Build the AI Gateway section on the existing `providers/test` and `providers/connect` endpoints: password field with toggle and session-only helper text, clear-on-success with resolved route/tier/credential readiness, paid-tier disabled when unauthorized, 9Router preset, never expose secrets": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832625234
+      },
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796856179579
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796856644705
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796869519924
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796870155981
+      }
+    ],
+    "13.2 Build Connector cards and forms (MT5/CCXT/Solana) via `trading/connectors` and `trading/settings`, sending `***` for unchanged secrets, `has_*` indicators without prefill, per-connector Test, Disconnect-all with confirmation, read-only market diagnostics, safety statements": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832625385
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796870162827
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796870808250
+      }
+    ],
+    "14. Settings page": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832625553
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796870815196
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796871383006
+      }
+    ],
+    "15. Restyle Strategy Research Lab and Backtesting Terminal": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832625702
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796870815851
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796871383335
+      }
+    ],
+    "16. Provenance, truthful presentation, and data-state polish across pages": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832625839
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796872845630
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796874692331
+      }
+    ],
+    "17. Responsive layout and accessibility pass": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832625980
+      },
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796874702141
+      }
+    ],
+    "18.1 Update the existing trading browser test to reach the Trading Workstation via the navigation link instead of the removed button, preserving all behavioral assertions": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832626125
+      }
+    ],
+    "18.2 Add browser tests for grouped navigation (incl. preserved research-page names, skip link, heading focus), the full manual/semi-auto-approval/close/runner/Emergency-Stop workflow with restart persistence, Connections settings preservation (gateway key survives `***`), the Settings preference+risk workflow, and 390px no-horizontal-scroll": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832626278
+      }
+    ],
+    "18.3 Add static smoke checks: no `innerHTML` assigned backend values, no inline event-handler attributes, no new real-money/order/signing routes": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832626437
+      }
+    ],
+    "19. Checkpoint: full Regression_Suite on Windows with Edge": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832626582
+      },
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796880985084
+      },
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796882125845
+      },
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796883859575
+      }
+    ],
+    "20. Capture desktop and mobile screenshots of every major section": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832626742
+      }
+    ],
+    "21. Write the Indonesian implementation report": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832626888
+      }
+    ],
+    "22. Publish the dedicated branch and draft pull request, then verify hosted CI": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796832627040
+      }
+    ],
+    "2. Backend: risk controls endpoints and tighten-only clamping": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796849951123
+      }
+    ],
+    "6. Design_System foundation in `terminal.css`": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796850170155
+      }
+    ],
+    "3. Backend: Candle_Service": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796850171626
+      }
+    ],
+    "4. Backend: Watchlist and AI usage endpoints": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796850172006
+      }
+    ],
+    "7. Design_System runtime `ui.js`": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796851281594
+      }
+    ],
+    "8. Application_Shell: grouped navigation, router, skip link, top bar, responsive overlay": [
+      {
+        "executionId": "ac46e8bf-7e00-430a-bf1c-7b617eed2205",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796854128115
+      }
+    ],
+    "9. Trading Workstation page (fold `trading_ui.js` into the shared router)": [
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796870807759
+      }
+    ],
+    "13. Connections page": [
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796870808398
+      }
+    ],
+    "12. Portfolio & History page": [
+      {
+        "executionId": "727e3e24-0512-4a77-ac54-9fa248776a8d",
+        "chatSessionId": "sess_385c6dcc-ec57-4daf-9d8b-bf0d5c3184b3",
+        "timestamp": 1796874692157
+      },
+      {
+        "executionId": "989b15aa-52f7-43ce-80c0-4581423fea83",
+        "chatSessionId": "sess_1c2ca6ef-9d5c-47d7-8ac3-63e92c808fd7",
+        "timestamp": 1796878753684
+      }
+    ],
+    "17.1 Make every data table a named, focusable scroll region": [
+      {
+        "executionId": "72198c35-d96e-4e6d-96fc-94c36315d434",
+        "chatSessionId": "sess_f3a4bae5-e832-4144-adae-ed6531581a3c",
+        "timestamp": 1796878773246
+      },
+      {
+        "executionId": "72198c35-d96e-4e6d-96fc-94c36315d434",
+        "chatSessionId": "sess_f3a4bae5-e832-4144-adae-ed6531581a3c",
+        "timestamp": 1796880546026
+      },
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796880984295
+      },
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796881002871
+      },
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796881365159
+      }
+    ],
+    "17.2 Meet the minimum target sizes in `terminal.css`": [
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796880984461
+      },
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796881003524
+      },
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796881365499
+      }
+    ],
+    "17.3 Give every chart `role=\"img\"`, an accessible name, and a linked text summary of its latest value": [
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796880984607
+      },
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796881366382
+      },
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796881807491
+      }
+    ],
+    "17.4 Pass `tests/test_v6_application_responsive.py` in Edge and Chromium": [
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796880984749
+      },
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796881814245
+      },
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796882110481
+      }
+    ],
+    "18.3 Extend the static smoke checks to all front-end assets and add a route allowlist check": [
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796880984955
+      },
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796881814491
+      },
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796882109881
+      }
+    ],
+    "20. Write and run a Playwright screenshot capture script for every major section": [
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796880985211
+      },
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796883860711
+      },
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796884673285
+      }
+    ],
+    "18. Browser regression tests (Edge + Chromium)": [
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796882110150
+      }
+    ],
+    "17. Responsive layout and accessibility fixes found by the Edge audit": [
+      {
+        "executionId": "7e31c8a7-1051-4c2a-9d68-2331f841ca95",
+        "chatSessionId": "sess_3054d5da-9672-4ceb-aab2-4288eeae4fae",
+        "timestamp": 1796882110616
+      }
+    ]
+  }
+}

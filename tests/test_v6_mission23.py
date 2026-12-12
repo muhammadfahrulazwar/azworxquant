@@ -13,7 +13,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 
 from azworxquant.v6 import macro_bls as bls, orchestrator
-from test_v6_mission18 import Client, live
+from test_v6_mission18 import open_context, Client, live
 
 ACQUIRED = datetime(2026, 12, 9, tzinfo=timezone.utc)
 LATER = datetime(2026, 12, 11, tzinfo=timezone.utc)
@@ -102,6 +102,41 @@ class CaptureTests(unittest.TestCase):
             self.assertEqual(result["calendar_status"], "unavailable")
             self.assertIsNone(bls.public_snapshot(path, ACQUIRED)["next_scheduled"])
 
+    def test_reviewed_calendar_restores_poll_without_backdating_or_network(self):
+        from azworxquant.v6.prospective_cpi import poll
+
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            path = root / "macro-bls.sqlite"
+            source = root / "schedule.html"
+            source.write_bytes(CALENDAR)
+            baseline_at = datetime(2026, 12, 8, tzinfo=timezone.utc)
+            bls.save_capture(path, bls.BLS_ENDPOINT, baseline_at, fixture())
+            with self.assertRaisesRegex(bls.AcquisitionError, "invalid_calendar_file"):
+                bls.import_calendar(path, source, "0" * 64, clock=lambda: ACQUIRED)
+            self.assertIsNone(bls.public_snapshot(path, ACQUIRED)["next_scheduled"])
+            receipt = bls.import_calendar(path, source, bls.checksum(CALENDAR), clock=lambda: ACQUIRED)
+            self.assertEqual(receipt["entries"], 2)
+            self.assertIsNone(bls.public_snapshot(path, baseline_at)["next_scheduled"])
+            with patch("azworxquant.v6.macro_bls.fetch") as exchange:
+                result = poll(path, "2026-11-01", clock=lambda: ACQUIRED, exchange=exchange)
+                exchange.assert_not_called()
+            self.assertEqual(result, {"status": "before_release",
+                                      "scheduled": "2026-12-10T13:30:00+00:00", "requests": 0})
+
+    def test_openbb_export_uses_only_vintage_visible_at_cutoff(self):
+        with TemporaryDirectory() as temp:
+            path = Path(temp) / "macro-bls.sqlite"
+            early = offline_capture(path)
+            offline_capture(path, fixture("337.500", "-"), LATER)
+            export = bls.openbb_series(path, ACQUIRED)
+            self.assertEqual([row["date"] for row in export["result"]], ["2026-09-01", "2026-10-01"])
+            self.assertEqual(export["result"][-1]["value"], "337.476")
+            self.assertEqual(export["metadata"]["vintages"]["2026-10-01"]["source_sha256"],
+                             early["source_sha256"])
+            self.assertIsNone(bls.openbb_series(path, LATER)["result"][0]["value"])
+            self.assertEqual(bls.openbb_series(path, LATER)["result"][-1]["value"], "337.500")
+
     def test_public_macro_preview_and_synthetic_council_isolation(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)
@@ -175,7 +210,7 @@ class PublicTerminalTests(unittest.TestCase):
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(origin + "/#" + token)
-                page.get_by_role("link", name="Macro Intelligence", exact=True).click()
+                open_context(page, "Intelligence", "Macro Intelligence")
                 expect(page.get_by_text("337.476", exact=True).first).to_be_visible()
                 expect(page.get_by_role("row").filter(has_text="Next scheduled release")).to_be_visible()
                 expect(page.get_by_role("columnheader", name="Asia/Jakarta", exact=True)).to_be_visible()

@@ -379,8 +379,9 @@ class OfflineRuleCouncilProvider:
         obs = rec["observe"]
         pred = obs.get("prediction", {})
         prior = context.get("prior_episodes", [])
-        prior_rejected = [p for p in prior if p["status"] == "rejected"]
-        prior_unval = [p for p in prior if p["status"] == "unvalidated"]
+        # Link-only context can identify an episode without establishing its status.
+        prior_rejected = [p for p in prior if p.get("status") == "rejected"]
+        prior_unval = [p for p in prior if p.get("status") == "unvalidated"]
 
         lab = context.get("dev_evidence", {}).get("strategy_lab")
         if lab is not None and rec.get("workflow") == "strategy-lab-development":

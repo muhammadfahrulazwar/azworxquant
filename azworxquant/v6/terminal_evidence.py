@@ -157,6 +157,11 @@ def forecasts(root):
                     "metrics": {k: metric((m["metrics"] or {}).get(k)) for k in ("mae", "rmse", "direction_accuracy")},
                     "coverage": metric(m.get("interval_coverage")), "latency_ms": metric(m.get("warm_inference_mean_ms")),
                     "unavailable": bool(m.get("unavailable")),
+                    "factor_diagnostics": {
+                        scenario: metric(values["rank_ic"])
+                        for scenario, values in m.get("factor_diagnostics", {}).items()
+                        if scenario in report["scenarios"]
+                    },
                 } for m in report["models"][:6]], "points": points,
             })
     return result
@@ -165,7 +170,7 @@ def forecasts(root):
 def analytics(root, key):
     if root is None or key is None:
         return []
-    from tools.run_mission17_lab import read_benchmark as read_analytics
+    from azworxquant.v6.analytical_evidence import read_benchmark as read_analytics
 
     report = read_analytics(safe_file(root, "benchmark-" + key + ".json", limit=256 * 1024))
     result = []
@@ -204,6 +209,8 @@ def providers(config_path, *, session_secrets=None):
             "max_output_tokens": p.max_output_tokens,
             "proposal_max_output_tokens": p.proposal_max_output_tokens or p.max_output_tokens,
             "output_token_parameter": p.output_token_parameter,
+            "reasoning_effort": p.reasoning_effort,
+            "require_cost_receipt": p.require_cost_receipt,
             "limits": vars(p.limits), "fallback": "configured eligible routes or deterministic",
         } for p in registry.providers.values()],
         "routes": {role: [vars(route) for route in chain] for role, chain in registry.routes.items()},

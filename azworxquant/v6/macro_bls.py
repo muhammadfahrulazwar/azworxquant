@@ -174,6 +174,21 @@ def capture(path, *, next_fetch=fetch, clock=lambda: datetime.now(timezone.utc))
             "calendar_status": calendar_status}
 
 
+def import_calendar(path, source, expected_sha256, *, clock=lambda: datetime.now(timezone.utc)):
+    """Seal an operator-reviewed copy of the official calendar at local import time."""
+    with source.open("rb") as saved:
+        raw = saved.read(MAX_CAPTURE + 1)
+    if len(raw) > MAX_CAPTURE or checksum(raw) != expected_sha256:
+        raise AcquisitionError("invalid_calendar_file")
+    entries = calendar_entries(raw)
+    if not entries or len({row["period"] for row in entries}) != len(entries):
+        raise AcquisitionError("invalid_calendar")
+    acquired = utc(clock())
+    save_capture(path, CALENDAR, acquired, raw)
+    return {"entries": len(entries), "source": CALENDAR, "source_sha256": expected_sha256,
+            "acquired": acquired.isoformat(), "mode": "operator-reviewed-file"}
+
+
 def capture_revision(path, *, next_fetch=fetch, clock=lambda: datetime.now(timezone.utc)):
     raw = next_fetch(bls_vintage.URL)
     acquired = utc(clock())
@@ -283,3 +298,22 @@ def analyst_context(view, *, descriptive=False):
         result.update(status="descriptive-only", actual=latest["actual"], unit=latest["unit"],
                       known_since=latest["acquired"], source_sha256=latest["source_sha256"])
     return result
+
+
+
+def openbb_series(path, as_of):
+    """Export the observed BLS vintage visible at a UTC cutoff as OpenBB SeriesData."""
+    cutoff = utc(as_of)
+    snapshot = public_snapshot(path, cutoff)
+    latest = {row["period"]: row for row in snapshot["history"]}
+    rows = [{"date": period, "symbol": BLS_SERIES, "title": TITLE, "value": row["actual"]}
+            for period, row in sorted(latest.items())]
+    return {
+        "result": rows,
+        "metadata": {
+            "as_of_utc": cutoff.isoformat(), "unit": UNIT,
+            "historical_eligible": False,
+            "vintages": {period: {key: row[key] for key in ("vintage", "acquired", "source_sha256")}
+                         for period, row in sorted(latest.items())},
+        },
+    }

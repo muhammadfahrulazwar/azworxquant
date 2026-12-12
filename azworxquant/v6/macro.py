@@ -11,12 +11,13 @@ import sqlite3
 from types import MappingProxyType
 from typing import Literal
 
+from azworxquant.v6.package_resources import bundled_resource
 from azworxquant.market_data.core import checksum
 from azworxquant.v6.ledger import encode
 
 UTC = timezone.utc
 SCHEMA = 1
-FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "macro_development_v1.json"
+FIXTURE = bundled_resource("macro_development_v1.json")
 FIXTURE_SHA256 = "f4f58a0cc37e120fc54bf1c2db20d9e07e80b2d9e82f90f961741a8c4ba94d64"
 DEMO_AS_OF = datetime(2025, 5, 16, 14, tzinfo=UTC)
 

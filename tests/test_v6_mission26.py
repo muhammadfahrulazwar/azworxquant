@@ -9,11 +9,12 @@ from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from azworxquant.v6 import orchestrator, prospective_cpi, strategy_lab as lab
 from azworxquant.v6.quantitative_benchmark import aligned_forecast_comparison, strategy_comparison
 from azworxquant.v6.terminal_jobs import Jobs
-from test_v6_mission18 import Client, live
+from test_v6_mission18 import open_context, Client, live
 from test_v6_mission22 import artifact, start
 from test_v6_mission23 import fixture, offline_capture
 from test_v6_mission25 import PERIOD, RELEASE
@@ -74,6 +75,21 @@ class QuantitativeTests(unittest.TestCase):
             finally:
                 jobs.close()
 
+    def test_verified_fixture_reuses_quotes_and_rechecks_bytes(self):
+        raw = lab.FIXTURE.read_bytes()
+        with TemporaryDirectory() as temp:
+            path = Path(temp) / "fixture.json"
+            path.write_bytes(raw)
+            with patch.object(lab, "FIXTURE", path):
+                first_recipe, first_sessions = lab.fixture()
+                first_recipe["sessions"].clear()
+                second_recipe, second_sessions = lab.fixture()
+                self.assertTrue(first_sessions is second_sessions, "verified quote sessions were rebuilt")
+                self.assertEqual(len(second_recipe["sessions"]), len(second_sessions))
+                path.write_bytes(raw + b" ")
+                with self.assertRaisesRegex(ValueError, "fixture integrity"):
+                    lab.fixture()
+
     def test_consistent_cpi_copy_preserves_reservation_and_first_seen(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)
@@ -116,14 +132,16 @@ class BrowserTests(unittest.TestCase):
                 self.assertEqual(Client(origin).call("/forecasts/aligned-comparison")[0], 401)
                 page = browser.new_page(viewport={"width": 1440, "height": 1000})
                 page.goto(origin + "/#" + token)
-                page.get_by_role("link", name="Strategy Research Lab", exact=True).click()
+                open_context(page, "Intelligence", "Strategy Research Lab")
                 page.get_by_role("button", name="Run synthetic batch").click()
-                page.get_by_role("button", name="Load verified result").click(timeout=18000)
+                # The default batch may use its full 20-second budget on a busy runner.
+                expect(page.get_by_role("status").filter(has_text="completed")).to_be_visible(timeout=30000)
+                page.get_by_role("button", name="Load verified result").click()
                 expect(page.get_by_role("heading", name="Walk-forward strategy rankings")).to_be_visible()
                 page.get_by_label("Ranking metric").select_option("drawdown_usd")
                 expect(page.get_by_role("heading", name="Fixed-fill slippage sensitivity")).to_be_visible()
                 self.capture(page, "strategy")
-                page.get_by_role("link", name="Forecasting Lab", exact=True).click()
+                open_context(page, "Intelligence", "Forecasting Lab")
                 expect(page.get_by_role("heading", name="Matched-origin CPU forecast comparison")).to_be_visible()
                 expect(page.locator(".chart canvas").first).to_be_visible()
                 self.capture(page, "forecast")

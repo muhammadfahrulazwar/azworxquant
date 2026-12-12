@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 from time import perf_counter, process_time
 
 from azworxquant.market_data.core import checksum, publish
+from azworxquant.v6.analytical_evidence import read_benchmark
 from azworxquant.v6.analytical_store import (
     build_dataset, evidence_summary, forecast_baseline, research_queries, verify_logical,
 )
@@ -132,18 +133,6 @@ def run_benchmarks(output, sizes, repeats=3):
     identifier = checksum(data)
     publish(root / ("benchmark-" + identifier + ".json"), data)
     return identifier, result
-
-
-def read_benchmark(path):
-    path = Path(path).resolve()
-    with path.open("rb") as handle:
-        raw = handle.read(256 * 1024 + 1)
-    if len(raw) > 256 * 1024 or path.name != "benchmark-" + checksum(raw) + ".json":
-        raise ValueError("benchmark evidence checksum mismatch")
-    report = json.loads(raw)
-    if report.get("schema") != 1 or report.get("generator") != GENERATOR or report.get("synthetic") is not True:
-        raise ValueError("expected a synthetic benchmark report")
-    return report
 
 
 def dashboard(report_path, output, bundle, license_path):

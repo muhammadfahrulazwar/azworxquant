@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from azworxquant.market_data.core import GateBlocked, QualityError
 from azworxquant.v6 import macro_bls, market_captures as market, prospective_cpi
-from test_v6_mission18 import Client, live
+from test_v6_mission18 import open_context, Client, live
 from test_v6_mission23 import ACQUIRED, offline_capture, fixture
 
 RELEASE = datetime(2026, 12, 10, 13, 30, tzinfo=timezone.utc)
@@ -36,6 +36,38 @@ class MarketTests(unittest.TestCase):
                 db.execute("UPDATE captures SET payload_sha='wrong'")
             with self.assertRaisesRegex(QualityError, "provenance"):
                 market.snapshot(root)
+
+    def test_reviewed_spot_metadata_is_read_only_and_sealed(self):
+        from hashlib import sha256
+        import json
+        from azworxquant.v6.market_metadata import FILENAME, import_exchange_info, spot_metadata
+
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "reviewed.json"
+            market = {
+                "symbol": "BTCUSDT", "baseAsset": "BTC", "quoteAsset": "USDT",
+                "isSpotTradingAllowed": True,
+                "filters": [{"filterType": "PRICE_FILTER", "tickSize": "0.01000000"},
+                            {"filterType": "LOT_SIZE", "stepSize": "0.00001000", "minQty": "0.00001000"},
+                            {"filterType": "NOTIONAL", "minNotional": "5.00000000"}],
+            }
+            raw = json.dumps({"symbols": [market]}).encode()
+            source.write_bytes(raw)
+            digest = sha256(raw).hexdigest()
+            self.assertIsNone(spot_metadata(root))
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                import_exchange_info(root, source, "0" * 64)
+            result = import_exchange_info(root, source, digest)
+            self.assertEqual(result["price_tick"], "0.01000000")
+            self.assertEqual(result["quantity_step"], "0.00001000")
+            self.assertEqual(result["minimum_notional"], "5.00000000")
+            self.assertEqual(import_exchange_info(root, source, digest), result)
+            self.assertEqual(spot_metadata(root), result)
+            path = root / FILENAME
+            path.write_text(path.read_text().replace("0.01000000", "0.02000000"))
+            with self.assertRaisesRegex(ValueError, "integrity"):
+                spot_metadata(root)
 
     def test_external_access_gate_and_event_isolation(self):
         with TemporaryDirectory() as temp, patch.dict(os.environ, {"AQ_ARCHIVE_PURPOSE": ""}):
@@ -104,13 +136,28 @@ class TerminalTests(unittest.TestCase):
             self.fail("browser assets unavailable")
         with TemporaryDirectory() as temp:
             args = ("--bundle", bundle, "--license", license_path) if enabled else ()
-            with live(Path(temp), args) as (origin, token):
+            from hashlib import sha256
+            from azworxquant.v6.market_metadata import import_exchange_info
+
+            root = Path(temp)
+            source = root / "reviewed.json"
+            raw = (
+                b'{"symbols":[{"symbol":"BTCUSDT","baseAsset":"BTC","quoteAsset":"USDT",'
+                b'"isSpotTradingAllowed":true,"filters":[{"filterType":"PRICE_FILTER","tickSize":"0.01"},'
+                b'{"filterType":"LOT_SIZE","stepSize":"0.00001","minQty":"0.00001"},'
+                b'{"filterType":"MIN_NOTIONAL","minNotional":"5"}]}]}'
+            )
+            source.write_bytes(raw)
+            import_exchange_info(root / "jobs", source, sha256(raw).hexdigest())
+            with live(root, args) as (origin, token):
                 client = Client(origin)
                 self.assertEqual(client.call("/market/captures")[0], 401)
+                self.assertEqual(client.call("/market/spot-metadata")[0], 401)
                 if enabled:
                     self.browser(origin, token)
                 else:
                     client.login(token)
+                    self.assertEqual(client.call("/market/spot-metadata")[1]["spot_metadata"]["price_tick"], "0.01")
                     self.assertEqual(client.call("/market/fixture-capture", {"month": "2025-02"})[0], 200)
                     self.assertEqual(len(client.call("/market/captures")[1]["candles"]), 672)
 
@@ -121,9 +168,12 @@ class TerminalTests(unittest.TestCase):
         with sync_playwright() as p, p.chromium.launch(**options) as browser:
             page = browser.new_page(timezone_id="Asia/Jakarta", viewport={"width": 1440, "height": 1000})
             page.goto(origin + "/#" + token)
-            page.get_by_role("link", name="Market Data", exact=True).click()
-            page.get_by_role("button", name="Capture synthetic month").click()
-            expect(page.locator(".chart canvas").first).to_be_visible()
+            open_context(page, "Trading", "Market Data")
+            expect(page.get_by_role("heading", name="Imported BTC/USDT spot metadata")).to_be_visible()
+            with page.expect_response("**/api/v1/market/fixture-capture", timeout=30000) as capture:
+                page.get_by_role("button", name="Capture synthetic month").click()
+            self.assertEqual(capture.value.status, 200)
+            expect(page.locator(".chart canvas").first).to_be_visible(timeout=15000)
             expect(page.get_by_text("0.125", exact=True)).to_be_visible()
             for label, width, height in (("desktop", 1440, 1000), ("mobile", 390, 844)):
                 page.set_viewport_size({"width": width, "height": height})

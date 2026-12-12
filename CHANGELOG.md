@@ -1,5 +1,69 @@
 # Changelog
 
+## V6.3 integration blocker repairs — 12 December 2026
+
+Targeted V6.3 integration repairs handle prior-memory links in provider fallback, commit job submissions with their queued events, wait for fixture server teardown, and reuse validated synthetic quote sessions within the existing budgets.
+
+## V6.3 Engineering Hardening (partial, 2026-12-10)
+
+- C06: D07 approved, pure projection / strict operational validation, authenticated read-only recovery, explicit repair, persistent latch and startup ownership. Original P10 unchanged. 79b0be8 completed 17/17; dd42f37 17/17 PASS, 0 FAIL, 0 pending. No gate widening.
+
+- Explicit fail-closed manifest and engine identity checks (1.3, V62-04).
+- Redacted URL validation and process-local atomic settings updates (V62-05, CR-04).
+- Package-owned analytical evidence reader with compatible CLI import (2.1).
+- Serialized mutable job database transactions in one process, retaining ownership and timeout contracts (3.1).
+- Serialized the fixed policy cap as a dataclass field without a new constructor input (1.2).
+- Invalidated obsolete runner work during stop; distinguish stopping from confirmed termination and block clear while work is pending (V62-02, CR-02).
+- Reject ambiguous/nonfinite settings JSON and gateway-incompatible saved AI URL syntax without changing authorization (V62-05, CR-04).
+- Verify cross-process job database rollback and contention; retain Windows test diagnostics without relaxing timeouts (3.1, 6.1).
+- Add explicit wheel metadata, packaged foundation config, CLI entry point, static allowlist and pinned clean-wheel CI (2.2, 2.3); optional installed Terminal pending.
+- Add exception-safe workspace ownership cleanup and package-owned no-input admission status (3.1, CR-03, 2.1).
+- Record strict legacy read behavior and its verified Property 10 incompatibility (V62-05); D07 approval pending, not accepted.
+- Restore qualified/discovery imports of test helper and add bounded sanitized Mission 20 HTTP diagnostics (6.1); original timeouts/assertions preserved.
+- Added focused regression tests and an independent-review report index. Final acceptance pending; no merge or deployment.
+
+## V6.2 Professional Terminal (2026-12-10)
+
+- Added instrument search and a persistent browser watchlist for active Binance USDT spot and authorized MT5 demo catalogs, with source-specific closed candles.
+- Synchronized the chart and paper ticket selection, clearing the prior price on instrument changes and limiting the runner to the synthetic XAU/USD fixture.
+- Verified and retained the MIT license from the locked implied-vol crate for the RC10 audit.
+- Serialized forecast journal schema initialization across connections to prevent a SQLite lock-upgrade race on Windows.
+- Pinned the isolated RC10 review build to the upstream Cargo dependency graph with the reviewed serde_json 1.0.157 change.
+- Made Trading the default workspace and consolidated navigation into Trading, Intelligence, Portfolio, and Settings.
+- Rebuilt the Trading layout around the price chart, watchlist, paper balances, order entry, bot controls, and a tabbed activity ledger.
+- Put Council conclusions and recent decisions ahead of research evidence. Added open positions to Portfolio and grouped configuration in Settings.
+- Added responsive layout and interaction checks for the new shell and updated the screenshot capture tool for the four destinations.
+
+## V6.1 Application Integration (2026-12-10)
+
+- Integrated the Kiro workstation with the existing Intelligence and paper Trading components on the PR #9 baseline.
+- Corrected Council observation labels in Overview and Intelligence Hub.
+- Added a paper execution chart that derives candles and markers from recorded fills of the selected instrument. The market chart retains its own data source.
+- Recorded fill creation time in UTC for new fills and kept older orders in the journal.
+
+## V6.1 Mission 29 — Working Product (2026-12-09)
+
+- Added a one-click offline research preview to the Terminal overview using the existing Orchestrator.
+- Show verified base-case validation fold equity, fills, win rate, drawdown, compared strategy results, forecast metrics and Council provenance without publishing holdout data.
+- Restore the latest saved research job on reload; display the absence of authorized market data honestly.
+- Added API and real-browser tests for the complete preview flow. No admission, provider, spend, or execution policy changed.
+- Fixed ambiguous provider navigation selectors in the legacy browser test; Overview now tests both navigation entry points on desktop.
+
+## V6.1 Mission 28 (2026-12-09)
+
+- Added opt-in verification of provider cost receipts, including exact USD `usage.cost` accounting.
+
+- Ran isolated TimesFM 2.5 and Kronos Mini forecasts on matched synthetic origins and added a sealed benchmark readback in Forecasting Lab.
+- Added Qlib-style rank diagnostics, read-only Binance Spot metadata import, and a vintage-aware OpenBB BLS export.
+- Bound Council context fingerprints to session, cycle, and role and included verified prior trials in the next Evaluator context.
+
+- Included verified development outcomes from earlier cycles in the next Council proposal's evidence.
+- Aligned the Strategy Research Lab browser test with the existing batch runtime budget.
+
+- Added optional profile-bound reasoning effort to the OpenAI-compatible Council gateway.
+- Added import of operator-reviewed BLS schedule HTML with digest validation and a local acquisition timestamp.
+- Included matched-horizon statistical forecasts and their SQLite journal in the synthetic benchmark command.
+
 ## V6.1 Research Preview — main promotion preparation (2026-12-09)
 
 - Integrated V6 into `develop` through PR #2 (`90fd62a`); 36/36 pre-merge checks and 17/17 post-merge integration checks passed.

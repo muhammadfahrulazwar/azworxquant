@@ -3,6 +3,7 @@ from contextlib import closing
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal, localcontext
+from functools import lru_cache
 import json
 from itertools import product
 from pathlib import Path
@@ -10,6 +11,7 @@ import sqlite3
 import sys
 from time import perf_counter
 
+from azworxquant.v6.package_resources import bundled_resource
 from azworxquant.market_data.core import checksum
 from azworxquant.v6.ledger import encode
 from azworxquant.v6.quotes import parse_fixture, EST
@@ -17,7 +19,7 @@ from azworxquant.v6.scalping import RiskPolicy, STOP, COOLDOWN, MAX_HOLD, SIGNAL
 from azworxquant.v6.strategy_execution import SCENARIOS
 from azworxquant.v6.strategy_features import FEATURES, STRATEGIES, LOOKBACKS, DIPS, OPTIONAL_FEATURES
 
-FIXTURE = Path(__file__).resolve().parents[2] / "fixtures/strategy_lab_v1.json"
+FIXTURE = bundled_resource("strategy_lab_v1.json")
 FIXTURE_SHA = "121d3e3df0ca8ce8c0bdc68248e2e5b106b5c499ed8e88a7bcac2aec11d2bad2"
 BASELINES = ("S0", "S1", "S2")
 SESSION_COUNT = 4
@@ -100,6 +102,12 @@ def fixture():
     raw = FIXTURE.read_bytes()
     if checksum(raw) != FIXTURE_SHA:
         raise ValueError("strategy fixture integrity failed")
+    # Check the on-disk bytes on every call and keep the mutable recipe local.
+    return json.loads(raw), _fixture_sessions(raw)
+
+
+@lru_cache(maxsize=1)
+def _fixture_sessions(raw: bytes) -> tuple[Session, ...]:
     recipe = json.loads(raw)
     sessions = []
     for item in recipe["sessions"]:
@@ -120,7 +128,7 @@ def fixture():
                             f"{Decimal(p).scaleb(-2):.2f},{Decimal(p + 18).scaleb(-2):.2f},0")
         data = parse_fixture(("\n".join(rows) + "\n").encode("ascii"))
         sessions.append(Session(item["date"], item["regime"], data))
-    return recipe, tuple(sessions)
+    return tuple(sessions)
 
 
 def validate_fold(train, evaluation, sealed_start):
@@ -160,7 +168,7 @@ def software_identity():
 
 def experiment_manifest(config, recipe, sessions):
     from azworxquant.v6.strategy_features import registry
-    policy = {**asdict(RiskPolicy()), "max_entries": RiskPolicy.max_entries, "stop_usd": STOP,
+    policy = {**asdict(RiskPolicy()), "stop_usd": STOP,
               "cooldown_s": COOLDOWN.total_seconds(), "max_hold_s": MAX_HOLD.total_seconds(),
               "signal_ttl_s": SIGNAL_TTL.total_seconds()}
     return {
@@ -196,7 +204,8 @@ def build_experiment(config, *, deadline=None, before_trial=lambda: None):
         engine, outcome = _run_reference_slice(session.ticks, [], strategy, engine_mode="stdlib-reference", lab_profile={
             "parameters": params, "features": config.features, "scenario": scenario, "deadline": deadline,
         })
-        assert engine == manifest["engine"]
+        if engine != manifest["engine"]:
+            raise ValueError("engine manifest mismatch")
         feature_seconds = outcome.pop("feature_seconds")
         spec = {"session": session.id, "session_sha256": session.ticks[0].source_sha256,
                 "partition": partition, "strategy": strategy, "strategy_version": "1",

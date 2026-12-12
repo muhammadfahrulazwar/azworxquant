@@ -67,6 +67,7 @@ def mount_orchestrator(app, workspace):
         checkpoint = root / "orchestrator.sqlite"
         records = []
         memory_limit_enforced = None
+        latest_validation = None
         try:
             if root.resolve() != root:
                 raise ValueError("unsafe workspace")
@@ -84,7 +85,18 @@ def mount_orchestrator(app, workspace):
                 memory_limit_enforced = receipt["memory_limit_enforced"]
                 for row in records:
                     if row["stage"] == "experiment" and row["status"] == "completed":
-                        read_batch(root, row["output"]["batch"])
+                        batch = read_batch(root, row["output"]["batch"])
+                        # Show only evaluated, sealed base-case validation folds.
+                        if any(result["cycle"] == row["cycle"] and result["stage"] == "evaluation"
+                               and result["status"] == "completed"
+                               and result["output"]["batch"] == batch["id"] for result in records):
+                            latest_validation = {
+                                "cycle": row["cycle"], "batch": batch["id"],
+                                "scope": "synthetic-exploratory-validation",
+                                "trials": [trial for trial in batch["evidence"]["rows"]
+                                           if trial["spec"]["partition"] == "validation"
+                                           and trial["spec"]["scenario"] == "base"],
+                            }
                 published = {row["output"]["episode_id"] for row in records
                              if row["stage"] == "reflection" and row["status"] == "completed"}
                 if published:
@@ -97,7 +109,7 @@ def mount_orchestrator(app, workspace):
 
         accounting = accounting_history(workspace / "jobs.sqlite", job_id)
         return {"job": job, "trace": records, "memory_limit_enforced": memory_limit_enforced,
-                "broker_accounting": accounting}
+                "broker_accounting": accounting, "latest_validation": latest_validation}
 
     @app.post("/api/v1/orchestrator/{job_id}/resume", status_code=202)
     def resume(job_id: JobID):

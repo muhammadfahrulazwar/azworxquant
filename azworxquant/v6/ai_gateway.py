@@ -5,7 +5,7 @@ from concurrent.futures import Future
 from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, DecimalException, ROUND_CEILING
 import http.client
 import ipaddress
 import json
@@ -55,7 +55,7 @@ ATTEMPT_FAILURE = re.compile(
 
 
 
-def strict_json(value):
+def strict_json(value, *, parse_float=float):
     def pairs(items):
         result = dict(items)
         if len(result) != len(items):
@@ -65,7 +65,10 @@ def strict_json(value):
     def invalid(_):
         raise ValueError("invalid JSON number")
 
-    return json.loads(value, object_pairs_hook=pairs, parse_constant=invalid)
+    try:
+        return json.loads(value, object_pairs_hook=pairs, parse_constant=invalid, parse_float=parse_float)
+    except DecimalException as exc:
+        raise ValueError("invalid JSON decimal") from exc
 
 
 def identifier(value):
@@ -188,6 +191,8 @@ class ProviderProfile:
     reservation_headroom_tokens: int = 0
     max_response_bytes: int = 65536
     json_response_format: bool = False
+    reasoning_effort: str | None = None
+    require_cost_receipt: bool = False
     model_identity_policy: str = "adapter-verified"
     model_aliases: Mapping = field(default_factory=dict)
     credential_boundary: str | None = None
@@ -229,6 +234,9 @@ class ProviderProfile:
         for value in (self.enabled, self.non_loopback_approved, self.json_response_format):
             boolean(value)
         boolean(self.subscription_overages_disabled)
+        boolean(self.require_cost_receipt)
+        if self.require_cost_receipt and self.protocol != "openai-compatible":
+            raise ValueError("USD cost receipts require OpenAI-compatible chat")
         if self.credential_boundary is not None:
             identifier(self.credential_boundary)
         origin = endpoint(self.api_base_url, self.execution == "local", self.non_loopback_approved)
@@ -309,6 +317,10 @@ class ProviderProfile:
         integer(self.max_output_tokens, 1, 16384)
         if self.proposal_max_output_tokens is not None:
             integer(self.proposal_max_output_tokens, self.max_output_tokens, 16384)
+        if self.reasoning_effort is not None and (
+            self.protocol != "openai-compatible" or self.reasoning_effort not in ("low", "medium", "high")
+        ):
+            raise ValueError("invalid reasoning effort")
         if self.output_token_parameter not in ("max_tokens", "max_completion_tokens"):
             raise ValueError("invalid output token parameter")
         integer(self.reservation_headroom_tokens, 0, 16384)
@@ -430,6 +442,22 @@ def reasoning_tokens(response):
     if "reasoning_tokens" not in details:
         return None
     return integer(details["reasoning_tokens"], 0, usage.get("completion_tokens", usage["total_tokens"]))
+
+
+def reported_chat_cost(response, *, required=False):
+    nano = integer(response["reported_cost_nano_usd"]) if "reported_cost_nano_usd" in response else None
+    usage = response.get("usage")
+    if not isinstance(usage, dict) or "cost" not in usage:
+        if required and nano is None:
+            raise ValueError("required cost receipt missing")
+        return nano
+    usd = usage["cost"]
+    if type(usd) not in (int, Decimal) or not Decimal(usd).is_finite() or not 0 <= usd <= 1000:
+        raise ValueError("invalid reported USD cost")
+    converted = int(Decimal(usd).quantize(Decimal("1e-9"), rounding=ROUND_CEILING) * 10**9)
+    if nano is not None and nano != converted:
+        raise ValueError("conflicting cost receipts")
+    return converted
 
 
 def reconcile_usage(estimated, reserved, price, reported=None, reported_cost=None, reasoning=None, *, state=None):
@@ -671,6 +699,8 @@ class OpenAICompatibleAdapter:
             "messages": [{"role": "system", "content": f"Research only. Role: {role}. {instruction}"},
                          {"role": "user", "content": data}],
         }
+        if self.profile.reasoning_effort is not None:
+            body["reasoning_effort"] = self.profile.reasoning_effort
         if self.profile.json_response_format:
             body["response_format"] = {"type": "json_object"}
         return self.profile.chat_path, body
@@ -967,7 +997,7 @@ class AIGateway:
             raise AttemptError("credential_in_response")
         chat = profile.protocol == "openai-compatible" and path == profile.chat_path
         try:
-            response = strict_json(raw)
+            response = strict_json(raw, parse_float=Decimal if chat else float)
         except (ValueError, TypeError, RecursionError):
             if chat:
                 raise AttemptError("response_malformed_json") from None
@@ -1100,21 +1130,27 @@ class AIGateway:
             invalid_usage = False
             failure = None
             diagnostic = None
+            chat = isinstance(adapter, OpenAICompatibleAdapter) and capability != "embedding"
             committed = not self._broker_managed
             try:
                 response = self._exchange(profile, path, body)
                 committed = True
                 try:
                     reported = adapter.usage_tokens(response)
-                    cost = (integer(response["reported_cost_nano_usd"])
-                            if "reported_cost_nano_usd" in response else None)
+                    if chat:
+                        cost = reported_chat_cost(response, required=profile.require_cost_receipt)
+                    else:
+                        cost = integer(response["reported_cost_nano_usd"]) if "reported_cost_nano_usd" in response else None
                     reasoning = reasoning_tokens(response) if isinstance(adapter, OpenAICompatibleAdapter) else None
                     accounting = reconcile_usage(estimated, tokens, price, reported, cost, reasoning)
                 except (KeyError, TypeError, ValueError):
                     invalid_usage = True
                     accounting["usage_state"] = "invalid"
                     raise
-                if accounting["usage_state"] == "overage" and (self._strict_usage or profile.reservation_headroom_tokens):
+                if accounting["usage_state"] == "overage" and (
+                    self._strict_usage or profile.reservation_headroom_tokens or profile.require_cost_receipt
+                    or (chat and cost is not None and cost > accounting["reserved_cost_nano_usd"])
+                ):
                     raise AttemptError("provider_usage_overage", metadata=accounting)
                 value = adapter.decode(capability, route.model, response, evidence)
                 displayed = (response["model"],)

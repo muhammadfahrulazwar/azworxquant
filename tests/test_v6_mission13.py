@@ -27,13 +27,17 @@ class _NoUsageExternalHandler(BaseHTTPRequestHandler):
         return
 
     def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"]))
         content = json.dumps({"summary": "External ok", "limits_mutable": False})
-        self.send_response(200)
-        self.end_headers()
-        self.wfile.write(json.dumps({
+        body = json.dumps({
             "model": "oc/deepseek-v4.1-flash-free",
             "choices": [{"message": {"content": content}}],
-        }).encode())
+        }).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
 
 class TestMission13(unittest.TestCase):
@@ -83,6 +87,29 @@ class TestMission13(unittest.TestCase):
         finally:
             srv.shutdown()
             srv.server_close()
+
+    def test_provider_timeout_falls_back_with_prior_link_without_status(self) -> None:
+        approved_sha = next(iter(APPROVED_SYNTHETIC_FIXTURE_HASHES))
+        _, record = _sample_record(status="unvalidated", dataset=approved_sha)
+        cfg = AIProviderConfig(
+            api_base_url="http://127.0.0.1:1/v1",
+            default_model="fixture",
+            allowed_models=["fixture"],
+            free_models=["fixture"],
+            external_inference_enabled=True,
+            max_retries=0,
+        )
+        provider = UniversalAIProvider(cfg)
+        with patch.object(provider, "_http_json", side_effect=TimeoutError) as transport:
+            opinion = provider.synthesize("MacroAnalyst", {
+                "strategy": "S1", "dataset": approved_sha, "record": record,
+                "synthetic_authorized": True, "provenance_source": "approved-synthetic-fixture",
+                "prior_episodes": [{"episode_id": "ep-1"}],
+            })
+        transport.assert_called_once()
+        self.assertEqual(opinion["execution_mode"], "deterministic-fallback")
+        self.assertEqual(opinion["fallback_reason"], "timeout")
+        self.assertFalse(opinion["limits_mutable"])
 
     def test_council_cache_binds_endpoint_and_auth_settings(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

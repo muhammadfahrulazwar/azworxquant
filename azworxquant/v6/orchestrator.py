@@ -646,7 +646,17 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
             raise Stop("required_evidence_unavailable")
         causal_memory = [{"episode": item["episode"], "session": item["source_session"],
                           **item["development"]} for item in memory]
-        citations = refs + [item["id"] for item in memory]
+        feedback = []
+        if cfg.mode in ("configured-external", "configured-mock") and "memory" in cfg.enabled_evidence:
+            for prior in history:
+                if prior["stage"] != "reflection" or prior["status"] != "completed":
+                    continue
+                batch = read_batch(root, record("experiment", prior["cycle"])["output"]["batch"])
+                trial = intel.development_trial(batch, market)
+                if trial != prior["output"]["development"]:
+                    raise Stop("integrity_validation_failed")
+                feedback.append((prior["id"], trial))
+        citations = refs + [item["id"] for item in memory] + [ref for ref, _ in feedback]
         citation_sources = [{"source": "features", "bars": market["bars"],
                              "structure_events": len(market["structure"])}]
         if "id" in macro_record:
@@ -654,10 +664,15 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
         if "id" in forecast_record:
             citation_sources.append({"source": "forecast", "resolved": forecast.get("resolved", 0)})
         citation_sources.extend({"source": "development memory", "episode": item["episode"]} for item in memory)
+        citation_sources.extend({
+            "source": "prior cycle development", "parameters": trial["parameters"],
+            "net_pnl_usd": trial["net_pnl_usd"], "closed_trades": trial["closed_trades"],
+        } for _, trial in feedback)
         proposal_evidence = {
             key: {**source, "reference": ref}
             for (key, ref), source in zip(evidence_ids(citations).items(), citation_sources, strict=True)
         }
+        prior_trials = [*causal_memory, *(trial for _, trial in feedback)]
         scoped = {
             "MacroAnalyst": {"observations": {key: value["actual"] for key, value in macro.get("observations", {}).items()},
                              "missing": macro.get("missing", []), "stale": macro.get("stale", [])},
@@ -668,9 +683,9 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
             "RiskReviewer": {"immutable_policy": record("provenance")["output"]["risk_policy_sha256"]},
             "ChallengerProposer": {"candidate_grid": candidate_grid(candidates), "evidence": proposal_evidence,
                                    "memory": causal_memory},
-            "Evaluator": {"development_experiments": len(causal_memory), "independent_evaluation": False,
-                          "verified_development_losses": sum(Decimal(item["net_pnl_usd"]) < 0 for item in causal_memory),
-                          "verified_development_inactive": sum(item["closed_trades"] == 0 for item in causal_memory)},
+            "Evaluator": {"development_experiments": len(prior_trials), "independent_evaluation": False,
+                          "verified_development_losses": sum(Decimal(item["net_pnl_usd"]) < 0 for item in prior_trials),
+                          "verified_development_inactive": sum(item["closed_trades"] == 0 for item in prior_trials)},
             "ReflectionArchivist": {"prior_episodes": [item["episode"] for item in memory]},
         }
         if cfg.mode != "configured-external" and "economic_event" in macro:
@@ -709,7 +724,9 @@ def perform_aligned(root, cfg, history, cycle, stage, record, identity, market, 
         if cfg.mode in ("configured-external", "configured-mock"):
             output["proposal_contract"] = CONTRACT_VERSION
         return {**output, "identity": asdict(identity), "reused_memory": memory, "candidates": candidates,
-                "evidence": citations, "role_context_sha256": {role: lab.digest(body) for role, body in scoped.items()},
+                "evidence": citations, "role_context_sha256": {
+                    role: lab.digest([identity.session, cycle, role, body]) for role, body in scoped.items()
+                },
                 "available": available}
     opinion = record("council", cycle)["output"]
     suggestion = opinion.get("suggestion")

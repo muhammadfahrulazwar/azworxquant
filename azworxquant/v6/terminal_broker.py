@@ -1,7 +1,7 @@
 """Supervisor-owned policy checks and durable reservations for Council calls."""
 
-from contextlib import closing
 from hashlib import sha256
+from decimal import Decimal
 import json
 import os
 import sqlite3
@@ -11,8 +11,9 @@ from urllib.parse import urlsplit
 
 from azworxquant.v6.ai_gateway import (
     AttemptError, LOOPBACK_HOSTS, OpenAICompatibleAdapter, http_transport, integer, strict_json,
-    reasoning_tokens, reconcile_usage, token_capacity,
+    reasoning_tokens, reconcile_usage, reported_chat_cost, token_capacity,
 )
+from azworxquant.v6.job_database import job_connection
 from azworxquant.v6.research_intelligence import external_profile_binding
 
 
@@ -39,6 +40,28 @@ class TerminalBroker:
                         price.subscription_requests,
                     )
 
+    def _credentials(self, provider_id):
+        secrets = {
+            other.id: self.secrets.get(other.id) or os.environ.get(other.api_key_env_var, "")
+            for other in self.registry.providers.values()
+        }
+        profile = self.registry.providers[provider_id]
+        secret = secrets[provider_id]
+        if not secret or len(secret) > 4096 or any(not 33 <= ord(char) <= 126 for char in secret):
+            raise AttemptError("credential_unavailable")
+        if any(secret == key and not profile.shares_credentials_with(self.registry.providers[other_id])
+               for other_id, key in secrets.items() if other_id != provider_id):
+            raise AttemptError("credential_reused_across_providers")
+
+        return secret, secrets
+
+    def has_authorized_credential(self, provider_id):
+        try:
+            self._credentials(provider_id)
+        except AttemptError:
+            return False
+        return True
+
     def __call__(self, provider_id, path, body, *, session_cfg, work, cycle,
                  deadline=None, cancelled=lambda: False):
         if session_cfg.get("mode") != "configured-external" or not session_cfg.get("external_authorized"):
@@ -57,6 +80,10 @@ class TerminalBroker:
             required = {"model", "messages", profile.output_token_parameter}
             if profile.json_response_format:
                 required.add("response_format")
+            if profile.reasoning_effort is not None:
+                required.add("reasoning_effort")
+            if payload.get("reasoning_effort") != profile.reasoning_effort:
+                raise ValueError()
             if set(payload) != required or payload.get("response_format") != (
                 {"type": "json_object"} if profile.json_response_format else None
             ):
@@ -105,16 +132,7 @@ class TerminalBroker:
             raise AttemptError("broker_legacy_usage")
         estimated, tokens = token_capacity(profile, body, output)
         pending = reconcile_usage(estimated, tokens, price, state="pending")
-        secrets = {
-            other.id: self.secrets.get(other.id) or os.environ.get(other.api_key_env_var, "")
-            for other in self.registry.providers.values()
-        }
-        secret = secrets[provider_id]
-        if not secret or len(secret) > 4096 or any(not 33 <= ord(char) <= 126 for char in secret):
-            raise AttemptError("credential_unavailable")
-        if any(secret == key and not profile.shares_credentials_with(self.registry.providers[other_id])
-               for other_id, key in secrets.items() if other_id != provider_id):
-            raise AttemptError("credential_reused_across_providers")
+        secret, secrets = self._credentials(provider_id)
 
         # Canonical request identity survives supervisor and worker restart.
         fingerprint = sha256(json.dumps([cycle, provider_id, path, payload], sort_keys=True).encode()).hexdigest()
@@ -146,14 +164,14 @@ class TerminalBroker:
             if any(key.encode() in raw for key in secrets.values() if len(key) >= 4):
                 raise AttemptError("credential_in_response")
             try:
-                response = strict_json(raw)
+                response = strict_json(raw, parse_float=Decimal)
             except (ValueError, TypeError, RecursionError):
                 raise AttemptError("response_malformed_json") from None
             if not isinstance(response, dict):
                 raise AttemptError("response_invalid_schema")
             try:
                 reported = OpenAICompatibleAdapter(profile).usage_tokens(response)
-                cost = (integer(response["reported_cost_nano_usd"]) if "reported_cost_nano_usd" in response else None)
+                cost = reported_chat_cost(response, required=profile.require_cost_receipt)
                 accounting = reconcile_usage(estimated, tokens, price, reported, cost, reasoning_tokens(response))
             except (ValueError, TypeError, KeyError):
                 accounting = {**pending, "usage_state": "invalid"}
@@ -177,7 +195,7 @@ class TerminalBroker:
         return raw
 
     def reserve(self, database, job_id, fingerprint, profile, cfg, tokens, cost, subscription, *, estimated, model):
-        with closing(sqlite3.connect(database, timeout=3)) as db, db:
+        with job_connection(database) as db:
             db.execute("PRAGMA synchronous=FULL")
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS broker_reservations(
@@ -219,7 +237,7 @@ class TerminalBroker:
 
     @staticmethod
     def settle(database, job_id, fingerprint, accounting, returned_model, latency):
-        with closing(sqlite3.connect(database, timeout=3)) as db, db:
+        with job_connection(database) as db:
             db.execute("PRAGMA synchronous=FULL")
             db.execute("""UPDATE broker_reservations SET
                           overage=?, reported_tokens=?, reasoning_tokens=?, charged_tokens=?,
@@ -239,8 +257,7 @@ BROKER_COLUMNS = {
 
 
 def accounting_history(database, job_id):
-    with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as db:
-        db.execute("PRAGMA trusted_schema=OFF")
+    with job_connection(database, readonly=True, timeout=5) as db:
         db.row_factory = sqlite3.Row
         columns = {row[1] for row in db.execute("PRAGMA table_info(broker_reservations)")}
         if not columns:
@@ -250,6 +267,36 @@ def accounting_history(database, job_id):
                             {','.join(fields)} FROM broker_reservations WHERE job_id=? ORDER BY rowid""",
                           (job_id,))
         return [dict(row) for row in rows]
+
+
+USAGE_FIELDS = ("requests", "reserved_tokens", "charged_tokens", "reasoning_tokens", "charged_nano_usd")
+
+
+def usage_summary(database):
+    """Aggregate reservations per provider across all jobs from a read-only ledger.
+
+    The caller must check that the database exists; ``mode=ro`` never creates it.
+    Legacy tables without reconciliation columns fall back to reserved values.
+    """
+    with job_connection(database, readonly=True) as db:
+        columns = {row[1] for row in db.execute("PRAGMA table_info(broker_reservations)")}
+        if not columns:
+            return []
+
+        def reconciled(name, fallback):
+            return f"coalesce({name},{fallback})" if name in columns else fallback
+
+        rows = db.execute(f"""SELECT provider, count(*), coalesce(sum(tokens),0),
+                                     coalesce(sum({reconciled('charged_tokens', 'tokens')}),0),
+                                     coalesce(sum({reconciled('reasoning_tokens', '0')}),0),
+                                     coalesce(sum({reconciled('charged_nano_usd', 'cost')}),0)
+                              FROM broker_reservations GROUP BY provider ORDER BY provider""").fetchall()
+    summary = []
+    for provider, *values in rows:
+        if (provider is not None and not isinstance(provider, str)) or any(type(v) is not int for v in values):
+            raise ValueError("usage ledger contains non-integer accounting")
+        summary.append({"provider": provider, **dict(zip(USAGE_FIELDS, values))})
+    return summary
 
 
 def test_gateway_connection(base_url, api_key, *, requested_model=None, timeout=5):
@@ -315,6 +362,8 @@ def build_gateway_config(
     max_output_tokens=1024,
     proposal_max_output_tokens=None,
     output_token_parameter="max_tokens",
+    reasoning_effort=None,
+    require_cost_receipt=False,
     total_token_budget=4096,
     cost_nano_usd=0,
     fixed_nano_usd=0,
@@ -341,6 +390,8 @@ def build_gateway_config(
         integer(proposal_max_output_tokens, max_output_tokens, min(16384, total_token_budget))
     if output_token_parameter not in ("max_tokens", "max_completion_tokens"):
         raise ValueError("invalid output token parameter")
+    if reasoning_effort not in (None, "low", "medium", "high"):
+        raise ValueError("invalid reasoning effort")
     aliases = list(response_models)
     model_aliases = {model: aliases[0] if len(aliases) == 1 else aliases} if aliases else {}
     return {
@@ -359,6 +410,8 @@ def build_gateway_config(
                 "max_output_tokens": max_output_tokens,
                 "proposal_max_output_tokens": proposal_max_output_tokens,
                 "output_token_parameter": output_token_parameter,
+                "reasoning_effort": reasoning_effort,
+                "require_cost_receipt": require_cost_receipt,
                 "reservation_headroom_tokens": reservation_headroom_tokens,
                 "max_context_tokens": total_token_budget,
                 "api_base_url": base_url.rstrip("/"),

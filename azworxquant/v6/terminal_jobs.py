@@ -1,7 +1,7 @@
 """Restart-safe, bounded synthetic terminal jobs. No user-provided command strings."""
 
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing, contextmanager
+from contextlib import ExitStack, closing, contextmanager
 from dataclasses import asdict
 from datetime import datetime, timezone
 import json
@@ -18,6 +18,7 @@ import threading
 from time import monotonic
 from uuid import uuid4
 
+from azworxquant.v6.job_database import job_connection
 from azworxquant.v6.ledger import encode
 from azworxquant.v6.tick_import import REPO
 
@@ -145,8 +146,28 @@ def validate_spec(spec):
     return spec
 
 
+def acquire_workspace_owner(root):
+    """Acquire the existing nonblocking workspace ownership lock; caller closes it."""
+    lock = root / ".owner.lock"
+    if lock.exists() or lock.is_symlink():
+        safe_file(root, lock.name)
+    owner = lock.open("a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            owner.seek(0)
+            msvcrt.locking(owner.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(owner, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        owner.close()
+        raise ValueError("terminal already owns this workspace") from None
+    return owner
+
+
 class Jobs:
-    def __init__(self, directory, *, research_sources=None, external_broker=None):
+    def __init__(self, directory, *, research_sources=None, external_broker=None, startup_check=None):
         self.research_sources = research_sources or {}
         self.external_broker = external_broker
         self.root = controlled_root(directory)
@@ -157,37 +178,34 @@ class Jobs:
             if (self.root / name).is_symlink():
                 raise ValueError("unsafe terminal state file")
         self.database = self.root / "jobs.sqlite"
-        self._owner = (self.root / ".owner.lock").open("a+b")
-        try:
-            if os.name == "nt":
-                import msvcrt
-                self._owner.seek(0)
-                msvcrt.locking(self._owner.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-                fcntl.flock(self._owner, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            self._owner.close()
-            raise ValueError("terminal already owns this workspace") from None
-        self._lock = threading.Lock()
-        self._shutdown = threading.Event()
-        self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="synthetic-research")
-        self._broker_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="terminal-broker")
-        self._broker_future = None
-        self.db("""CREATE TABLE IF NOT EXISTS jobs(
-            id TEXT PRIMARY KEY, spec TEXT NOT NULL, state TEXT NOT NULL, stage TEXT NOT NULL,
-            created TEXT NOT NULL, started TEXT, ended TEXT, duration REAL, error TEXT,
-            cancel_requested INTEGER NOT NULL DEFAULT 0)""")
-        self.db("""CREATE TABLE IF NOT EXISTS job_events(
-            sequence INTEGER PRIMARY KEY, job_id TEXT NOT NULL, utc TEXT NOT NULL, stage TEXT NOT NULL,
-            detail TEXT)""")
-        for interrupted in self.db("SELECT id FROM jobs WHERE state IN ('queued','running')"):
-            self.log(interrupted["id"], "failed", "interrupted_by_restart")
-        self.db("""UPDATE jobs SET state='failed', stage='failed', ended=?, error='interrupted_by_restart'
-                   WHERE state IN ('queued','running')""", (now(),))
+        self._owner = acquire_workspace_owner(self.root)
+        with ExitStack() as cleanup:
+            cleanup.callback(self._owner.close)
+            if startup_check is not None:
+                startup_check()
+            self._lock = threading.Lock()
+            self._shutdown = threading.Event()
+            self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="synthetic-research")
+            cleanup.callback(self._executor.shutdown, wait=True, cancel_futures=True)
+            self._broker_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="terminal-broker")
+            cleanup.callback(self._broker_executor.shutdown, wait=True, cancel_futures=True)
+            self._broker_future = None
+            self.db("""CREATE TABLE IF NOT EXISTS jobs(
+                id TEXT PRIMARY KEY, spec TEXT NOT NULL, state TEXT NOT NULL, stage TEXT NOT NULL,
+                created TEXT NOT NULL, started TEXT, ended TEXT, duration REAL, error TEXT,
+                cancel_requested INTEGER NOT NULL DEFAULT 0)""")
+            self.db("""CREATE TABLE IF NOT EXISTS job_events(
+                sequence INTEGER PRIMARY KEY, job_id TEXT NOT NULL, utc TEXT NOT NULL, stage TEXT NOT NULL,
+                detail TEXT)""")
+            for interrupted in self.db("SELECT id FROM jobs WHERE state IN ('queued','running')"):
+                self.log(interrupted["id"], "failed", "interrupted_by_restart")
+            self.db("""UPDATE jobs SET state='failed', stage='failed', ended=?, error='interrupted_by_restart'
+                       WHERE state IN ('queued','running')""", (now(),))
+            cleanup.pop_all()
+
 
     def db(self, query, args=()):
-        with closing(sqlite3.connect(self.database, timeout=3)) as db, db:
+        with job_connection(self.database) as db:
             db.row_factory = sqlite3.Row
             return [dict(row) for row in db.execute(query, args)]
 
@@ -216,23 +234,38 @@ class Jobs:
             if self.external_broker is None or not spec["session"].get("external_authorized"):
                 raise JobError("external_not_authorized")
         serialized = encode(spec)
-        with self._lock:
-            prior = self.db("""SELECT id FROM jobs WHERE spec=? AND state IN ('queued','running','completed')
-                               ORDER BY created DESC LIMIT 1""", (serialized,))
-            if prior and spec["kind"] != "orchestrator":
-                return self.get(prior[0]["id"]), True
-            counts = self.db("""SELECT count(*) AS total, sum(state IN ('queued','running')) AS pending FROM jobs""")[0]
-            if counts["total"] >= MAX_JOBS or (counts["pending"] or 0) >= MAX_PENDING or self._shutdown.is_set():
-                raise JobError("queue_full")
-            job_id = uuid4().hex
-            work = self.root / job_id
-            work.mkdir(mode=0o700)
-            (work / "config.json").write_text(serialized, encoding="utf-8")
-            self.db("INSERT INTO jobs(id,spec,state,stage,created) VALUES (?,?, 'queued','queued',?)",
-                    (job_id, serialized, now()))
-            self.log(job_id, "queued")
+        with self._lock, ExitStack() as cleanup:
+            with job_connection(self.database) as db:
+                db.row_factory = sqlite3.Row
+                if spec["kind"] != "orchestrator":
+                    prior = db.execute(
+                        """SELECT * FROM jobs WHERE spec=? AND state IN ('queued','running','completed')
+                           ORDER BY created DESC LIMIT 1""", (serialized,),
+                    ).fetchone()
+                    if prior:
+                        return self.public(dict(prior)), True
+                counts = db.execute(
+                    """SELECT count(*) AS total, sum(state IN ('queued','running')) AS pending FROM jobs"""
+                ).fetchone()
+                if counts["total"] >= MAX_JOBS or (counts["pending"] or 0) >= MAX_PENDING or self._shutdown.is_set():
+                    raise JobError("queue_full")
+                job_id = uuid4().hex
+                work = self.root / job_id
+                work.mkdir(mode=0o700)
+                cleanup.callback(work.rmdir)
+                config_path = work / "config.json"
+                cleanup.callback(config_path.unlink, missing_ok=True)
+                config_path.write_text(serialized, encoding="utf-8")
+                created = now()
+                db.execute("INSERT INTO jobs(id,spec,state,stage,created) VALUES (?,?, 'queued','queued',?)",
+                           (job_id, serialized, created))
+                db.execute("INSERT INTO job_events(job_id,utc,stage) VALUES (?,?,'queued')",
+                           (job_id, now()))
+                queued = dict(db.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone())
+            cleanup.pop_all()
+            # Publish to the executor only after the job and its event commit together.
             self._executor.submit(self._run, job_id)
-            return self.get(job_id), False
+            return self.public(queued), False
 
     def resume(self, job_id):
         with self._lock:
@@ -413,13 +446,8 @@ class Jobs:
         self._shutdown.set()
         self._executor.shutdown(wait=True, cancel_futures=True)
         self._broker_executor.shutdown(wait=True, cancel_futures=True)
-        self.db("""UPDATE jobs SET state='failed',stage='failed',ended=?,error='terminal_stopped'
-                   WHERE state='queued'""", (now(),))
-        if os.name == "nt":
-            import msvcrt
-            try:
-                self._owner.seek(0)
-                msvcrt.locking(self._owner.fileno(), msvcrt.LK_UNLCK, 1)
-            except OSError:
-                pass
-        self._owner.close()
+        try:
+            self.db("""UPDATE jobs SET state='failed',stage='failed',ended=?,error='terminal_stopped'
+                       WHERE state='queued'""", (now(),))
+        finally:
+            self._owner.close()

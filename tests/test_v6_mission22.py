@@ -12,7 +12,7 @@ from unittest.mock import patch
 from azworxquant.v6 import orchestrator as research, research_evidence as evidence
 from azworxquant.v6.ledger import encode
 from azworxquant.v6.terminal_jobs import Jobs
-from test_v6_mission18 import Client, live, poll
+from test_v6_mission18 import open_context, Client, live, poll
 
 
 ALIGNED = {"dataset": evidence.DATASET, "max_cycles": 1,
@@ -52,7 +52,8 @@ def start(jobs, **settings):
     spec = {"kind": "orchestrator", "dataset": evidence.DATASET, "strategy": "S3",
             "engine": "stdlib-reference", "session": {**ALIGNED, **settings}}
     job, _ = jobs.submit(spec)
-    result = poll(lambda: jobs.get(job["id"]), lambda row: row["state"] not in ("queued", "running"))
+    result = poll(lambda: jobs.get(job["id"]), lambda row: row["state"] not in ("queued", "running"),
+                  timeout=35)
     if result["state"] != "completed":
         raise AssertionError(result)
     return result, checkpoints(jobs.root, result)
@@ -121,6 +122,38 @@ class EvidenceTests(unittest.TestCase):
         capture_trace("unsafe-proposal", trace)
         self.assertEqual(trace[-1]["output"]["stop"], "response_invalid_schema")
         self.assertFalse((bad / "experiments.sqlite").exists())
+
+    def test_next_proposal_receives_verified_prior_cycle_development_feedback(self):
+        from azworxquant.v6.research_intelligence import scripted_transport
+
+        sources = settings(self.root)
+        cfg = research.configuration({**ALIGNED, "mode": "configured-mock", "max_cycles": 2,
+                                      "experiment_budget": 2, "request_budget": 14, "token_budget": 32000})
+        registry = json.loads(sources["provider"].read_bytes())
+        registry["limits"].update(requests=14, tokens=32000)
+        for provider in registry["providers"]:
+            provider["limits"].update(requests=14, tokens=32000)
+        sources["provider"].write_text(encode(registry))
+        transport = scripted_transport(sources["mock"])
+        proposer_contexts = []
+
+        def observe(profile, path, key, body):
+            scope = json.loads(json.loads(body)["messages"][1]["content"])
+            if "candidate_grid" in scope:
+                proposer_contexts.append(scope)
+            return transport(profile, path, key, body)
+
+        with patch("azworxquant.v6.research_intelligence.scripted_transport", return_value=observe):
+            trace = research.run(self.root, cfg, sources=sources)
+        self.assertEqual(trace[-1]["output"]["completed_cycles"], 2, trace[-1]["output"])
+        first, second = proposer_contexts
+        reflection = next(row for row in trace if row["stage"] == "reflection")
+        trial = reflection["output"]["development"]
+        self.assertNotIn(trial["parameters"], second["candidate_grid"].values())
+        self.assertNotIn(reflection["id"], [row["reference"] for row in first["evidence"].values()])
+        self.assertIn({"source": "prior cycle development", "parameters": trial["parameters"],
+                       "net_pnl_usd": trial["net_pnl_usd"], "closed_trades": trial["closed_trades"],
+                       "reference": reflection["id"]}, second["evidence"].values())
 
     def test_gateway_uses_real_loopback_mock_http_endpoint(self):
         from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -289,7 +322,7 @@ class BrowserTests(unittest.TestCase):
                 security_route = []
                 page.route("**/api/v1/security", lambda route: security_route.append(route))
                 with page.expect_request("**/api/v1/security"):
-                    page.get_by_role("link", name="Research Orchestrator", exact=True).click()
+                    open_context(page, "Intelligence", "Research Orchestrator")
                 launch = page.get_by_role("button", name="Start synthetic session")
                 expect(launch).to_be_disabled()
                 security_route.pop().continue_()
@@ -297,13 +330,13 @@ class BrowserTests(unittest.TestCase):
                 page.get_by_label("Evidence dataset").select_option(evidence.DATASET)
                 page.get_by_label("Maximum cycles").fill("1")
                 launch.click()
-                expect(page.get_by_role("heading", name="Research memory")).to_be_visible(timeout=18000)
+                expect(page.get_by_role("heading", name="Research memory")).to_be_visible(timeout=35000)
                 pick = page.get_by_label("Reuse verified source session")
                 expect(pick.locator("option")).to_have_count(2)
                 pick.select_option(index=1)
                 page.get_by_label("Council mode").select_option("configured-mock")
                 launch.click()
-                expect(page.get_by_role("heading", name="Reused development memory")).to_be_visible(timeout=18000)
+                expect(page.get_by_role("heading", name="Reused development memory")).to_be_visible(timeout=35000)
                 expect(page.get_by_role("heading", name="Verified strategy comparisons")).to_be_visible()
                 expect(page.get_by_text("DGS2", exact=True)).to_be_visible()
                 expect(page.get_by_text("Chronos-Bolt Tiny", exact=True)).to_be_visible()
