@@ -190,6 +190,9 @@ class Jobs:
             self._broker_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="terminal-broker")
             cleanup.callback(self._broker_executor.shutdown, wait=True, cancel_futures=True)
             self._broker_future = None
+            with job_connection(self.database) as db:
+                if db.execute("PRAGMA journal_mode=WAL").fetchone()[0] != "wal":
+                    raise ValueError("job database does not support WAL")
             self.db("""CREATE TABLE IF NOT EXISTS jobs(
                 id TEXT PRIMARY KEY, spec TEXT NOT NULL, state TEXT NOT NULL, stage TEXT NOT NULL,
                 created TEXT NOT NULL, started TEXT, ended TEXT, duration REAL, error TEXT,
@@ -204,8 +207,8 @@ class Jobs:
             cleanup.pop_all()
 
 
-    def db(self, query, args=()):
-        with job_connection(self.database) as db:
+    def db(self, query, args=(), *, snapshot=False):
+        with job_connection(self.database, readonly=snapshot, snapshot=snapshot) as db:
             db.row_factory = sqlite3.Row
             return [dict(row) for row in db.execute(query, args)]
 
@@ -217,8 +220,8 @@ class Jobs:
         return self.db("SELECT utc,stage,detail FROM job_events WHERE job_id=? ORDER BY sequence LIMIT 32",
                        (job_id,))
 
-    def get(self, job_id):
-        rows = self.db("SELECT * FROM jobs WHERE id=?", (job_id,))
+    def get(self, job_id, *, snapshot=False):
+        rows = self.db("SELECT * FROM jobs WHERE id=?", (job_id,), snapshot=snapshot)
         return self.public(rows[0]) if rows else None
 
     def list(self):

@@ -60,7 +60,7 @@ def mount_orchestrator(app, workspace):
 
     @app.get("/api/v1/orchestrator/{job_id}")
     def trace(job_id: JobID):
-        job = app.state.jobs.get(job_id)
+        job = app.state.jobs.get(job_id, snapshot=True)
         if job is None or job["spec"]["kind"] != "orchestrator":
             return JSONResponse({"error": "job_not_found"}, status_code=404)
         root = workspace / job_id
@@ -73,6 +73,9 @@ def mount_orchestrator(app, workspace):
                 raise ValueError("unsafe workspace")
             if checkpoint.exists() or checkpoint.is_symlink():
                 path = safe_file(root, checkpoint.name)
+                for suffix in ("-journal", "-wal", "-shm"):
+                    if path.with_name(path.name + suffix).is_symlink():
+                        raise ValueError("unsafe checkpoint sidecar")
                 with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
                     db.execute("PRAGMA query_only=ON")
                     db.execute("PRAGMA trusted_schema=OFF")
@@ -107,7 +110,7 @@ def mount_orchestrator(app, workspace):
             return JSONResponse({"error": "artifact_integrity_failed"}, status_code=409)
         from azworxquant.v6.terminal_broker import accounting_history
 
-        accounting = accounting_history(workspace / "jobs.sqlite", job_id)
+        accounting = accounting_history(workspace / "jobs.sqlite", job_id, snapshot=True)
         return {"job": job, "trace": records, "memory_limit_enforced": memory_limit_enforced,
                 "broker_accounting": accounting, "latest_validation": latest_validation}
 

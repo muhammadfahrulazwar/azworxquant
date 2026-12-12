@@ -256,8 +256,8 @@ BROKER_COLUMNS = {
 }
 
 
-def accounting_history(database, job_id):
-    with job_connection(database, readonly=True, timeout=5) as db:
+def accounting_history(database, job_id, *, snapshot=False):
+    with job_connection(database, readonly=True, timeout=5, snapshot=snapshot) as db:
         db.row_factory = sqlite3.Row
         columns = {row[1] for row in db.execute("PRAGMA table_info(broker_reservations)")}
         if not columns:
