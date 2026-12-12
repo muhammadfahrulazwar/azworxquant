@@ -1,0 +1,108 @@
+"""Temporary trace harness for the original Mission 22B local HTTP test."""
+import asyncio
+from collections import Counter
+import faulthandler
+import json
+from pathlib import Path
+import sqlite3
+import sys
+from threading import Timer, current_thread
+from time import monotonic
+import unittest
+from unittest.mock import patch
+
+from azworxquant.v6 import terminal
+
+
+def record(kind, **fields):
+    print(json.dumps({"kind": kind, **fields}, sort_keys=True), flush=True)
+
+
+def details(start):
+    return {"seconds": round(monotonic() - start, 3), "thread": current_thread().name}
+
+
+class ObservedConnection(sqlite3.Connection):
+    def execute(self, sql, *args, **kwargs):
+        start = monotonic()
+        try:
+            return super().execute(sql, *args, **kwargs)
+        finally:
+            if monotonic() - start >= 0.15:
+                record("sqlite_execute", database=self.diagnostic_name, operation=sql.split()[0], **details(start))
+
+    def __exit__(self, *args):
+        start = monotonic()
+        try:
+            return super().__exit__(*args)
+        finally:
+            if monotonic() - start >= 0.15:
+                record("sqlite_transaction_exit", database=self.diagnostic_name, **details(start))
+
+
+def observed_connect(database, *args, **kwargs):
+    kwargs.setdefault("factory", ObservedConnection)
+    connection = connect(database, *args, **kwargs)
+    connection.diagnostic_name = Path(str(database).split("?")[0]).name
+    return connection
+
+
+def app_factory(*args, **kwargs):
+    app = create_app(*args, **kwargs)
+
+    @app.middleware("http")
+    async def timing(request, call_next):
+        start = monotonic()
+        is_trace = request.method == "GET" and request.url.path.startswith("/api/v1/orchestrator/")
+        timer = None
+        if is_trace:
+            timer = Timer(3.5, faulthandler.dump_traceback)
+            timer.daemon = True
+            timer.start()
+        try:
+            response = await call_next(request)
+            if is_trace and (monotonic() - start >= 0.15 or response.status_code != 200):
+                record("trace_response", status=response.status_code, **details(start))
+            return response
+        finally:
+            if timer is not None:
+                timer.cancel()
+
+    lifespan = app.router.lifespan_context
+
+    from contextlib import asynccontextmanager
+
+    @asynccontextmanager
+    async def with_heartbeat(app):
+        async def heartbeat():
+            while True:
+                start = monotonic()
+                await asyncio.sleep(0.05)
+                if monotonic() - start >= 0.25:
+                    record("event_loop_delay", **details(start))
+
+        async with lifespan(app):
+            pulse = asyncio.create_task(heartbeat())
+            try:
+                yield
+            finally:
+                pulse.cancel()
+                await asyncio.gather(pulse, return_exceptions=True)
+
+    app.router.lifespan_context = with_heartbeat
+    return app
+
+
+connect = sqlite3.connect
+create_app = terminal.create_app
+name = "tests.test_v6_mission22b.Mission22BTests.test_terminal_secret_endpoint_and_security_status"
+results = Counter()
+with patch.object(terminal, "create_app", app_factory), patch.object(sqlite3, "connect", observed_connect):
+    for iteration in range(1, int(sys.argv[1]) + 1):
+        start = monotonic()
+        outcome = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromName(name))
+        status = "pass" if outcome.wasSuccessful() and not outcome.skipped else "fail"
+        results[status] += 1
+        record("iteration", iteration=iteration, status=status, **details(start))
+record("summary", **results)
+raise SystemExit(bool(results["fail"]))
