@@ -184,6 +184,7 @@ class Jobs:
             if startup_check is not None:
                 startup_check()
             self._lock = threading.Lock()
+            self.checkpoint_publication_lock = threading.Lock()
             self._shutdown = threading.Event()
             self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="synthetic-research")
             cleanup.callback(self._executor.shutdown, wait=True, cancel_futures=True)
@@ -378,6 +379,8 @@ class Jobs:
                 else:
                     if worker.returncode == 0:
                         safe_file(work, "result.json", limit=65536)
+                        if is_session:
+                            self._seal_checkpoint(work)
                         state, reason = "completed", None
         except (OSError, ValueError):
             reason = "worker_failed"
@@ -389,6 +392,22 @@ class Jobs:
             self.log(job_id, state, reason)
             self.db("UPDATE jobs SET state=?,stage=?,ended=?,duration=?,error=? WHERE id=?",
                     (state, state, now(), round(monotonic() - start, 3), reason, job_id))
+
+    def _seal_checkpoint(self, work):
+        # Published sessions are reused as single-file, immutable artifacts.
+        # Drain local trace readers before restoring the rollback journal.
+        with self.checkpoint_publication_lock:
+            path = safe_file(work, "orchestrator.sqlite")
+            for suffix in ("-journal", "-wal", "-shm"):
+                if path.with_name(path.name + suffix).is_symlink():
+                    raise ValueError("unsafe checkpoint sidecar")
+            try:
+                with closing(sqlite3.connect(path.as_uri() + "?mode=rw", uri=True, timeout=0)) as db:
+                    db.execute("PRAGMA synchronous=FULL")
+                    if db.execute("PRAGMA journal_mode=DELETE").fetchone()[0] != "delete":
+                        raise ValueError("unable to seal orchestrator checkpoint")
+            except sqlite3.Error:
+                raise ValueError("unable to seal orchestrator checkpoint") from None
 
     def _handle_broker_request(self, work, job_spec, generation, deadline, broker_cancelled, broker):
         import base64

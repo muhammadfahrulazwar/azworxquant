@@ -60,27 +60,32 @@ def mount_orchestrator(app, workspace):
 
     @app.get("/api/v1/orchestrator/{job_id}")
     def trace(job_id: JobID):
-        job = app.state.jobs.get(job_id, snapshot=True)
-        if job is None or job["spec"]["kind"] != "orchestrator":
-            return JSONResponse({"error": "job_not_found"}, status_code=404)
-        root = workspace / job_id
-        checkpoint = root / "orchestrator.sqlite"
-        records = []
+        jobs = app.state.jobs
+        with jobs.checkpoint_publication_lock:
+            job = jobs.get(job_id, snapshot=True)
+            if job is None or job["spec"]["kind"] != "orchestrator":
+                return JSONResponse({"error": "job_not_found"}, status_code=404)
+            root = workspace / job_id
+            checkpoint = root / "orchestrator.sqlite"
+            records = []
+            try:
+                if root.resolve() != root:
+                    raise ValueError("unsafe workspace")
+                if checkpoint.exists() or checkpoint.is_symlink():
+                    path = safe_file(root, checkpoint.name)
+                    for suffix in ("-journal", "-wal", "-shm"):
+                        if path.with_name(path.name + suffix).is_symlink():
+                            raise ValueError("unsafe checkpoint sidecar")
+                    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+                        db.execute("PRAGMA query_only=ON")
+                        db.execute("PRAGMA trusted_schema=OFF")
+                        if db.execute("SELECT 1 FROM sqlite_master WHERE name='checkpoints'").fetchone():
+                            records = read_trace(db, job_id, configuration(job["spec"]["session"]))
+            except (OSError, ValueError, sqlite3.Error, KeyError, TypeError):
+                return JSONResponse({"error": "artifact_integrity_failed"}, status_code=409)
         memory_limit_enforced = None
         latest_validation = None
         try:
-            if root.resolve() != root:
-                raise ValueError("unsafe workspace")
-            if checkpoint.exists() or checkpoint.is_symlink():
-                path = safe_file(root, checkpoint.name)
-                for suffix in ("-journal", "-wal", "-shm"):
-                    if path.with_name(path.name + suffix).is_symlink():
-                        raise ValueError("unsafe checkpoint sidecar")
-                with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
-                    db.execute("PRAGMA query_only=ON")
-                    db.execute("PRAGMA trusted_schema=OFF")
-                    if db.execute("SELECT 1 FROM sqlite_master WHERE name='checkpoints'").fetchone():
-                        records = read_trace(db, job_id, configuration(job["spec"]["session"]))
             if job["state"] == "completed":
                 receipt = json.loads(safe_file(root, "result.json", limit=4096).read_bytes())
                 if not records or records[-1]["stage"] != "terminal" or receipt["checkpoint"] != records[-1]["id"]:

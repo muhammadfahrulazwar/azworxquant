@@ -16,7 +16,7 @@ from azworxquant.v6 import research_evidence as aligned
 from azworxquant.v6.ai_gateway import AttemptError
 from azworxquant.v6.research_intelligence import external_profile_binding
 from azworxquant.v6.terminal_broker import TerminalBroker
-from azworxquant.v6.terminal_jobs import Jobs, JobError
+from azworxquant.v6.terminal_jobs import Jobs, JobError, open_readonly
 from test_v6_mission18 import Client, open_context, poll, require_terminal
 
 
@@ -371,6 +371,11 @@ class Mission22BTests(unittest.TestCase):
                 self.assertEqual(committed["job"]["stage"], "starting")
                 self.assertEqual(committed["broker_accounting"][0]["reserved_tokens"], 15)
                 self.assertEqual(committed["trace"], baseline["trace"])
+                jobs._seal_checkpoint(root)
+                self.assertEqual(client.call(path), (200, committed))
+                with open_readonly(root, checkpoint.name) as db:
+                    trace = orchestrator.read_trace(db, job_id, orchestrator.configuration(job["spec"]["session"]))
+                self.assertEqual(trace, baseline["trace"])
             finally:
                 server.should_exit = True
                 thread.join()
