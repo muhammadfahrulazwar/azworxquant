@@ -280,6 +280,10 @@ def run(root, cfg, *, stage_changed=lambda _: None, cancelled=lambda: False,
         if checkpoint.with_name(checkpoint.name + suffix).is_symlink():
             raise ValueError("unsafe checkpoint path")
     with session_owner(root), closing(sqlite3.connect(checkpoint)) as db:
+        # Pollers read the previous committed checkpoint while the worker writes.
+        if db.execute("PRAGMA journal_mode=WAL").fetchone()[0] != "wal":
+            raise ValueError("orchestrator checkpoints do not support WAL")
+        db.execute("PRAGMA synchronous=FULL")
         db.execute("PRAGMA trusted_schema=OFF")
         db.execute("CREATE TABLE IF NOT EXISTS checkpoints(sequence INTEGER PRIMARY KEY, payload TEXT, seal TEXT UNIQUE)")
         db.execute("CREATE TABLE IF NOT EXISTS pending(cycle INTEGER, stage TEXT, started TEXT)")

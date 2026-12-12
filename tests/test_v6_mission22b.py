@@ -9,14 +9,15 @@ from pathlib import Path
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 
 from azworxquant.v6 import orchestrator
 from azworxquant.v6 import research_evidence as aligned
 from azworxquant.v6.ai_gateway import AttemptError
 from azworxquant.v6.research_intelligence import external_profile_binding
 from azworxquant.v6.terminal_broker import TerminalBroker
-from azworxquant.v6.terminal_jobs import Jobs, JobError
-from test_v6_mission18 import open_context, require_terminal
+from azworxquant.v6.terminal_jobs import Jobs, JobError, open_readonly
+from test_v6_mission18 import Client, open_context, poll, require_terminal
 
 
 def _write_gateway_config(path: Path, *, mode="free-only", tier="free", paid_price=0, port=None, registry_limits=None, provider_limits=None):
@@ -293,6 +294,91 @@ class Mission22BTests(unittest.TestCase):
             path.write_text(json.dumps(configured), encoding="utf-8")
             self.assertEqual(attempt("new-job"), "subscription_usage_blocked")
             self.assertEqual(len(calls), 1)
+
+    def test_orchestrator_poll_reads_committed_state_while_writers_are_active(self):
+        require_terminal()
+        import socket
+        import uvicorn
+
+        from azworxquant.v6.job_database import job_connection
+        from azworxquant.v6.terminal import create_app
+
+        class PauseAfterCheckpoint(Exception):
+            pass
+
+        def pause(_record):
+            raise PauseAfterCheckpoint
+
+        token = token_urlsafe(32)
+        with tempfile.TemporaryDirectory() as temp, socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+            app = create_app(Path(temp) / "workspace", port=port, bootstrap_token=token)
+            server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
+            thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+            thread.start()
+            try:
+                poll(lambda: server.started, bool, timeout=5)
+                client = Client(f"http://127.0.0.1:{port}")
+                client.login(token)
+                jobs = app.state.jobs
+                with patch.object(jobs._executor, "submit"):
+                    code, job = client.call("/orchestrator", {"max_cycles": 1})
+                self.assertEqual(code, 202)
+                job_id = job["id"]
+                root = jobs.root / job_id
+                checkpoint = root / "orchestrator.sqlite"
+                with self.assertRaises(PauseAfterCheckpoint):
+                    orchestrator.run(root, orchestrator.configuration(job["spec"]["session"]), after_checkpoint=pause)
+                # An older broker ledger is still readable. Its single committed row
+                # makes it possible to detect both omitted and uncommitted accounting.
+                with job_connection(jobs.database) as db:
+                    db.execute("CREATE TABLE broker_reservations(job_id, provider, tokens, cost)")
+                    db.execute("INSERT INTO broker_reservations VALUES (?, 'mock-a', 10, 0)", (job_id,))
+                path = "/orchestrator/" + job_id
+                code, baseline = client.call(path)
+                self.assertEqual(code, 200)
+                self.assertEqual(len(baseline["trace"]), 1)
+                entered, release = threading.Event(), threading.Event()
+
+                def write():
+                    with job_connection(jobs.database) as ledger, closing(sqlite3.connect(checkpoint)) as trace_db:
+                        ledger.execute("BEGIN IMMEDIATE")
+                        ledger.execute("UPDATE jobs SET stage='starting' WHERE id=?", (job_id,))
+                        ledger.execute("UPDATE broker_reservations SET tokens=15 WHERE job_id=?", (job_id,))
+                        trace_db.execute("BEGIN EXCLUSIVE")
+                        trace_db.execute("DELETE FROM checkpoints")
+                        entered.set()
+                        try:
+                            if not release.wait(10):
+                                raise TimeoutError("polling fixture did not release the writers")
+                        finally:
+                            trace_db.rollback()
+
+                with ThreadPoolExecutor(2) as executor:
+                    writer = executor.submit(write)
+                    try:
+                        self.assertTrue(entered.wait(5))
+                        code, current = executor.submit(client.call, path).result(timeout=3)
+                        self.assertEqual(code, 200)
+                        self.assertEqual(current, baseline)
+                    finally:
+                        release.set()
+                    writer.result(timeout=5)
+
+                code, committed = client.call(path)
+                self.assertEqual(code, 200)
+                self.assertEqual(committed["job"]["stage"], "starting")
+                self.assertEqual(committed["broker_accounting"][0]["reserved_tokens"], 15)
+                self.assertEqual(committed["trace"], baseline["trace"])
+                jobs._seal_checkpoint(root)
+                self.assertEqual(client.call(path), (200, committed))
+                with open_readonly(root, checkpoint.name) as db:
+                    trace = orchestrator.read_trace(db, job_id, orchestrator.configuration(job["spec"]["session"]))
+                self.assertEqual(trace, baseline["trace"])
+            finally:
+                server.should_exit = True
+                thread.join()
 
     def test_terminal_secret_endpoint_and_security_status(self):
         require_terminal()
