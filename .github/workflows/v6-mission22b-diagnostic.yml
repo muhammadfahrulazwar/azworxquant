@@ -1,11 +1,24 @@
-name: Mission 22B Windows Checkpoint Lock Control
+name: Mission 22B Windows Repair Comparison
 on:
   push:
     branches: ['codex/v6.3-mission22b-diagnostic']
 permissions:
   contents: read
 jobs:
-  checkpoint-lock:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: '3.13'
+            profile: baseline-broker-hold
+            tested_sha: 5f00f6a3d8680f7b579f8db0417986326f1cd0f2
+          - python: '3.13'
+            profile: candidate
+            tested_sha: 7ae82471dc2592fa76547af0c61ad46ffb949eaa
+          - python: '3.12'
+            profile: candidate
+            tested_sha: 7ae82471dc2592fa76547af0c61ad46ffb949eaa
     runs-on: windows-latest
     timeout-minutes: 20
     env:
@@ -18,19 +31,52 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ matrix.tested_sha }}
+          path: tested
+          persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
-          python-version: '3.13'
-      - name: Install locked test dependencies
+          python-version: ${{ matrix.python }}
+      - name: Install locked test dependencies from the tested commit
+        working-directory: tested
         run: >-
           python -m pip install --only-binary=:all --no-deps --require-hashes
           -r requirements-v6-terminal.txt -r requirements-v6-browser.txt
           -r requirements-v6-analytics.txt -r requirements-v6-intelligence.txt
           -r requirements-phase02-candidate.txt
-      - run: python -m pip check
-      - name: Compare the unchanged polling route under the two SQLite journal modes
+      - name: Confirm exact test checkout
         shell: pwsh
         run: |
-          python -m tools.diagnose_mission22b_checkpoint_lock delete
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m tools.diagnose_mission22b_checkpoint_lock wal
+          $head = git -C tested rev-parse HEAD
+          if ($head -ne "${{ matrix.tested_sha }}") { throw "Unexpected tested commit $head" }
+          Write-Output "Tested SHA $head"
+          Copy-Item tools/diagnose_mission22b.py,tools/diagnose_mission22b_broker_hold.py tested/tools
+      - name: Original test under a forced broker transaction
+        shell: pwsh
+        working-directory: tested
+        run: |
+          python -m tools.diagnose_mission22b_broker_hold 1 2>&1 | Tee-Object broker-hold.log
+          $code = $LASTEXITCODE
+          $hold = Get-Content broker-hold.log -Raw
+          if ($hold -notmatch 'controlled_settlement_hold') { throw 'The lock was not injected' }
+          if ('${{ matrix.profile }}' -eq 'baseline-broker-hold') {
+            if ($code -ne 1 -or $hold -notmatch 'TimeoutError: timed out' -or $hold -notmatch 'trace_resp = _req') {
+              throw 'Expected the original polling timeout on baseline'
+            }
+            Write-Output 'Confirmed original polling timeout on baseline'
+            exit 0
+          }
+          if ($code -ne 0) { throw 'Candidate failed under the same held transaction' }
+      - name: Repeat unchanged Mission 22B HTTP test
+        if: matrix.profile == 'candidate'
+        working-directory: tested
+        run: python -m tools.diagnose_mission22b 12
+      - name: Run committed-state regression
+        if: matrix.profile == 'candidate'
+        working-directory: tested
+        shell: pwsh
+        run: |
+          $env:PYTHONPATH = 'tests'
+          python -m unittest -v test_v6_mission22b.Mission22BTests.test_orchestrator_poll_reads_committed_state_while_writers_are_active
