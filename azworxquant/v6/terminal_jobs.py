@@ -234,23 +234,38 @@ class Jobs:
             if self.external_broker is None or not spec["session"].get("external_authorized"):
                 raise JobError("external_not_authorized")
         serialized = encode(spec)
-        with self._lock:
-            prior = self.db("""SELECT id FROM jobs WHERE spec=? AND state IN ('queued','running','completed')
-                               ORDER BY created DESC LIMIT 1""", (serialized,))
-            if prior and spec["kind"] != "orchestrator":
-                return self.get(prior[0]["id"]), True
-            counts = self.db("""SELECT count(*) AS total, sum(state IN ('queued','running')) AS pending FROM jobs""")[0]
-            if counts["total"] >= MAX_JOBS or (counts["pending"] or 0) >= MAX_PENDING or self._shutdown.is_set():
-                raise JobError("queue_full")
-            job_id = uuid4().hex
-            work = self.root / job_id
-            work.mkdir(mode=0o700)
-            (work / "config.json").write_text(serialized, encoding="utf-8")
-            self.db("INSERT INTO jobs(id,spec,state,stage,created) VALUES (?,?, 'queued','queued',?)",
-                    (job_id, serialized, now()))
-            self.log(job_id, "queued")
+        with self._lock, ExitStack() as cleanup:
+            with job_connection(self.database) as db:
+                db.row_factory = sqlite3.Row
+                if spec["kind"] != "orchestrator":
+                    prior = db.execute(
+                        """SELECT * FROM jobs WHERE spec=? AND state IN ('queued','running','completed')
+                           ORDER BY created DESC LIMIT 1""", (serialized,),
+                    ).fetchone()
+                    if prior:
+                        return self.public(dict(prior)), True
+                counts = db.execute(
+                    """SELECT count(*) AS total, sum(state IN ('queued','running')) AS pending FROM jobs"""
+                ).fetchone()
+                if counts["total"] >= MAX_JOBS or (counts["pending"] or 0) >= MAX_PENDING or self._shutdown.is_set():
+                    raise JobError("queue_full")
+                job_id = uuid4().hex
+                work = self.root / job_id
+                work.mkdir(mode=0o700)
+                cleanup.callback(work.rmdir)
+                config_path = work / "config.json"
+                cleanup.callback(config_path.unlink, missing_ok=True)
+                config_path.write_text(serialized, encoding="utf-8")
+                created = now()
+                db.execute("INSERT INTO jobs(id,spec,state,stage,created) VALUES (?,?, 'queued','queued',?)",
+                           (job_id, serialized, created))
+                db.execute("INSERT INTO job_events(job_id,utc,stage) VALUES (?,?,'queued')",
+                           (job_id, now()))
+                queued = dict(db.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone())
+            cleanup.pop_all()
+            # Publish to the executor only after the job and its event commit together.
             self._executor.submit(self._run, job_id)
-            return self.get(job_id), False
+            return self.public(queued), False
 
     def resume(self, job_id):
         with self._lock:

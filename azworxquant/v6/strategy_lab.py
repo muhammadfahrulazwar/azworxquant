@@ -3,6 +3,7 @@ from contextlib import closing
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal, localcontext
+from functools import lru_cache
 import json
 from itertools import product
 from pathlib import Path
@@ -101,6 +102,12 @@ def fixture():
     raw = FIXTURE.read_bytes()
     if checksum(raw) != FIXTURE_SHA:
         raise ValueError("strategy fixture integrity failed")
+    # Check the on-disk bytes on every call and keep the mutable recipe local.
+    return json.loads(raw), _fixture_sessions(raw)
+
+
+@lru_cache(maxsize=1)
+def _fixture_sessions(raw: bytes) -> tuple[Session, ...]:
     recipe = json.loads(raw)
     sessions = []
     for item in recipe["sessions"]:
@@ -121,7 +128,7 @@ def fixture():
                             f"{Decimal(p).scaleb(-2):.2f},{Decimal(p + 18).scaleb(-2):.2f},0")
         data = parse_fixture(("\n".join(rows) + "\n").encode("ascii"))
         sessions.append(Session(item["date"], item["regime"], data))
-    return recipe, tuple(sessions)
+    return tuple(sessions)
 
 
 def validate_fold(train, evaluation, sealed_start):

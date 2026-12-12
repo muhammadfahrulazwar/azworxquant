@@ -9,6 +9,7 @@ from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from azworxquant.v6 import orchestrator, prospective_cpi, strategy_lab as lab
 from azworxquant.v6.quantitative_benchmark import aligned_forecast_comparison, strategy_comparison
@@ -73,6 +74,21 @@ class QuantitativeTests(unittest.TestCase):
                 self.assertEqual(artifact(second, "council")["reused_memory"][0]["source_session"], first["id"])
             finally:
                 jobs.close()
+
+    def test_verified_fixture_reuses_quotes_and_rechecks_bytes(self):
+        raw = lab.FIXTURE.read_bytes()
+        with TemporaryDirectory() as temp:
+            path = Path(temp) / "fixture.json"
+            path.write_bytes(raw)
+            with patch.object(lab, "FIXTURE", path):
+                first_recipe, first_sessions = lab.fixture()
+                first_recipe["sessions"].clear()
+                second_recipe, second_sessions = lab.fixture()
+                self.assertTrue(first_sessions is second_sessions, "verified quote sessions were rebuilt")
+                self.assertEqual(len(second_recipe["sessions"]), len(second_sessions))
+                path.write_bytes(raw + b" ")
+                with self.assertRaisesRegex(ValueError, "fixture integrity"):
+                    lab.fixture()
 
     def test_consistent_cpi_copy_preserves_reservation_and_first_seen(self):
         with TemporaryDirectory() as temp:

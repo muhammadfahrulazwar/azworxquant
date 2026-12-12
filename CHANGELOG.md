@@ -1,5 +1,9 @@
 # Changelog
 
+## V6.3 integration blocker repairs — 12 December 2026
+
+Targeted V6.3 integration repairs handle prior-memory links in provider fallback, commit job submissions with their queued events, wait for fixture server teardown, and reuse validated synthetic quote sessions within the existing budgets.
+
 ## V6.3 Engineering Hardening (partial, 2026-12-10)
 
 - C06: D07 approved, pure projection / strict operational validation, authenticated read-only recovery, explicit repair, persistent latch and startup ownership. Original P10 unchanged. 79b0be8 completed 17/17; dd42f37 17/17 PASS, 0 FAIL, 0 pending. No gate widening.

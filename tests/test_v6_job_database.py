@@ -75,6 +75,20 @@ class JobDatabaseTests(unittest.TestCase):
         with jobs.job_connection(self.path) as db:
             db.execute("UPDATE fixture SET value=2")
 
+    def test_job_submission_rolls_back_if_queued_event_cannot_be_written(self):
+        from azworxquant.v6.terminal_jobs import Jobs
+
+        manager = Jobs(self.path.parent / "terminal")
+        self.addCleanup(manager.close)
+        manager.db("""CREATE TRIGGER reject_queued_event BEFORE INSERT ON job_events
+                      WHEN NEW.stage = 'queued'
+                      BEGIN SELECT RAISE(ABORT, 'fixture: event write failed'); END""")
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "event write failed"):
+            manager.submit({"kind": "backtest", "dataset": "xauusd-fixture",
+                            "strategy": "S1", "engine": "stdlib-reference"})
+        self.assertEqual(manager.list(), [])
+        self.assertFalse(any(path.is_dir() for path in manager.root.iterdir()))
+
     def test_readonly_does_not_create_or_write(self):
         missing = self.path.with_name("missing.sqlite")
         with self.assertRaises(sqlite3.OperationalError):

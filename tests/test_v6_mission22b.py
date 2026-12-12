@@ -437,7 +437,14 @@ class Mission22BTests(unittest.TestCase):
                                 evidence.write("\n")
                 finally:
                     server.should_exit = True
-                    thread.join(timeout=5)
+                    # Lifespan shutdown joins the research worker and closes its workspace.
+                    # Keep the temporary directory alive until shutdown has actually finished.
+                    thread.join()
+                jobs = Jobs(root / f"ws_{ext_auth}")
+                try:
+                    self.assertFalse(any(row["state"] in ("queued", "running") for row in jobs.list()))
+                finally:
+                    jobs.close()
 
     def test_stage_b_smoke_launcher_offline(self):
         import http.server

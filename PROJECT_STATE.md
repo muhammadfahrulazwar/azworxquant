@@ -1,5 +1,9 @@
 # Project state — 10 December 2026
 
+## V6.3 integration blocker repairs — 12 December 2026
+
+The dedicated V6.3 integration repair branch addresses the Mission 13 fallback, Mission 22B submission and shutdown, and Mission 26 repeated fixture work. Promotion remains gated on CI for the repaired candidate and the develop integration PR.
+
 ## V6.3 Engineering Hardening (partial) — 10 December 2026
 
 **Continuation 06:** D07 approved and implemented startup recovery and explicit repair, persistent latch, P10 restored. 79b0be8 completed 17/17; dd42f37 17/17 PASS, 0 FAIL, 0 pending. [C06 report](docs/v6/reports/AZWORXQUANT_V6_3_CONTINUATION_06_REPORT.md). Earlier paragraphs below are historical snapshots.
