@@ -7,11 +7,12 @@ import os
 from pathlib import Path
 import sys
 
+from azworxquant.v6.package_resources import bundled_resource
 from azworxquant.v6.quotes import SPEC, fixture_ns, parse_fixture
 
 PIN = "1.231.0"
 LATENCY_NS = 100_000_000
-FIXTURE = Path(__file__).resolve().parents[2] / "fixtures/synthetic_xauusd_ticks.csv"
+FIXTURE = bundled_resource("synthetic_xauusd_ticks.csv")
 
 
 def require(condition, message):

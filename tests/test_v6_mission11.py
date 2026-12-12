@@ -25,14 +25,17 @@ class _NoUsageHandler(BaseHTTPRequestHandler):
         return
 
     def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"]))
         content = json.dumps({
             "summary": "Safe response",
             "limits_mutable": False,
             "cited_episode_ids": [],
         })
+        response = json.dumps({"choices": [{"message": {"content": content}}]}).encode()
         self.send_response(200)
+        self.send_header("Content-Length", str(len(response)))
         self.end_headers()
-        self.wfile.write(json.dumps({"choices": [{"message": {"content": content}}]}).encode())
+        self.wfile.write(response)
 
 
 class _HallucinatedRefHandler(BaseHTTPRequestHandler):
@@ -40,14 +43,17 @@ class _HallucinatedRefHandler(BaseHTTPRequestHandler):
         return
 
     def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"]))
         content = json.dumps({
             "summary": "Bad ref",
             "limits_mutable": False,
             "cited_episode_ids": ["nonexistent-episode-id"],
         })
+        response = json.dumps({"choices": [{"message": {"content": content}}]}).encode()
         self.send_response(200)
+        self.send_header("Content-Length", str(len(response)))
         self.end_headers()
-        self.wfile.write(json.dumps({"choices": [{"message": {"content": content}}]}).encode())
+        self.wfile.write(response)
 
 
 class TestMission11(unittest.TestCase):

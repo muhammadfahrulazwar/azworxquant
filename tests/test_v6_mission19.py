@@ -15,7 +15,7 @@ from azworxquant.v6.macro import (DEMO_AS_OF, INDICATORS, MacroLedger, analyst_e
 from azworxquant.v6.macro_providers import (FixtureProvider, FredExportProvider, load_profiles,
                                            provider_status)
 from test_v6_mission15 import DATASET, EVIDENCE, KEYS, configuration, reply
-from test_v6_mission18 import Client, live, poll
+from test_v6_mission18 import open_context, Client, live, poll
 
 REPO = Path(__file__).resolve().parents[1]
 CONFIG = REPO / "configs/macro_providers.example.json"
@@ -259,7 +259,7 @@ class MacroBrowserTests(unittest.TestCase):
             errors = []
             page.on("pageerror", lambda err: errors.append(str(err)))
             page.goto(origin + "/#" + token)
-            page.get_by_role("link", name="Macro Intelligence").click()
+            open_context(page, "Intelligence", "Macro Intelligence")
             expect(page.get_by_role("heading", name="Macro Intelligence", exact=True)).to_be_visible()
             expect(page.get_by_text("Synthetic development evidence", exact=False)).to_be_visible()
             expect(page.get_by_role("heading", name="Observation and revision history")).to_be_visible()

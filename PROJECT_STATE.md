@@ -1,4 +1,26 @@
-# Project state — 9 December 2026
+# Project state — 10 December 2026
+
+## V6.3 integration blocker repairs — 12 December 2026
+
+The dedicated V6.3 integration repair branch addresses the Mission 13 fallback, Mission 22B submission and shutdown, and Mission 26 repeated fixture work. Promotion remains gated on CI for the repaired candidate and the develop integration PR.
+
+## V6.3 Engineering Hardening (partial) — 10 December 2026
+
+**Continuation 06:** D07 approved and implemented startup recovery and explicit repair, persistent latch, P10 restored. 79b0be8 completed 17/17; dd42f37 17/17 PASS, 0 FAIL, 0 pending. [C06 report](docs/v6/reports/AZWORXQUANT_V6_3_CONTINUATION_06_REPORT.md). Earlier paragraphs below are historical snapshots.
+
+Branch `codex/v6.3-engineering-hardening`, code/test head `dd42f376f5eee8d7a267bf4ee73ee3cbac41cc99`. **PARTIAL / BLOCKED — not accepted.** Manifest identity, explicit engine rejection, settings persistence/URL validation, and a package-owned evidence reader were hardened. Continuation 02 adds fixed-policy schema serialization, job database coordination, and runner stop invalidation; CI 1105874 passed 17/17, final matrix remains pending. Continuation 03 adds strict settings JSON/AI URL syntax, cross-process SQLite tests, unchanged-timeout Windows diagnostics, and clean foundation wheel verification. All four pinned core wheel profiles passed on 6a0d553; optional installed Terminal remains open. Continuation 04 added ownership cleanup, strict read and no-input gate status. Continuation 05 activated existing import correction f330725 (4/4 Intelligence) and test-only HTTP diagnostics; deterministic Property 10 regression from 92ad1c2 requires D07 contract decision. Mandatory browser matrix remains red. No strategy/accounting contract or admission gate changed. The [V6.3 review index](docs/v6/reports/V6_3_REVIEW_INDEX.md) links the 29-finding register, CI evidence and open acceptance gates. Earlier V6.2/V6.1 entries below are historical snapshots.
+
+## V6.2 Professional Terminal — 10 December 2026
+
+The terminal redesign builds on `9256b89` on `codex/application-completion` for draft [PR #10](https://github.com/muhammadfahrulazwar/azworxquant/pull/10). Trading is the default workspace. Intelligence, Portfolio, and Settings group the existing workflows without changing the engine or storage contracts. See the [implementation report](docs/v6/reports/AZWORXQUANT_V6_2_TERMINAL_REPORT.md).
+
+Final acceptance exercised the Windows Edge terminal, read-only Binance and Solana, and model discovery through a loopback 9Router. The RC10 publication-age gate passed, and the isolated workflow applies the exact serde_json lock update. RC10 admission and the private HistData pilot remain gated on reviewed native evidence and data-owner permission.
+
+Trading now discovers active Binance USDT spot and authorized MT5 demo instruments. The browser saves up to six watchlist entries. MT5 rows remain read-only and the runner stays on synthetic XAU/USD. The optional Windows CPython 3.13 MT5 wheel and NumPy are hash-pinned in `requirements-v6-mt5-windows-cp313.txt`. The MT5 terminal and demo account must be configured by the operator.
+
+## V6.1 Application Integration — 10 December 2026
+
+The integrated workstation is under review in draft [PR #10](https://github.com/muhammadfahrulazwar/azworxquant/pull/10), based on `codex/trading-completion` at `0286112`. The application combines the deterministic research workflows with paper order handling. The paper execution chart uses the fill ledger and actual execution timestamps. Authorized historical admission and external provider acceptance remain open gates. See the [Indonesian verification report](docs/v6/reports/AZWORXQUANT_V6_1_FINAL_INTEGRATION_REPORT.md).
 
 ## Current baseline — V6 Autonomous Trading MVP (`feature/v6-autonomous-trading-mvp`)
 

@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from azworxquant.v6 import economic_events as events, macro_bls, orchestrator, research_evidence, strategy_lab
-from test_v6_mission18 import Client, live
+from test_v6_mission18 import open_context, Client, live
 from test_v6_mission23 import ACQUIRED, offline_capture
 
 
@@ -107,7 +107,7 @@ class EconomicEventsTests(unittest.TestCase):
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(origin + "/#" + token)
-            page.get_by_role("link", name="Economic Calendar & Event Research").click()
+            open_context(page, "Intelligence", "Economic Calendar & Event Research")
             expect(page.get_by_role("heading", name="Upcoming releases")).to_be_visible()
             expect(page.get_by_text("pending_at_cutoff", exact=True)).to_be_visible()
             expect(page.locator(".chart canvas").first).to_be_visible()

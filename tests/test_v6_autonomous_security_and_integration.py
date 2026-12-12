@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from asyncio import run
 from decimal import Decimal
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
+from types import SimpleNamespace
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 import socket
@@ -204,6 +207,7 @@ class PaperEngineRiskAndAccountingTests(unittest.TestCase):
             summary = engine.get_summary()
             self.assertEqual(len(summary["open_positions"]), 1)
             self.assertEqual(Decimal(summary["open_positions"][0]["qty"]), Decimal("0.3"))
+            self.assertGreater(Decimal(summary["open_positions"][0]["unrealized_pnl"]), Decimal("0"))
 
             # Trigger take_profit at 2105.00
             exits = engine.check_protective_exits("XAU/USD", Decimal("2105.00"))
@@ -228,9 +232,24 @@ class PaperEngineRiskAndAccountingTests(unittest.TestCase):
                 decision="BUY",
                 price=Decimal("2000.00"),
                 qty=Decimal("0.1"),
+                stop_loss=Decimal("1950.00"),
                 client_order_id="after-clear-1",
             )
             self.assertEqual(res_after["status"], "filled")
+            exits = engine.check_protective_exits("XAU/USD", Decimal("1945.00"))
+            self.assertEqual(len(exits), 1)
+            self.assertIn("Stop loss", exits[0]["reason"])
+            self.assertEqual(exits[0]["result"]["status"], "filled")
+            self.assertEqual(engine.get_summary()["open_positions"], [])
+
+            engine.submit_signal(
+                symbol="XAU/USD", decision="BUY", price=Decimal("2000.00"), qty=Decimal("0.1"),
+                client_order_id="before-second-stop",
+            )
+            engine.emergency_stop({"XAU/USD": Decimal("1945.00")})
+            stopped = engine.get_summary()
+            self.assertEqual(stopped["open_positions"], [])
+            self.assertEqual(stopped["equity"], stopped["cash_balance"])
 
 
 class AIGatewayAndRunnerTests(unittest.TestCase):
@@ -304,6 +323,105 @@ class AIGatewayAndRunnerTests(unittest.TestCase):
             self.assertEqual(rows[0]["provider"], "gateway")
             self.assertEqual(rows[0]["requested_model"], "azworxquant")
             self.assertEqual(rows[0]["returned_model"], "azworxquant")
+
+    @unittest.skipIf(mount_trading is None, "optional terminal dependencies not installed")
+    def test_bounded_ai_step_routes_proposals_to_paper_and_persists_results(self):
+        from azworxquant.v6.terminal_trading import RunnerStartRequest
+
+        for decision, qty, funding, expected in (
+            ("BUY", "0.5", "flat", "filled"), ("BUY", "2", "flat", "rejected"),
+            ("BUY", "0.5", "stopped_during_inference", "blocked"),
+            ("SELL", "0.5", "flat", "rejected"), ("SELL", "0.5", "long", "filled"),
+            ("HOLD", "0.5", "flat", "hold"),
+            ("HOLD", "0.5", "at_background_cap", "hold"),
+        ):
+            with self.subTest(decision=decision, qty=qty, funding=funding), tempfile.TemporaryDirectory() as tmp:
+                ws = Path(tmp)
+                cfg = ws / "gateway_config.json"
+                cfg.write_text(json.dumps(build_gateway_config(
+                    "http://127.0.0.1:20128/v1", "free-model", tier="free",
+                    total_token_budget=4096, max_output_tokens=512,
+                )), encoding="utf-8")
+                sent = []
+
+                def transport(profile, path, secret, body):
+                    sent.append((secret, json.loads(body)))
+                    if funding == "stopped_during_inference":
+                        engine.emergency_stop()
+                    proposal = {"decision": decision, "confidence": 0.8, "strategy": "S2", "reason": "Fixture"}
+                    return json.dumps({
+                        "model": "free-model",
+                        "usage": {"prompt_tokens": 42, "completion_tokens": 28, "total_tokens": 70},
+                        "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(proposal)}}],
+                    }).encode()
+
+                app = FastAPI()
+                app.state.external_authorized = True
+                app.state.jobs = SimpleNamespace(external_broker=TerminalBroker(cfg, {}, transport=transport))
+                def make_runner(*args, **kwargs):
+                    runner = AutonomousStrategyRunner(*args, **kwargs)
+                    if funding == "at_background_cap":
+                        self.assertEqual(runner.config.max_ticks, 1000)
+                        runner._ticks_processed = runner.config.max_ticks
+                    return runner
+
+                with patch("azworxquant.v6.terminal_trading.AutonomousStrategyRunner", new=make_runner):
+                    mount_trading(app, ws)
+                engine = PaperTradingEngine(ws / "paper_trading.sqlite3")
+                if funding == "long":
+                    engine.set_operating_mode("autonomous")
+                    seed = engine.submit_signal(
+                        symbol="XAU/USD", decision="BUY", price=Decimal("2645.00"), qty=Decimal("0.5")
+                    )
+                    self.assertEqual(seed["status"], "filled")
+                    engine.set_operating_mode("manual")
+                endpoints = {r.path: r.endpoint for r in app.routes if hasattr(r, "endpoint")}
+
+                async def exercise():
+                    status = json.loads((await endpoints["/api/trading/ai-status"]()).body)
+                    self.assertTrue(status["connected"])
+                    self.assertNotIn("fixture-only-secret", json.dumps(status))
+                    start = endpoints["/api/trading/autonomous/start"]
+                    if funding == "at_background_cap":
+                        before = engine.get_summary()
+                        blocked = await start(RunnerStartRequest())
+                        self.assertEqual(blocked.status_code, 409)
+                        self.assertEqual(json.loads(blocked.body), {"error": "runner_tick_budget_exhausted"})
+                        self.assertEqual(engine.get_summary(), before)
+                        self.assertEqual(sent, [])
+                    payload = {"decision_mode": "ai", "qty": qty}
+                    self.assertEqual((await start(RunnerStartRequest(**payload, feed_source="ccxt"))).status_code, 400)
+                    reply = await start(RunnerStartRequest(**payload))
+                    self.assertEqual(reply.status_code, 200)
+                    result = json.loads(reply.body)
+                    if funding == "at_background_cap":
+                        self.assertEqual(result["runner"]["ticks_processed"], 1001)
+                        self.assertTrue(result["runner"]["tick_budget_exhausted"])
+                        self.assertEqual(result["runner"]["state"], "stopped")
+                        self.assertEqual(engine.get_summary()["operating_mode"], before["operating_mode"])
+                    step = result["step"]
+                    self.assertEqual(step["decision"], decision)
+                    self.assertEqual(step["decision_source"], "external-mock")
+                    self.assertEqual(step["execution"]["status"], expected)
+                    persisted = PaperTradingEngine(ws / "paper_trading.sqlite3").latest_ai_step()
+                    self.assertEqual(persisted, step)
+                    if funding == "stopped_during_inference":
+                        self.assertTrue(engine.get_summary()["emergency_stopped"])
+                        self.assertEqual(engine.get_summary()["orders"], [])
+                        await endpoints["/api/trading/emergency-stop/clear"]()
+                    if funding == "long":
+                        self.assertEqual(engine.get_summary()["open_positions"], [])
+                    second = await start(RunnerStartRequest(**payload))
+                    self.assertEqual(second.status_code, 409)
+                    self.assertEqual(json.loads(second.body)["error"], "request_budget_exhausted")
+                    self.assertEqual(PaperTradingEngine(ws / "paper_trading.sqlite3").latest_ai_step(), step)
+                    await endpoints["/api/trading/emergency-stop"]()
+                    self.assertEqual((await start(RunnerStartRequest(**payload))).status_code, 409)
+
+                with patch.dict("os.environ", {"AQ_GATEWAY_API_KEY": "fixture-only-secret"}):
+                    run(exercise())
+                self.assertEqual(len(sent), 1)
+                self.assertEqual(sent[0][0], "fixture-only-secret")
 
     def test_autonomous_runner_step_and_lifecycle(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -2,6 +2,7 @@
 import base64
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from copy import deepcopy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.util import find_spec
 import json
@@ -19,8 +20,9 @@ from unittest.mock import patch
 from azworxquant.v6 import forecast_lab, orchestrator, research_evidence, terminal_worker
 from azworxquant.v6.ai_gateway import AIGateway, AttemptError, OpenAICompatibleAdapter, ResearchInput, load_registry
 from azworxquant.v6.prediction import verified_predictions
+from azworxquant.v6.learning import verified_episodes
 from azworxquant.v6.terminal_broker import TerminalBroker, accounting_history, build_gateway_config
-from test_v6_mission18 import Client, poll, require_terminal
+from test_v6_mission18 import open_context, Client, poll, require_terminal
 from test_v6_mission22b import _fake_external_transport, _write_gateway_config
 
 SPEC = {"mode": "configured-external", "external_authorized": True, "request_budget": 7,
@@ -443,6 +445,24 @@ class BrokerTests(unittest.TestCase):
                 row, = accounting_history(root / "jobs.sqlite", name)
                 self.assertEqual(row["reported_cost_nano_usd"], expected)
 
+    def test_optional_cost_receipt_still_enforces_free_budget(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            path = profile(root, 512)
+
+            def exchange(*args):
+                reply = json.loads(response(*args))
+                reply.pop("reported_cost_nano_usd", None)
+                reply["usage"]["cost"] = "fixture-cost"
+                return json.dumps(reply).replace('"fixture-cost"', "1e-400").encode()
+
+            broker = TerminalBroker(path, {"mock-a": "fixture-secret"}, transport=exchange)
+            with self.assertRaisesRegex(AttemptError, "provider_usage_overage"):
+                broker("mock-a", "/chat/completions", exact_body(), session_cfg=SPEC, work=root / "job", cycle=1)
+            row, = accounting_history(root / "jobs.sqlite", "job")
+            self.assertEqual(row["reported_cost_nano_usd"], 1)
+            self.assertEqual(row["usage_state"], "overage")
+
     def test_missing_usage_is_not_zero_and_invalid_reasoning_latches(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)
@@ -511,7 +531,7 @@ class BrokerTests(unittest.TestCase):
 
 
 @contextmanager
-def terminal(root, bundle=None, license_path=None, *, transport=response, output_limits=None):
+def terminal(root, bundle=None, license_path=None, *, transport=response, output_limits=None, evaluator_output=None):
     import uvicorn
     from azworxquant.v6.terminal import create_app
 
@@ -525,6 +545,13 @@ def terminal(root, bundle=None, license_path=None, *, transport=response, output
     cfg["providers"][0]["api_key_env_var"] = "AQ_M27_TEST_SECRET"
     if output_limits:
         cfg["providers"][0].update(zip(("max_output_tokens", "proposal_max_output_tokens"), output_limits))
+    if evaluator_output is not None:
+        base = cfg["providers"][0]
+        base["credential_boundary"] = "loopback-council"
+        evaluator = deepcopy(base)
+        evaluator.update(id="mock-evaluator", max_output_tokens=evaluator_output, proposal_max_output_tokens=None)
+        cfg["providers"].append(evaluator)
+        cfg["routes"]["Evaluator"] = [{"provider": evaluator["id"], "model": "test-model"}]
     path.write_text(json.dumps(cfg))
     app = create_app(root / "jobs", port=port, bootstrap_token=token, provider_config=path,
                      bundle=Path(bundle) if bundle else None, license_path=Path(license_path) if license_path else None,
@@ -539,6 +566,64 @@ def terminal(root, bundle=None, license_path=None, *, transport=response, output
         server.should_exit = True
         thread.join(timeout=8)
         os.environ.pop("AQ_M27_TEST_SECRET", None)
+
+
+def supervisor_trace(client, route):
+    """Require the trace contract; report fixed diagnostics without raw payloads."""
+    status, payload = client.call(route)
+    if type(status) is not int or not 100 <= status <= 599:
+        raise AssertionError("orchestrator trace HTTP unknown: invalid_status")
+    if status != 200:
+        known = {"authentication_required", "invalid_host", "origin_rejected",
+                 "method_rejected", "job_not_found", "artifact_integrity_failed",
+                 "settings_recovery_required", "operation_failed", "invalid_request"}
+        code = payload.get("error") if isinstance(payload, dict) else None
+        category = code if isinstance(code, str) and code in known else "unexpected_error"
+        raise AssertionError(f"orchestrator trace HTTP {status}: {category}")
+    if (not isinstance(payload, dict) or not {"job", "trace", "broker_accounting",
+            "memory_limit_enforced", "latest_validation"} <= payload.keys()
+            or not isinstance(payload["job"], dict) or "state" not in payload["job"]
+            or not isinstance(payload["job"]["state"], str)
+            or not isinstance(payload["trace"], list)
+            or not isinstance(payload["broker_accounting"], list)):
+        raise AssertionError("orchestrator trace HTTP 200: invalid_success_schema")
+    return payload
+
+
+class SupervisorResponseTests(unittest.TestCase):
+    def test_successful_trace_contract_preserves_payload(self):
+        client = Client("http://127.0.0.1:1")
+        for state in ("queued", "running", "completed", "cancelled", "failed"):
+            with self.subTest(state=state):
+                payload = {"job": {"state": state}, "trace": [], "broker_accounting": [],
+                           "memory_limit_enforced": None, "latest_validation": None}
+                with patch.object(client, "call", return_value=(200, payload)) as request:
+                    self.assertIs(supervisor_trace(client, "/orchestrator/fixture"), payload)
+                    request.assert_called_once_with("/orchestrator/fixture")
+
+    def test_unexpected_trace_responses_fail_without_raw_payload(self):
+        client = Client("http://127.0.0.1:1")
+        cases = (
+            (401, {"error": "authentication_required"}, "401: authentication_required"),
+            (403, {"error": "invalid_host"}, "403: invalid_host"),
+            (404, {"error": "job_not_found"}, "404: job_not_found"),
+            (409, {"error": "artifact_integrity_failed"}, "409: artifact_integrity_failed"),
+            (409, {"error": "settings_recovery_required"}, "409: settings_recovery_required"),
+            (500, {"error": "operation_failed"}, "500: operation_failed"),
+            (500, {"error": "fixture-private"}, "500: unexpected_error"),
+            (500, {"error": ["fixture-private"]}, "500: unexpected_error"),
+            (500, ["fixture-private"], "500: unexpected_error"),
+            (200, {"error": "fixture-private"}, "200: invalid_success_schema"),
+            (200, {"job": {"state": "completed"}}, "200: invalid_success_schema"),
+            ("fixture-private", {}, "unknown: invalid_status"),
+        )
+        for index, (status, payload, expected) in enumerate(cases):
+            with self.subTest(case=index):
+                with patch.object(client, "call", return_value=(status, payload)) as request:
+                    with self.assertRaises(AssertionError) as caught:
+                        supervisor_trace(client, "/orchestrator/fixture")
+                    self.assertEqual(str(caught.exception), "orchestrator trace HTTP " + expected)
+                    request.assert_called_once_with("/orchestrator/fixture")
 
 
 class SupervisorTests(unittest.TestCase):
@@ -593,7 +678,7 @@ class SupervisorTests(unittest.TestCase):
                         if operator_cancel:
                             self.assertEqual(client.call("/jobs/" + job["id"] + "/cancel", {})[0], 200)
                         route = "/orchestrator/" + job["id"]
-                        result = poll(lambda: client.call(route)[1],
+                        result = poll(lambda: supervisor_trace(client, route),
                                       lambda r: r["job"]["state"] in ("completed", "cancelled"), timeout=20)
                         self.assertEqual(result["job"]["state"], "cancelled" if operator_cancel else "completed")
                         self.assertEqual(result["trace"][-1]["output"]["stop"],
@@ -651,6 +736,10 @@ class BrowserTests(unittest.TestCase):
         reject_proposal = threading.Event()
 
         def transport(provider, path, secret, body):
+            request = json.loads(body)
+            if request["messages"][0]["content"].startswith("Research only. Role: Evaluator."):
+                self.assertEqual(provider.id, "mock-evaluator")
+                self.assertEqual(request["max_tokens"], 2048)
             raw = reasoning_response(provider, path, secret, body)
             scoped = json.loads(json.loads(body)["messages"][1]["content"])
             if not reject_proposal.is_set() or "candidate_grid" not in scoped:
@@ -663,7 +752,7 @@ class BrowserTests(unittest.TestCase):
             return json.dumps(reply).encode()
 
         with TemporaryDirectory() as temp, terminal(
-                Path(temp), bundle, license_path, transport=transport, output_limits=(1024, 2048)
+                Path(temp), bundle, license_path, transport=transport, output_limits=(1024, 2048), evaluator_output=2048
         ) as (origin, token), \
                 sync_playwright() as playwright, playwright.chromium.launch(**options) as browser:
             page = browser.new_page(viewport={"width": 1440, "height": 1000})
@@ -678,13 +767,13 @@ class BrowserTests(unittest.TestCase):
                        for cookie in handler.cookiejar]
             page.context.add_cookies([{"name": cookie.name, "value": cookie.value, "url": origin}])
             page.goto(origin)
-            page.get_by_role("link", name="Provider Settings").click()
+            open_context(page, "Settings", "Provider Settings")
             page.get_by_text("Advanced Settings", exact=True).click()
             expect(page.get_by_label("Council output tokens")).to_have_value("1024")
             expect(page.get_by_label("Proposal output tokens")).to_have_value("2048")
             expect(page.get_by_label("Gateway output limit parameter")).to_have_value("max_tokens")
             expect(page.get_by_label("Gateway reasoning effort")).to_have_value("")
-            page.get_by_role("link", name="Research Orchestrator").click()
+            open_context(page, "Intelligence", "Research Orchestrator")
             page.get_by_label("Evidence dataset").select_option(research_evidence.DATASET)
             page.get_by_label("Council mode").select_option("configured-external")
             page.get_by_label("Maximum cycles").fill("1")
@@ -729,6 +818,12 @@ class BrowserTests(unittest.TestCase):
             self.assertEqual(phases["validation"]["status"], "completed")
             self.assertEqual(phases["experiment"]["status"], "completed")
             self.assertEqual(phases["reflection"]["status"], "completed")
+            self.assertEqual(data["broker_accounting"][5]["provider"], "mock-evaluator")
+            self.assertTrue(all(row["provider"] == "mock-a"
+                                for index, row in enumerate(data["broker_accounting"]) if index != 5))
+            memory = Path(temp) / "jobs" / job["id"] / "memory.sqlite"
+            self.assertIn(phases["reflection"]["output"]["episode_id"],
+                          {episode["episode_id"] for episode in verified_episodes(memory)})
             save_evidence("complete-cycle", data)
             for label, width, height in (("desktop", 1440, 1000), ("mobile", 390, 844)):
                 page.set_viewport_size({"width": width, "height": height})

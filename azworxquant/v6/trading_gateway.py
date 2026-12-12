@@ -12,12 +12,22 @@ Live real-money execution is disabled and fail-closed.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from decimal import Decimal
 import json
+import re
+from threading import RLock
 from typing import Any, Literal
 import urllib.request
 import urllib.error
+
+_MT5_LOCK = RLock()
+_BINANCE_SYMBOL = re.compile(r"[A-Z0-9]{1,22}/USDT")
+_MT5_SYMBOL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._#-]{0,26}")
+BINANCE_TIMEFRAMES = {1: "1m", 5: "5m", 15: "15m", 30: "30m", 60: "1h", 240: "4h", 1440: "1d"}
+MT5_TIMEFRAMES = {1: "TIMEFRAME_M1", 5: "TIMEFRAME_M5", 15: "TIMEFRAME_M15",
+                  30: "TIMEFRAME_M30", 60: "TIMEFRAME_H1"}
 
 OperatingMode = Literal["manual", "semi-auto", "autonomous"]
 
@@ -117,6 +127,10 @@ class MT5Connector(BaseConnector):
         self.path = path
 
     def status(self) -> ConnectorStatus:
+        with _MT5_LOCK:
+            return self._status()
+
+    def _status(self) -> ConnectorStatus:
         caps = ConnectorCapabilities(
             historical_candles=True,
             realtime_quotes=True,
@@ -181,16 +195,17 @@ class MT5Connector(BaseConnector):
                     )
             info = mt5.account_info()
             summary = {}
-            is_demo = True
-            if info is not None:
-                is_demo = getattr(info, "trade_mode", 0) == 0  # ACCOUNT_TRADE_MODE_DEMO == 0
+            is_demo = (info is not None and getattr(info, "trade_mode", None) == 0
+                       and str(getattr(info, "login", "")) == self.login
+                       and getattr(info, "server", None) == self.server)
+            if is_demo:
                 summary = {
                     "login": getattr(info, "login", self.login),
                     "server": getattr(info, "server", self.server),
                     "balance": str(getattr(info, "balance", "0")),
                     "equity": str(getattr(info, "equity", "0")),
                     "currency": getattr(info, "currency", "USD"),
-                    "trade_mode": "DEMO" if is_demo else "LIVE_BLOCKED",
+                    "trade_mode": "DEMO",
                 }
             mt5.shutdown()
             if not is_demo:
@@ -200,7 +215,7 @@ class MT5Connector(BaseConnector):
                     kind=self.kind,
                     connected=False,
                     mode="unavailable",
-                    status_text="Live MT5 account blocked (fail-closed)",
+                    status_text="Configured demo account could not be verified",
                     capabilities=caps,
                     account_summary=summary,
                     error="Only MT5 Demo accounts are permitted in V6 MVP.",
@@ -375,7 +390,9 @@ class SolanaRPCConnector(BaseConnector):
                     capabilities=caps,
                     error=str(body["error"]),
                 )
-            lamports = body.get("result", {}).get("value", 0)
+            lamports = body.get("result", {}).get("value")
+            if type(lamports) is not int or lamports < 0:
+                raise ValueError("Invalid Solana balance response")
             sol_balance = Decimal(lamports) / Decimal("1000000000")
             return ConnectorStatus(
                 connector_id=self.connector_id,
@@ -428,25 +445,92 @@ class SyntheticMarketAdapter:
         }
 
 
-def fetch_ccxt_public_quote(exchange_id: str, symbol: str, *, testnet: bool = True) -> dict[str, Any]:
-    """Fetch authorized public ticker from CCXT exchange with explicit provenance."""
+def _ccxt_public_exchange(exchange_id: str, testnet: bool):
     import ccxt  # type: ignore
 
     cls = getattr(ccxt, exchange_id.lower().strip())
-    exchange = cls({"enableRateLimit": True, "timeout": 5000})
-    if testnet and hasattr(exchange, "set_sandbox_mode"):
+    exchange = cls({
+        "enableRateLimit": True, "timeout": 5000,
+        "options": {"defaultType": "spot", "fetchMarkets": {"types": ["spot"]}},
+    })
+    exchange.has["fetchCurrencies"] = False
+    if testnet:
         exchange.set_sandbox_mode(True)
+    return exchange
+
+
+def binance_spot_catalog(exchange) -> dict[str, tuple[int, ...]]:
+    """Return active USDT spot pairs and supported minute-aligned chart intervals."""
+    markets = exchange.load_markets()
+    frames = tuple(minutes for minutes, key in BINANCE_TIMEFRAMES.items() if key in (exchange.timeframes or {}))
+    return {
+        symbol: frames for symbol, market in markets.items()
+        if _BINANCE_SYMBOL.fullmatch(symbol) and market.get("spot") is True
+        and market.get("active") is True and market.get("quote") == "USDT"
+    }
+
+
+@contextmanager
+def _mt5_demo_session(connector: MT5Connector):
+    import MetaTrader5 as mt5  # type: ignore
+
+    if not connector.login or not connector.server:
+        raise ValueError("MT5 demo account is not configured")
+    with _MT5_LOCK:
+        initialized = mt5.initialize(path=connector.path) if connector.path else mt5.initialize()
+        if not initialized:
+            raise RuntimeError("MT5 terminal initialization failed")
+        try:
+            if connector.password and not mt5.login(
+                    int(connector.login), password=connector.password, server=connector.server):
+                raise RuntimeError("MT5 demo login failed")
+            info = mt5.account_info()
+            if (info is None or getattr(info, "trade_mode", None) != 0
+                    or str(getattr(info, "login", "")) != connector.login
+                    or getattr(info, "server", None) != connector.server):
+                raise RuntimeError("MT5 account is not a verified DEMO account")
+            yield mt5
+        finally:
+            mt5.shutdown()
+
+
+def mt5_demo_catalog(connector: MT5Connector) -> tuple[str, ...]:
+    with _mt5_demo_session(connector) as mt5:
+        instruments = mt5.symbols_get()
+        if instruments is None:
+            raise RuntimeError("MT5 demo catalog unavailable")
+        return tuple(sorted({item.name for item in instruments if _MT5_SYMBOL.fullmatch(item.name)}))
+
+
+def mt5_demo_bars(connector: MT5Connector, symbol: str, timeframe: int, count: int) -> list[tuple]:
+    if not _MT5_SYMBOL.fullmatch(symbol) or timeframe not in MT5_TIMEFRAMES or not 1 <= count <= 200:
+        raise ValueError("Unsupported MT5 candle request")
+    with _mt5_demo_session(connector) as mt5:
+        rates = mt5.copy_rates_from_pos(symbol, getattr(mt5, MT5_TIMEFRAMES[timeframe]), 1, count)
+        if rates is None:
+            raise RuntimeError("MT5 demo candles unavailable")
+        return [(int(row["time"]) * 1000, row["open"], row["high"], row["low"], row["close"])
+                for row in rates]
+
+
+def fetch_ccxt_public_quote(exchange_id: str, symbol: str, *, testnet: bool = True, exchange=None) -> dict[str, Any]:
+    """Fetch authorized public ticker from CCXT exchange with explicit provenance."""
+    if exchange is None:
+        exchange = _ccxt_public_exchange(exchange_id, testnet)
     ticker = exchange.fetch_ticker(symbol)
     last = ticker.get("last") or ticker.get("close") or ticker.get("bid")
-    if last is None:
-        raise ValueError(f"No price returned by {exchange_id} for {symbol}")
-    bid = ticker.get("bid") or last
-    ask = ticker.get("ask") or last
+    bid = ticker.get("bid")
+    ask = ticker.get("ask")
+    for number in (last, bid, ask):
+        if number is not None and (not Decimal(str(number)).is_finite() or Decimal(str(number)) <= 0):
+            raise ValueError("invalid public quote")
+    if last is None or (bid is not None and ask is not None and Decimal(str(bid)) > Decimal(str(ask))):
+        raise ValueError("missing or crossed public quote")
     return {
         "symbol": symbol,
         "price": str(last),
-        "bid": str(bid),
-        "ask": str(ask),
+        "bid": str(bid) if bid is not None else None,
+        "ask": str(ask) if ask is not None else None,
         "timestamp_utc": _utc_now(),
         "source": f"ccxt:{exchange_id}:{'testnet' if testnet else 'public-readonly'}",
         "provenance": "ccxt-public-ticker",
@@ -454,26 +538,41 @@ def fetch_ccxt_public_quote(exchange_id: str, symbol: str, *, testnet: bool = Tr
     }
 
 
+def fetch_binance_last_closed_bar() -> dict[str, Any]:
+    """Read only the latest closed one-minute BTC/USDT bar from Binance spot."""
+    exchange = _ccxt_public_exchange("binance", False)
+    rows = exchange.fetch_ohlcv("BTC/USDT", "1m", limit=2)
+    now = datetime.now(timezone.utc)
+    closed = [row for row in rows if row[0] + 60_000 <= int(now.timestamp() * 1000)]
+    if not closed:
+        raise ValueError("no closed public bar")
+    timestamp, *values = max(closed, key=lambda row: row[0])
+    opening, high, low, close, volume = (Decimal(str(value)) for value in values)
+    if (timestamp % 60_000 or not all(value.is_finite() for value in (opening, high, low, close, volume))
+            or not 0 < low <= min(opening, close) <= max(opening, close) <= high or volume < 0):
+        raise ValueError("invalid public bar")
+    return {
+        "symbol": "BTC/USDT", "timeframe": "1m",
+        "start_utc": datetime.fromtimestamp(timestamp / 1000, timezone.utc).isoformat(),
+        "observed_utc": now.isoformat(),
+        "open": str(opening), "high": str(high), "low": str(low), "close": str(close), "volume": str(volume),
+        "source": "ccxt:binance:public-readonly", "provenance": "ccxt-public-ohlcv",
+    }
+
+
 def fetch_mt5_demo_quote(connector: MT5Connector, symbol: str) -> dict[str, Any]:
     """Fetch bid/ask tick from authorized local Windows MT5 demo terminal."""
-    import MetaTrader5 as mt5  # type: ignore
-
-    st = connector.status()
-    if not st.connected:
-        raise RuntimeError(st.error or st.status_text)
-    init_ok = mt5.initialize(path=connector.path) if connector.path else mt5.initialize()
-    if not init_ok:
-        raise RuntimeError(f"MT5 initialize failed: {mt5.last_error()}")
-    try:
-        info = mt5.account_info()
-        if info is None or getattr(info, "trade_mode", 1) != 0:
-            raise RuntimeError("MT5 account is not a verified DEMO account")
-        mt5_sym = symbol.replace("/", "")
+    mt5_sym = symbol.replace("/", "")
+    if not _MT5_SYMBOL.fullmatch(mt5_sym):
+        raise ValueError("Invalid MT5 symbol")
+    with _mt5_demo_session(connector) as mt5:
         tick = mt5.symbol_info_tick(mt5_sym)
         if tick is None:
             raise RuntimeError(f"No tick for {mt5_sym}")
         bid = Decimal(str(tick.bid))
         ask = Decimal(str(tick.ask))
+        if not bid.is_finite() or not ask.is_finite() or not 0 < bid <= ask:
+            raise ValueError("Invalid MT5 quote")
         mid = (bid + ask) / Decimal("2")
         return {
             "symbol": symbol,
@@ -485,5 +584,3 @@ def fetch_mt5_demo_quote(connector: MT5Connector, symbol: str) -> dict[str, Any]
             "provenance": "mt5-demo-tick",
             "synthetic": False,
         }
-    finally:
-        mt5.shutdown()

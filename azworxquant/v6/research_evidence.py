@@ -8,13 +8,14 @@ from math import isfinite
 from pathlib import Path
 from statistics import fmean
 
+from azworxquant.v6.package_resources import bundled_resource
 from azworxquant.v6 import macro, strategy_lab as lab
 from azworxquant.v6.forecast_data import MINUTE, Observation
 from azworxquant.v6.forecast_lab import metrics, origins
 from azworxquant.v6.prediction import FILES, MODEL, REVISION
 
 DATASET = "strategy-lab-aligned-v2"
-FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "research_aligned_v2.json"
+FIXTURE = bundled_resource("research_aligned_v2.json")
 FINGERPRINT = "8f439babaf03f5d44bfee5936fd928e9e1a32036ec86176b73edccf99c19b9b9"
 CHRONOS_SOURCE = "e92ce1f306e69c4a2f734057178dc33b7d11e218"
 MODEL_RUNTIME = {"torch": "2.15.0+cpu", "transformers": "5.26.0", "safetensors": "0.8.0"}

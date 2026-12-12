@@ -18,9 +18,9 @@ import subprocess
 import sys
 from azworxquant.contracts import canonical_json, parse_utc
 from azworxquant.market_data.core import checksum, publish
+from azworxquant.v6.gate_status import NATIVE_GATE_UTC, native_gate, missing_owner_approval, missing_native_evidence
 from azworxquant.v6.tick_import import REPO
 
-NATIVE_GATE_UTC = datetime.fromisoformat("2026-12-10T10:08:15.108030+07:00").astimezone(timezone.utc)
 SOURCE_ZIP_SHA256 = "34cfc9f2412e88ba345692077e952b4c34f17a011af0eb7b2fbac34165ec075f"
 SOURCE_CSV_SHA256 = "cfe21e5e20070d99d611d55db87a581a0747ee1b1273601676484f86c1d7f758"
 NORMALIZED_SHA256 = "b0c40818a9267369172fca452197aca1fe0f0fc1b69dd5d59ea7c18bdfee4d72"
@@ -39,18 +39,11 @@ SESSION = ("2026-11-02T14:00:00Z", "2026-11-02T15:00:00Z")
 SIMULATION_CONFIG = {"settlement": "native-exact", "quantity": "1", "quantity_step": "1", "fee": "0.25"}
 
 
-def native_gate(now=None) -> dict:
-    now = now or datetime.now(timezone.utc)
-    open_ = now >= NATIVE_GATE_UTC
-    return {"gate": "native-rc10-publication-age", "status": "PASS" if open_ else "CLOSED",
-            "detail": f"opens {NATIVE_GATE_UTC.isoformat()} (2026-12-10T10:08:15.108030+07:00)"}
-
-
 def approval_gate(path) -> dict:
     """PASS only when a human filled the owner fields and the receipt binds the dataset hashes."""
     gate = {"gate": "human-owner-approval", "status": "CLOSED"}
     if path is None or not Path(path).is_file():
-        return {**gate, "detail": "no signed approval receipt supplied"}
+        return missing_owner_approval()
     try:
         receipt = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -75,7 +68,7 @@ def admission_gate(evidence, rc10_python, now=None) -> dict:
     """Publication age alone is insufficient: needs pinned evidence verified inside the RC10 venv."""
     gate = {"gate": "native-rc10-admission-evidence", "status": "CLOSED"}
     if evidence is None or rc10_python is None:
-        return {**gate, "detail": "needs --native-evidence and --rc10-python"}
+        return missing_native_evidence()
     try:
         done = subprocess.run([str(rc10_python), "-m", "azworxquant.v6.admission", str(evidence)],
                               cwd=REPO, text=True, capture_output=True, timeout=120)

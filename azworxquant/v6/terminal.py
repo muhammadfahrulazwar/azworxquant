@@ -19,6 +19,7 @@ try:
 except ImportError:
     raise SystemExit("Install requirements-v6-terminal.txt in the optional terminal environment.") from None
 
+from azworxquant.v6.package_resources import bundled_resource
 from azworxquant.market_data.core import checksum
 from azworxquant.v6.dashboard import BUNDLE_SHA256, LICENSE_SHA256
 from azworxquant.v6.macro import seed_fixture
@@ -26,7 +27,7 @@ from azworxquant.v6.macro_providers import load_profiles
 from azworxquant.v6.terminal_evidence import (
     SHA, analytics, council, dataset, forecasts, installed, providers, simulations,
 )
-from azworxquant.v6.terminal_jobs import Jobs, JobError, controlled_root, safe_file, validate_spec
+from azworxquant.v6.terminal_jobs import Jobs, JobError, acquire_workspace_owner, controlled_root, safe_file, validate_spec
 
 from azworxquant.v6.terminal_orchestrator import SessionJobSpec, mount_orchestrator
 from azworxquant.v6.terminal_strategy import LabJobSpec, load_result, mount_strategy_lab
@@ -97,12 +98,16 @@ class Health(Contract):
     max_pending: int
     worker_limit: int
     external_inference: bool
+    # Diagnostic only: no field grants permission or asserts inference occurred.
+    settings_state: Literal["validated_at_startup", "recovery_required"]
+    external_authorized: bool
+    broker_configured: bool
 
 
 def gates():
     # Evaluate each existing gate with no approval, native interpreter or private inputs.
-    from tools.mission14_pilot import gates as existing_gates
-    return existing_gates(None)
+    from azworxquant.v6.gate_status import unconfigured_gates
+    return unconfigured_gates()
 
 
 def error(status, code):
@@ -123,7 +128,27 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
                analytics_id=None, provider_config=None, bundle=None, license_path=None, macro_config=None,
                research_mock=None, research_chronos=None, external_authorized=False, paid_authorized=False,
                external_transport=None):
-    from azworxquant.v6.terminal_macro import mount_macro
+    # Protect construction (including macro seed and trading mount) from a
+    # concurrent recovery/terminal owner, not just the later job lifespan.
+    workspace = controlled_root(directory)
+    workspace.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with acquire_workspace_owner(workspace):
+        return _build_app(workspace, port=port, bootstrap_token=bootstrap_token,
+                          evidence_root=evidence_root, analytics_root=analytics_root,
+                          analytics_id=analytics_id, provider_config=provider_config,
+                          bundle=bundle, license_path=license_path, macro_config=macro_config,
+                          research_mock=research_mock, research_chronos=research_chronos,
+                          external_authorized=external_authorized, paid_authorized=paid_authorized,
+                          external_transport=external_transport)
+
+
+def _build_app(directory, *, port, bootstrap_token, evidence_root=None, analytics_root=None,
+               analytics_id=None, provider_config=None, bundle=None, license_path=None, macro_config=None,
+               research_mock=None, research_chronos=None, external_authorized=False, paid_authorized=False,
+               external_transport=None):
+    from azworxquant.v6.settings_recovery import (
+        RECOVERY_HTML, RECOVERY_JS, settings_identity, startup_recovery_status,
+    )
 
     origin = f"http://127.0.0.1:{port}"
     host = f"127.0.0.1:{port}"
@@ -140,41 +165,54 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
         provider_config = Path(provider_config).absolute()
         controlled_root(provider_config.parent)
     workspace = controlled_root(directory)
-    workspace.mkdir(mode=0o700, parents=True, exist_ok=True)
-    saved_gateway = workspace / "gateway_provider.json"
-    if provider_config is None and (saved_gateway.exists() or saved_gateway.is_symlink()):
-        provider_config = safe_file(workspace, saved_gateway.name, limit=256 * 1024)
-    macro_path = workspace / "macro-fixture.sqlite"
-    if macro_path.exists() or macro_path.is_symlink():
-        safe_file(workspace, macro_path.name)
-    macro_ledger = seed_fixture(macro_path)
-    macro_profiles = load_profiles(macro_config) if macro_config else ()
+    recovery = startup_recovery_status(workspace)
+    if not recovery:
+        from azworxquant.v6.terminal_macro import mount_macro
 
-    bls_path = workspace / "macro-bls.sqlite"
-    research_sources = {}
-    if bls_path.exists() or bls_path.is_symlink():
-        from azworxquant.v6.macro_bls import MAX_DATABASE
+        workspace.mkdir(mode=0o700, parents=True, exist_ok=True)
+        saved_gateway = workspace / "gateway_provider.json"
+        if provider_config is None and (saved_gateway.exists() or saved_gateway.is_symlink()):
+            provider_config = safe_file(workspace, saved_gateway.name, limit=256 * 1024)
+        macro_path = workspace / "macro-fixture.sqlite"
+        if macro_path.exists() or macro_path.is_symlink():
+            safe_file(workspace, macro_path.name)
+        macro_ledger = seed_fixture(macro_path)
+        macro_profiles = load_profiles(macro_config) if macro_config else ()
 
-        research_sources["public_macro"] = safe_file(workspace, bls_path.name, limit=MAX_DATABASE)
-    for key, path in (("provider", provider_config), ("mock", research_mock), ("chronos", research_chronos)):
-        if path and (key != "provider" or research_mock or external_authorized):
-            path = Path(path).absolute()
-            research_sources[key] = safe_file(controlled_root(path.parent), path.name, limit=256 * 1024)
+        bls_path = workspace / "macro-bls.sqlite"
+        research_sources = {}
+        if bls_path.exists() or bls_path.is_symlink():
+            from azworxquant.v6.macro_bls import MAX_DATABASE
 
-    session_secrets = {}
-    connected_gateway_url = None
-    external_broker = None
-    if external_authorized and "provider" in research_sources:
-        from azworxquant.v6.terminal_broker import TerminalBroker
+            research_sources["public_macro"] = safe_file(workspace, bls_path.name, limit=MAX_DATABASE)
+        for key, path in (("provider", provider_config), ("mock", research_mock), ("chronos", research_chronos)):
+            if path and (key != "provider" or research_mock or external_authorized):
+                path = Path(path).absolute()
+                research_sources[key] = safe_file(controlled_root(path.parent), path.name, limit=256 * 1024)
 
-        external_broker = TerminalBroker(
-            research_sources["provider"], session_secrets,
-            paid_authorized=paid_authorized, transport=external_transport,
-        )
+        session_secrets = {}
+        connected_gateway_url = None
+        external_broker = None
+        if external_authorized and "provider" in research_sources:
+            from azworxquant.v6.terminal_broker import TerminalBroker
+
+            external_broker = TerminalBroker(
+                research_sources["provider"], session_secrets,
+                paid_authorized=paid_authorized, transport=external_transport,
+            )
 
     @asynccontextmanager
     async def lifespan(app):
-        app.state.jobs = Jobs(workspace, research_sources=research_sources, external_broker=external_broker)
+        if recovery:
+            with acquire_workspace_owner(workspace):
+                yield
+            return
+        def check_startup():
+            if startup_recovery_status(workspace) or settings_identity(workspace) != settings_at_mount:
+                raise ValueError("settings changed before startup; restart required")
+
+        app.state.jobs = Jobs(workspace, research_sources=research_sources, external_broker=external_broker,
+                              startup_check=check_startup)
         try:
             yield
         finally:
@@ -185,6 +223,9 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
                   responses={400: {"model": ErrorResponse}, 401: {"model": ErrorResponse},
                              403: {"model": ErrorResponse}, 409: {"model": ErrorResponse},
                              422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}})
+
+    app.state.external_authorized = bool(external_authorized and not recovery)
+    app.state.settings_recovery = bool(recovery)
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
@@ -212,7 +253,14 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
             if not compare_digest(request.cookies.get(COOKIENAME, "").encode(), session.encode()):
                 return error(401, "authentication_required")
         try:
-            response = await call_next(request)
+            if recovery and (request.method, path) not in {
+                ("GET", "/"), ("GET", "/assets/settings-recovery.js"),
+                ("POST", "/api/v1/session"), ("GET", "/api/v1/settings-recovery"),
+                ("GET", "/api/v1/health"), ("GET", "/api/v1/openapi.json"),
+            }:
+                response = error(409, "settings_recovery_required")
+            else:
+                response = await call_next(request)
         except Exception:
             response = error(500, "operation_failed")
         response.headers["Cache-Control"] = "no-store"
@@ -240,6 +288,29 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
         response.set_cookie(COOKIENAME, session, httponly=True, samesite="strict", path="/api", max_age=14400)
         return response
 
+    if recovery:
+        @app.get("/", include_in_schema=False)
+        def recovery_page():
+            return Response(RECOVERY_HTML, media_type="text/html")
+
+        @app.get("/assets/settings-recovery.js", include_in_schema=False)
+        def recovery_script():
+            return Response(RECOVERY_JS, media_type="text/javascript")
+
+        @app.get("/api/v1/settings-recovery")
+        def settings_recovery_status():
+            # Snapshot is latched for this process even after an out-of-band edit.
+            return recovery
+
+        @app.get("/api/v1/health", response_model=Health)
+        def recovery_health():
+            return Health(version=VERSION, status="settings_recovery_required",
+                          engines={"stdlib-reference": False, "nautilus": False, "verified-charts": False},
+                          dependencies={}, max_pending=0, worker_limit=0, external_inference=False,
+                          settings_state="recovery_required", external_authorized=False, broker_configured=False)
+
+        return app
+
     @app.get("/", include_in_schema=False)
     def index():
         return Response((ASSETS / "index.html").read_bytes(), media_type="text/html")
@@ -256,6 +327,10 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
     def trading_script():
         return Response((ASSETS / "trading_ui.js").read_bytes(), media_type="text/javascript")
 
+    @app.get("/assets/ui.js", include_in_schema=False)
+    def ui_script():
+        return Response((ASSETS / "ui.js").read_bytes(), media_type="text/javascript")
+
     @app.get("/assets/charts.js", include_in_schema=False)
     def chart_script():
         return Response(charts, media_type="text/javascript") if charts is not None else Response(status_code=404)
@@ -270,7 +345,10 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
         deps = {name: installed(name) for name in names}
         return Health(version=VERSION, status="ready", engines={"stdlib-reference": True,
                       "nautilus": deps["nautilus_trader"] == "1.231.0", "verified-charts": charts is not None},
-                      dependencies=deps, max_pending=4, worker_limit=1, external_inference=False)
+                      dependencies=deps, max_pending=4, worker_limit=1, external_inference=False,
+                      settings_state="validated_at_startup",
+                      external_authorized=bool(app.state.external_authorized),
+                      broker_configured=app.state.jobs.external_broker is not None)
 
     @app.get("/api/v1/datasets", response_model=Evidence)
     def datasets():
@@ -287,7 +365,7 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
                         "partitions": "only sealed synthetic development evidence"})
 
     def read_providers():
-        path = provider_config or Path(__file__).resolve().parents[2] / "configs" / "ai_gateway.example.json"
+        path = provider_config or bundled_resource("ai_gateway.example.json")
         try:
             if provider_config:
                 path = safe_file(path.parent.resolve(), path.name, limit=256 * 1024)
@@ -307,6 +385,19 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
     @app.get("/api/v1/providers", response_model=Evidence)
     def provider_settings():
         return read_providers()
+
+    @app.get("/api/v1/providers/usage")
+    def provider_usage():
+        from azworxquant.v6.terminal_broker import usage_summary
+
+        ledger = workspace / "jobs.sqlite"
+        if not ledger.exists() and not ledger.is_symlink():
+            return {"status": "empty", "providers": []}
+        try:
+            rows = usage_summary(safe_file(workspace, ledger.name))
+        except (OSError, ValueError, TypeError, sqlite3.Error):
+            return error(409, "artifact_integrity_failed")
+        return {"status": "verified" if rows else "empty", "providers": rows}
 
     @app.post("/api/v1/providers/validate", response_model=Evidence)
     def validate_provider_settings():
@@ -569,6 +660,7 @@ def create_app(directory, *, port, bootstrap_token, evidence_root=None, analytic
     from azworxquant.v6.terminal_trading import mount_trading
 
     mount_trading(app, workspace, session_secrets=session_secrets)
+    settings_at_mount = settings_identity(workspace)
     return app
 
 
@@ -579,6 +671,8 @@ def main():
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--port", type=int, default=8788)
     parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--recover-settings", action="store_true",
+                        help="offline local recovery from trading_settings.recovery.json; no server startup")
     parser.add_argument("--evidence-root", type=Path)
     parser.add_argument("--analytics-root", type=Path)
     parser.add_argument("--analytics-id")
@@ -591,6 +685,17 @@ def main():
     parser.add_argument("--allow-external", action="store_true")
     parser.add_argument("--allow-paid", action="store_true")
     args = parser.parse_args()
+    if args.recover_settings:
+        if args.allow_external or args.allow_paid:
+            parser.error("settings recovery is local-only")
+        from azworxquant.v6.settings_recovery import recover_settings
+
+        try:
+            recover_settings(args.workspace)
+        except ValueError:
+            parser.error("settings_recovery_failed")
+        print("Settings replaced; original preserved locally. Restart terminal explicitly.")
+        return
     if not 1024 <= args.port <= 65535:
         parser.error("select a local port between 1024 and 65535")
     token = token_urlsafe(32)

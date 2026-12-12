@@ -16,6 +16,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from azworxquant.v6.ai_gateway import AttemptError
 from azworxquant.v6.terminal_broker import accounting_history
 
 
@@ -167,10 +168,11 @@ def request_ai_trading_decision(
             work=work_dir,
             cycle=call_cycle,
         )
-    except Exception as exc:
-        err_msg = str(exc)
-        status = "rate_limited" if "rate_limit" in err_msg or "429" in err_msg else "error"
-        return {"status": status, "error": err_msg}
+    except AttemptError as exc:
+        code = str(exc)
+        return {"status": "error", "error": code if re.fullmatch(r"[a-z0-9_]{1,64}", code) else "broker_request_failed"}
+    except Exception:
+        return {"status": "error", "error": "broker_request_failed"}
 
     latency_ms = round((time.monotonic() - t0) * 1000, 1)
     try:
@@ -187,8 +189,11 @@ def request_ai_trading_decision(
     if not choices or not isinstance(choices, list):
         return {"status": "error", "error": "empty_choices", "latency_ms": latency_ms}
 
-    msg = choices[0].get("message", {}) if isinstance(choices[0], dict) else {}
-    content = msg.get("content") or msg.get("reasoning_content") or ""
+    choice = choices[0] if isinstance(choices[0], dict) else {}
+    if choice.get("finish_reason", "stop") != "stop":
+        return {"status": "error", "error": "response_not_complete", "latency_ms": latency_ms}
+    msg = choice.get("message", {})
+    content = msg.get("content", "") if isinstance(msg, dict) else ""
     parsed = _extract_json_block(content)
     if parsed is None:
         return {"status": "error", "error": "malformed_json_output", "latency_ms": latency_ms}
@@ -201,12 +206,16 @@ def request_ai_trading_decision(
     db_path = work_dir.parent / "jobs.sqlite"
     acct_rows = accounting_history(db_path, work_dir.name) if db_path.exists() else []
     latest_accounting = acct_rows[-1] if acct_rows else {}
+    returned_model = latest_accounting.get("returned_model")
+    if not returned_model or latest_accounting.get("usage_state") != "reconciled":
+        return {"status": "error", "error": "unverified_model_or_usage", "latency_ms": latency_ms}
 
     return {
         "status": "ok",
         "proposal": proposal.model_dump(),
         "provider_id": pid,
-        "model": raw_resp.get("model", chosen_model),
+        "model": returned_model,
+        "decision_source": "external-mock" if getattr(broker, "mock", False) else "external-ai",
         "usage": raw_resp.get("usage", {}),
         "accounting": latest_accounting,
         "latency_ms": latency_ms,

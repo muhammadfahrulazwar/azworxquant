@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import sys
 
+from azworxquant.v6.package_resources import bundled_resource
 from azworxquant.v6.admission import require_research_source
 from azworxquant.v6.assumptions import Assumptions
 from azworxquant.v6.candles import CandleAggregator, ClosedBar, TIMEFRAMES
@@ -20,7 +21,7 @@ from azworxquant.v6.scalping import (
 from azworxquant.v6.smoke import PIN, require
 from azworxquant.v6.structure import MarketStructure
 
-FIXTURE = Path(__file__).resolve().parents[2] / "fixtures/synthetic_xauusd_mission01.csv"
+FIXTURE = bundled_resource("synthetic_xauusd_mission01.csv")
 
 
 def run(

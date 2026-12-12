@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from azworxquant.v6 import orchestrator as research
 from azworxquant.v6.terminal_jobs import Jobs
-from test_v6_mission18 import Client, live, poll
+from test_v6_mission18 import open_context, Client, live, poll
 
 
 class Interrupted(Exception):
@@ -179,8 +179,15 @@ class SessionTests(unittest.TestCase):
         with JobsContext(self.root) as jobs:
             self.assertEqual(jobs.get(job["id"])["error"], "interrupted_by_restart")
             self.assertEqual(jobs.resume(job["id"])["id"], job["id"])
-            final = poll(lambda: jobs.get(job["id"]), lambda r: r["state"] not in ("queued", "running"))
-            self.assertEqual(final["state"], "completed")
+            try:
+                final = poll(lambda: jobs.get(job["id"]), lambda r: r["state"] not in ("queued", "running"))
+            except AssertionError as exc:
+                # Only supervisor-owned state codes; never dump the spec or provider data.
+                snapshot = jobs.get(job["id"])
+                self.fail(f"{exc}; state={snapshot['state']!r}; stage={snapshot['stage']!r}; "
+                          f"error={snapshot['error']!r}; cancel={snapshot['cancel_requested']!r}")
+            self.assertEqual(final["state"], "completed",
+                             f"stage={final['stage']!r}; error={final['error']!r}")
 
 
 class JobsContext:
@@ -228,11 +235,40 @@ class TerminalTests(unittest.TestCase):
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(origin + "/#" + token)
-            page.get_by_role("link", name="Research Orchestrator", exact=True).click()
+            open_context(page, "Intelligence", "Research Orchestrator")
             launch = page.get_by_role("button", name="Start synthetic session")
+            # Reproduce the transient 409 independently of Windows checkpoint timing.
+            # The polling request is read-only and the real session must still finish.
+            transient = {"job": None, "status_reads": 0}
+
+            def checkpoint_route(route):
+                if transient["job"] is not None:
+                    route.continue_()
+                    return
+                response = route.fetch()
+                if transient["job"] is None and response.ok:
+                    data = response.json()
+                    if data["job"]["state"] in ("queued", "running"):
+                        transient["job"] = data["job"]
+                        route.fulfill(status=409, json={"error": "artifact_integrity_failed"})
+                        return
+                route.fulfill(response=response)
+
+            def status_route(route):
+                job = transient["job"]
+                if job and route.request.url.endswith("/jobs/" + job["id"]) and not transient["status_reads"]:
+                    transient["status_reads"] += 1
+                    route.fulfill(json=job)
+                else:
+                    route.continue_()
+
+            page.route("**/api/v1/orchestrator/*", checkpoint_route)
+            page.route("**/api/v1/jobs/*", status_route)
             launch.click()
             # Allow the configured 25-second session plus supervisor startup and polling.
             expect(page.get_by_text("maximum_cycle_count", exact=True)).to_be_visible(timeout=35000)
+            self.assertIsNotNone(transient["job"], "transient checkpoint conflict was not exercised")
+            self.assertEqual(transient["status_reads"], 1)
             expect(page.get_by_role("heading", name="Verified strategy comparisons")).to_be_visible()
             expect(page.locator(".chart canvas").first).to_be_visible()
             self.capture(page, "completed")

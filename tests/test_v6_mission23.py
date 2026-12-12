@@ -13,7 +13,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 
 from azworxquant.v6 import macro_bls as bls, orchestrator
-from test_v6_mission18 import Client, live
+from test_v6_mission18 import open_context, Client, live
 
 ACQUIRED = datetime(2026, 12, 9, tzinfo=timezone.utc)
 LATER = datetime(2026, 12, 11, tzinfo=timezone.utc)
@@ -210,7 +210,7 @@ class PublicTerminalTests(unittest.TestCase):
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(origin + "/#" + token)
-                page.get_by_role("link", name="Macro Intelligence", exact=True).click()
+                open_context(page, "Intelligence", "Macro Intelligence")
                 expect(page.get_by_text("337.476", exact=True).first).to_be_visible()
                 expect(page.get_by_role("row").filter(has_text="Next scheduled release")).to_be_visible()
                 expect(page.get_by_role("columnheader", name="Asia/Jakarta", exact=True)).to_be_visible()

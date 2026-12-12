@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from test_v6_mission18 import Client, live, poll, require_terminal
+from test_v6_mission18 import open_context, Client, live, poll, require_terminal
 
 
 class ResearchOverviewTests(unittest.TestCase):
@@ -55,20 +55,19 @@ class ResearchOverviewTests(unittest.TestCase):
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(origin + "/#" + token)
+            open_context(page, "Intelligence", "Research Overview")
             expect(page.get_by_text("No authorized BTC/USDT archive", exact=False)).to_be_visible()
             # Both navigation entry points appear once Overview has finished loading.
             # Select by accessible role and exact name, not a substring shared by the button.
-            provider_link = page.get_by_role("link", name="Provider Settings", exact=True)
             provider_shortcut = page.get_by_role("button", name="AI provider settings", exact=True)
-            expect(provider_link).to_be_visible()
             expect(provider_shortcut).to_be_visible()
-            provider_link.click()
+            open_context(page, "Settings", "Provider Settings")
             expect(page.get_by_role("heading", name="Provider Settings", exact=True)).to_be_visible()
-            page.get_by_role("link", name="Overview", exact=True).click()
+            open_context(page, "Intelligence", "Research Overview")
             expect(provider_shortcut).to_be_visible()
             provider_shortcut.click()
             expect(page.get_by_role("heading", name="Provider Settings", exact=True)).to_be_visible()
-            page.get_by_role("link", name="Overview", exact=True).click()
+            open_context(page, "Intelligence", "Research Overview")
             page.get_by_role("button", name="Run complete research preview").click()
             expect(page.get_by_role("heading", name="Simulated trades and equity")).to_be_visible(timeout=45000)
             expect(page.get_by_role("heading", name="Simulated strategy results")).to_be_visible()

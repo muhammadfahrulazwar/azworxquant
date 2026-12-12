@@ -14,6 +14,7 @@ from uuid import uuid4
 from azworxquant.v6.forecast_lab import run_benchmark
 from azworxquant.v6.macro import MacroLedger
 from azworxquant.v6.runtime import _atomic_write_derived, build_fixture_ledger, run_research_pipeline
+from azworxquant.v6.job_database import job_connection
 from azworxquant.v6.terminal_jobs import controlled_root, safe_file, validate_spec
 from azworxquant.v6.ledger import encode
 
@@ -88,8 +89,7 @@ def execute(root):
         from azworxquant.v6.strategy_lab import limits
 
         jobs_path = safe_file(root.parent, "jobs.sqlite")
-        with closing(sqlite3.connect(jobs_path.as_uri() + "?mode=ro", uri=True)) as db:
-            db.execute("PRAGMA trusted_schema=OFF")
+        with job_connection(jobs_path, readonly=True, timeout=5) as db:
             row = db.execute("SELECT spec FROM jobs WHERE id=? AND state='running'", (root.name,)).fetchone()
         if not row or encode(validate_spec(json.loads(row[0]))) != encode(spec):
             raise ValueError("session configuration does not match queued job")
