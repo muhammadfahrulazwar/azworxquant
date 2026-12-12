@@ -9,9 +9,11 @@ import sys
 from threading import Timer, current_thread
 from time import monotonic
 import unittest
+from urllib.request import OpenerDirector, Request
+from functools import wraps
 from unittest.mock import patch
 
-from azworxquant.v6 import terminal
+from azworxquant.v6 import terminal, terminal_broker, terminal_jobs, terminal_orchestrator
 
 
 def record(kind, **fields):
@@ -56,7 +58,7 @@ def app_factory(*args, **kwargs):
         is_trace = request.method == "GET" and request.url.path.startswith("/api/v1/orchestrator/")
         timer = None
         if is_trace:
-            timer = Timer(3.5, faulthandler.dump_traceback)
+            timer = Timer(3.5, dump, args=("asgi_request",))
             timer.daemon = True
             timer.start()
         try:
@@ -93,17 +95,74 @@ def app_factory(*args, **kwargs):
     return app
 
 
+def dump(where):
+    record("stall", phase=where)
+    faulthandler.dump_traceback()
+
+
+def opened(self, request, *args, **kwargs):
+    if not isinstance(request, Request) or "/api/v1/orchestrator/" not in request.full_url:
+        return open_http(self, request, *args, **kwargs)
+    timer = Timer(3.5, dump, args=("client_wait",))
+    timer.daemon = True
+    start = monotonic()
+    timer.start()
+    try:
+        return open_http(self, request, *args, **kwargs)
+    finally:
+        timer.cancel()
+        if monotonic() - start >= 0.15:
+            record("client_return", **details(start))
+
+
+def observed(method, phase):
+    @wraps(method)
+    def wrapper(*args, **kwargs):
+        start = monotonic()
+        try:
+            return method(*args, **kwargs)
+        finally:
+            if monotonic() - start >= 0.15:
+                record("stage_wait", phase=phase, **details(start))
+    return wrapper
+
+
+def instrument(test):
+    @wraps(test)
+    def wrapped(*args, **kwargs):
+        with patch.object(terminal, "create_app", app_factory), \
+                patch.object(sqlite3, "connect", observed_connect), \
+                patch.object(OpenerDirector, "open", opened), \
+                patch.object(terminal_jobs.Jobs, "get", observed(terminal_jobs.Jobs.get, "job_get")), \
+                patch.object(terminal_orchestrator, "read_trace", observed(terminal_orchestrator.read_trace, "checkpoint_trace")), \
+                patch.object(terminal_broker, "accounting_history", observed(terminal_broker.accounting_history, "accounting")):
+            return test(*args, **kwargs)
+    return wrapped
+
+
 connect = sqlite3.connect
 create_app = terminal.create_app
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
-name = "test_v6_mission22b.Mission22BTests.test_terminal_secret_endpoint_and_security_status"
-results = Counter()
-with patch.object(terminal, "create_app", app_factory), patch.object(sqlite3, "connect", observed_connect):
-    for iteration in range(1, int(sys.argv[1]) + 1):
-        start = monotonic()
-        outcome = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromName(name))
-        status = "pass" if outcome.wasSuccessful() and not outcome.skipped else "fail"
-        results[status] += 1
-        record("iteration", iteration=iteration, status=status, **details(start))
-record("summary", **results)
-raise SystemExit(bool(results["fail"]))
+open_http = OpenerDirector.open
+
+
+def main():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
+    from test_v6_mission22b import Mission22BTests
+    name = "test_terminal_secret_endpoint_and_security_status"
+    with patch.object(Mission22BTests, name, instrument(getattr(Mission22BTests, name))):
+        if sys.argv[1] == "--full":
+            from tools.run_ci_tests import main as run_all
+            return run_all()
+        results = Counter()
+        for iteration in range(1, int(sys.argv[1]) + 1):
+            start = monotonic()
+            result = unittest.TextTestRunner(verbosity=2).run(Mission22BTests(name))
+            status = "pass" if result.wasSuccessful() and not result.skipped else "fail"
+            results[status] += 1
+            record("iteration", iteration=iteration, status=status, **details(start))
+        record("summary", **results)
+        return bool(results["fail"])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

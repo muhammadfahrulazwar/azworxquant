@@ -198,7 +198,10 @@ jobs:
           if ((Get-FileHash $license -Algorithm SHA256).Hash -ne "70c9d5382506dd184465425c08a99ad9bd6d9ac1313c252968ba0b585e5ef823") { throw "License digest mismatch" }
           "AQ_LIGHTWEIGHT_BUNDLE=$bundle" >> $env:GITHUB_ENV
           "AQ_LIGHTWEIGHT_LICENSE=$license" >> $env:GITHUB_ENV
-      - run: python -m tools.run_ci_tests
+      - if: runner.os != 'Windows' || matrix.python != '3.13'
+        run: python -m tools.run_ci_tests
+      - if: runner.os == 'Windows' && matrix.python == '3.13'
+        run: python -m tools.diagnose_mission22b --full
       - name: Upload sanitized test outcomes
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
