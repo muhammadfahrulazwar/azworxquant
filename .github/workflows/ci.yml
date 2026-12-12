@@ -1,5 +1,8 @@
 name: Foundation CI
-on: [push, pull_request]
+on:
+  push:
+    branches-ignore: ['codex/v6.3-mission22b-diagnostic']
+  pull_request:
 permissions:
   contents: read
 jobs:

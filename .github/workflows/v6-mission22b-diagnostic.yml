@@ -15,10 +15,10 @@ jobs:
             tested_sha: 5f00f6a3d8680f7b579f8db0417986326f1cd0f2
           - python: '3.13'
             profile: candidate
-            tested_sha: 7ae82471dc2592fa76547af0c61ad46ffb949eaa
+            tested_sha: 18463ab78ee7f2dc59e7f739917b0cf7c6609788
           - python: '3.12'
             profile: candidate
-            tested_sha: 7ae82471dc2592fa76547af0c61ad46ffb949eaa
+            tested_sha: 18463ab78ee7f2dc59e7f739917b0cf7c6609788
     runs-on: windows-latest
     timeout-minutes: 20
     env:
