@@ -95,7 +95,8 @@ def app_factory(*args, **kwargs):
 
 connect = sqlite3.connect
 create_app = terminal.create_app
-name = "tests.test_v6_mission22b.Mission22BTests.test_terminal_secret_endpoint_and_security_status"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
+name = "test_v6_mission22b.Mission22BTests.test_terminal_secret_endpoint_and_security_status"
 results = Counter()
 with patch.object(terminal, "create_app", app_factory), patch.object(sqlite3, "connect", observed_connect):
     for iteration in range(1, int(sys.argv[1]) + 1):
